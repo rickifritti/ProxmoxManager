@@ -109,7 +109,11 @@ test('Verlauf, Speicher und Einstellungen', async ({ page }) => {
 
 	await page.goto('/einstellungen');
 	await page.getByRole('checkbox', { name: /Technik-Ansicht/ }).check();
-	await page.getByText('Dunkel').click();
+	await page.getByText('Dunkel, Grün').click();
+	await page.reload();
+	await expect(page.locator('html')).toHaveAttribute('data-theme', 'green');
+	await expect(page.getByRole('radio', { name: 'Dunkel, Grün' })).toBeChecked();
+	await page.getByText('Dunkel, Orange').click();
 	await expectNoSidewaysScroll(page);
 	await page.goto('/');
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');

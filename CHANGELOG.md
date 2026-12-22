@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.1.0
+
+### Neu
+
+- **Dunkles Design in Grün:** unter „Einstellungen“ > „Farben“ neben dem mit Orange wählbar.
+
 ## v0.0.9
 
 ### Neu

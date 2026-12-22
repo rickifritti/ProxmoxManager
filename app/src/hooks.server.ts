@@ -7,6 +7,7 @@ import { sessionCookieName } from '#lib/server/cookies.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { setupDemo } from '#lib/server/demo-setup.ts';
 import { startBackground } from '#lib/server/services/index.ts';
+import { toTheme } from '#lib/theme.ts';
 
 export const init: ServerInit = async () => {
 	if (building) return;
@@ -43,10 +44,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 		}
 	}
 
-	const theme = event.cookies.get('theme');
+	const theme = toTheme(event.cookies.get('theme'));
 	const response = await resolve(event, {
 		transformPageChunk: ({ html }) =>
-			html.replace('%theme%', theme === 'light' || theme === 'dark' ? theme : 'auto')
+			html.replace('%theme%', theme)
 	});
 	response.headers.set('cache-control', 'no-store');
 	// Not no-referrer: browsers would then send "Origin: null" and fail the origin check.

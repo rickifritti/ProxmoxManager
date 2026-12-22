@@ -11,7 +11,8 @@
 	const themes = [
 		{ id: 'auto', label: 'Automatisch' },
 		{ id: 'light', label: 'Hell' },
-		{ id: 'dark', label: 'Dunkel' }
+		{ id: 'dark', label: 'Dunkel, Orange' },
+		{ id: 'green', label: 'Dunkel, Grün' }
 	];
 
 	/** Display preferences only. They belong to this device, not to the account. */
@@ -36,7 +37,7 @@
 		<h2 class="section-title">Anzeige auf diesem Gerät</h2>
 		<fieldset class="mt-4">
 			<legend class="mb-2 text-soft">Farben</legend>
-			<div class="grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1">
+			<div class="grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1 sm:grid-cols-4">
 				{#each themes as theme (theme.id)}
 					<label class="grid min-h-11 place-items-center rounded-lg text-sm font-medium has-checked:bg-card has-focus-visible:outline-2">
 						<input class="sr-only" type="radio" name="theme" value={theme.id} checked={data.theme === theme.id} onchange={() => setTheme(theme.id)} />

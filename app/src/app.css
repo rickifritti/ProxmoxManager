@@ -23,8 +23,14 @@
 :root[data-theme='light'] {
 	color-scheme: light;
 }
-:root[data-theme='dark'] {
+:root[data-theme='dark'],
+:root[data-theme='green'] {
 	color-scheme: dark;
+}
+/* The same dark design with another accent. A little more yellow than --good, so that it does not look like a status. */
+:root[data-theme='green'] {
+	--accent: #4fae3c;
+	--on-accent: #071803;
 }
 
 @theme inline {
