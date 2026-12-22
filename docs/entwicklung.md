@@ -55,8 +55,8 @@ Stand vom 22.12.2026. Dieser Abschnitt reicht, um in einem neuen Chat direkt wei
 | Etappe | Stand |
 |---|---|
 | 1 Übersicht, 2 Steuern | Im Demo-Modus fertig |
-| 3 Update für einen Container | Update mit Snapshot läuft am echten Proxmox, Zurückrollen und Neustart der App während eines Updates noch offen |
-| 4 Bulk-Update | Im Demo-Modus fertig, Test am echten Proxmox steht aus |
+| 3 Update für einen Container | Fertig, am echten Proxmox geprüft: Update mit Snapshot, Zurückrollen, Neustart der App während eines Updates |
+| 4 Bulk-Update | Lauf mit zwei Containern am echten Proxmox geprüft, automatisches Aufräumen dort noch offen |
 | 5 Überwachung | Fertig ohne Konsole, Backup-Ampel am echten Proxmox geprüft |
 
 Zusätzlich gebaut: „Letzte Logs“ auf der Seite jedes Containers, Installation mit einem Befehl und `update` im Container. Die Installation lief am 22.12.2026 auf einem echten Host durch.
@@ -65,11 +65,9 @@ Danach dazugekommen: **Zeitpläne** für Updates. Ein geplantes Update mit Snaps
 
 ### Am echten Proxmox noch offen
 
-App, Update-Helfer, Logs, Update mit Snapshot, Backup-Ampel und Zeitpläne laufen dort (v0.0.8, 22.12.2026). Es fehlen, immer an unwichtigen Containern:
+App, Update-Helfer, Logs, Update mit Snapshot, Zurückrollen, Neustart der App während eines Updates, Lauf mit zwei Containern, Backup-Ampel und Zeitpläne laufen dort (v0.0.8, 22.12.2026). Es fehlt:
 
-1. Zurückrollen auf den Snapshot eines Updates.
-2. Die App während eines Updates neu starten. Das Update muss weiterlaufen. Danach ist Etappe 3 laut CLAUDE.md fertig.
-3. Ein Lauf mit zwei Containern. Danach prüfen, ob alte Update-Snapshots verschwinden und eigene bleiben.
+- Automatisches Aufräumen: Nach der eingestellten Zeit (Standard 7 Tage) müssen alte Update-Snapshots verschwinden und eigene bleiben.
 
 ### So arbeiten die Zeitpläne
 
