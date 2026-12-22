@@ -8,7 +8,30 @@ Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und
 
 Die App läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac und iPhone öffnest du sie nur im Browser.
 
-> **Stand:** frühe Testversion, auf echtem Proxmox noch nicht erprobt. Probiere Updates zuerst an einem unwichtigen Container.
+> **Stand:** frühe Testversion. Die Installation lief schon auf einem echten Proxmox, Container-Updates sind dort noch nicht erprobt. Probiere sie zuerst an einem unwichtigen Container.
+
+## So sieht es aus
+
+Alle Bilder stammen aus dem Demo-Modus mit erfundenen Beispieldaten. Die Leiste „Demo“ ganz oben gibt es im echten Betrieb nicht.
+
+**Übersicht:** Oben steht sofort, ob alles läuft oder was dich braucht.
+
+![Übersicht mit zwei Problemen und den Karten der Dienste](docs/bilder/uebersicht.png)
+
+| Ein Dienst im Detail | Mehrere Container updaten |
+|---|---|
+| ![Seite von Jellyfin mit Zustand, Knöpfen und Update](docs/bilder/dienst.png) | ![Update-Seite mit ausgewählten Containern](docs/bilder/updates.png) |
+
+**Suche mit Cmd+K oder Strg+K**, auch für Aktionen: „jelly neu“ startet Jellyfin neu.
+
+![Suche mit dem Treffer „Jellyfin neu starten“](docs/bilder/suche.png)
+
+**Auf dem iPhone:**
+
+<p>
+  <img src="docs/bilder/iphone-uebersicht.png" width="280" alt="Übersicht auf dem iPhone">
+  <img src="docs/bilder/iphone-dienst.png" width="280" alt="Seite eines Dienstes auf dem iPhone">
+</p>
 
 ## Überblick
 
