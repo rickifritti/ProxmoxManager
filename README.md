@@ -9,7 +9,7 @@ Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und
 - **Backups im Blick:** Eine Ampel zeigt pro Dienst, ob und wann das letzte Backup geklappt hat
 - **Netzwerk:** Alle Container und VMs nach Netz und VLAN, mit IP-Adresse und Suche
 
-Die App läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac und iPhone öffnest du sie nur im Browser.
+ProxmoxManager läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac und iPhone öffnest du nur die Adresse im Browser, installieren musst du dort nichts.
 
 > **Stand:** frühe Testversion. Installation, Container-Updates mit Snapshot (einzeln und mehrere nacheinander), Zurückrollen, Zeitpläne, die Backup-Ampel und die Netzwerk-Seite laufen auf einem echten Proxmox. Das automatische Löschen alter Update-Snapshots ist dort noch nicht erprobt. Probiere Updates zuerst an unwichtigen Containern.
 
@@ -39,7 +39,7 @@ Alle Bilder stammen aus dem Demo-Modus mit erfundenen Beispieldaten. Die Leiste 
 |---|---|
 | ![Backup-Seite, fehlgeschlagene und zu alte Backups stehen oben](docs/bilder/backups.png) | ![Speicher-Seite mit Füllstand und Prognose](docs/bilder/speicher.png) |
 
-**Netzwerk:** Welcher Dienst hat welche IP, in welchem VLAN und auf welchem Host? Doppelt vergebene IPs fallen sofort auf. Zu finden im Abschnitt „Netzwerk“ jedes Dienstes unter „Alle Netze ansehen“. Die IP von VMs kann die App nicht sehen.
+**Netzwerk:** Welcher Dienst hat welche IP, in welchem VLAN und auf welchem Host? Doppelt vergebene IPs fallen sofort auf. Zu finden im Abschnitt „Netzwerk“ jedes Dienstes unter „Alle Netze ansehen“. Die IP von VMs kann ProxmoxManager nicht sehen.
 
 <img src="docs/bilder/netzwerk.png" width="560" alt="Seite Netzwerk mit allen Diensten nach IP sortiert und einem Hinweis auf eine doppelte IP">
 
@@ -82,7 +82,7 @@ Der Befehl stellt dir zuerst zwei Fragen:
 
 Danach legt er den Container `proxmoxmanager` an und lässt ihn **ausgeschaltet**.
 
-**Notiere dir aus der Ausgabe das Passwort für die App.** Es wird nur dieses eine Mal angezeigt.
+**Notiere dir aus der Ausgabe das Passwort für ProxmoxManager.** Es wird nur dieses eine Mal angezeigt.
 
 Speicher und Bridge wählt das Skript selbst. Willst du sie vorgeben, hänge zum Beispiel `--vmid 150 --storage local-lvm --bridge vmbr0` an.
 
@@ -110,18 +110,18 @@ Nach etwa einer Minute im Browser öffnen:
 https://<IP des Containers>
 ```
 
-Die IP zeigt auch die Konsole des Containers, sobald du dich dort als `root` anmeldest. In der App ist der Name `admin` und das Passwort das aus der Ausgabe in Schritt 1.
+Die IP zeigt auch die Konsole des Containers, sobald du dich dort als `root` anmeldest. Auf der Anmeldeseite ist der Name `admin` und das Passwort das aus der Ausgabe in Schritt 1.
 
-- **Der Browser warnt vor dem Zertifikat.** Das ist normal, du kannst die Warnung bestätigen. Dauerhaft weg geht sie in der App unter „Einstellungen“ > „Zertifikat laden“.
-- **Als App auf dem iPhone:** in Safari „Teilen“ > „Zum Home-Bildschirm“.
+- **Der Browser warnt vor dem Zertifikat.** Das ist normal, du kannst die Warnung bestätigen. Dauerhaft weg geht sie in ProxmoxManager unter „Einstellungen“ > „Zertifikat laden“.
+- **Als Symbol auf dem iPhone:** in Safari „Teilen“ > „Zum Home-Bildschirm“.
 
 Übersicht und Steuern funktionieren jetzt.
 
 ## 4. Update-Helfer einrichten
 
-Nur nötig, wenn du Container aus der App heraus updaten oder ihre Logs sehen willst. Proxmox erlaubt das nicht über den API-Key, deshalb läuft dafür ein kleines Programm auf jedem Host.
+Nur nötig, wenn du Container aus ProxmoxManager heraus updaten oder ihre Logs sehen willst. Proxmox erlaubt das nicht über den API-Key, deshalb läuft dafür ein kleines Programm auf jedem Host.
 
-Beispiel: Host `pve-1` hat die IP `192.168.1.11`, die App hat `192.168.1.50` und die VMID `150`. **Setze überall deine eigenen Werte ein.**
+Beispiel: Host `pve-1` hat die IP `192.168.1.11`, ProxmoxManager hat `192.168.1.50` und die VMID `150`. **Setze überall deine eigenen Werte ein.**
 
 **a) Auf dem Proxmox-Host** als root:
 
@@ -129,7 +129,7 @@ Beispiel: Host `pve-1` hat die IP `192.168.1.11`, die App hat `192.168.1.50` und
 mkdir -p /root/proxmoxmanager-helper
 curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper
 
-# IP dieses Hosts, IP der App, VMID der App
+# IP dieses Hosts, IP von ProxmoxManager, VMID von ProxmoxManager
 sh /root/proxmoxmanager-helper/install.sh 192.168.1.11 192.168.1.50 150
 ```
 
@@ -139,7 +139,7 @@ sh /root/proxmoxmanager-helper/install.sh 192.168.1.11 192.168.1.50 150
 cat /etc/proxmoxmanager-helper/token
 ```
 
-**c) In der App eintragen.** In der Konsole des **Containers** die Einstellungen öffnen:
+**c) In ProxmoxManager eintragen.** In der Konsole des **Containers** `proxmoxmanager` die Einstellungen öffnen:
 
 ```sh
 nano /etc/proxmoxmanager/env
@@ -158,7 +158,7 @@ Speichern mit Strg+O und Enter, schließen mit Strg+X. Dann:
 systemctl restart proxmoxmanager
 ```
 
-**d) Prüfen:** In der App steht auf der Seite des Hosts „Update-Helfer: Verbunden“.
+**d) Prüfen:** In ProxmoxManager steht auf der Seite des Hosts „Update-Helfer: Verbunden“.
 
 **Mehrere Hosts?** Jeder braucht den Helfer, alle mit demselben Token: [Weitere Hosts](docs/update-helfer.md#2-weitere-hosts).
 
@@ -187,8 +187,8 @@ Alles in der Konsole des Containers, angemeldet als `root` mit deinem Passwort a
 
 | Was | Befehl |
 |---|---|
-| Neueste Version der App holen | `update` |
-| Passwort der App ändern | `proxmoxmanager-passwort` |
+| Neueste Version von ProxmoxManager holen | `update` |
+| Passwort für die Anmeldung im Browser ändern | `proxmoxmanager-passwort` |
 | Root-Passwort ändern | `passwd` |
 | Einstellungen ändern | `nano /etc/proxmoxmanager/env`, danach `systemctl restart proxmoxmanager` |
 | Log ansehen | `journalctl -u proxmoxmanager -n 50` |
@@ -197,13 +197,13 @@ Alles in der Konsole des Containers, angemeldet als `root` mit deinem Passwort a
 
 ## Updates nach Zeitplan
 
-Dafür muss der [Update-Helfer](#4-update-helfer-einrichten) laufen. In der App „Updates“ > „Zeitpläne“ > „Neuer Zeitplan“ öffnen und wählen, wann und für welche Container er gilt.
+Dafür muss der [Update-Helfer](#4-update-helfer-einrichten) laufen. In ProxmoxManager „Updates“ > „Zeitpläne“ > „Neuer Zeitplan“ öffnen und wählen, wann und für welche Container er gilt.
 
 - **Nie ohne Sicherung:** Vor jedem Update gibt es einen Snapshot oder ein Backup, auch wenn beim Dienst „Nichts“ eingestellt ist.
 - **Nur echte Updates:** Container ohne neue oder mit unbekannter Version bleiben unberührt.
 - **Etwas anderes läuft gerade?** Bei anderen Updates oder einem Backup wartet der Zeitplan bis zu 2 Stunden. Danach fällt der Termin aus, und die Startseite nennt den Grund.
-- **Die App war aus?** Verpasste Termine holt sie nicht nach.
-- **Ein Update ist fehlgeschlagen?** Die App rollt nie von selbst zurück. Den Knopf „Zurückrollen“ findest du auf der Seite des Dienstes.
+- **ProxmoxManager war aus?** Verpasste Termine werden nicht nachgeholt.
+- **Ein Update ist fehlgeschlagen?** ProxmoxManager rollt nie von selbst zurück. Den Knopf „Zurückrollen“ findest du auf der Seite des Dienstes.
 
 ## Wenn etwas nicht klappt
 
@@ -212,10 +212,10 @@ Dafür muss der [Update-Helfer](#4-update-helfer-einrichten) laufen. In der App 
 | Root-Passwort vergessen | Auf dem Proxmox-Host `pct exec <VMID> -- passwd` ausführen, der Container muss laufen |
 | Die Seite öffnet sich nicht | Hat der Container eine IP? `journalctl -u proxmoxmanager-setup -n 20` zeigt es |
 | Die IP hat sich geändert | Container neu starten, dann passt das Zertifikat wieder |
-| Die App erreicht Proxmox nicht | Firewall oder VLAN: Port 8006 vom Container zu den Hosts freigeben |
-| „Der Update-Befehl geht hier nicht“ | Die App aktualisiert nur Container mit dem Tag `community-script`. Stammt der Container aus den Community Scripts, ergänze das Tag in Proxmox. VMs gehen nicht |
+| ProxmoxManager erreicht Proxmox nicht | Firewall oder VLAN: Port 8006 vom Container zu den Hosts freigeben |
+| „Der Update-Befehl geht hier nicht“ | ProxmoxManager aktualisiert nur Container mit dem Tag `community-script`. Stammt der Container aus den Community Scripts, ergänze das Tag in Proxmox. VMs gehen nicht |
 | „Der Update-Helfer fehlt“ | Der Host steht nicht in `HELPERS`, oder der Name stimmt nicht |
-| „Der Update-Helfer lehnt die App ab“ | Der Token ist falsch, oder die App hat eine andere IP als in Schritt 4a |
+| „Der Update-Helfer lehnt die App ab“ | Der Token ist falsch, oder ProxmoxManager hat eine andere IP als in Schritt 4a |
 
 ## Mehr dazu
 
