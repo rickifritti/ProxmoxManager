@@ -61,6 +61,8 @@ Stand vom 22.12.2026. Dieser Abschnitt reicht, um in einem neuen Chat direkt wei
 
 Zusätzlich gebaut: „Letzte Logs“ auf der Seite jedes Containers, Installation mit einem Befehl und `update` im Container. Die Installation lief am 22.12.2026 auf einem echten Host durch.
 
+Danach dazugekommen: **Zeitpläne** für Updates, im Demo-Modus fertig, Test am echten Proxmox steht aus.
+
 ### Am echten Proxmox noch offen
 
 App, Update-Helfer, Logs, Update mit Snapshot und Backup-Ampel laufen dort (v0.0.5, 22.12.2026). Es fehlen, immer an unwichtigen Containern:
@@ -68,6 +70,23 @@ App, Update-Helfer, Logs, Update mit Snapshot und Backup-Ampel laufen dort (v0.0
 1. Zurückrollen auf den Snapshot eines Updates.
 2. Die App während eines Updates neu starten. Das Update muss weiterlaufen. Danach ist Etappe 3 laut CLAUDE.md fertig.
 3. Ein Lauf mit zwei Containern. Danach prüfen, ob alte Update-Snapshots verschwinden und eigene bleiben.
+
+4. Einen Zeitplan für einen Container nachts laufen lassen. Stimmt die Uhrzeit, auch wenn der App-Container auf UTC steht?
+
+### So arbeiten die Zeitpläne
+
+| Teil | Wo |
+|---|---|
+| Nächster Termin mit Zeitzone und Zeitumstellung | `app/src/lib/schedules.ts` |
+| Speichern, warten, ausfallen lassen | `app/src/lib/server/services/schedules.ts` |
+| Auswahl der Container und Start (`launchSchedule`) | `app/src/lib/server/services/index.ts` |
+| Seite „Zeitpläne“ | `app/src/routes/(app)/updates/zeitplaene/` |
+
+- **Die Updates laufen über das Bulk-Update.** Ein Zeitplan füllt nur dessen Warteschlange.
+- **Uhrzeit:** Jeder Zeitplan speichert die Zeitzone des Browsers, in dem er zuletzt gespeichert wurde. Die Uhr des Containers spielt keine Rolle.
+- **Nie ohne Sicherung:** Aus „Nichts“ wird ein Snapshot, bei Bind-Mounts ein Backup.
+- **Warten:** Laufen andere Updates oder ein Backup auf demselben Host, versucht die App es jede Minute neu. Nach 2 Stunden fällt der Termin aus und steht auf der Startseite.
+- **Kein Nachholen:** War die App zur geplanten Zeit länger als 10 Minuten aus, fällt der Termin aus.
 
 ### So arbeitet das Bulk-Update
 

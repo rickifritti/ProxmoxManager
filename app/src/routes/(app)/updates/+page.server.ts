@@ -1,5 +1,5 @@
 import { fail } from '@sveltejs/kit';
-import { cancelBulk, dismissBulk, loadBulk, loadHome, startBulk } from '#lib/server/services/index.ts';
+import { cancelBulk, dismissBulk, listSchedules, loadBulk, loadHome, startBulk } from '#lib/server/services/index.ts';
 import { noUpdateReason } from '#lib/updates.ts';
 import { parseBulk } from '#lib/server/services/input.ts';
 import { Refused } from '#lib/server/services/power.ts';
@@ -10,6 +10,7 @@ export const load: PageServerLoad = async () => {
 	if (!home.ok) return { found: false as const, problem: home.problem };
 	return {
 		found: true as const,
+		schedules: listSchedules(),
 		services: home.value.services.filter((service) => service.update),
 		excluded: home.value.services.flatMap((service) => {
 			const reason = noUpdateReason(service);

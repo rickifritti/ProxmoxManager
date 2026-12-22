@@ -45,7 +45,7 @@
 			</h2>
 			<p class="mt-0.5 text-soft">
 				{#if !active}
-					{formatShortDate(run.startedAt)} · {formatSpan(run.endedAt! - run.startedAt)}{allGood ? '' : '. Details stehen beim jeweiligen Dienst.'}
+					{run.schedule ? 'Nach Zeitplan, ' : ''}{formatShortDate(run.startedAt)} · {formatSpan(run.endedAt! - run.startedAt)}{allGood ? '' : '. Details stehen beim jeweiligen Dienst.'}
 				{:else if run.cancelled}
 					Abgebrochen. Der laufende Container wird noch fertig.
 				{:else if run.note}

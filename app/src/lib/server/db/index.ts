@@ -103,6 +103,20 @@ const migrations = [
 		PRIMARY KEY (upid, vmid)
 	) STRICT;
 	CREATE INDEX backup_results_of_guest ON backup_results (vmid, kind, at);
+	`,
+	`
+	CREATE TABLE schedules (
+		id TEXT PRIMARY KEY,
+		enabled INTEGER NOT NULL DEFAULT 1,
+		-- ScheduleSpec as JSON
+		spec TEXT NOT NULL,
+		next_at INTEGER,
+		-- ScheduleResult as JSON
+		last TEXT,
+		-- A missed run is reported until the user has seen it
+		seen INTEGER NOT NULL DEFAULT 1
+	) STRICT;
+	ALTER TABLE bulk_runs ADD COLUMN schedule_id TEXT;
 	`
 ];
 

@@ -308,6 +308,8 @@ export type OnError = 'continue' | 'stop';
 export interface BulkRun {
 	id: string;
 	onError: OnError;
+	/** The schedule that started it. null: the user did. */
+	schedule: string | null;
 	/** The user wants it to stop after the current container */
 	cancelled: boolean;
 	/** Unix time in seconds */
@@ -318,12 +320,47 @@ export interface BulkRun {
 	items: BulkItem[];
 }
 
+export type Repeat = 'daily' | 'weekly' | 'monthly';
+
+/** When updates start on their own, and which ones */
+export interface ScheduleSpec {
+	repeat: Repeat;
+	/** 1 is Monday. Only used if it repeats weekly. */
+	weekday: number;
+	/** 1 to 28. Only used if it repeats monthly. */
+	monthday: number;
+	/** "04:00", on the clock of `zone` */
+	time: string;
+	/** For example "Europe/Berlin". The container of the app itself often runs on UTC. */
+	zone: string;
+	/** null: every container with an update */
+	vmids: number[] | null;
+	onError: OnError;
+}
+
+export interface ScheduleResult {
+	/** Unix time in seconds */
+	at: number;
+	kind: 'started' | 'nothing' | 'missed' | 'done';
+	text: string;
+}
+
+export interface Schedule extends ScheduleSpec {
+	id: string;
+	enabled: boolean;
+	/** Unix time in seconds. null while it is paused. */
+	nextAt: number | null;
+	last: ScheduleResult | null;
+	/** Why it is due but has not started yet */
+	waiting: string | null;
+}
+
 export interface AttentionItem {
 	id: string;
 	tone: 'warn' | 'bad';
 	title: string;
 	text: string;
-	target: { kind: 'service'; vmid: number } | { kind: 'storage' } | { kind: 'backups' } | { kind: 'proxmox' };
+	target: { kind: 'service'; vmid: number } | { kind: 'storage' } | { kind: 'backups' } | { kind: 'schedules' } | { kind: 'proxmox' };
 }
 
 export type TaskState = 'running' | 'ok' | 'warnings' | 'failed';

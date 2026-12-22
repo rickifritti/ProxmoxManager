@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { hasUsers, setPassword } from './auth/users.ts';
+import { createSchedules } from './services/schedules.ts';
 import { getAllServiceSettings, saveServiceSettings } from './db/settings.ts';
 
 export const DEMO_USER = 'demo';
@@ -19,6 +20,13 @@ const links: [vmid: number, link: string, favorite: boolean][] = [
 	[302, 'http://192.168.1.52:3000/', false]
 ];
 
+function saveDemoSchedule(db: DatabaseSync) {
+	const never = () => Promise.reject(new Error('Nur zum Speichern'));
+	createSchedules({ db, launch: never }).save(null, {
+		repeat: 'weekly', weekday: 7, monthday: 1, time: '04:00', zone: 'Europe/Berlin', vmids: null, onError: 'continue'
+	});
+}
+
 export async function setupDemo(db: DatabaseSync): Promise<void> {
 	if (!hasUsers(db)) await setPassword(db, DEMO_USER, DEMO_PASSWORD);
 	const known = getAllServiceSettings(db);
@@ -30,6 +38,7 @@ export async function setupDemo(db: DatabaseSync): Promise<void> {
 		});
 	}
 	if (known.size === 0) {
+		saveDemoSchedule(db);
 		for (const [vmid, link, favorite] of links) {
 			saveServiceSettings(db, vmid, {
 				displayName: null,

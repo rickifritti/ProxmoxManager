@@ -36,6 +36,7 @@
 	const pages = {
 		start: resolve('/(app)'),
 		updates: resolve('/(app)/updates'),
+		zeitplaene: resolve('/(app)/updates/zeitplaene'),
 		backups: resolve('/(app)/backups'),
 		aufgaben: resolve('/(app)/aufgaben'),
 		speicher: resolve('/(app)/speicher'),

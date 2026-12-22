@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.0.8
+
+### Neu
+
+- **Zeitpläne** für Updates: täglich, wöchentlich oder monatlich, für alle Container mit Updates oder nur bestimmte. Zu finden auf der Seite „Updates“.
+- Geplante Updates laufen nie ohne Snapshot oder Backup. Laufen gerade andere Updates oder ein Backup, wartet der Zeitplan bis zu 2 Stunden.
+- **Startseite** zeigt das Ergebnis des letzten geplanten Laufs und meldet ausgefallene Termine.
+
 ## v0.0.7
 
 ### Geändert

@@ -4,7 +4,7 @@
 	import Warn from '@lucide/svelte/icons/triangle-alert';
 	import X from '@lucide/svelte/icons/circle-x';
 	import { resolve } from '$app/paths';
-	import { formatPercent, share } from '#lib/format.ts';
+	import { formatMoment, formatPercent, share } from '#lib/format.ts';
 	import { getControl } from '#lib/control.svelte.ts';
 	import PowerIcon from '#lib/components/PowerIcon.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
@@ -36,7 +36,9 @@
 				? { href: resolve('/(app)/speicher'), label: 'Speicher ansehen' }
 				: item.target.kind === 'backups'
 					? { href: resolve('/(app)/backups'), label: 'Backups ansehen' }
-					: null;
+					: item.target.kind === 'schedules'
+						? { href: resolve('/(app)/updates/zeitplaene'), label: 'Zeitpläne ansehen' }
+						: null;
 </script>
 
 <svelte:head><title>{home ? home.headline : 'Keine Verbindung'} · ProxmoxManager</title></svelte:head>
@@ -65,6 +67,13 @@
 			</p>
 		</div>
 	</section>
+
+	{#if home.scheduled}
+		<a class="card mt-6 block px-5 py-3.5 hover:bg-sunken/50" href={resolve('/(app)/updates')}>
+			<span class="block font-medium">Geplante Updates: {home.scheduled.text}</span>
+			<span class="block text-sm text-soft">{formatMoment(home.scheduled.at)} · Ansehen und ausblenden</span>
+		</a>
+	{/if}
 
 	{#if home.items.length > 0}
 		<ul class="card mt-6 divide-y divide-line" aria-label="Braucht dich">

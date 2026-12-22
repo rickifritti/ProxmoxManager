@@ -166,6 +166,10 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 			for (const { infos } of present) void infos.refresh();
 			await patiently(Promise.all(present.map(({ jobs }) => jobs.refresh())));
 		},
+		/** Asks the helpers and GitHub now, and waits for the answers. The promise never fails. */
+		async refreshInfo(nodes: string[]): Promise<void> {
+			await Promise.all(nodes.filter((node) => helper.has(node)).map((node) => hostState(node).infos.refresh(true)));
+		},
 		info(guest: Guest): UpdateInfo | null {
 			if (!isUpdatable(guest) || guest.vmid === ownVmid) return null;
 			if (!helper.has(guest.node)) return { state: 'unknown', reason: 'Dafür fehlt der Update-Helfer auf dem Host.' };

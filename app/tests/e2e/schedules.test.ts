@@ -1,0 +1,82 @@
+import { expect, test, type Page } from '@playwright/test';
+import { chooseScenario, expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
+
+watchConsole();
+
+async function open(page: Page) {
+	await login(page, 'problems');
+	await chooseScenario(page, 'healthy');
+	await page.goto('/updates');
+	await page.getByRole('link', { name: /Zeitpläne/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Zeitpläne' })).toBeVisible();
+}
+const entry = (page: Page, title: string) =>
+	page.getByRole('list', { name: 'Zeitpläne' }).getByRole('listitem').filter({ has: page.getByRole('heading', { name: title }) });
+
+test('Anlegen, ändern, pausieren und löschen', async ({ page }) => {
+	await open(page);
+	await expect(entry(page, 'Jeden Sonntag, 04:00')).toContainText(/Nächster Lauf: So/);
+	await page.getByRole('button', { name: 'Neuer Zeitplan' }).click();
+	const form = page.getByRole('region', { name: 'Neuer Zeitplan' });
+	await form.getByText('Monatlich').click();
+	await form.getByLabel('Tag im Monat').selectOption('15');
+	await form.getByLabel('Uhrzeit').fill('03:30');
+	await form.getByLabel('Nur bestimmte Container').check();
+	await expect(form.getByRole('checkbox', { name: /ProxmoxManager/ })).toHaveCount(0);
+	await form.getByRole('button', { name: 'Speichern' }).click();
+	await expect(form.getByRole('status')).toHaveText('Wähle mindestens einen Container.');
+	await form.getByRole('checkbox', { name: /Mealie/ }).check();
+	await expectNoSidewaysScroll(page);
+	await form.getByRole('button', { name: 'Speichern' }).click();
+	await expect(form).toHaveCount(0);
+
+	const monthly = entry(page, 'Am 15. jedes Monats, 03:30');
+	await expect(monthly).toContainText('Mealie');
+	await monthly.getByRole('button', { name: 'Pausieren' }).click();
+	await expect(monthly).toContainText('Pausiert');
+	await monthly.getByRole('button', { name: 'Fortsetzen' }).click();
+	await expect(monthly).toContainText('Nächster Lauf');
+	await monthly.getByRole('button', { name: 'Bearbeiten' }).click();
+	await expect(monthly.getByRole('checkbox', { name: /Mealie/ })).toBeChecked();
+	await expect(monthly.getByLabel('Uhrzeit')).toHaveValue('03:30');
+	await monthly.getByText('Täglich').click();
+	await monthly.getByRole('button', { name: 'Speichern' }).click();
+	const daily = entry(page, 'Jeden Tag, 03:30');
+	await daily.getByRole('button', { name: 'Bearbeiten' }).click();
+	await daily.getByRole('button', { name: 'Zeitplan löschen' }).click();
+	await expect(daily).toHaveCount(0);
+	await expectNoSidewaysScroll(page);
+});
+
+test('Lauf mit Sicherung, Ergebnis auf der Startseite', async ({ page, context, baseURL }) => {
+	test.setTimeout(90_000);
+	await open(page);
+	const csrf = await page.locator('input[name=csrf]').first().inputValue();
+	const post = async (form: Record<string, string>) =>
+		(await context.request.post('/updates/zeitplaene?/save', { headers: { origin: baseURL!, accept: 'application/json', 'x-sveltekit-action': 'true' }, form })).text();
+	const rest = { repeat: 'daily', time: '03:00', zone: 'Europe/Berlin', scope: 'some', onError: 'stop' };
+	// The app itself can never be part of a schedule.
+	expect(await post({ csrf, ...rest, vmid: '100' })).toContain('kann die App nicht aktualisieren');
+	expect(await post({ ...rest, vmid: '203' })).toContain('Ungültige Anfrage');
+	expect(await post({ csrf, ...rest, vmid: '203' })).toContain('success');
+	await page.reload();
+	const daily = entry(page, 'Jeden Tag, 03:00');
+	await daily.getByRole('button', { name: 'Jetzt ausführen' }).click();
+	await expect(daily).toContainText('Zuletzt: heute', { timeout: 20_000 });
+	await expect(daily).toContainText('1 aktualisiert', { timeout: 60_000 });
+
+	await page.goto('/');
+	await page.getByRole('link', { name: /Geplante Updates: 1 aktualisiert/ }).click();
+	const result = page.getByRole('region', { name: 'Letzter Lauf' });
+	await expect(result).toContainText('Nach Zeitplan');
+	await expect(page.getByRole('region', { name: 'Snapshots von Updates' })).toContainText('Mealie');
+	await result.getByRole('button', { name: 'Ausblenden' }).click();
+	await expect(result).toHaveCount(0);
+
+	// A second run finds nothing left to do.
+	await page.goto('/updates/zeitplaene');
+	await daily.getByRole('button', { name: 'Jetzt ausführen' }).click();
+	await expect(daily).toContainText('Nichts zu aktualisieren.', { timeout: 20_000 });
+	await page.goto('/');
+	await expect(page.getByText('Geplante Updates')).toHaveCount(0);
+});

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import Update from '@lucide/svelte/icons/circle-arrow-up';
 	import { fromAction } from 'svelte/attachments';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
@@ -10,6 +12,7 @@
 	import { formatShortDate } from '#lib/format.ts';
 	import type { FormSubmit } from '#lib/forms.ts';
 	import type { BackupChoice, Service } from '#lib/types.ts';
+	import { formatRun } from '#lib/schedules.ts';
 	import { backupText, planText } from '#lib/updates.ts';
 	import type { PageProps } from './$types';
 
@@ -29,6 +32,7 @@
 	const choiceOf = (vmid: number): BackupChoice => picked.get(vmid) ?? choices[vmid]?.standard ?? 'snapshot';
 	const chosen = $derived(services.filter((service) => ticked.has(service.vmid) && isFree(service)));
 	const missingStorage = $derived(chosen.filter(({ vmid }) => choiceOf(vmid) === 'backup' && !choices[vmid]?.storage));
+	const nextSchedule = $derived(data.found ? data.schedules.find((schedule) => schedule.nextAt !== null) : undefined);
 	const available = $derived(services.filter(hasUpdate).length);
 	const groups = $derived(
 		[
@@ -84,6 +88,19 @@
 	</h1>
 
 	{#if data.run}<BulkRunCard run={data.run} csrf={data.csrf} />{/if}
+
+	{#if services.length > 0}
+		<a class="card mt-6 flex min-h-16 items-center gap-3 px-5 py-3 hover:bg-sunken/50 sm:px-6" href={resolve('/(app)/updates/zeitplaene')}>
+			<CalendarClock size={22} class="shrink-0 text-soft" aria-hidden="true" />
+			<span class="min-w-0 flex-1">
+				<span class="block font-medium">Zeitpläne</span>
+				<span class="block text-sm text-soft">
+					{#if nextSchedule}{nextSchedule.waiting ? 'Wartet noch' : `Nächster Lauf: ${formatRun(nextSchedule.nextAt!, nextSchedule.zone)}`}{:else if data.schedules.length > 0}Alle pausiert{:else}Updates nachts von selbst laufen lassen{/if}
+				</span>
+			</span>
+			<ChevronRight size={18} class="shrink-0 text-soft" aria-hidden="true" />
+		</a>
+	{/if}
 
 	{#if services.length === 0}
 		<p class="mt-3 text-soft">Aktualisieren kann die App nur Container mit dem Tag „community-script“. Hier gibt es keine.</p>

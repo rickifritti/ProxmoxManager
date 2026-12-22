@@ -23,6 +23,7 @@ export interface BulkDeps {
 	/** The current state of a container. Throws Refused if it cannot be updated. */
 	lookup: (vmid: number) => Promise<BulkTarget>;
 	patienceMs?: number;
+	onEnd?: (run: BulkRun) => void;
 }
 
 /** "sending": the order may or may not have arrived. Looks like "running" from outside. */
@@ -34,6 +35,7 @@ interface RunRow {
 	cancelled: number;
 	started_at: number;
 	ended_at: number | null;
+	schedule_id: string | null;
 }
 interface ItemRow {
 	run_id: string;
@@ -59,7 +61,7 @@ const resultState = (job: Job): BulkItemState =>
  * in the database and every order has its own mark, so a restart of the app
  * neither loses the queue nor starts an update twice.
  */
-export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS }: BulkDeps) {
+export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEnd }: BulkDeps) {
 	let note: string | null = null;
 	/** Since when the current container cannot be followed or started */
 	let stuckSince: number | null = null;
@@ -106,6 +108,8 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS }: Bu
 		for (const item of items) if (item.state === 'waiting') skip(item, problem);
 		db.prepare('UPDATE bulk_runs SET ended_at = ? WHERE id = ?').run(now(), run.id);
 		moving();
+		const ended = latest();
+		if (ended) onEnd?.(ended);
 	}
 
 	/** Looks after the container whose order has been sent. */
@@ -182,16 +186,38 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS }: Bu
 		}
 	}
 
+	/** The current run, or the last one until the user has put it away */
+	function latest(): BulkRun | null {
+		const run = db.prepare('SELECT * FROM bulk_runs WHERE dismissed = 0').get() as RunRow | undefined;
+		if (!run) return null;
+		return {
+			id: run.id,
+			onError: run.on_error,
+			schedule: run.schedule_id,
+			cancelled: run.cancelled === 1,
+			startedAt: run.started_at,
+			endedAt: run.ended_at,
+			note: run.ended_at === null ? note : null,
+			items: itemsOf(run.id).map(({ vmid, title, backup, state, result }) => ({
+				vmid,
+				title,
+				backup,
+				state: state === 'sending' ? 'running' : state,
+				...(result ? (JSON.parse(result) as ItemResult) : { problem: null, change: null, rebootRequired: false })
+			}))
+		};
+	}
+
 	return {
 		/** Puts a new run into the queue. Everything has to be checked before. Throws Refused. */
-		start(picks: { vmid: number; title: string; choice: BackupChoice }[], onError: OnError): void {
+		start(picks: { vmid: number; title: string; choice: BackupChoice }[], onError: OnError, schedule: string | null = null): void {
 			if (activeRun()) throw new Refused('Es läuft schon ein Lauf mit mehreren Updates.');
 			const id = randomUUID();
 			db.exec('BEGIN');
 			try {
 				// Only the latest run is ever shown. Logs stay with the helper.
 				db.exec('DELETE FROM bulk_runs');
-				db.prepare('INSERT INTO bulk_runs (id, on_error, started_at) VALUES (?, ?, ?)').run(id, onError, now());
+				db.prepare('INSERT INTO bulk_runs (id, on_error, started_at, schedule_id) VALUES (?, ?, ?, ?)').run(id, onError, now(), schedule);
 				const insert = db.prepare('INSERT INTO bulk_items (run_id, position, vmid, title, backup, ref) VALUES (?, ?, ?, ?, ?, ?)');
 				picks.forEach(({ vmid, title, choice }, position) =>
 					insert.run(id, position, vmid, title, choice, randomBytes(8).toString('hex'))
@@ -227,26 +253,7 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS }: Bu
 			db.exec('UPDATE bulk_runs SET dismissed = 1 WHERE ended_at IS NOT NULL');
 		},
 		isActive: () => activeRun() !== undefined,
-		/** The current run, or the last one until the user has put it away */
-		latest(): BulkRun | null {
-			const run = db.prepare('SELECT * FROM bulk_runs WHERE dismissed = 0').get() as RunRow | undefined;
-			if (!run) return null;
-			return {
-				id: run.id,
-				onError: run.on_error,
-				cancelled: run.cancelled === 1,
-				startedAt: run.started_at,
-				endedAt: run.ended_at,
-				note: run.ended_at === null ? note : null,
-				items: itemsOf(run.id).map(({ vmid, title, backup, state, result }) => ({
-					vmid,
-					title,
-					backup,
-					state: state === 'sending' ? 'running' : state,
-					...(result ? (JSON.parse(result) as ItemResult) : { problem: null, change: null, rebootRequired: false })
-				}))
-			};
-		},
+		latest,
 		clear() {
 			db.exec('DELETE FROM bulk_runs');
 			moving();

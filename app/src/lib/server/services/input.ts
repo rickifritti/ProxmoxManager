@@ -1,6 +1,6 @@
 import { isIconName } from '../../icon-names.ts';
 import { isBackupChoice } from '../../updates.ts';
-import type { BackupChoice, OnError, ServiceSettings } from '../../types.ts';
+import type { BackupChoice, OnError, ScheduleSpec, ServiceSettings } from '../../types.ts';
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -66,6 +66,45 @@ export function parseBulk(form: FormData): Parsed<BulkRequest> {
 	const onError = form.get('onError');
 	if (onError !== 'continue' && onError !== 'stop') return { ok: false, message: 'Wähle, was bei einem Fehler passiert.' };
 	return { ok: true, value: { picks, onError } };
+}
+
+const isZone = (zone: string): boolean => {
+	try {
+		return zone.length <= 60 && Boolean(new Intl.DateTimeFormat('de-DE', { timeZone: zone }));
+	} catch {
+		return false;
+	}
+};
+
+export function parseSchedule(form: FormData): Parsed<ScheduleSpec> {
+	const no = (message: string) => ({ ok: false, message }) as const;
+	const repeat = form.get('repeat');
+	if (repeat !== 'daily' && repeat !== 'weekly' && repeat !== 'monthly') return no('Wähle, wie oft der Zeitplan läuft.');
+	const day = (name: string, max: number): number | null => {
+		const raw = text(form, name);
+		return /^\d{1,2}$/.test(raw) && Number(raw) >= 1 && Number(raw) <= max ? Number(raw) : null;
+	};
+	const weekday = day('weekday', 7);
+	const monthday = day('monthday', 28);
+	if (repeat === 'weekly' && !weekday) return no('Wähle einen Wochentag.');
+	if (repeat === 'monthly' && !monthday) return no('Wähle einen Tag zwischen 1 und 28.');
+	const time = text(form, 'time');
+	if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return no('Gib eine Uhrzeit an, zum Beispiel 04:00.');
+	const zone = text(form, 'zone') || Intl.DateTimeFormat().resolvedOptions().timeZone;
+	if (!isZone(zone)) return no('Die Zeitzone ist unbekannt.');
+	const onError = form.get('onError');
+	if (onError !== 'continue' && onError !== 'stop') return no('Wähle, was bei einem Fehler passiert.');
+	const scope = form.get('scope');
+	if (scope !== 'all' && scope !== 'some') return no('Wähle, was aktualisiert werden soll.');
+	const vmids = [...new Set(form.getAll('vmid').map(String))].map(parseVmid);
+	if (scope === 'some' && (vmids.length === 0 || vmids.includes(undefined))) return no('Wähle mindestens einen Container.');
+	return {
+		ok: true,
+		value: {
+			repeat, weekday: weekday ?? 7, monthday: monthday ?? 1, time, zone, onError,
+			vmids: scope === 'all' ? null : vmids.filter((vmid) => vmid !== undefined)
+		}
+	};
 }
 
 export function parseServiceSettings(form: FormData): Parsed<ServiceSettings> {

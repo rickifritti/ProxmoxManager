@@ -18,6 +18,8 @@ import type {
 	PowerAction,
 	Problem,
 	Result,
+	Schedule,
+	ScheduleSpec,
 	Service,
 	Snapshot,
 	Task
@@ -40,6 +42,8 @@ import { forecast } from './forecast.ts';
 import { assess, byUrgency, headline, toService } from './health.ts';
 import { internalAddress, type BulkRequest } from './input.ts';
 import { explainHelperError } from './job-text.ts';
+import { resultText } from '../../updates.ts';
+import { createSchedules, safeChoice, scheduleAttention, type LaunchResult, type Schedules } from './schedules.ts';
 import { createPower, Refused, type Power } from './power.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
 import { backupStorage, createUpdates, type Updates } from './updates.ts';
@@ -52,6 +56,7 @@ export function setDemoScenario(scenario: DemoScenario) {
 	getUpdates().clear();
 	getBulk().clear();
 	getBackups().clear();
+	getSchedules().forgetResults();
 	demo?.reset();
 	demoHelper?.reset();
 }
@@ -135,8 +140,19 @@ function getBackups(): Backups {
 
 let bulk: Bulk | undefined;
 function getBulk(): Bulk {
-	bulk ??= createBulk({ db: getDb(), updates: getUpdates(), lookup: bulkTarget });
+	bulk ??= createBulk({
+		db: getDb(),
+		updates: getUpdates(),
+		lookup: bulkTarget,
+		onEnd: (run) => run.schedule && getSchedules().record(run.schedule, 'done', resultText(run.items))
+	});
 	return bulk;
+}
+
+let schedules: Schedules | undefined;
+function getSchedules(): Schedules {
+	schedules ??= createSchedules({ db: getDb(), launch: launchSchedule });
+	return schedules;
 }
 
 async function attempt<T>(load: () => Promise<T>): Promise<Result<T>> {
@@ -160,6 +176,8 @@ export interface HomeData {
 	failedJobs: FailedJob[];
 	/** Hosts whose logs cannot be read right now */
 	unreadableHosts: string[];
+	/** How the last run of a schedule went, until the user puts it away */
+	scheduled: { at: number; text: string } | null;
 }
 
 /** The overview, corrected for guests whose status has just changed. */
@@ -229,6 +247,7 @@ export function loadHome(): Promise<Result<HomeData>> {
 		const items = byUrgency([
 			...assess(overview, services, poolLimit),
 			...getUpdates().attention(services),
+			...scheduleAttention(getSchedules().unseen()),
 			// An offline host is reported already, and its services cannot be backed up now anyway.
 			...backupAttention(services.filter((service) => online.has(service.node)), infos, failedJobs)
 		]);
@@ -242,9 +261,15 @@ export function loadHome(): Promise<Result<HomeData>> {
 			backups: infos,
 			backupDays,
 			failedJobs,
-			unreadableHosts: getBackups().unreadable(onlineNames)
+			unreadableHosts: getBackups().unreadable(onlineNames),
+			scheduled: scheduledResult()
 		};
 	});
+}
+
+function scheduledResult(): HomeData['scheduled'] {
+	const run = getBulk().latest();
+	return run?.schedule && run.endedAt !== null ? { at: run.startedAt, text: resultText(run.items) } : null;
 }
 
 let readSnapshots: ((vmid: number, node: string, type: Guest['type']) => Promise<Snapshot[]>) | undefined;
@@ -490,6 +515,90 @@ export interface BulkView {
 	snapshotDays: number;
 }
 
+const isUnderBackup = (tasks: Task[], picks: Service[]) =>
+	tasks.some(
+		(task) =>
+			task.type === 'vzdump' &&
+			task.state === 'running' &&
+			// A job for several guests may get to any of them next.
+			picks.some((service) => service.node === task.node && (task.vmid === null || task.vmid === service.vmid))
+	);
+
+/** Starts the updates of a schedule, if there are any and nothing is in the way. */
+async function launchSchedule(schedule: Pick<Schedule, 'id' | 'vmids' | 'onError'>): Promise<LaunchResult> {
+	const wait = (reason: string): LaunchResult => ({ kind: 'wait', reason });
+	if (getBulk().isActive()) return wait('Es liefen schon andere Updates.');
+	forget();
+	const overview = await attempt(currentOverview);
+	if (!overview.ok) return wait(`${overview.problem.title}.`);
+	// Nobody has looked at the app for hours, so what it knows about versions is old.
+	await getUpdates().refreshInfo(overview.value.nodes.filter((node) => node.online).map((node) => node.name));
+	const home = await loadHome();
+	if (!home.ok) return wait(`${home.problem.title}.`);
+	const { services, overview: current } = home.value;
+
+	const wanted = services.filter((service) => service.update && (schedule.vmids?.includes(service.vmid) ?? true));
+	const online = new Set(current.nodes.filter((node) => node.online).map((node) => node.name));
+	const silent = [...new Set(wanted.map((service) => service.node))].filter((node) => !online.has(node) || getUpdates().problem(node));
+	const picks = wanted.filter(
+		(service) => service.update?.state === 'available' && !silent.includes(service.node) && !service.busy && !service.updating
+	);
+	if (picks.length === 0) {
+		if (silent.length > 0) return wait(`Der Update-Helfer war nicht erreichbar: ${silent.join(', ')}.`);
+		const unknown = wanted.filter((service) => service.update?.state !== 'current').length;
+		return {
+			kind: 'nothing',
+			text: `Nichts zu aktualisieren.${unknown > 0 ? ` Bei ${unknown} ${unknown === 1 ? 'Container' : 'Containern'} ist unbekannt, ob es ein Update gibt.` : ''}`
+		};
+	}
+	const tasks = await attempt(() => getSource().tasks());
+	if (!tasks.ok) return wait(`${tasks.problem.title}.`);
+	if (isUnderBackup(tasks.value, picks)) return wait('Es lief gerade ein Backup.');
+
+	const db = getDb();
+	const chosen = await Promise.all(
+		picks.map(async (service) => {
+			// If this fails, the check before each update finds out.
+			const config = await attempt(() => getSource().config(service));
+			const mounts = config.ok ? config.value.bindMounts : [];
+			return { vmid: service.vmid, title: service.title, choice: safeChoice(getBackupChoice(db, service.vmid), mounts) };
+		})
+	);
+	try {
+		getBulk().start(chosen, schedule.onError, schedule.id);
+	} catch (error) {
+		if (error instanceof Refused) return wait(error.message);
+		throw error;
+	}
+	return { kind: 'started', text: 'Läuft gerade.' };
+}
+
+export const listSchedules = (): Schedule[] => getSchedules().list();
+export const removeSchedule = (id: string) => getSchedules().remove(id);
+export const toggleSchedule = (id: string, enabled: boolean) => getSchedules().toggle(id, enabled);
+export const markSchedulesSeen = () => getSchedules().markSeen();
+
+/** Throws Refused. */
+export async function saveSchedule(id: string | null, spec: ScheduleSpec): Promise<void> {
+	if (spec.vmids) {
+		const home = await loadHome();
+		if (!home.ok) throw new Refused(`Nicht gespeichert. ${home.problem.title}.`);
+		const possible = new Set(home.value.services.filter((service) => service.update).map((service) => service.vmid));
+		if (!spec.vmids.every((vmid) => possible.has(vmid))) throw new Refused('Einen der gewählten Container kann die App nicht aktualisieren.');
+	}
+	getSchedules().save(id, spec);
+}
+
+/** Starts it right away, without changing when it is due. Throws Refused. */
+export async function runScheduleNow(id: string): Promise<void> {
+	const found = getSchedules().list().find((entry) => entry.id === id);
+	if (!found) throw new Refused('Diesen Zeitplan gibt es nicht mehr.');
+	const result = await launchSchedule(found);
+	if (result.kind === 'wait') throw new Refused(`Gerade nicht möglich. ${result.reason}`);
+	getSchedules().record(id, result.kind, result.text);
+	schedule(0);
+}
+
 let bindMounts: ((vmid: number, node: string) => Promise<string[]>) | undefined;
 
 export async function loadBulk({ services, overview }: HomeData): Promise<BulkView> {
@@ -547,7 +656,10 @@ async function work() {
 	working = true;
 	let next = IDLE_MS;
 	try {
-		if (await getBulk().step()) {
+		const busy = await getBulk().step();
+		// Also during a run, so that a schedule that is due knows why it has to wait.
+		await getSchedules().tick();
+		if (busy || getBulk().isActive()) {
 			next = BUSY_MS;
 			tidyAt = 0;
 		} else if (Date.now() >= tidyAt) {
