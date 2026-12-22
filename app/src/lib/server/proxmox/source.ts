@@ -1,4 +1,5 @@
 import type {
+	BackupJob,
 	Guest,
 	GuestConfig,
 	GuestInterface,
@@ -29,6 +30,8 @@ export interface ProxmoxSource {
 	nodeHistory(name: string, range: HistoryRange): Promise<HistoryPoint[]>;
 	/** VMIDs that are not part of any backup job */
 	withoutBackupJob(): Promise<Set<number>>;
+	/** Enabled backup jobs that name a storage */
+	backupJobs(): Promise<BackupJob[]>;
 	/** Current status, without the delay of up to ten seconds that overview() has */
 	status(guest: GuestRef): Promise<Pick<Guest, 'uptime'> & { status: GuestStatus }>;
 	/** Running tasks and the latest finished ones, newest first */

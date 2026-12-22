@@ -1,4 +1,5 @@
 import type {
+	BackupJob,
 	ClusterNode,
 	Guest,
 	GuestConfig,
@@ -42,6 +43,22 @@ const list = (value: unknown, separator: RegExp): string[] =>
 
 export const parseStatus = (value: unknown): GuestStatus =>
 	value === 'running' || value === 'stopped' ? value : 'unknown';
+
+/** Jobs for a whole pool do not say which guests they cover, so they match nothing. */
+export const parseBackupJobs = (jobs: Raw[]): BackupJob[] =>
+	jobs.flatMap((row) => {
+		const storage = str(row.storage);
+		if (!storage || (row.enabled !== undefined && !flag(row.enabled))) return [];
+		return [
+			{
+				storage,
+				node: str(row.node),
+				all: flag(row.all),
+				vmids: list(String(row.vmid ?? ''), /[,;\s]+/).map(Number),
+				exclude: list(String(row.exclude ?? ''), /[,;\s]+/).map(Number)
+			}
+		];
+	});
 
 export function parseGuests(resources: Raw[]): Guest[] {
 	const guests: Guest[] = [];

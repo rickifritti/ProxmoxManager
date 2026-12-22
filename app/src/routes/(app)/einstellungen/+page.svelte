@@ -70,28 +70,6 @@
 	</section>
 
 	<section class="card p-5 sm:p-6">
-		<h2 class="section-title">Backup vor einem Update</h2>
-		{#if data.backupTargets.length === 0}
-			<p class="mt-2 text-soft">In Proxmox ist kein Speicher für Backups eingerichtet.</p>
-		{:else}
-			<form method="POST" action="?/backupStorage" class="mt-3" {@attach fromAction(enhance, () => keepValues)}>
-				<input type="hidden" name="csrf" value={data.csrf} />
-				<label for="backupStorage" class="text-soft">Speicher für Dienste, die mit „Backup“ gesichert werden</label>
-				<div class="mt-2 flex gap-2">
-					<select id="backupStorage" class="field max-w-72" name="backupStorage" required>
-						{#if !data.backupStorage && data.backupTargets.length > 1}<option value="">Bitte wählen</option>{/if}
-						{#each data.backupTargets as name (name)}<option value={name} selected={name === data.backupStorage}>{name}</option>{/each}
-					</select>
-					<button class="btn btn-main">Speichern</button>
-				</div>
-				<p class="mt-2 min-h-6" role="status">
-					{#if form && 'storageMessage' in form}<span class="text-bad">{form.storageMessage}</span>{:else if form && 'storageSaved' in form}Gespeichert.{/if}
-				</p>
-			</form>
-		{/if}
-	</section>
-
-	<section class="card p-5 sm:p-6">
 		<h2 class="section-title">Snapshots nach einem Update</h2>
 		<form method="POST" action="?/snapshotDays" class="mt-3" {@attach fromAction(enhance, () => keepValues)}>
 			<input type="hidden" name="csrf" value={data.csrf} />

@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { isUpdatable } from '../../updates.ts';
-import type { AttentionItem, BackupChoice, Guest, Job, Problem, Service, StorageInfo, UpdateInfo } from '../../types.ts';
-import { getBackupStorage, getPoolLimit, setBackupChoice } from '../db/settings.ts';
+import type { AttentionItem, BackupChoice, BackupJob, Guest, Job, Problem, Service, StorageInfo, UpdateInfo } from '../../types.ts';
+import { getPoolLimit, setBackupChoice } from '../db/settings.ts';
 import { HelperError, type HelperOrder, type HelperSource, type LogChunk } from '../helper/source.ts';
 import { internalAddress } from './input.ts';
 import { explainHelperError, explainJob } from './job-text.ts';
@@ -26,7 +26,8 @@ export interface UpdatesDeps {
 export interface UpdateOptions {
 	choice: BackupChoice;
 	bindMounts: string[];
-	storages: string[];
+	/** Where a backup goes. null: Proxmox has no storage for it on this host. */
+	storage: string | null;
 	checkUrl: string | null;
 }
 
@@ -130,9 +131,9 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 		if (choice === 'snapshot' && options.bindMounts.length > 0) {
 			throw new Refused('Ein Snapshot geht hier nicht. Wähle stattdessen „Backup“.');
 		}
-		const storage = choice === 'backup' ? chooseStorage(getBackupStorage(db), options.storages) : null;
+		const storage = choice === 'backup' ? options.storage : null;
 		if (choice === 'backup' && !storage) {
-			throw new Refused('Wähle zuerst in den Einstellungen, wohin Backups gehen.');
+			throw new Refused('In Proxmox gibt es auf diesem Host keinen Speicher für Backups.');
 		}
 		const checkUrl = internalAddress(options.checkUrl);
 		return {
@@ -240,15 +241,21 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 
 export type Updates = ReturnType<typeof createUpdates>;
 
-/** Storages on this host that take backups */
-export const backupStorages = (storages: StorageInfo[], node: string): string[] => [
-	...new Set(
-		storages
-			.filter((s) => s.available && s.content.includes('backup') && (s.node === null || s.node === node))
-			.map((s) => s.name)
-	)
-];
-
-/** The chosen storage, or the only one there is. Never a guess between several. */
-export const chooseStorage = (chosen: string | null, available: string[]): string | null =>
-	chosen ? (available.includes(chosen) ? chosen : null) : available.length === 1 ? available[0]! : null;
+/**
+ * Where Proxmox would put a backup of this container: the storage of the job
+ * that already covers it. Without such a job, the storage with the most free space.
+ */
+export function backupStorage(guest: Pick<Guest, 'vmid' | 'node'>, storages: StorageInfo[], jobs: BackupJob[]): string | null {
+	const usable = storages.filter(
+		(s) => s.available && s.content.includes('backup') && (s.node === null || s.node === guest.node)
+	);
+	const job = jobs.find(
+		(entry) =>
+			(entry.node === null || entry.node === guest.node) &&
+			(entry.all ? !entry.exclude.includes(guest.vmid) : entry.vmids.includes(guest.vmid)) &&
+			usable.some((s) => s.name === entry.storage)
+	);
+	if (job) return job.storage;
+	const free = (s: StorageInfo) => (s.size ?? 0) - (s.used ?? 0);
+	return usable.toSorted((a, b) => free(b) - free(a))[0]?.name ?? null;
+}

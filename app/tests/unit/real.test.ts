@@ -216,6 +216,18 @@ describe('Proxmox-Anbindung', () => {
 		expect(await source().nodeHistory('a', 'day')).toEqual([{ time: 60, cpu: 0.1, mem: 5, netIn: 1, netOut: 2 }]);
 		expect(new Set(requests.map((r) => r.method))).toEqual(new Set(['GET']));
 	});
+	it('liest, wohin die Backup-Aufträge schreiben', async () => {
+		answers['/cluster/backup'] = [
+			{ id: 'a', storage: 'nas', all: 1, exclude: '102,103', enabled: 1 },
+			{ id: 'b', storage: 'usb', vmid: '101, 104', node: 'a' },
+			{ id: 'c', storage: 'alt', all: 1, enabled: 0 },
+			{ id: 'd', dumpdir: '/tmp', all: 1 }
+		];
+		expect(await source().backupJobs()).toEqual([
+			{ storage: 'nas', node: null, all: true, vmids: [], exclude: [102, 103] },
+			{ storage: 'usb', node: 'a', all: false, vmids: [101, 104], exclude: [] }
+		]);
+	});
 	it('blendet den Eintrag „current“ bei Snapshots aus', async () => {
 		answers['/nodes/a/lxc/101/snapshot'] = [{ name: 'alt', snaptime: 1 }, { name: 'neu', snaptime: 2 }, { name: 'current' }];
 		const names = (await source().snapshots({ vmid: 101, type: 'lxc', node: 'a' })).map((s) => s.name);

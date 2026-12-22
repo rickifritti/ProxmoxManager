@@ -65,6 +65,7 @@ test('Bind-Mount, eigener Container und fehlender Helfer', async ({ page, contex
 	await expect(panel(page).getByRole('radio', { name: 'Snapshot' })).toBeDisabled();
 	await expect(panel(page).getByRole('radio', { name: 'Backup' })).toBeChecked();
 	await expect(panel(page)).toContainText('Nicht im Backup: /mnt/medien');
+	await expect(panel(page)).toContainText('Es landet auf backup-nas.');
 
 	const csrf = await page.locator('input[name=csrf]').first().inputValue();
 	const post = async (path: string, form: Record<string, string>) => {

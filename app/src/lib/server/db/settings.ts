@@ -82,11 +82,6 @@ export const getPoolLimit = (db: DatabaseSync) =>
 export const setPoolLimit = (db: DatabaseSync, percent: number) =>
 	setSetting(db, 'pool_limit', String(percent));
 
-/** Where backups before an update go. null: not chosen yet. */
-export const getBackupStorage = (db: DatabaseSync) => getSetting(db, 'backup_storage');
-export const setBackupStorage = (db: DatabaseSync, name: string) =>
-	setSetting(db, 'backup_storage', name);
-
 /** Snapshots made before an update are deleted after this many days. */
 export const getSnapshotDays = (db: DatabaseSync) =>
 	Number(getSetting(db, 'snapshot_days') ?? DEFAULT_SNAPSHOT_DAYS);

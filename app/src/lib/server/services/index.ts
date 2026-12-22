@@ -21,7 +21,7 @@ import type {
 import { cached } from '../cache.ts';
 import { getConfig } from '../config.ts';
 import { getDb } from '../db/index.ts';
-import { getAllServiceSettings, getBackupChoice, getBackupStorage, getPoolLimit, getSnapshotDays } from '../db/settings.ts';
+import { getAllServiceSettings, getBackupChoice, getPoolLimit, getSnapshotDays } from '../db/settings.ts';
 import { createDemoSource, type DemoScenario } from '../proxmox/demo.ts';
 import { createDemoHelper, demoReleases } from '../helper/demo.ts';
 import { createRealHelper } from '../helper/real.ts';
@@ -36,7 +36,7 @@ import { internalAddress, type BulkRequest } from './input.ts';
 import { explainHelperError } from './job-text.ts';
 import { createPower, Refused, type Power } from './power.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
-import { backupStorages, chooseStorage, createUpdates, type Updates } from './updates.ts';
+import { backupStorage, createUpdates, type Updates } from './updates.ts';
 
 let demoScenario: DemoScenario = 'problems';
 export const getDemoScenario = () => demoScenario;
@@ -69,7 +69,8 @@ function getSource(): ProxmoxSource {
 				...real,
 				overview,
 				tasks,
-				withoutBackupJob: cached(60_000, real.withoutBackupJob)
+				withoutBackupJob: cached(60_000, real.withoutBackupJob),
+				backupJobs: cached(60_000, real.backupJobs)
 			};
 		} else {
 			source = demo = createDemoSource(getDemoScenario);
@@ -249,6 +250,11 @@ export async function loadDetails(service: Service, range: HistoryRange): Promis
 	return { config, snapshots, interfaces, history, inBackupJob };
 }
 
+async function storageFor(guest: Pick<Service, 'vmid' | 'node'>, storages: Overview['storages']): Promise<string | null> {
+	// Without the list of jobs there is still a storage to use.
+	return backupStorage(guest, storages, await getSource().backupJobs().catch(() => []));
+}
+
 export interface UpdateView {
 	/** Set when the helper on this host cannot be used */
 	problem: Problem | null;
@@ -258,7 +264,7 @@ export interface UpdateView {
 	choice: BackupChoice;
 	/** Folders of the host that make a snapshot impossible */
 	bindMounts: string[];
-	/** null: the user has to choose one in the settings first */
+	/** Where a backup goes. null: Proxmox has no storage for it. */
 	storage: string | null;
 	checkUrl: string | null;
 	/** Update whose snapshot can be restored */
@@ -266,12 +272,12 @@ export interface UpdateView {
 }
 
 /** null if the app cannot update this service at all. */
-export function describeUpdate(service: Service, details: ServiceDetails, storages: Overview['storages']): UpdateView | null {
+export async function describeUpdate(service: Service, details: ServiceDetails, storages: Overview['storages']): Promise<UpdateView | null> {
 	if (!service.update) return null;
 	const db = getDb();
 	const jobs = getUpdates().jobsOf(service).filter((job) => job.type !== 'cleanup').slice(0, 10);
 	const bindMounts = details.config.ok ? details.config.value.bindMounts : [];
-	const storage = chooseStorage(getBackupStorage(db), backupStorages(storages, service.node));
+	const storage = await storageFor(service, storages);
 	const saved = getBackupChoice(db, service.vmid);
 	// Attempts that ended before the update began changed nothing, so they do not count.
 	const last = jobs.find(
@@ -312,7 +318,7 @@ export async function startUpdate(vmid: number, choice: BackupChoice, remember: 
 		choice,
 		remember,
 		bindMounts: config.value.bindMounts,
-		storages: backupStorages(overview.storages, service.node),
+		storage: await storageFor(service, overview.storages),
 		checkUrl: checkAddress(service)
 	});
 	forget();
@@ -333,7 +339,7 @@ async function bulkTarget(vmid: number): Promise<BulkTarget> {
 		busy: getPower().active(vmid) !== null,
 		options: {
 			bindMounts: config.bindMounts,
-			storages: backupStorages(overview.storages, guest.node),
+			storage: await storageFor(guest, overview.storages),
 			checkUrl: checkAddress({ vmid, link: getAllServiceSettings(getDb()).get(vmid)?.link ?? null })
 		}
 	};
@@ -355,7 +361,7 @@ export async function startBulk({ picks, onError }: BulkRequest): Promise<void> 
 				getUpdates().prepare(service, {
 					choice,
 					bindMounts: config.value.bindMounts,
-					storages: backupStorages(home.value.overview.storages, service.node),
+					storage: await storageFor(service, home.value.overview.storages),
 					checkUrl: null
 				});
 			} catch (error) {
@@ -406,7 +412,7 @@ export async function loadBulk({ services, overview }: HomeData): Promise<BulkVi
 				{
 					standard: saved === 'snapshot' && mounts.length > 0 ? 'backup' : saved,
 					bindMounts: mounts,
-					storage: chooseStorage(getBackupStorage(db), backupStorages(overview.storages, service.node)),
+					storage: await storageFor(service, overview.storages),
 					blocked: problem ? `${problem.title}.` : service.status !== 'running' ? 'Geht nur, wenn der Dienst läuft.' : null
 				}
 			];

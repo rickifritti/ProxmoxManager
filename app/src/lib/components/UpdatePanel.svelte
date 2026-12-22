@@ -53,7 +53,7 @@
 			update.bindMounts.length > 0
 				? `Ein Snapshot geht hier nicht, weil der Container einen Ordner vom Host nutzt: ${update.bindMounts.join(', ')}`
 				: null,
-		backup: update.storage ? null : 'Für „Backup“ fehlt ein Speicher. Wähle ihn in den Einstellungen.',
+		backup: update.storage ? null : '„Backup“ geht nicht: In Proxmox gibt es auf diesem Host keinen Speicher dafür.',
 		none: null
 	});
 	const cannotStart = $derived(service.status !== 'running' || Boolean(service.busy) || Boolean(control.pending[service.vmid]));
@@ -213,7 +213,7 @@
 					{/each}
 				</div>
 			</fieldset>
-			<p class="mt-2 text-sm text-soft">{blocked[choice] === null ? backupText[choice].hint : ''}</p>
+			<p class="mt-2 text-sm text-soft">{blocked[choice] === null ? backupText[choice].hint : ''}{choice === 'backup' && update.storage ? ` Es landet auf ${update.storage}.` : ''}</p>
 			{#if choice === 'backup' && update.bindMounts.length > 0}
 				<p class="mt-1 text-sm">Nicht im Backup: <span class="font-mono wrap-anywhere">{update.bindMounts.join(', ')}</span></p>
 			{/if}

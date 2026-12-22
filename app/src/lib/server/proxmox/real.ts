@@ -3,6 +3,7 @@ import type { ProxmoxConfig } from '../config.ts';
 import { cached } from '../cache.ts';
 import { ProxmoxClient } from './client.ts';
 import {
+	parseBackupJobs,
 	parseCluster,
 	parseConfig,
 	num,
@@ -129,6 +130,7 @@ export function createRealSource(config: ProxmoxConfig): ProxmoxSource {
 		withoutBackupJob: async () =>
 			new Set(
 				rows(await client.get('/cluster/backup-info/not-backed-up')).map((row) => Number(row.vmid))
-			)
+			),
+		backupJobs: async () => parseBackupJobs(rows(await client.get('/cluster/backup')))
 	};
 }

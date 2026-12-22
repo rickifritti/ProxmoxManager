@@ -44,7 +44,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		nodeOnline: home.value.overview.nodes.some((n) => n.name === service.node && n.online),
 		tasks: home.value.tasks.filter((task) => task.vmid === vmid).slice(0, 5),
 		details,
-		update: describeUpdate(service, details, home.value.overview.storages),
+		update: await describeUpdate(service, details, home.value.overview.storages),
 		settings: getAllServiceSettings(getDb()).get(vmid) ?? null
 	};
 };

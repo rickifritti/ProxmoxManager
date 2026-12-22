@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getBackupChoice, setBackupStorage } from '../../src/lib/server/db/settings.ts';
+import { getBackupChoice } from '../../src/lib/server/db/settings.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
 import { createDemoHelper, demoReleases } from '../../src/lib/server/helper/demo.ts';
 import { HelperError, type HelperSource } from '../../src/lib/server/helper/source.ts';
@@ -8,8 +8,8 @@ import { createDemoSource, type DemoHost, type DemoScenario } from '../../src/li
 import { toService } from '../../src/lib/server/services/health.ts';
 import { Refused } from '../../src/lib/server/services/power.ts';
 import { createDemoReleases } from '../../src/lib/server/services/releases.ts';
-import { backupStorages, chooseStorage, createUpdates, type Updates } from '../../src/lib/server/services/updates.ts';
-import type { BackupChoice, Guest, StorageInfo } from '../../src/lib/types.ts';
+import { backupStorage, createUpdates, type Updates } from '../../src/lib/server/services/updates.ts';
+import type { BackupChoice, BackupJob, Guest, StorageInfo } from '../../src/lib/types.ts';
 
 let scenario: DemoScenario;
 let db: DatabaseSync;
@@ -30,7 +30,7 @@ beforeEach(async () => {
 const guest = async (vmid: number): Promise<Guest> =>
 	(await host.overview()).guests.find((entry) => entry.vmid === vmid)!;
 const options = (choice: BackupChoice, change: Partial<Parameters<Updates['start']>[1]> = {}) => ({
-	choice, remember: false, bindMounts: [], storages: ['backup-nas'], checkUrl: 'http://192.168.1.20/', ...change
+	choice, remember: false, bindMounts: [], storage: 'backup-nas', checkUrl: 'http://192.168.1.20/', ...change
 });
 /** Runs an update to its end and returns the job. */
 async function run(vmid: number, choice: BackupChoice = 'snapshot', change = {}) {
@@ -72,11 +72,9 @@ describe('Update starten', () => {
 		const spy = vi.spyOn(helper, 'start');
 		const jellyfin = await guest(104);
 		await expect(updates.start(jellyfin, options('snapshot', { bindMounts: ['/mnt/medien'] }))).rejects.toThrow(/Snapshot geht hier nicht/);
-		await expect(updates.start(jellyfin, options('backup', { storages: [] }))).rejects.toThrow(/Einstellungen/);
-		await expect(updates.start(jellyfin, options('backup', { storages: ['a', 'b'] }))).rejects.toThrow(/Einstellungen/);
+		await expect(updates.start(jellyfin, options('backup', { storage: null }))).rejects.toThrow(/keinen Speicher/);
 		expect(spy).not.toHaveBeenCalled();
-		setBackupStorage(db, 'b');
-		await updates.start(jellyfin, options('backup', { storages: ['a', 'b'], bindMounts: ['/mnt/medien'] }));
+		await updates.start(jellyfin, options('backup', { storage: 'b', bindMounts: ['/mnt/medien'] }));
 		expect(spy.mock.calls[0]?.[1]).toEqual({
 			type: 'update', vmid: 104, backup: 'backup', storage: 'b', poolLimit: 85, checkUrl: 'http://192.168.1.20/'
 		});
@@ -167,11 +165,20 @@ describe('Speicher für Backups', () => {
 	const storage = (name: string, node: string | null, change: Partial<StorageInfo> = {}): StorageInfo => ({
 		name, node, type: 'nfs', content: ['backup'], used: 1, size: 2, available: true, ...change
 	});
-	it('nimmt nur passende Speicher und rät nicht', () => {
-		const all = [storage('nas', null), storage('usb', 'a'), storage('usb', 'b'), storage('iso', 'a', { content: ['iso'] }), storage('weg', 'a', { available: false })];
-		expect(backupStorages(all, 'a')).toEqual(['nas', 'usb']);
-		expect(chooseStorage(null, ['nas', 'usb'])).toBeNull();
-		expect(chooseStorage(null, ['nas'])).toBe('nas');
-		expect(chooseStorage('usb', ['nas'])).toBeNull();
+	const all = [
+		storage('nas', null, { size: 100, used: 90 }), storage('usb', 'a', { size: 100, used: 10 }), storage('usb', 'b'),
+		storage('iso', 'a', { content: ['iso'], size: 999 }), storage('weg', null, { available: false, size: 999 })
+	];
+	const job = (name: string, change: Partial<BackupJob> = {}): BackupJob => ({ storage: name, node: null, all: true, vmids: [], exclude: [], ...change });
+	const pick = (jobs: BackupJob[], node = 'a') => backupStorage({ vmid: 101, node }, all, jobs);
+	it('nimmt den Speicher des Auftrags, der den Container schon sichert', () => {
+		expect(pick([job('nas')])).toBe('nas');
+		expect(pick([job('usb', { all: false, vmids: [102] }), job('nas', { all: false, vmids: [101] })])).toBe('nas');
+	});
+	it('nimmt sonst den mit dem meisten freien Platz', () => {
+		expect(pick([])).toBe('usb');
+		expect(pick([], 'c')).toBe('nas');
+		expect(pick([job('nas', { exclude: [101] }), job('nas', { node: 'b' }), job('weg')])).toBe('usb');
+		expect(backupStorage({ vmid: 101, node: 'a' }, [], [job('nas')])).toBeNull();
 	});
 });

@@ -445,6 +445,11 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 		async withoutBackupJob() {
 			check();
 			return new Set(guests.filter((guest) => guest.noBackupJob).map((guest) => guest.vmid));
+		},
+		async backupJobs() {
+			check();
+			const exclude = guests.filter((guest) => guest.noBackupJob).map((guest) => guest.vmid);
+			return [{ storage: 'backup-nas', node: null, all: true, vmids: [], exclude }];
 		}
 	};
 }

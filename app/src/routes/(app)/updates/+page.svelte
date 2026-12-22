@@ -150,6 +150,7 @@
 											{choice === 'backup' ? 'Der Ordner ist nicht im Backup.' : ''}
 										</p>
 									{/if}
+									{#if choice === 'backup' && info.storage}<p class="mt-2 text-sm text-soft">Das Backup landet auf {info.storage}.</p>{/if}
 									{#if choice === 'none'}<p class="mt-2 text-sm">{backupText.none.hint}</p>{/if}
 								</fieldset>
 							{/if}
@@ -166,7 +167,7 @@
 					</button>
 				</div>
 				{#if missingStorage.length > 0}
-					<p class="mt-2 text-sm">Für „Backup“ fehlt ein Speicher ({missingStorage.map((s) => s.title).join(', ')}). <a class="underline" href={resolve('/(app)/einstellungen')}>In den Einstellungen wählen</a></p>
+					<p class="mt-2 text-sm">„Backup“ geht hier nicht, weil es in Proxmox keinen Speicher dafür gibt: {missingStorage.map((s) => s.title).join(', ')}</p>
 				{/if}
 				{#if form && 'message' in form}<p class="mt-2 text-bad" role="alert">{form.message}</p>{/if}
 			</div>

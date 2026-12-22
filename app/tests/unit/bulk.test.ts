@@ -26,7 +26,7 @@ const lookup = async (vmid: number): Promise<BulkTarget> => {
 	const found = await guest(vmid);
 	if (!found) throw new Refused('weg');
 	const { bindMounts } = await host.config(found);
-	return { guest: found, busy: false, options: { bindMounts, storages: ['backup-nas'], checkUrl: 'http://192.168.1.20/' } };
+	return { guest: found, busy: false, options: { bindMounts, storage: 'backup-nas', checkUrl: 'http://192.168.1.20/' } };
 };
 const newUpdates = () => createUpdates({ helper, releases: createDemoReleases(demoReleases), db, ownVmid: 100, jobsTtl: 0 });
 const newBulk = (change: Partial<Parameters<typeof createBulk>[0]> = {}) => createBulk({ db, updates, lookup, ...change });

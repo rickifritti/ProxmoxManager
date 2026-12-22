@@ -14,7 +14,7 @@ const texts: Record<string, Text> = {
 	locked: ['Der Dienst ist gerade gesperrt', 'Proxmox arbeitet noch daran, zum Beispiel an einem Backup. Versuche es danach noch einmal.'],
 	unknown_system: ['Das System im Container ist unbekannt', 'Aktualisiere ihn in der Konsole von Proxmox.'],
 	bind_mount: ['Ein Snapshot geht hier nicht', 'Der Container nutzt einen Ordner vom Host. Wähle stattdessen „Backup“.'],
-	storage_missing: ['Der Speicher für Backups ist nicht erreichbar', 'Prüfe ihn in Proxmox, oder wähle in den Einstellungen einen anderen.'],
+	storage_missing: ['Der Speicher für Backups ist nicht erreichbar', 'Prüfe in Proxmox, ob er aktiv ist.'],
 	pool_full: ['Zu wenig Speicher für ein sicheres Update', 'Der Thin-Pool liegt über dem Grenzwert. Schaffe erst Platz, sonst können alle Dienste darauf ausfallen.'],
 	pool_unknown: ['Der freie Speicher ist unbekannt', 'Der Füllstand des Thin-Pools war nicht lesbar. Deshalb ist nichts passiert.'],
 	no_updater: ['Der Update-Befehl fehlt', 'Im Container gibt es kein /usr/bin/update, oder er antwortet nicht.'],

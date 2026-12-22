@@ -57,6 +57,17 @@ export interface StorageInfo {
 	available: boolean;
 }
 
+/** A scheduled backup in Proxmox */
+export interface BackupJob {
+	storage: string;
+	/** null: runs on all nodes */
+	node: string | null;
+	/** Covers every guest except the excluded ones */
+	all: boolean;
+	vmids: number[];
+	exclude: number[];
+}
+
 export interface Overview {
 	clusterName: string | null;
 	/** null when the host is not part of a cluster */
