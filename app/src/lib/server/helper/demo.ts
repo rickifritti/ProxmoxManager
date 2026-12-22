@@ -53,16 +53,30 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 	let round = 0;
 	let counter = 0;
 
+	const snapshotName = (at: number) => {
+		const local = new Date(at * 1000 - new Date(at * 1000).getTimezoneOffset() * 60_000);
+		const stamp = local.toISOString().replace(/[-:]/g, '');
+		return `vor-update-${stamp.slice(0, 8)}-${stamp.slice(9, 13)}`;
+	};
 	const newJob = (node: string, vmid: number, type: HelperJob['type']): DemoJob => ({
-		id: (0x1000 + counter++).toString(16).padStart(16, '0'), node, type, vmid, backup: null, state: 'running',
-		step: 'check', error: null, detail: null, snapshot: null, backedUp: false, rolledBack: false, verified: null,
+		id: (0x1000 + counter++).toString(16).padStart(16, '0'), node, type, ref: null, target: null, vmid, backup: null, state: 'running',
+		step: 'check', error: null, detail: null, snapshot: null, snapshotDeleted: false, backedUp: false, rolledBack: false, verified: null,
 		changes: [], rebootRequired: false, startedAt: now(), endedAt: null, log: ''
 	});
 	function reset() {
 		round++;
 		versions.clear();
 		const old = newJob('pve-1', 103, 'update');
+		const kept = newJob('pve-2', 205, 'update');
+		const keptAt = now() - 5 * 86_400;
+		const keptName = snapshotName(keptAt);
+		host.addSnapshot(205, keptName, keptAt);
 		jobs = [
+			{
+				...kept, backup: 'snapshot', state: 'done', step: 'verify', verified: 'ok', snapshot: keptName, startedAt: keptAt,
+				endedAt: keptAt + 95, changes: [{ name: 'uptimekuma', from: '2.0.1', to: '2.0.2' }],
+				log: `== Prüfen\n== Snapshot ${keptName}\n== Update von uptimekuma\nUpdated successfully!\n== Der Dienst antwortet mit 200 OK\n`
+			},
 			{
 				...old, backup: 'snapshot', state: 'done', step: 'verify', verified: 'ok', startedAt: now() - 262_000,
 				endedAt: now() - 261_820, changes: [{ name: 'vaultwarden', from: '1.34.3', to: '1.35.1' }],
@@ -92,6 +106,14 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 		const step = (name: JobStep) => (job.step = name);
 
 		await say('== Prüfen');
+		if (order.type === 'cleanup') {
+			if (job.vmid === 302) return end('failed', 'locked', 'backup');
+			step('cleanup');
+			await say(`== Snapshot löschen: ${job.snapshot}`);
+			host.removeSnapshot(job.vmid, job.snapshot!);
+			for (const other of jobs) if (other.id === order.job) other.snapshotDeleted = true;
+			return end('done');
+		}
 		if (!host.isRunning(job.vmid)) return end('failed', 'not_running', 'Der Container läuft nicht');
 		if (order.type === 'update') {
 			if (job.vmid === 302) return end('failed', 'locked', 'backup');
@@ -104,9 +126,7 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 
 			step('backup');
 			if (order.backup === 'snapshot') {
-				const local = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000);
-				const stamp = local.toISOString().replace(/[-:]/g, '');
-				const name = `vor-update-${stamp.slice(0, 8)}-${stamp.slice(9, 13)}`;
+				const name = snapshotName(now());
 				await say(`== Snapshot ${name}`);
 				await say(`  Logical volume "snap_vm-${job.vmid}-disk-0_${name}" created.`, 1);
 				host.addSnapshot(job.vmid, name);
@@ -200,12 +220,20 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 		},
 		async start(node, order) {
 			check(node);
+			const ref = order.type === 'update' ? (order.ref ?? null) : null;
+			const known = ref && jobs.find((job) => job.ref === ref);
+			if (known) return { ...known };
 			if (jobs.some((job) => job.node === node && job.state === 'running')) {
 				throw new HelperError('refused', '409 busy', 'busy');
 			}
 			const job = newJob(node, order.vmid, order.type);
-			if (order.type === 'update') job.backup = order.backup;
-			else job.snapshot = jobs.find((entry) => entry.id === order.job)?.snapshot ?? null;
+			if (order.type === 'update') Object.assign(job, { backup: order.backup, ref });
+			else {
+				const update = jobs.find((entry) => entry.id === order.job && entry.vmid === order.vmid && !entry.snapshotDeleted);
+				if (!update?.snapshot) throw new HelperError('refused', '400 invalid job', 'invalid');
+				job.snapshot = update.snapshot;
+				if (order.type === 'cleanup') job.target = update.id;
+			}
 			jobs.push(job);
 			run(job, order).catch(() => undefined);
 			return { ...job };

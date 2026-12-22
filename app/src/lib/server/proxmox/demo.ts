@@ -101,7 +101,8 @@ const VLAN: Record<number, number> = { 204: 30, 305: 30 };
 /** What the demo of the update helper needs to change here */
 export interface DemoHost extends ProxmoxSource {
 	reset(): void;
-	addSnapshot(vmid: number, name: string): void;
+	addSnapshot(vmid: number, name: string, at?: number): void;
+	removeSnapshot(vmid: number, name: string): void;
 	poolShare(node: string): number;
 	isRunning(vmid: number): boolean;
 }
@@ -262,9 +263,11 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 			extraSnapshots.clear();
 			ownTasks = [];
 		},
-		addSnapshot(vmid, name) {
-			const at = Math.floor(Date.now() / 1000);
+		addSnapshot(vmid, name, at = Math.floor(Date.now() / 1000)) {
 			extraSnapshots.set(vmid, [{ name, at }, ...(extraSnapshots.get(vmid) ?? [])]);
+		},
+		removeSnapshot(vmid, name) {
+			extraSnapshots.set(vmid, (extraSnapshots.get(vmid) ?? []).filter((entry) => entry.name !== name));
 		},
 		poolShare: poolUse,
 		isRunning: (vmid) => toGuest(find(vmid), getScenario(), start).status === 'running',

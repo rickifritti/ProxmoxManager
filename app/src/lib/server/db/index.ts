@@ -55,6 +55,30 @@ const migrations = [
 		id TEXT PRIMARY KEY,
 		at INTEGER NOT NULL
 	) STRICT;
+	`,
+	`
+	CREATE TABLE bulk_runs (
+		id TEXT PRIMARY KEY,
+		on_error TEXT NOT NULL,
+		cancelled INTEGER NOT NULL DEFAULT 0,
+		started_at INTEGER NOT NULL,
+		ended_at INTEGER,
+		dismissed INTEGER NOT NULL DEFAULT 0
+	) STRICT;
+	-- Never two runs at once
+	CREATE UNIQUE INDEX one_active_run ON bulk_runs ((1)) WHERE ended_at IS NULL;
+	CREATE TABLE bulk_items (
+		run_id TEXT NOT NULL REFERENCES bulk_runs(id) ON DELETE CASCADE,
+		position INTEGER NOT NULL,
+		vmid INTEGER NOT NULL,
+		title TEXT NOT NULL,
+		backup TEXT NOT NULL,
+		ref TEXT NOT NULL UNIQUE,
+		node TEXT,
+		state TEXT NOT NULL DEFAULT 'waiting',
+		result TEXT,
+		PRIMARY KEY (run_id, position)
+	) STRICT;
 	`
 ];
 

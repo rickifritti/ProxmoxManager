@@ -91,6 +91,21 @@
 		{/if}
 	</section>
 
+	<section class="card p-5 sm:p-6">
+		<h2 class="section-title">Snapshots nach einem Update</h2>
+		<form method="POST" action="?/snapshotDays" class="mt-3" {@attach fromAction(enhance, () => keepValues)}>
+			<input type="hidden" name="csrf" value={data.csrf} />
+			<label for="snapshotDays" class="text-soft">Nach so vielen Tagen löscht die App sie (1 bis 90). Deine eigenen Snapshots bleiben immer.</label>
+			<div class="mt-2 flex gap-2">
+				<input id="snapshotDays" class="field max-w-28" type="number" inputmode="numeric" name="snapshotDays" min="1" max="90" required defaultValue={data.snapshotDays} />
+				<button class="btn btn-main">Speichern</button>
+			</div>
+			<p class="mt-2 min-h-6" role="status">
+				{#if form && 'daysMessage' in form}<span class="text-bad">{form.daysMessage}</span>{:else if form && 'daysSaved' in form}Gespeichert.{/if}
+			</p>
+		</form>
+	</section>
+
 	<section class="card flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
 		<div>
 			<h2 class="section-title">Konto</h2>

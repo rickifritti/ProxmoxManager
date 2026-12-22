@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
+import { chooseScenario, expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
 
 watchConsole();
 
@@ -43,17 +43,17 @@ test('Startseite beantwortet, ob alles läuft', async ({ page }) => {
 test('alle Demo-Fälle sind verständlich', async ({ page }) => {
 	await login(page, 'healthy');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alles läuft');
-	await page.getByLabel('Demo').selectOption('node-offline');
+	await chooseScenario(page, 'node-offline');
 	await expect(page.getByText('Host pve-3 ist offline')).toBeVisible();
 	await page.goto('/dienst/303');
 	await expect(page.getByText('Host pve-3 ist offline. Deshalb')).toBeVisible();
-	await page.getByLabel('Demo').selectOption('unreachable');
+	await chooseScenario(page, 'unreachable');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Proxmox ist nicht erreichbar');
 	await page.getByText('Originalmeldung').click();
 	await expect(page.getByText('EHOSTUNREACH')).toBeVisible();
 	await page.goto('/speicher');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Proxmox ist nicht erreichbar');
-	await page.getByLabel('Demo').selectOption('problems');
+	await chooseScenario(page, 'problems');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 Dinge brauchen dich');
 });
 

@@ -1,13 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
+import { chooseScenario, expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
 
 watchConsole();
 
 /** Switching the demo case also undoes all updates. */
 async function reset(page: Page) {
 	await login(page, 'problems');
-	await page.getByLabel('Demo').selectOption('healthy');
-	await expect(page.getByLabel('Demo')).toHaveValue('healthy');
+	await chooseScenario(page, 'healthy');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alles läuft');
 }
 const panel = (page: Page) => page.locator('#update');
@@ -81,8 +80,7 @@ test('Bind-Mount, eigener Container und fehlender Helfer', async ({ page, contex
 	await expect(panel(page)).toHaveCount(0);
 
 	await page.goto('/');
-	await page.getByLabel('Demo').selectOption('no-helper');
-	await expect(page.getByLabel('Demo')).toHaveValue('no-helper');
+	await chooseScenario(page, 'no-helper');
 	await page.goto('/dienst/203');
 	await expect(panel(page)).toContainText('Der Update-Helfer fehlt');
 	await expect(panel(page).getByRole('button', { name: 'Jetzt aktualisieren' })).toHaveCount(0);
@@ -104,8 +102,7 @@ test('Letzte Logs eines Containers', async ({ page, context }) => {
 	await expect(page.locator('#log')).toHaveCount(0);
 
 	await page.goto('/');
-	await page.getByLabel('Demo').selectOption('no-helper');
-	await expect(page.getByLabel('Demo')).toHaveValue('no-helper');
+	await chooseScenario(page, 'no-helper');
 	await page.goto('/dienst/203');
 	await expect(page.locator('#log')).toContainText('Der Update-Helfer fehlt');
 });

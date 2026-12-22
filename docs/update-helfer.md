@@ -4,11 +4,11 @@ Die Proxmox-API kann keine Befehle in Containern ausführen. Das übernimmt der 
 
 Der Helfer läuft als root. Deshalb ist er eng begrenzt:
 
-- Er kennt nur zwei Aufträge: „Container aktualisieren“ und „auf den Snapshot eines eigenen Updates zurückrollen“. Freie Befehle gibt es nicht.
+- Er kennt nur drei Aufträge: „Container aktualisieren“, „auf den Snapshot eines eigenen Updates zurückrollen“ und „den Snapshot eines eigenen Updates löschen“. Freie Befehle gibt es nicht.
 - Er liest auf Anfrage die letzten 200 Log-Zeilen eines laufenden Containers, mit einem festen Befehl. In Logs können vertrauliche Angaben stehen. Die App zeigt sie nur nach dem Login und speichert sie nicht.
 - Er antwortet nur der IP der App, nur mit Token und nur über TLS. Eine eigene Firewall-Regel sperrt alle anderen aus.
 - Den Container der App fasst er nie an.
-- Er löscht keine Snapshots und keine Backups.
+- Er löscht nur Snapshots, die er selbst vor einem Update angelegt hat. Snapshots von Hand und Backups fasst er nie an.
 
 In den Beispielen hat der Host die Adresse `192.168.1.11`, die App `192.168.1.50` und ihr Container die VMID `150`.
 
@@ -86,7 +86,8 @@ Nimm einen unwichtigen Container aus den Community Scripts, nicht gleich einen, 
 
 ## Gut zu wissen
 
-- **Snapshots bleiben vorerst liegen.** Das automatische Aufräumen kommt in Etappe 4. Bis dahin alte `vor-update-…` in Proxmox löschen, denn sie belegen Platz im Thin-Pool.
+- **Alte Snapshots löscht die App von selbst**, nach 7 Tagen (einstellbar) oder sobald es für den Container einen neueren gibt. Wird der Helfer mitten in einer Sicherung beendet, kann ein `vor-update-…` übrig bleiben, den er nicht kennt. Den in Proxmox von Hand löschen.
+- **App und Helfer brauchen denselben Stand.** Nach einem Update der App auch den Helfer auf jedem Host neu installieren.
 - **Backups** legt der Helfer zusätzlich an. Ältere löscht er dabei nicht.
 - **Neu installieren:** Schritt 1 und 2 wiederholen. Läuft gerade ein Update, wartet das Skript nicht, sondern bricht ab.
 - **Ein Neustart des Helfers** bricht ein laufendes Update ab. Es gilt dann als „unterbrochen“ und startet nicht von selbst neu.

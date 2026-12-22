@@ -1,13 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
+import { chooseScenario, expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
 
 watchConsole();
 
 /** Switching the demo case also undoes everything that was started or stopped. */
 async function reset(page: Page) {
 	await login(page, 'healthy');
-	await page.getByLabel('Demo').selectOption('problems');
-	await expect(page.getByLabel('Demo')).toHaveValue('problems');
+	await chooseScenario(page, 'problems');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 Dinge brauchen dich');
 }
 

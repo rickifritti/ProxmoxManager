@@ -42,6 +42,7 @@ config) cat "$D/config-$2" 2>/dev/null || { echo "Configuration file 'nodes/a/lx
 status) cat "$D/status" ;;
 snapshot) cat "$D/snapshot-out"; [ ! -s "$D/snapshot-out" ] || exit 255; echo "$3" >> "$D/snapshots" ;;
 listsnapshot) while read -r s; do printf '\140-> %s  2026-12-22 17:03:00  Text\n' "$s"; done < "$D/snapshots"; echo ' \140-> current' ;;
+delsnapshot) [ ! -s "$D/delete-out" ] || { cat "$D/delete-out"; exit 255; }; grep -vx "$3" "$D/snapshots" > "$D/rest"; mv "$D/rest" "$D/snapshots" ;;
 rollback) echo rolled; exit "$(cat "$D/rollback-code")" ;;
 exec)
   case "$6" in
@@ -68,7 +69,7 @@ func newFakeHost(t *testing.T) *fakeHost {
 	h.set("journal-code", "0")
 	h.set("reboot", "no")
 	h.set("update", "echo fertig")
-	for _, name := range []string{"calls", "snapshots", "snapshot-out", "errinfo"} {
+	for _, name := range []string{"calls", "snapshots", "snapshot-out", "delete-out", "errinfo"} {
 		h.set(name, "")
 	}
 	h.pool("46.00", "12.50")
@@ -331,6 +332,104 @@ func TestRollback(t *testing.T) {
 	}
 }
 
+func TestCleanup(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	update := h.order(updateRequest("snapshot"))
+	h.set("snapshots", "von-hand\n"+update.Snapshot+"\n"+update.Snapshot+"-anders\n")
+	order := `{"type":"cleanup","vmid":101,"job":"` + update.ID + `"}`
+
+	h.set("delete-out", "pool kaputt")
+	job := h.order(order)
+	h.expect(job, Failed, "cleanup_failed")
+	if update, _ = h.api.jobs.store.Get(update.ID); update.SnapshotDeleted || job.Target != update.ID {
+		t.Errorf("Nach einem Fehler bleibt der Snapshot bekannt: %+v", update)
+	}
+	h.set("delete-out", "")
+	h.set("config-101", "hostname: app\nlock: backup\n")
+	h.expect(h.order(order), Failed, "locked")
+	h.set("config-101", "hostname: app\nostype: debian\ntags: community-script\n")
+	h.expect(h.order(order), Done, "")
+	if left, _ := os.ReadFile(filepath.Join(h.dir, "snapshots")); string(left) != "von-hand\n"+update.Snapshot+"-anders\n" {
+		t.Errorf("Übrig: %q", left)
+	}
+	if update, _ = h.api.jobs.store.Get(update.ID); !update.SnapshotDeleted {
+		t.Error("Der Snapshot muss als gelöscht gelten")
+	}
+	without := h.order(updateRequest("none"))
+	for _, body := range []string{
+		order, // already deleted
+		`{"type":"rollback","vmid":101,"job":"` + update.ID + `"}`,
+		`{"type":"cleanup","vmid":101,"job":"` + job.ID + `"}`,
+		`{"type":"cleanup","vmid":101,"job":"` + without.ID + `"}`,
+		`{"type":"cleanup","vmid":101,"job":"von-hand"}`,
+		`{"type":"cleanup","vmid":101}`,
+		`{"type":"cleanup","vmid":101,"snapshot":"von-hand"}`,
+	} {
+		if code, _ := h.send("POST", "/v1/jobs", body, nil); code != 400 {
+			t.Errorf("%s: %d", body, code)
+		}
+	}
+	// A snapshot that somebody else deleted only has to be forgotten.
+	update = h.order(updateRequest("snapshot"))
+	h.set("snapshots", "von-hand\n")
+	h.set("calls", "")
+	h.expect(h.order(`{"type":"cleanup","vmid":101,"job":"`+update.ID+`"}`), Done, "")
+	if strings.Contains(h.calls(), "delsnapshot") {
+		t.Errorf("Aufrufe:\n%s", h.calls())
+	}
+}
+
+func TestSameOrderRunsOnce(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	body := func(vmid, ref string) string {
+		return `{"type":"update","vmid":` + vmid + `,"backup":"none","poolLimit":85,"ref":"` + ref + `"}`
+	}
+	first := h.order(body("101", "00000000000000aa"))
+	h.set("calls", "")
+	code, answer := h.send("POST", "/v1/jobs", body("101", "00000000000000aa"), nil)
+	h.api.running.Wait()
+	if code != 200 || !strings.Contains(answer, first.ID) || strings.Contains(h.calls(), "exec") || len(h.api.jobs.store.List()) != 1 {
+		t.Errorf("%d %s\n%s", code, answer, h.calls())
+	}
+	h.set("config-102", "hostname: b\n")
+	for _, wrong := range []string{body("102", "00000000000000aa"), body("101", "x")} {
+		if code, _ := h.send("POST", "/v1/jobs", wrong, nil); code != 400 {
+			t.Errorf("%s: %d", wrong, code)
+		}
+	}
+	if again := h.order(body("101", "00000000000000ab")); again.ID == first.ID {
+		t.Error("Eine neue Kennung ist ein neuer Auftrag")
+	}
+}
+
+func TestSnapshotsAreNotForgotten(t *testing.T) {
+	t.Parallel()
+	store, err := openStore(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	add := func(job Job, at int64) Job {
+		job, err := store.Create(job)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return store.Update(job.ID, func(job *Job) { job.State, job.StartedAt = Done, at })
+	}
+	kept := add(Job{Type: "update", Snapshot: "a"}, 1)
+	deleted := add(Job{Type: "update", Snapshot: "b", SnapshotDeleted: true}, 2)
+	for i := range keepJobs + 1 {
+		add(Job{Type: "update"}, int64(10+i))
+	}
+	if _, ok := store.Get(kept.ID); !ok {
+		t.Error("Ein Auftrag mit Snapshot darf nicht verschwinden")
+	}
+	if _, ok := store.Get(deleted.ID); ok {
+		t.Error("Ohne Snapshot wird der alte Auftrag vergessen")
+	}
+}
+
 func TestOwnContainerIsLocked(t *testing.T) {
 	t.Parallel()
 	h := newFakeHost(t)
@@ -343,7 +442,7 @@ func TestOwnContainerIsLocked(t *testing.T) {
 		}
 	}
 	// Even a job that got past the API must not run.
-	for _, kind := range []string{"update", "rollback"} {
+	for _, kind := range []string{"update", "rollback", "cleanup"} {
 		job, err := h.api.jobs.store.Create(Job{Type: kind, VMID: 150, Backup: "none", Snapshot: "x", PoolLimit: 85})
 		if err != nil {
 			t.Fatal(err)

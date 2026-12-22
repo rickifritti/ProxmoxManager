@@ -23,7 +23,7 @@ func fail(code, format string, args ...any) error {
 	return &Failure{code, fmt.Sprintf(format, args...), Failed}
 }
 
-// Jobs carries out updates and rollbacks, one at a time.
+// Jobs carries out updates, rollbacks and cleanups, one at a time.
 type Jobs struct {
 	store   *Store
 	host    Host
@@ -53,6 +53,8 @@ func (j *Jobs) Run(ctx context.Context, job Job) {
 			err = fail("own_container", "VMID %d", job.VMID)
 		} else if job.Type == "rollback" {
 			err = j.rollback(ctx, job, log)
+		} else if job.Type == "cleanup" {
+			err = j.cleanup(ctx, job, log)
 		} else {
 			err = j.update(ctx, job, log)
 		}
@@ -246,6 +248,39 @@ func (j *Jobs) rollback(ctx context.Context, job Job, log *LogWriter) error {
 		}
 	}
 	return j.verify(ctx, job, log)
+}
+
+// cleanup deletes the snapshot of one update of this app, and never any other.
+func (j *Jobs) cleanup(ctx context.Context, job Job, log *LogWriter) error {
+	j.step(job.ID, "check")
+	log.Say("Prüfen")
+	update, ok := j.store.Get(job.Target)
+	if !ok || update.VMID != job.VMID || !update.keepsSnapshot() {
+		return fail("snapshot_missing", "%s", job.Target)
+	}
+	container, err := j.host.Container(ctx, job.VMID)
+	if err != nil {
+		return fail("not_here", "%v", err)
+	}
+	if container.Lock != "" {
+		return fail("locked", "%s", container.Lock)
+	}
+	exists, err := j.host.HasSnapshot(ctx, job.VMID, update.Snapshot)
+	if err != nil {
+		return fail("cleanup_failed", "%v", err)
+	}
+	if exists {
+		j.step(job.ID, "cleanup")
+		log.Say("Snapshot löschen: " + update.Snapshot)
+		code, err := j.host.run.Stream(ctx, log, "pct", "delsnapshot", strconv.Itoa(job.VMID), update.Snapshot)
+		if err != nil || code != 0 {
+			return fail("cleanup_failed", "%s", reason(err, log))
+		}
+	} else {
+		log.Say("Den Snapshot gibt es nicht mehr: " + update.Snapshot)
+	}
+	j.store.Update(update.ID, func(job *Job) { job.SnapshotDeleted = true })
+	return nil
 }
 
 func (j *Jobs) verify(ctx context.Context, job Job, log *LogWriter) error {

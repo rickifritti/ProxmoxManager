@@ -186,14 +186,18 @@ export type UpdateInfo =
 	| { state: 'current'; installed: string }
 	| { state: 'unknown'; reason: string };
 
-export type JobType = 'update' | 'rollback';
+export type JobType = 'update' | 'rollback' | 'cleanup';
 export type JobState = 'running' | 'done' | 'needs_input' | 'failed' | 'interrupted';
-export type JobStep = 'check' | 'backup' | 'update' | 'rollback' | 'verify';
+export type JobStep = 'check' | 'backup' | 'update' | 'rollback' | 'verify' | 'cleanup';
 
 /** A job as the helper on the host keeps it. */
 export interface HelperJob {
 	id: string;
 	type: JobType;
+	/** Chosen by the app, so that the same order never runs twice */
+	ref: string | null;
+	/** For a cleanup: the update whose snapshot it deletes */
+	target: string | null;
 	vmid: number;
 	backup: BackupChoice | null;
 	state: JobState;
@@ -202,6 +206,7 @@ export interface HelperJob {
 	detail: string | null;
 	/** Name of the snapshot, once it exists */
 	snapshot: string | null;
+	snapshotDeleted: boolean;
 	backedUp: boolean;
 	rolledBack: boolean;
 	verified: 'ok' | 'failed' | null;
@@ -215,6 +220,35 @@ export interface HelperJob {
 export interface Job extends HelperJob {
 	node: string;
 	problem: Problem | null;
+}
+
+export type BulkItemState = 'waiting' | 'running' | 'done' | 'needs_input' | 'failed' | 'interrupted' | 'skipped';
+
+export interface BulkItem {
+	vmid: number;
+	title: string;
+	backup: BackupChoice;
+	state: BulkItemState;
+	/** Why it did not end well */
+	problem: Problem | null;
+	change: { from: string; to: string } | null;
+	rebootRequired: boolean;
+}
+
+export type OnError = 'continue' | 'stop';
+
+/** Several updates, one after the other. */
+export interface BulkRun {
+	id: string;
+	onError: OnError;
+	/** The user wants it to stop after the current container */
+	cancelled: boolean;
+	/** Unix time in seconds */
+	startedAt: number;
+	endedAt: number | null;
+	/** Why nothing is moving at the moment */
+	note: string | null;
+	items: BulkItem[];
 }
 
 export interface AttentionItem {

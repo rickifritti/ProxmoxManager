@@ -6,6 +6,7 @@ import { getConfig } from '#lib/server/config.ts';
 import { sessionCookieName } from '#lib/server/cookies.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { setupDemo } from '#lib/server/demo-setup.ts';
+import { startBackground } from '#lib/server/services/index.ts';
 
 export const init: ServerInit = async () => {
 	if (building) return;
@@ -15,6 +16,7 @@ export const init: ServerInit = async () => {
 	}
 	const db = getDb();
 	if (config.demo) await setupDemo(db);
+	startBackground();
 };
 
 /** Every change needs the token of the session, in addition to SvelteKit's origin check. */

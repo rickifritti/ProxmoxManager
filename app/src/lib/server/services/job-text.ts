@@ -30,7 +30,8 @@ const texts: Record<string, Text> = {
 	rollback_failed: ['Das Zurückrollen hat nicht geklappt', 'Prüfe in Proxmox, ob der Dienst läuft und der Snapshot noch da ist.'],
 	log_stopped: ['Der Dienst läuft nicht', 'Sein Log ist erst wieder lesbar, wenn er läuft.'],
 	log_failed: ['Das Log ist nicht lesbar', 'Der Container antwortet nicht, oder er führt kein Log.'],
-	busy: ['Auf diesem Host läuft schon ein Update', 'Warte, bis es fertig ist.'],
+	cleanup_failed: ['Der alte Snapshot ließ sich nicht löschen', 'Die App versucht es später noch einmal. Du kannst ihn auch in Proxmox löschen.'],
+	busy: ['Auf diesem Host läuft schon ein Update', 'Warte, bis es fertig ist. Vielleicht löscht die App auch nur kurz einen alten Snapshot.'],
 	unknown_job: ['Diesen Lauf kennt der Helfer nicht mehr', 'Alte Protokolle räumt er irgendwann weg.'],
 	invalid: ['Der Helfer versteht den Auftrag nicht', 'Vermutlich haben App und Helfer verschiedene Stände. Bringe beide auf denselben.']
 };
@@ -53,6 +54,9 @@ export function explainJob(job: HelperJob): Problem | null {
 		text = ['Das Zurückrollen wurde unterbrochen', 'Der Helfer wurde mittendrin beendet. Prüfe in Proxmox, ob der Dienst läuft.'];
 	} else if (job.type === 'rollback' && job.error === 'not_answering') {
 		text = [text[0], 'Zurückgerollt ist er, aber unter der Adresse für den Funktionscheck kommt nichts Brauchbares.'];
+	}
+	if (job.type === 'cleanup' && job.error === 'interrupted') {
+		text = ['Das Aufräumen wurde unterbrochen', 'Die App versucht es später noch einmal.'];
 	}
 	return problem(text, job.detail ?? job.error);
 }

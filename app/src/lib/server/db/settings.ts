@@ -12,6 +12,7 @@ interface Row {
 }
 
 export const DEFAULT_POOL_LIMIT = 85;
+export const DEFAULT_SNAPSHOT_DAYS = 7;
 
 export function getAllServiceSettings(db: DatabaseSync): Map<number, ServiceSettings> {
 	const rows = db.prepare('SELECT * FROM service_settings').all() as unknown as Row[];
@@ -85,3 +86,9 @@ export const setPoolLimit = (db: DatabaseSync, percent: number) =>
 export const getBackupStorage = (db: DatabaseSync) => getSetting(db, 'backup_storage');
 export const setBackupStorage = (db: DatabaseSync, name: string) =>
 	setSetting(db, 'backup_storage', name);
+
+/** Snapshots made before an update are deleted after this many days. */
+export const getSnapshotDays = (db: DatabaseSync) =>
+	Number(getSetting(db, 'snapshot_days') ?? DEFAULT_SNAPSHOT_DAYS);
+export const setSnapshotDays = (db: DatabaseSync, days: number) =>
+	setSetting(db, 'snapshot_days', String(days));

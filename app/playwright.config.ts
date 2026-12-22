@@ -8,7 +8,9 @@ const targets = [
 	{ name: 'mac-control', device: devices['Desktop Safari'], file: 'control.test.ts', port: 4175 },
 	{ name: 'iphone-control', device: devices['iPhone 15'], file: 'control.test.ts', port: 4176 },
 	{ name: 'mac-update', device: devices['Desktop Safari'], file: 'update.test.ts', port: 4177 },
-	{ name: 'iphone-update', device: devices['iPhone 15'], file: 'update.test.ts', port: 4178 }
+	{ name: 'iphone-update', device: devices['iPhone 15'], file: 'update.test.ts', port: 4178 },
+	{ name: 'mac-bulk', device: devices['Desktop Safari'], file: 'bulk.test.ts', port: 4179 },
+	{ name: 'iphone-bulk', device: devices['iPhone 15'], file: 'bulk.test.ts', port: 4180 }
 ];
 
 export default defineConfig({

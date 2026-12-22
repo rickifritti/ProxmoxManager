@@ -14,7 +14,7 @@ export type SearchEntry = {
 	| { kind: 'update'; vmid: number }
 	| { kind: 'host'; name: string }
 	| { kind: 'link'; url: string }
-	| { kind: 'page'; path: 'start' | 'aufgaben' | 'speicher' | 'einstellungen' }
+	| { kind: 'page'; path: 'start' | 'updates' | 'aufgaben' | 'speicher' | 'einstellungen' }
 );
 
 /** Other words people type for the same thing */
@@ -37,6 +37,7 @@ export function normalize(text: string): string {
 export function buildEntries(services: Service[], hosts: string[] = []): SearchEntry[] {
 	const pages: SearchEntry[] = [
 		{ kind: 'page', path: 'start', id: 'p-start', label: 'Übersicht', hint: 'Seite', icon: 'home', words: 'start startseite' },
+		{ kind: 'page', path: 'updates', id: 'p-updates', label: 'Updates', hint: 'Seite', icon: 'box', words: 'alle aktualisieren bulk upgrade mehrere' },
 		{ kind: 'page', path: 'aufgaben', id: 'p-tasks', label: 'Aufgaben', hint: 'Seite', icon: 'activity', words: 'tasks protokoll log verlauf' },
 		{ kind: 'page', path: 'speicher', id: 'p-storage', label: 'Speicher', hint: 'Seite', icon: 'drive', words: 'platte pool festplatte storage' },
 		{ kind: 'page', path: 'einstellungen', id: 'p-settings', label: 'Einstellungen', hint: 'Seite', icon: 'box', words: 'dunkel hell technik abmelden settings' }

@@ -26,10 +26,14 @@ const (
 	Interrupted State = "interrupted"
 )
 
-// Job is an update or a rollback, from the request to its result.
+// Job is an update, a rollback or a cleanup, from the request to its result.
 type Job struct {
-	ID        string `json:"id"`
-	Type      string `json:"type"` // update or rollback
+	ID   string `json:"id"`
+	Type string `json:"type"` // update, rollback or cleanup
+	// Ref is chosen by the app. The same order sent twice runs only once.
+	Ref string `json:"ref,omitempty"`
+	// Target is the update whose snapshot a cleanup deletes.
+	Target    string `json:"target,omitempty"`
 	VMID      int    `json:"vmid"`
 	Backup    string `json:"backup,omitempty"` // snapshot, backup or none
 	Storage   string `json:"storage,omitempty"`
@@ -37,15 +41,17 @@ type Job struct {
 	CheckURL  string `json:"checkUrl,omitempty"`
 
 	State State  `json:"state"`
-	Step  string `json:"step"` // check, backup, update, rollback, verify
+	Step  string `json:"step"` // check, backup, update, rollback, verify, cleanup
 	// Error is a fixed code that the app explains. Detail is the original message.
 	Error  string `json:"error,omitempty"`
 	Detail string `json:"detail,omitempty"`
 
-	// Snapshot is set once it exists. For a rollback it is the target.
-	Snapshot   string `json:"snapshot,omitempty"`
-	BackedUp   bool   `json:"backedUp,omitempty"`
-	RolledBack bool   `json:"rolledBack,omitempty"`
+	// Snapshot is set once it exists. For a rollback or cleanup it is the target.
+	Snapshot string `json:"snapshot,omitempty"`
+	// SnapshotDeleted is set on an update once its snapshot is gone.
+	SnapshotDeleted bool `json:"snapshotDeleted,omitempty"`
+	BackedUp        bool `json:"backedUp,omitempty"`
+	RolledBack      bool `json:"rolledBack,omitempty"`
 	// Verified is ok, failed, or empty if no address was given.
 	Verified       string          `json:"verified,omitempty"`
 	Changes        []VersionChange `json:"changes,omitempty"`
@@ -123,12 +129,21 @@ func (s *Store) write(job Job) error {
 	return os.Rename(path+".tmp", path)
 }
 
-var errBusy = errors.New("busy")
+var (
+	errBusy = errors.New("busy")
+	// errKnown means that this order has already arrived. The job is returned with it.
+	errKnown = errors.New("known")
+)
 
 // Create stores a new job, unless another one is still running.
 func (s *Store) Create(job Job) (Job, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	for _, other := range s.jobs {
+		if job.Ref != "" && other.Ref == job.Ref {
+			return other, errKnown
+		}
+	}
 	for _, other := range s.jobs {
 		if other.State == Running {
 			return job, errBusy
@@ -145,10 +160,15 @@ func (s *Store) Create(job Job) (Job, error) {
 	return job, nil
 }
 
+// keepsSnapshot is true while the job is the only proof that a snapshot belongs to the app.
+func (job Job) keepsSnapshot() bool {
+	return job.Type == "update" && job.Snapshot != "" && !job.SnapshotDeleted
+}
+
 func (s *Store) prune() {
 	jobs := s.sorted()
 	for _, job := range jobs[min(len(jobs), keepJobs):] {
-		if job.State == Running {
+		if job.State == Running || job.keepsSnapshot() {
 			continue
 		}
 		delete(s.jobs, job.ID)

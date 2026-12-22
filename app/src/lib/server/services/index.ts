@@ -1,6 +1,7 @@
 import type {
 	AttentionItem,
 	BackupChoice,
+	BulkRun,
 	GuestConfig,
 	GuestInterface,
 	HistoryPoint,
@@ -20,7 +21,7 @@ import type {
 import { cached } from '../cache.ts';
 import { getConfig } from '../config.ts';
 import { getDb } from '../db/index.ts';
-import { getAllServiceSettings, getBackupChoice, getBackupStorage, getPoolLimit } from '../db/settings.ts';
+import { getAllServiceSettings, getBackupChoice, getBackupStorage, getPoolLimit, getSnapshotDays } from '../db/settings.ts';
 import { createDemoSource, type DemoScenario } from '../proxmox/demo.ts';
 import { createDemoHelper, demoReleases } from '../helper/demo.ts';
 import { createRealHelper } from '../helper/real.ts';
@@ -28,8 +29,10 @@ import { HelperError, type HelperSource, type LogChunk } from '../helper/source.
 import { createRealSource } from '../proxmox/real.ts';
 import { toProblem, type ProxmoxSource } from '../proxmox/source.ts';
 import { isConsole, powerActionOf } from '../../tasks.ts';
+import { createBulk, type Bulk, type BulkTarget } from './bulk.ts';
+import { tidyUp, withSnapshot } from './cleanup.ts';
 import { assess, byUrgency, headline, toService } from './health.ts';
-import { internalAddress } from './input.ts';
+import { internalAddress, type BulkRequest } from './input.ts';
 import { explainHelperError } from './job-text.ts';
 import { createPower, Refused, type Power } from './power.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
@@ -41,6 +44,7 @@ export function setDemoScenario(scenario: DemoScenario) {
 	demoScenario = scenario;
 	getPower().clear();
 	getUpdates().clear();
+	getBulk().clear();
 	demo?.reset();
 	demoHelper?.reset();
 }
@@ -109,6 +113,12 @@ function getUpdates(): Updates {
 		});
 	}
 	return updates;
+}
+
+let bulk: Bulk | undefined;
+function getBulk(): Bulk {
+	bulk ??= createBulk({ db: getDb(), updates: getUpdates(), lookup: bulkTarget });
+	return bulk;
 }
 
 async function attempt<T>(load: () => Promise<T>): Promise<Result<T>> {
@@ -259,7 +269,7 @@ export interface UpdateView {
 export function describeUpdate(service: Service, details: ServiceDetails, storages: Overview['storages']): UpdateView | null {
 	if (!service.update) return null;
 	const db = getDb();
-	const jobs = getUpdates().jobsOf(service).slice(0, 10);
+	const jobs = getUpdates().jobsOf(service).filter((job) => job.type !== 'cleanup').slice(0, 10);
 	const bindMounts = details.config.ok ? details.config.value.bindMounts : [];
 	const storage = chooseStorage(getBackupStorage(db), backupStorages(storages, service.node));
 	const saved = getBackupChoice(db, service.vmid);
@@ -307,6 +317,170 @@ export async function startUpdate(vmid: number, choice: BackupChoice, remember: 
 	});
 	forget();
 }
+
+/** The current state of a container in the queue, read again right before its turn. */
+async function bulkTarget(vmid: number): Promise<BulkTarget> {
+	forget();
+	const overview = await currentOverview();
+	const guest = overview.guests.find((entry) => entry.vmid === vmid);
+	if (!guest) throw new Refused('Diesen Dienst gibt es nicht mehr.');
+	if (!overview.nodes.some((node) => node.name === guest.node && node.online)) {
+		throw new Refused(`Host ${guest.node} ist offline.`);
+	}
+	const config = await getSource().config(guest);
+	return {
+		guest,
+		busy: getPower().active(vmid) !== null,
+		options: {
+			bindMounts: config.bindMounts,
+			storages: backupStorages(overview.storages, guest.node),
+			checkUrl: checkAddress({ vmid, link: getAllServiceSettings(getDb()).get(vmid)?.link ?? null })
+		}
+	};
+}
+
+/** Checks all chosen containers and puts them into the queue. Throws Refused, then nothing has started. */
+export async function startBulk({ picks, onError }: BulkRequest): Promise<void> {
+	const home = await loadHome();
+	if (!home.ok) throw new Refused(`${home.problem.title}. Es ist nichts passiert.`);
+	const chosen = await Promise.all(
+		picks.map(async ({ vmid, choice }) => {
+			const service = home.value.services.find((entry) => entry.vmid === vmid);
+			if (!service) throw new Refused('Einen der gewählten Dienste gibt es nicht.');
+			const problem = getUpdates().problem(service.node);
+			if (problem) throw new Refused(`${service.title}: ${problem.title}. ${problem.hint}`);
+			const config = await attempt(() => getSource().config(service));
+			if (!config.ok) throw new Refused(`${service.title}: ${config.problem.title}.`);
+			try {
+				getUpdates().prepare(service, {
+					choice,
+					bindMounts: config.value.bindMounts,
+					storages: backupStorages(home.value.overview.storages, service.node),
+					checkUrl: null
+				});
+			} catch (error) {
+				throw error instanceof Refused ? new Refused(`${service.title}: ${error.message}`) : error;
+			}
+			return { vmid, title: service.title, choice };
+		})
+	);
+	getBulk().start(chosen, onError);
+	schedule(0);
+}
+export const cancelBulk = () => getBulk().cancel();
+export const dismissBulk = () => getBulk().dismiss();
+export const isBulkActive = (): boolean => getBulk().isActive();
+
+export interface BulkChoice {
+	/** The saved default, or the next best if that is not possible */
+	standard: BackupChoice;
+	bindMounts: string[];
+	storage: string | null;
+	/** Why this container cannot be chosen */
+	blocked: string | null;
+}
+
+export interface BulkView {
+	run: BulkRun | null;
+	choices: Record<number, BulkChoice>;
+	snapshots: { vmid: number; title: string; name: string; deleteAt: number; problem: Problem | null }[];
+	snapshotDays: number;
+}
+
+let bindMounts: ((vmid: number, node: string) => Promise<string[]>) | undefined;
+
+export async function loadBulk({ services, overview }: HomeData): Promise<BulkView> {
+	// The page refreshes often, but the configuration of a container hardly ever changes.
+	bindMounts ??= cached(60_000, async (vmid: number, node: string) => (await getSource().config({ vmid, node, type: 'lxc' })).bindMounts);
+	const db = getDb();
+	const days = getSnapshotDays(db);
+	const updatable = services.filter((service) => service.update);
+	const choices = await Promise.all(
+		updatable.map(async (service): Promise<[number, BulkChoice]> => {
+			// If this fails, the check before the start catches it.
+			const mounts = await bindMounts!(service.vmid, service.node).catch(() => []);
+			const saved = getBackupChoice(db, service.vmid);
+			const problem = getUpdates().problem(service.node);
+			return [
+				service.vmid,
+				{
+					standard: saved === 'snapshot' && mounts.length > 0 ? 'backup' : saved,
+					bindMounts: mounts,
+					storage: chooseStorage(getBackupStorage(db), backupStorages(overview.storages, service.node)),
+					blocked: problem ? `${problem.title}.` : service.status !== 'running' ? 'Geht nur, wenn der Dienst läuft.' : null
+				}
+			];
+		})
+	);
+	const snapshots = services.flatMap((service) => {
+		const jobs = getUpdates().jobsOf(service);
+		return withSnapshot(jobs).map((job) => ({
+			vmid: service.vmid,
+			title: service.title,
+			name: job.snapshot!,
+			deleteAt: job.startedAt + days * 86_400,
+			problem: jobs.find((entry) => entry.type === 'cleanup' && entry.target === job.id)?.problem ?? null
+		}));
+	});
+	return { run: getBulk().latest(), choices: Object.fromEntries(choices), snapshots, snapshotDays: days };
+}
+
+const BUSY_MS = 1_000;
+const IDLE_MS = 2_000;
+const TIDY_EVERY_MS = 10 * 60_000;
+let timer: NodeJS.Timeout | undefined;
+let working = false;
+let tidyAt = 0;
+
+function schedule(ms: number) {
+	clearTimeout(timer);
+	timer = setTimeout(work, ms);
+	timer.unref();
+}
+
+/** The queue goes first. Old snapshots are only deleted while no run is active. */
+async function work() {
+	if (working) return;
+	working = true;
+	let next = IDLE_MS;
+	try {
+		if (await getBulk().step()) {
+			next = BUSY_MS;
+			tidyAt = 0;
+		} else if (Date.now() >= tidyAt) {
+			tidyAt = Date.now() + TIDY_EVERY_MS;
+			if (await tidy()) tidyAt = Date.now() + 15_000;
+		}
+	} catch (error) {
+		console.error(error);
+		next = 5_000;
+	} finally {
+		working = false;
+		schedule(next);
+	}
+}
+
+/** After the setting has changed, nobody should have to wait for the next round. */
+export function tidySoon() {
+	tidyAt = 0;
+}
+
+async function tidy(): Promise<boolean> {
+	const overview = await attempt(() => getSource().overview());
+	if (!overview.ok) return false;
+	const online = new Set(overview.value.nodes.filter((node) => node.online).map((node) => node.name));
+	const guests = overview.value.guests.filter(
+		(guest) => guest.type === 'lxc' && online.has(guest.node) && !getPower().active(guest.vmid)
+	);
+	return tidyUp(
+		{ updates: getUpdates(), snapshots: (guest) => getSource().snapshots(guest), ownVmid: getConfig().ownVmid },
+		guests,
+		getSnapshotDays(getDb())
+	);
+}
+
+/** Called once when the app starts. A run that was interrupted by a restart goes on. */
+export const startBackground = () => schedule(1_000);
 
 export async function startRollback(vmid: number, jobId: string): Promise<void> {
 	const { service } = await findService(vmid);

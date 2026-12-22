@@ -1,6 +1,6 @@
 import { isIconName } from '../../icon-names.ts';
 import { isBackupChoice } from '../../updates.ts';
-import type { BackupChoice, ServiceSettings } from '../../types.ts';
+import type { BackupChoice, OnError, ServiceSettings } from '../../types.ts';
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -47,6 +47,27 @@ export function parseBackup(form: FormData): Parsed<{ choice: BackupChoice; reme
 	return { ok: true, value: { choice, remember: form.get('remember') === 'on' } };
 }
 
+export interface BulkRequest {
+	picks: { vmid: number; choice: BackupChoice }[];
+	onError: OnError;
+}
+
+/** The ticked containers, each with its own backup choice. */
+export function parseBulk(form: FormData): Parsed<BulkRequest> {
+	const picks: BulkRequest['picks'] = [];
+	for (const raw of new Set(form.getAll('vmid').map(String))) {
+		const vmid = parseVmid(raw);
+		const choice = form.get(`backup-${raw}`);
+		if (!vmid) return { ok: false, message: 'Einen der gewählten Dienste gibt es nicht.' };
+		if (!isBackupChoice(choice)) return { ok: false, message: 'Wähle für jeden Dienst, wie vorher gesichert wird.' };
+		picks.push({ vmid, choice });
+	}
+	if (picks.length === 0) return { ok: false, message: 'Wähle zuerst, was aktualisiert werden soll.' };
+	const onError = form.get('onError');
+	if (onError !== 'continue' && onError !== 'stop') return { ok: false, message: 'Wähle, was bei einem Fehler passiert.' };
+	return { ok: true, value: { picks, onError } };
+}
+
 export function parseServiceSettings(form: FormData): Parsed<ServiceSettings> {
 	const displayName = text(form, 'displayName');
 	if (displayName.length > 60) {
@@ -81,6 +102,15 @@ export function parsePoolLimit(form: FormData): Parsed<number> {
 	const value = Number(raw);
 	if (!/^\d{2}$/.test(raw) || value < 50 || value > 95) {
 		return { ok: false, message: 'Der Grenzwert muss zwischen 50 und 95 Prozent liegen.' };
+	}
+	return { ok: true, value };
+}
+
+export function parseSnapshotDays(form: FormData): Parsed<number> {
+	const raw = text(form, 'snapshotDays');
+	const value = Number(raw);
+	if (!/^\d{1,2}$/.test(raw) || value < 1 || value > 90) {
+		return { ok: false, message: 'Wähle zwischen 1 und 90 Tagen.' };
 	}
 	return { ok: true, value };
 }

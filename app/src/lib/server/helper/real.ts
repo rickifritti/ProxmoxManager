@@ -18,7 +18,9 @@ function rows(value: unknown): Raw[] {
 function parseJob(row: Raw): HelperJob {
 	return {
 		id: String(row.id),
-		type: row.type === 'rollback' ? 'rollback' : 'update',
+		type: row.type === 'rollback' || row.type === 'cleanup' ? row.type : 'update',
+		ref: text(row.ref),
+		target: text(row.target),
 		vmid: Number(row.vmid),
 		backup: text(row.backup) as BackupChoice | null,
 		state: String(row.state) as JobState,
@@ -26,6 +28,7 @@ function parseJob(row: Raw): HelperJob {
 		error: text(row.error),
 		detail: text(row.detail),
 		snapshot: text(row.snapshot),
+		snapshotDeleted: row.snapshotDeleted === true,
 		backedUp: row.backedUp === true,
 		rolledBack: row.rolledBack === true,
 		verified: row.verified === 'ok' || row.verified === 'failed' ? row.verified : null,

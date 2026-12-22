@@ -11,8 +11,10 @@ export interface HelperContainer {
 }
 
 export type HelperOrder =
-	| { type: 'update'; vmid: number; backup: BackupChoice; storage?: string; poolLimit: number; checkUrl?: string }
-	| { type: 'rollback'; vmid: number; job: string; checkUrl?: string };
+	| { type: 'update'; vmid: number; backup: BackupChoice; storage?: string; poolLimit: number; checkUrl?: string; ref?: string }
+	| { type: 'rollback'; vmid: number; job: string; checkUrl?: string }
+	/** Deletes the snapshot of one update */
+	| { type: 'cleanup'; vmid: number; job: string };
 
 export interface LogChunk {
 	text: string;
@@ -28,6 +30,7 @@ export interface HelperSource {
 	containerLog(node: string, vmid: number): Promise<string>;
 	jobs(node: string): Promise<HelperJob[]>;
 	log(node: string, id: string, from: number): Promise<LogChunk>;
+	/** Orders with a `ref` that has already arrived return the job from then. */
 	start(node: string, order: HelperOrder): Promise<HelperJob>;
 }
 

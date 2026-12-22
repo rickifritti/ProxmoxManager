@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { isUpdatable } from '../../updates.ts';
 import type { AttentionItem, BackupChoice, Guest, Job, Problem, Service, StorageInfo, UpdateInfo } from '../../types.ts';
 import { getBackupStorage, getPoolLimit, setBackupChoice } from '../db/settings.ts';
-import { HelperError, type HelperSource, type LogChunk } from '../helper/source.ts';
+import { HelperError, type HelperOrder, type HelperSource, type LogChunk } from '../helper/source.ts';
 import { internalAddress } from './input.ts';
 import { explainHelperError, explainJob } from './job-text.ts';
 import { Refused } from './power.ts';
@@ -23,6 +23,13 @@ export interface UpdatesDeps {
 	jobsTtl?: number;
 }
 
+export interface UpdateOptions {
+	choice: BackupChoice;
+	bindMounts: string[];
+	storages: string[];
+	checkUrl: string | null;
+}
+
 /** Something that is loaded in the background and keeps its last good value. */
 class Remembered<T> {
 	value: T | null = null;
@@ -35,6 +42,11 @@ class Remembered<T> {
 	constructor(ttl: number, load: () => Promise<T>) {
 		this.#ttl = ttl;
 		this.#load = load;
+	}
+	set(value: T) {
+		this.value = value;
+		this.problem = null;
+		this.#nextAt = Date.now() + this.#ttl;
 	}
 	/** Loads again if it is time to. The promise never fails. */
 	refresh(force = false): Promise<void> {
@@ -74,14 +86,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 		const known = hosts.get(node);
 		if (known) return known;
 		const state: HostState = {
-			jobs: new Remembered(jobsTtl, async () => {
-				const before = state.jobs.value;
-				const jobs = (await helper.jobs(node)).map((job): Job => ({ ...job, node, problem: explainJob(job) }));
-				// A finished job may have changed the installed version.
-				const ended = before?.some((job) => job.state === 'running' && jobs.find((j) => j.id === job.id)?.state !== 'running');
-				if (ended) void state.infos.refresh(true);
-				return jobs;
-			}),
+			jobs: new Remembered(jobsTtl, () => loadJobs(node, state)),
 			infos: new Remembered(INFO_TTL, async () => {
 				const containers = await helper.containers(node);
 				return new Map(
@@ -91,6 +96,15 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 		};
 		hosts.set(node, state);
 		return state;
+	}
+
+	async function loadJobs(node: string, state: HostState): Promise<Job[]> {
+		const before = state.jobs.value;
+		const jobs = (await helper.jobs(node)).map((job): Job => ({ ...job, node, problem: explainJob(job) }));
+		// A finished job may have changed the installed version.
+		const ended = before?.some((job) => job.state === 'running' && jobs.find((j) => j.id === job.id)?.state !== 'running');
+		if (ended) void state.infos.refresh(true);
+		return jobs;
 	}
 
 	const jobsOf = (guest: Pick<Guest, 'vmid' | 'node'>) =>
@@ -106,6 +120,29 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 		if (guest.vmid === ownVmid) throw new Refused('In diesem Container läuft die App selbst. Sie aktualisiert ihn nie.');
 		if (!isUpdatable(guest)) throw new Refused('Diesen Dienst kann die App nicht aktualisieren.');
 		if (active(guest)) throw new Refused('Für diesen Dienst läuft schon ein Update.');
+	}
+
+	/** Checks everything the app knows before an update. Throws Refused. */
+	function prepare(guest: Guest, options: UpdateOptions): Extract<HelperOrder, { type: 'update' }> {
+		checkTarget(guest);
+		if (guest.status !== 'running') throw new Refused('Der Dienst läuft nicht. Starte ihn zuerst.');
+		const { choice } = options;
+		if (choice === 'snapshot' && options.bindMounts.length > 0) {
+			throw new Refused('Ein Snapshot geht hier nicht. Wähle stattdessen „Backup“.');
+		}
+		const storage = choice === 'backup' ? chooseStorage(getBackupStorage(db), options.storages) : null;
+		if (choice === 'backup' && !storage) {
+			throw new Refused('Wähle zuerst in den Einstellungen, wohin Backups gehen.');
+		}
+		const checkUrl = internalAddress(options.checkUrl);
+		return {
+			type: 'update',
+			vmid: guest.vmid,
+			backup: choice,
+			poolLimit: getPoolLimit(db),
+			...(storage ? { storage } : {}),
+			...(checkUrl ? { checkUrl } : {})
+		};
 	}
 
 	async function order(guest: Guest, request: Parameters<HelperSource['start']>[1]) {
@@ -147,7 +184,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 		},
 		attention(services: Service[]): AttentionItem[] {
 			return services.flatMap((service): AttentionItem[] => {
-				const [latest] = jobsOf(service);
+				const latest = jobsOf(service).find((job) => job.type !== 'cleanup');
 				if (!latest?.problem || latest.state === 'running' || isSeen(latest.id)) return [];
 				return [
 					{
@@ -165,30 +202,22 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 			db.prepare('INSERT OR IGNORE INTO seen_jobs (id, at) VALUES (?, ?)').run(id, Date.now());
 		},
 		/** Starts an update. The helper checks everything again. Throws Refused. */
-		async start(
-			guest: Guest,
-			options: { choice: BackupChoice; remember: boolean; bindMounts: string[]; storages: string[]; checkUrl: string | null }
-		): Promise<void> {
-			checkTarget(guest);
-			if (guest.status !== 'running') throw new Refused('Der Dienst läuft nicht. Starte ihn zuerst.');
-			const { choice } = options;
-			if (choice === 'snapshot' && options.bindMounts.length > 0) {
-				throw new Refused('Ein Snapshot geht hier nicht. Wähle stattdessen „Backup“.');
-			}
-			const storage = choice === 'backup' ? chooseStorage(getBackupStorage(db), options.storages) : null;
-			if (choice === 'backup' && !storage) {
-				throw new Refused('Wähle zuerst in den Einstellungen, wohin Backups gehen.');
-			}
-			const checkUrl = internalAddress(options.checkUrl);
-			await order(guest, {
-				type: 'update',
-				vmid: guest.vmid,
-				backup: choice,
-				poolLimit: getPoolLimit(db),
-				...(storage ? { storage } : {}),
-				...(checkUrl ? { checkUrl } : {})
-			});
-			if (options.remember) setBackupChoice(db, guest.vmid, choice);
+		async start(guest: Guest, options: UpdateOptions & { remember: boolean }): Promise<void> {
+			await order(guest, prepare(guest, options));
+			if (options.remember) setBackupChoice(db, guest.vmid, options.choice);
+		},
+		prepare,
+		/** Sends a prepared order. The same `ref` never starts twice. Throws HelperError. */
+		async send(node: string, order: HelperOrder): Promise<void> {
+			if (order.vmid === ownVmid) throw new Refused('In diesem Container läuft die App selbst.');
+			await helper.start(node, order);
+		},
+		/** Asks the helper right now instead of using what is known. Throws HelperError. */
+		async fetchJobs(node: string): Promise<Job[]> {
+			const state = hostState(node);
+			const jobs = await loadJobs(node, state);
+			state.jobs.set(jobs);
+			return jobs;
 		},
 		/** Goes back to the snapshot of one update. Throws Refused. */
 		async rollback(guest: Guest, jobId: string, address: string | null): Promise<void> {

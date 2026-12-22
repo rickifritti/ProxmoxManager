@@ -178,7 +178,7 @@ func (a *API) log(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// Request is the only thing the app can order: one of two fixed job types.
+// Request is the only thing the app can order: one of three fixed job types.
 type Request struct {
 	Type      string `json:"type"`
 	VMID      int    `json:"vmid"`
@@ -186,12 +186,14 @@ type Request struct {
 	Storage   string `json:"storage"`
 	PoolLimit int    `json:"poolLimit"`
 	CheckURL  string `json:"checkUrl"`
-	// Job is the update that a rollback undoes. The app cannot name a snapshot itself.
+	Ref       string `json:"ref"`
+	// Job is the update that a rollback undoes, or whose snapshot a cleanup deletes.
+	// The app cannot name a snapshot itself.
 	Job string `json:"job"`
 }
 
 func (a *API) validate(request Request) (Job, error) {
-	job := Job{Type: request.Type, VMID: request.VMID, CheckURL: request.CheckURL, Step: "check"}
+	job := Job{Type: request.Type, VMID: request.VMID, Ref: request.Ref, CheckURL: request.CheckURL, Step: "check"}
 	if !validVMID(request.VMID) {
 		return job, errors.New("vmid")
 	}
@@ -199,6 +201,9 @@ func (a *API) validate(request Request) (Job, error) {
 		if _, err := parseCheckURL(request.CheckURL); err != nil {
 			return job, errors.New("checkUrl: " + err.Error())
 		}
+	}
+	if request.Ref != "" && !jobID.MatchString(request.Ref) {
+		return job, errors.New("ref")
 	}
 	switch request.Type {
 	case "update":
@@ -216,15 +221,21 @@ func (a *API) validate(request Request) (Job, error) {
 			return job, errors.New("storage")
 		}
 		job.Backup, job.Storage, job.PoolLimit = request.Backup, request.Storage, request.PoolLimit
-	case "rollback":
+	case "rollback", "cleanup":
 		if request.Backup != "" || request.Storage != "" || request.PoolLimit != 0 {
-			return job, errors.New("rollback")
+			return job, errors.New(request.Type)
 		}
 		update, ok := a.jobs.store.Get(request.Job)
-		if !ok || update.Type != "update" || update.VMID != request.VMID || update.Snapshot == "" {
+		if !ok || update.VMID != request.VMID || !update.keepsSnapshot() {
 			return job, errors.New("job")
 		}
 		job.Snapshot = update.Snapshot
+		if request.Type == "cleanup" {
+			if request.CheckURL != "" {
+				return job, errors.New("checkUrl")
+			}
+			job.Target = update.ID
+		}
 	default:
 		return job, errors.New("type")
 	}
@@ -252,7 +263,16 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) {
 		refuse(w, 404, "not_here", err.Error())
 		return
 	}
+	wanted := job
 	job, err = a.jobs.store.Create(job)
+	if errors.Is(err, errKnown) {
+		if job.Type != wanted.Type || job.VMID != wanted.VMID {
+			refuse(w, 400, "invalid", "ref")
+			return
+		}
+		reply(w, 200, job)
+		return
+	}
 	if errors.Is(err, errBusy) {
 		refuse(w, 409, "busy", "")
 		return

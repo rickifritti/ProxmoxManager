@@ -1,16 +1,21 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Right after a page load, the choice can come before the scripts and get lost. So it is repeated until it is sent. */
+export async function chooseScenario(page: Page, scenario: string) {
+	await expect(async () => {
+		const sent = page.waitForResponse((r) => r.url().endsWith('/demo'), { timeout: 2_000 });
+		await Promise.all([sent, page.getByLabel('Demo').selectOption(scenario)]);
+	}).toPass({ timeout: 15_000 });
+	await expect(page.getByLabel('Demo')).toHaveValue(scenario);
+}
+
 export async function login(page: Page, scenario = 'problems') {
 	await page.goto('/login');
 	await page.getByLabel('Name').fill('demo');
 	await page.getByLabel('Passwort').fill('demo');
 	await page.getByRole('button', { name: 'Anmelden' }).click();
 	await expect(page.getByLabel('Demo')).toBeVisible();
-	const select = page.getByLabel('Demo');
-	if ((await select.inputValue()) !== scenario) {
-		await Promise.all([page.waitForResponse((r) => r.url().endsWith('/demo')), select.selectOption(scenario)]);
-		await expect(page.getByLabel('Demo')).toHaveValue(scenario);
-	}
+	if ((await page.getByLabel('Demo').inputValue()) !== scenario) await chooseScenario(page, scenario);
 }
 
 export async function expectNoSidewaysScroll(page: Page) {

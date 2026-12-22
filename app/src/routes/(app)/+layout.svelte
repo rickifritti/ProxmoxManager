@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Activity from '@lucide/svelte/icons/activity';
+	import Update from '@lucide/svelte/icons/circle-arrow-up';
 	import Drive from '@lucide/svelte/icons/hard-drive';
 	import Grid from '@lucide/svelte/icons/layout-grid';
 	import Search from '@lucide/svelte/icons/search';
@@ -18,6 +19,7 @@
 
 	const links = [
 		{ href: resolve('/(app)'), label: 'Übersicht', icon: Grid },
+		{ href: resolve('/(app)/updates'), label: 'Updates', icon: Update },
 		{ href: resolve('/(app)/aufgaben'), label: 'Aufgaben', icon: Activity },
 		{ href: resolve('/(app)/speicher'), label: 'Speicher', icon: Drive },
 		{ href: resolve('/(app)/einstellungen'), label: 'Einstellungen', icon: Settings }
@@ -29,7 +31,7 @@
 
 	// Keeps the page current while someone is looking at it, and faster while something happens.
 	const eager = $derived(
-		data.services.some((s) => s.busy || s.updating) || data.operations.some((op) => op.state === 'running')
+		data.bulkActive || data.services.some((s) => s.busy || s.updating) || data.operations.some((op) => op.state === 'running')
 	);
 	$effect(() => {
 		let running = false;
@@ -55,11 +57,11 @@
 			<a {href} aria-current={isCurrent(href) ? 'page' : undefined} class="{linkCss} {isCurrent(href) ? 'text-ink' : 'text-soft hover:text-ink'}">
 				<span class="relative">
 					<Icon {size} aria-hidden="true" />
-					{#if label === 'Aufgaben' && data.runningTasks > 0}
+					{#if (label === 'Aufgaben' && data.runningTasks > 0) || (label === 'Updates' && data.bulkActive)}
 						<span class="absolute -top-1 -right-1 size-2 rounded-full bg-ink ring-2 ring-page"></span>
 					{/if}
 				</span>
-				{label}{#if label === 'Aufgaben' && data.runningTasks > 0}<span class="sr-only">, {data.runningTasks} laufen</span>{/if}
+				{label}{#if label === 'Aufgaben' && data.runningTasks > 0}<span class="sr-only">, {data.runningTasks} laufen</span>{/if}{#if label === 'Updates' && data.bulkActive}<span class="sr-only">, ein Lauf ist aktiv</span>{/if}
 			</a>
 		{/each}
 	</nav>
@@ -97,8 +99,8 @@
 </main>
 
 {@render nav(
-	'fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden',
-	'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium',
+	'fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden',
+	'flex min-h-14 flex-auto px-1 flex-col items-center justify-center gap-0.5 text-xs font-medium',
 	22
 )}
 
