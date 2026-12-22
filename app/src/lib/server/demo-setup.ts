@@ -1,0 +1,35 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { hasUsers, setPassword } from './auth/users.ts';
+import { getAllServiceSettings, saveServiceSettings } from './db/settings.ts';
+
+export const DEMO_USER = 'demo';
+export const DEMO_PASSWORD = 'demo';
+
+const links: [vmid: number, link: string, favorite: boolean][] = [
+	[101, 'http://192.168.1.101/', false],
+	[102, 'http://192.168.1.102:81/', false],
+	[103, 'https://192.168.1.103:8000/', true],
+	[104, 'http://192.168.1.104:8096/', true],
+	[105, 'http://192.168.1.105:3000/', false],
+	[201, 'http://192.168.1.201:8000/', true],
+	[202, 'http://192.168.1.202:2283/', true],
+	[203, 'http://192.168.1.203:9000/', false],
+	[205, 'http://192.168.1.205:3001/', false],
+	[301, 'http://192.168.1.51/', false],
+	[302, 'http://192.168.1.52:3000/', false]
+];
+
+export async function setupDemo(db: DatabaseSync): Promise<void> {
+	if (!hasUsers(db)) await setPassword(db, DEMO_USER, DEMO_PASSWORD);
+	if (getAllServiceSettings(db).size === 0) {
+		for (const [vmid, link, favorite] of links) {
+			saveServiceSettings(db, vmid, {
+				displayName: null,
+				icon: null,
+				link,
+				favorite,
+				mayBeOff: false
+			});
+		}
+	}
+}

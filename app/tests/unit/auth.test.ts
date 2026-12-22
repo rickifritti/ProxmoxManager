@@ -1,0 +1,95 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import type { DatabaseSync } from 'node:sqlite';
+import { attemptKey, LOCK_MS, login, MAX_ATTEMPTS } from '../../src/lib/server/auth/login.ts';
+import { hashPassword, verifyPassword } from '../../src/lib/server/auth/password.ts';
+import {
+	createSession,
+	csrfMatches,
+	deleteSession,
+	findSession,
+	SESSION_SECONDS
+} from '../../src/lib/server/auth/sessions.ts';
+import { setPassword } from '../../src/lib/server/auth/users.ts';
+import { openDatabase } from '../../src/lib/server/db/index.ts';
+
+const good = { name: 'rick', password: 'richtig-langes-passwort', address: '192.168.1.5' };
+const bad = { ...good, password: 'falsch' };
+let db: DatabaseSync;
+
+beforeEach(() => {
+	db = openDatabase(':memory:');
+});
+
+describe('Passwort', () => {
+	it('wird gehasht und nur mit dem richtigen Wert bestätigt', async () => {
+		const hash = await hashPassword('geheim');
+		expect(hash).not.toContain('geheim');
+		expect(await verifyPassword('geheim', hash)).toBe(true);
+		expect(await verifyPassword('Geheim', hash)).toBe(false);
+	});
+	it('lehnt beschädigte Hashes ab', async () => {
+		expect(await verifyPassword('x', 'kaputt')).toBe(false);
+	});
+});
+
+describe('Session', () => {
+	beforeEach(() => {
+		db.exec("INSERT INTO users VALUES (1, 'rick', 'x', 0)");
+	});
+	it('speichert nur den Hash des Tokens', () => {
+		const token = createSession(db, 1);
+		expect(JSON.stringify(db.prepare('SELECT * FROM sessions').all())).not.toContain(token);
+		expect(findSession(db, token)?.userName).toBe('rick');
+	});
+	it('läuft ab und lässt sich beenden', () => {
+		const token = createSession(db, 1, 1000);
+		expect(findSession(db, token, 1000 + SESSION_SECONDS * 1000)).toBeNull();
+		deleteSession(db, token);
+		expect(findSession(db, token, 1001)).toBeNull();
+	});
+	it('prüft den CSRF-Wert', () => {
+		expect(csrfMatches('abc', 'abc')).toBe(true);
+		for (const wrong of ['abd', 'ab', '', null, undefined]) {
+			expect(csrfMatches('abc', wrong)).toBe(false);
+		}
+	});
+});
+
+describe('Anmeldung', () => {
+	beforeEach(() => setPassword(db, good.name, good.password));
+
+	it('sperrt nach zu vielen Versuchen auch das richtige Passwort, dann wieder frei', async () => {
+		const now = 1_000_000;
+		for (let i = 0; i < MAX_ATTEMPTS; i++) {
+			expect(await login(db, bad, now)).toEqual({ ok: false, reason: 'wrong' });
+		}
+		expect(await login(db, good, now)).toEqual({ ok: false, reason: 'locked', minutes: 15 });
+		expect((await login(db, { ...good, address: '192.168.1.6' }, now)).ok).toBe(true);
+		expect((await login(db, good, now + LOCK_MS + 1)).ok).toBe(true);
+	});
+	it('lässt gleichzeitige Versuche nicht durchrutschen', async () => {
+		const results = await Promise.all(Array.from({ length: 12 }, () => login(db, bad)));
+		expect(results.filter((r) => !r.ok && r.reason === 'locked')).toHaveLength(12 - MAX_ATTEMPTS);
+	});
+	it('zählt nach Erfolg neu', async () => {
+		for (let i = 0; i < 3; i++) await login(db, bad);
+		await login(db, good);
+		for (let i = 0; i < 3; i++) await login(db, bad);
+		expect((await login(db, good)).ok).toBe(true);
+	});
+	it('verrät nicht, ob es den Nutzer gibt', async () => {
+		expect(await login(db, { ...bad, name: 'niemand' })).toEqual({ ok: false, reason: 'wrong' });
+	});
+	it('beendet alte Sessions beim Passwortwechsel', async () => {
+		const result = await login(db, good);
+		if (!result.ok) throw new Error('Anmeldung erwartet');
+		await setPassword(db, good.name, 'neues-langes-passwort');
+		expect(findSession(db, result.token)).toBeNull();
+	});
+	it('fasst IPv6-Adressen eines Geräts zusammen', () => {
+		expect(attemptKey('::ffff:192.168.1.5')).toBe('192.168.1.5');
+		expect(attemptKey('fd00:1:2:3::1')).toBe(attemptKey('fd00:1:2:3:aaaa:bbbb:cccc:dddd'));
+		expect(attemptKey('fd00:1:2:3::1')).not.toBe(attemptKey('fd00:1:2:4::1'));
+		expect(attemptKey('fe80::1%en0')).toBe('fe80:0:0:0');
+	});
+});

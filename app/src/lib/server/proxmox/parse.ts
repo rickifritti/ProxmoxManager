@@ -1,0 +1,174 @@
+import type {
+	ClusterNode,
+	Guest,
+	GuestConfig,
+	HistoryPoint,
+	Snapshot,
+	StorageInfo,
+	ThinPool
+} from '../../types.ts';
+import { ProxmoxError } from './source.ts';
+
+/** Proxmox answers are checked field by field: missing values become null, never 0. */
+type Raw = Record<string, unknown>;
+
+export function rows(value: unknown): Raw[] {
+	if (!Array.isArray(value)) throw new ProxmoxError('other', 'Unerwartete Antwort: keine Liste');
+	return value.filter((row): row is Raw => typeof row === 'object' && row !== null);
+}
+
+export function num(value: unknown): number | null {
+	if (value === null || value === undefined || value === '') return null;
+	const parsed = Number(value);
+	return Number.isFinite(parsed) ? parsed : null;
+}
+
+const str = (value: unknown): string | null =>
+	typeof value === 'string' && value !== '' ? value : null;
+
+const flag = (value: unknown): boolean => value === true || value === 1 || value === '1';
+
+const list = (value: unknown, separator: RegExp): string[] =>
+	(str(value) ?? '')
+		.split(separator)
+		.map((part) => part.trim())
+		.filter(Boolean);
+
+export function parseGuests(resources: Raw[]): Guest[] {
+	const guests: Guest[] = [];
+	for (const row of resources) {
+		const vmid = num(row.vmid);
+		const node = str(row.node);
+		if ((row.type !== 'lxc' && row.type !== 'qemu') || vmid === null || !node) continue;
+		if (flag(row.template)) continue;
+		const status = row.status === 'running' || row.status === 'stopped' ? row.status : 'unknown';
+		const running = status === 'running';
+		guests.push({
+			vmid,
+			type: row.type,
+			name: str(row.name) ?? `${row.type === 'lxc' ? 'Container' : 'VM'} ${vmid}`,
+			node,
+			status,
+			cpu: running ? num(row.cpu) : null,
+			cores: num(row.maxcpu),
+			mem: running ? num(row.mem) : null,
+			maxMem: num(row.maxmem),
+			// Proxmox reports 0 for VMs because it cannot look inside their disks.
+			disk: running && row.type === 'lxc' ? num(row.disk) : null,
+			maxDisk: num(row.maxdisk),
+			uptime: running ? num(row.uptime) : null,
+			tags: list(row.tags, /[;, ]/),
+			lock: str(row.lock),
+			autostart: null
+		});
+	}
+	return guests.sort((a, b) => a.vmid - b.vmid);
+}
+
+export function parseNodes(resources: Raw[]): ClusterNode[] {
+	return resources
+		.filter((row) => row.type === 'node' && str(row.node))
+		.map((row) => ({
+			name: String(row.node),
+			online: row.status === 'online',
+			cpu: num(row.cpu),
+			cores: num(row.maxcpu),
+			mem: num(row.mem),
+			maxMem: num(row.maxmem),
+			uptime: num(row.uptime)
+		}))
+		.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+export function parseStorages(resources: Raw[]): StorageInfo[] {
+	const seen = new Map<string, StorageInfo>();
+	for (const row of resources) {
+		const name = str(row.storage);
+		if (row.type !== 'storage' || !name) continue;
+		const node = flag(row.shared) ? null : str(row.node);
+		const available = row.status === 'available';
+		const key = `${node ?? '*'}/${name}`;
+		// Shared storage is listed once per node. Keep an entry that is available.
+		if (seen.get(key)?.available) continue;
+		seen.set(key, {
+			name,
+			node,
+			type: str(row.plugintype) ?? 'unbekannt',
+			content: list(row.content, /,/),
+			used: available ? num(row.disk) : null,
+			size: available ? num(row.maxdisk) : null,
+			available
+		});
+	}
+	return [...seen.values()].sort(
+		(a, b) => (a.node ?? '').localeCompare(b.node ?? '') || a.name.localeCompare(b.name)
+	);
+}
+
+export function parsePools(node: string, value: unknown): ThinPool[] {
+	return rows(value).map((row) => {
+		const size = num(row.lv_size);
+		const used = num(row.used);
+		const metaSize = num(row.metadata_size);
+		const metaUsed = num(row.metadata_used);
+		if (size === null || used === null || metaSize === null || metaUsed === null) {
+			throw new ProxmoxError('other', `Thin-Pool auf ${node}: Füllstand fehlt in der Antwort`);
+		}
+		return {
+			node,
+			vg: str(row.vg) ?? '?',
+			name: str(row.lv) ?? '?',
+			size,
+			used,
+			metaSize,
+			metaUsed
+		};
+	});
+}
+
+export function parseCluster(value: unknown): { clusterName: string | null; quorate: boolean | null } {
+	const cluster = rows(value).find((row) => row.type === 'cluster');
+	return cluster
+		? { clusterName: str(cluster.name), quorate: flag(cluster.quorate) }
+		: { clusterName: null, quorate: null };
+}
+
+/** Only picks what the app shows. Notes and environment variables may hold secrets. */
+export function parseConfig(value: unknown, type: 'lxc' | 'qemu'): GuestConfig {
+	const config = (typeof value === 'object' && value !== null ? value : {}) as Raw;
+	const bindMounts = Object.entries(config)
+		.filter(([key]) => type === 'lxc' && /^mp\d+$/.test(key))
+		.map(([, mount]) => (str(mount) ?? '').split(',')[0] ?? '')
+		.filter((source) => source.startsWith('/'));
+	return {
+		autostart: flag(config.onboot),
+		osType: str(config.ostype),
+		unprivileged: type === 'lxc' ? flag(config.unprivileged) : null,
+		bindMounts
+	};
+}
+
+export function parseSnapshots(value: unknown): Snapshot[] {
+	return rows(value)
+		.filter((row) => str(row.name) && row.name !== 'current')
+		.map((row) => ({
+			name: String(row.name),
+			createdAt: num(row.snaptime),
+			description: (str(row.description) ?? '').trim()
+		}))
+		.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
+}
+
+export function parseAddresses(value: unknown): string[] {
+	return rows(value)
+		.filter((row) => row.name !== 'lo')
+		.map((row) => str(row.inet)?.split('/')[0])
+		.filter((address): address is string => Boolean(address));
+}
+
+export function parseHistory(value: unknown): HistoryPoint[] {
+	return rows(value)
+		.map((row) => ({ time: num(row.time) ?? 0, cpu: num(row.cpu), mem: num(row.mem) }))
+		.filter((point) => point.time > 0)
+		.sort((a, b) => a.time - b.time);
+}

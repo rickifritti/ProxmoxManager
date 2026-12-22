@@ -1,0 +1,210 @@
+<script lang="ts">
+	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Warn from '@lucide/svelte/icons/triangle-alert';
+	import { fromAction } from 'svelte/attachments';
+	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
+	import HistoryChart from '#lib/components/HistoryChart.svelte';
+	import Meter from '#lib/components/Meter.svelte';
+	import ProblemCard from '#lib/components/ProblemCard.svelte';
+	import ServiceIcon from '#lib/components/ServiceIcon.svelte';
+	import StatusPill from '#lib/components/StatusPill.svelte';
+	import { formatBytes, formatDate, formatDuration, formatPercent, guestKind, share } from '#lib/format.ts';
+	import { iconLabels } from '#lib/icon-names.ts';
+	import { keepValues } from '#lib/forms.ts';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+
+	const ranges = [
+		{ id: 'hour', slug: 'stunde', label: 'Stunde' },
+		{ id: 'day', slug: 'tag', label: 'Tag' },
+		{ id: 'week', slug: 'woche', label: 'Woche' }
+	];
+	const icons = Object.entries(iconLabels);
+	const history = $derived(data.found && data.details.history.ok ? data.details.history.value : []);
+	// Most services idle at a few percent. A fitting scale keeps their curve readable.
+	const cpuScale = $derived.by(() => {
+		const highest = Math.max(0, ...history.map((point) => point.cpu ?? 0));
+		return [0.05, 0.1, 0.25, 0.5].find((step) => highest <= step) ?? 1;
+	});
+</script>
+
+<svelte:head><title>{data.found ? data.service.title : 'Keine Verbindung'} · Heimnetz</title></svelte:head>
+
+<div class="mx-auto max-w-3xl">
+<a href={resolve('/(app)')} class="-ml-2 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-soft hover:bg-sunken">
+	<ArrowLeft size={18} aria-hidden="true" />Übersicht
+</a>
+
+{#if !data.found}
+	<ProblemCard problem={data.problem} large />
+{:else}
+	{const { service, details } = $derived(data)}
+	<div>
+		<header class="flex flex-wrap items-center gap-4">
+			<div class="rounded-3xl bg-sunken p-4"><ServiceIcon name={service.icon} size={36} /></div>
+			<div class="min-w-0 flex-1">
+				<h1 class="text-3xl font-semibold tracking-tight wrap-anywhere">{service.title}</h1>
+				<p class="text-sm text-soft">{guestKind(service.type)} {service.vmid} · {service.node}</p>
+			</div>
+			{#if service.link}
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- external address -->
+				<a class="btn btn-main w-full sm:w-auto" href={service.link} target="_blank" rel="noopener noreferrer">
+					Öffnen <ExternalLink size={18} aria-hidden="true" />
+				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{/if}
+		</header>
+
+		<section class="card mt-6 p-5 sm:p-6">
+			<h2 class="section-title">Zustand</h2>
+			<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+				<StatusPill tone={service.tone} label={service.stateLabel} />
+				{#if service.uptime !== null}
+					<span class="text-soft">
+						{service.uptime < 120 ? 'gerade gestartet' : `seit ${formatDuration(service.uptime)}`}
+					</span>
+				{/if}
+				{#if service.lock}<span class="text-soft">Gesperrt durch laufende Aufgabe: {service.lock}</span>{/if}
+			</div>
+			{#if !data.nodeOnline}
+				<p class="mt-3 flex gap-2"><Warn size={20} class="mt-0.5 shrink-0 text-warn" aria-hidden="true" />Host {service.node} ist offline. Deshalb ist der Zustand unbekannt.</p>
+			{/if}
+			{#each data.items as item (item.id)}
+				<p class="mt-3 flex gap-2">
+					<Warn size={20} class="mt-0.5 shrink-0 {item.tone === 'bad' ? 'text-bad' : 'text-warn'}" aria-hidden="true" />{item.text}
+				</p>
+			{/each}
+			{#if service.status === 'running'}
+				<div class="mt-5 grid gap-5 sm:grid-cols-3">
+					<Meter label="CPU" value={service.cpu} detail="{service.cores ?? '?'} {service.cores === 1 ? 'Kern' : 'Kerne'}" />
+					<Meter label="RAM" value={share(service.mem, service.maxMem)} detail="{formatBytes(service.mem)} von {formatBytes(service.maxMem)}" />
+					<Meter
+						label="Platte"
+						value={share(service.disk, service.maxDisk)}
+						detail={service.disk === null ? `${formatBytes(service.maxDisk)} groß. Den Füllstand kennt nur die VM selbst.` : `${formatBytes(service.disk)} von ${formatBytes(service.maxDisk)}`}
+						warnAt={0.9}
+						badAt={0.97}
+					/>
+				</div>
+			{/if}
+			{#if data.tech}
+				<dl class="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 border-t border-line pt-4 text-sm">
+					<dt class="text-soft">Name in Proxmox</dt><dd class="wrap-anywhere">{service.name}</dd>
+					{#if details.addresses.ok && details.addresses.value.length > 0}
+						<dt class="text-soft">IP-Adresse</dt><dd class="font-mono wrap-anywhere">{details.addresses.value.join(', ')}</dd>
+					{/if}
+					{#if details.config.ok}
+						{const config = $derived(details.config.value)}
+						<dt class="text-soft">Startet automatisch</dt><dd>{config.autostart ? 'Ja' : 'Nein'}</dd>
+						<dt class="text-soft">System</dt><dd>{config.osType ?? 'unbekannt'}</dd>
+						{#if config.unprivileged !== null}<dt class="text-soft">Unprivilegiert</dt><dd>{config.unprivileged ? 'Ja' : 'Nein'}</dd>{/if}
+					{/if}
+					{#if service.tags.length > 0}<dt class="text-soft">Tags</dt><dd class="wrap-anywhere">{service.tags.join(', ')}</dd>{/if}
+				</dl>
+			{/if}
+		</section>
+
+		<section class="card mt-4 p-5 sm:p-6">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<h2 class="section-title">Verlauf</h2>
+				<div class="flex gap-1 rounded-xl bg-sunken p-1" role="group" aria-label="Zeitraum">
+					{#each ranges as entry (entry.id)}
+						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, only the query changes -->
+						<a href="?zeitraum={entry.slug}" data-sveltekit-reset="off" aria-current={data.range === entry.id ? 'true' : undefined} class="grid min-h-9 place-items-center rounded-lg px-3 text-sm font-medium {data.range === entry.id ? 'bg-card' : 'text-soft'}">{entry.label}</a>
+					{/each}
+				</div>
+			</div>
+			<div class="mt-4 grid gap-6">
+				{#if details.history.ok}
+					<HistoryChart title="CPU" points={history.map((p) => ({ time: p.time, value: p.cpu }))} max={cpuScale} format={formatPercent} range={data.range} />
+					<HistoryChart title="RAM" points={history.map((p) => ({ time: p.time, value: p.mem }))} max={service.maxMem || 1} format={formatBytes} range={data.range} />
+				{:else}
+					<ProblemCard problem={details.history.problem} />
+				{/if}
+			</div>
+		</section>
+
+		<section class="card mt-4 p-5 sm:p-6">
+			<h2 class="section-title">Backups und Snapshots</h2>
+			{#if details.inBackupJob.ok}
+				<p class="mt-3 flex gap-2">
+					{#if details.inBackupJob.value}
+						Ein Backup-Auftrag schließt diesen Dienst ein.
+					{:else}
+						<Warn size={20} class="mt-0.5 shrink-0 text-warn" aria-hidden="true" />Kein Backup-Auftrag schließt diesen Dienst ein.
+					{/if}
+				</p>
+			{:else}
+				<p class="mt-3">Ob ein Backup-Auftrag besteht, ist gerade unbekannt.</p>
+			{/if}
+			<p class="mt-1 text-sm text-soft">
+				Ob und wann zuletzt ein Backup gelungen ist, kann die App mit reinen Leserechten nicht sehen.
+			</p>
+			{#if details.config.ok && details.config.value.bindMounts.length > 0}
+				<p class="mt-3 text-sm text-soft">
+					Nicht im Backup, weil vom Host eingebunden:
+					<span class="font-mono wrap-anywhere">{details.config.value.bindMounts.join(', ')}</span>
+				</p>
+			{/if}
+			<h3 class="mt-5 font-medium">Snapshots</h3>
+			{#if !details.snapshots.ok}
+				<div class="mt-2"><ProblemCard problem={details.snapshots.problem} /></div>
+			{:else}
+				<ul class="mt-1 divide-y divide-line">
+					{#each details.snapshots.value as snapshot (snapshot.name)}
+						<li class="py-2.5">
+							<p class="font-medium wrap-anywhere">{snapshot.name}</p>
+							<p class="text-sm text-soft wrap-anywhere">{formatDate(snapshot.createdAt)}{snapshot.description ? ` · ${snapshot.description}` : ''}</p>
+						</li>
+					{:else}
+						<li class="py-1 text-soft">Keine vorhanden</li>
+					{/each}
+				</ul>
+			{/if}
+		</section>
+
+		<section class="card mt-4 p-5 sm:p-6">
+			<h2 class="section-title">Anpassen</h2>
+			<form method="POST" action="?/settings" class="mt-4 grid gap-4" {@attach fromAction(enhance, () => keepValues)}>
+				<input type="hidden" name="csrf" value={data.csrf} />
+				<label class="grid gap-1.5">
+					<span class="font-medium">Name</span>
+					<input class="field" name="displayName" maxlength="60" placeholder={service.name} defaultValue={data.settings?.displayName ?? ''} />
+				</label>
+				<label class="grid gap-1.5">
+					<span class="font-medium">Link</span>
+					<input class="field" name="link" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="500" placeholder="http://192.168.1.20:8096" defaultValue={data.settings?.link ?? ''} />
+				</label>
+				<fieldset>
+					<legend class="mb-1.5 font-medium">Icon</legend>
+					<div class="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1">
+						{#each icons as [name, label] (name)}
+							<label class="grid h-11 place-items-center rounded-xl text-soft hover:bg-sunken has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2" title={label}>
+								<input class="sr-only" type="radio" name="icon" value={name} defaultChecked={service.icon === name} aria-label={label} />
+								<ServiceIcon {name} size={20} />
+							</label>
+						{/each}
+					</div>
+				</fieldset>
+				<label class="flex min-h-11 items-center gap-3">
+					<input class="size-6 shrink-0 accent-ink" type="checkbox" name="favorite" defaultChecked={service.favorite} />
+					<span>Favorit, steht auf der Startseite oben</span>
+				</label>
+				<label class="flex min-h-11 items-center gap-3">
+					<input class="size-6 shrink-0 accent-ink" type="checkbox" name="mayBeOff" defaultChecked={service.mayBeOff} />
+					<span>Darf aus sein, dann nicht als Problem melden</span>
+				</label>
+				<div class="flex flex-wrap items-center gap-3">
+					<button class="btn btn-main">Speichern</button>
+					<p role="status">
+						{#if form && 'message' in form}<span class="text-bad">{form.message}</span>{:else if form}Gespeichert.{/if}
+					</p>
+				</div>
+			</form>
+		</section>
+	</div>
+{/if}
+</div>
