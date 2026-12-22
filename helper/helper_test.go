@@ -714,8 +714,9 @@ func TestRunnerKnowsOnlyFourPrograms(t *testing.T) {
 func TestScriptsInARealShell(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
-	run := func(script string) string {
-		script = strings.NewReplacer("/usr/bin/update", dir+"/update", "/root", dir, "/tmp/", dir+"/", "/root /tmp", dir).Replace(script)
+	// All in one pass: on Linux dir itself is below /tmp and must not be replaced again.
+	run := func(script string, more ...string) string {
+		script = strings.NewReplacer(append([]string{"/usr/bin/update", dir + "/update", "/root", dir, "/tmp/", dir + "/", "/root /tmp", dir}, more...)...).Replace(script)
 		out, err := exec.Command("/bin/sh", "-c", script).CombinedOutput()
 		if err != nil {
 			t.Fatalf("%v: %s", err, out)
@@ -734,7 +735,7 @@ func TestScriptsInARealShell(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 	os.WriteFile(filepath.Join(dir, "messages"), []byte("alt\nneu\n"), 0o600)
-	if out := run(strings.NewReplacer("journalctl", "gibt-es-nicht", "/var/log", dir).Replace(logScript)); out != "alt\nneu\n" {
+	if out := run(logScript, "journalctl", "gibt-es-nicht", "/var/log", dir); out != "alt\nneu\n" {
 		t.Errorf("Log ohne Journal: %q", out)
 	}
 	// macOS has no `timeout`, so this only replaces that one word.
