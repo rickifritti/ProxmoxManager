@@ -24,6 +24,8 @@ export interface LogChunk {
 export interface HelperSource {
 	has(node: string): boolean;
 	containers(node: string): Promise<HelperContainer[]>;
+	/** The last lines a running container has logged itself. Untrusted text. */
+	containerLog(node: string, vmid: number): Promise<string>;
 	jobs(node: string): Promise<HelperJob[]>;
 	log(node: string, id: string, from: number): Promise<LogChunk>;
 	start(node: string, order: HelperOrder): Promise<HelperJob>;

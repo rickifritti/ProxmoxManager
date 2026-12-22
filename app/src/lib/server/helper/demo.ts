@@ -173,6 +173,21 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 					return { vmid: Number(vmid), error: null, script, retired: retired ?? false, versions: version ? { [script]: version } : {} };
 				});
 		},
+		async containerLog(node, vmid) {
+			check(node);
+			if (!host.isRunning(vmid)) throw new HelperError('refused', '409 log_stopped', 'log_stopped');
+			const name = apps[vmid]?.script ?? 'app';
+			const lines: [secondsAgo: number, text: string][] = [
+				[86_400, 'systemd[1]: Starting apt-daily.service - Daily apt download activities...'],
+				[86_390, 'systemd[1]: Finished apt-daily.service - Daily apt download activities.'],
+				[7_260, `${name}[214]: Verbindung zur Datenbank unterbrochen, neuer Versuch in 5 Sekunden`],
+				[7_255, `${name}[214]: Verbindung zur Datenbank steht wieder`],
+				[3_600, 'CRON[1893]: (root) CMD (cd / && run-parts --report /etc/cron.hourly)'],
+				[45, `${name}[214]: GET / 200 in 12 ms`],
+				[3, `${name}[214]: GET /api/health 200 in 2 ms`]
+			];
+			return lines.map(([ago, text]) => `${new Date((now() - ago) * 1000).toISOString().slice(0, 19)}+00:00 ${text}\n`).join('');
+		},
 		async jobs(node) {
 			check(node);
 			return jobs.filter((job) => job.node === node).map((job) => ({ ...job })).reverse();

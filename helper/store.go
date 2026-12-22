@@ -261,14 +261,19 @@ func (w *LogWriter) Write(data []byte) (int, error) {
 	return len(data), nil
 }
 
-func (w *LogWriter) flush() {
-	line := escapes.ReplaceAllString(strings.ToValidUTF8(string(w.pending), "?"), "")
-	line = strings.TrimRight(strings.Map(func(r rune) rune {
+// cleanLine removes colours, control characters and broken text.
+func cleanLine(raw string) string {
+	line := escapes.ReplaceAllString(strings.ToValidUTF8(raw, "?"), "")
+	return strings.TrimRight(strings.Map(func(r rune) rune {
 		if r < ' ' && r != '\t' || r == 0x7f {
 			return -1
 		}
 		return r
 	}, line), " \t")
+}
+
+func (w *LogWriter) flush() {
+	line := cleanLine(string(w.pending))
 	w.pending = w.pending[:0]
 	if line == "" && w.blank {
 		return

@@ -28,6 +28,8 @@ const texts: Record<string, Text> = {
 	not_answering: ['Der Dienst antwortet nicht', 'Das Update lief durch, aber unter der Adresse für den Funktionscheck kommt nichts Brauchbares.'],
 	snapshot_missing: ['Den Snapshot gibt es nicht mehr', 'Er wurde inzwischen gelöscht. Zurückrollen geht damit nicht.'],
 	rollback_failed: ['Das Zurückrollen hat nicht geklappt', 'Prüfe in Proxmox, ob der Dienst läuft und der Snapshot noch da ist.'],
+	log_stopped: ['Der Dienst läuft nicht', 'Sein Log ist erst wieder lesbar, wenn er läuft.'],
+	log_failed: ['Das Log ist nicht lesbar', 'Der Container antwortet nicht, oder er führt kein Log.'],
 	busy: ['Auf diesem Host läuft schon ein Update', 'Warte, bis es fertig ist.'],
 	unknown_job: ['Diesen Lauf kennt der Helfer nicht mehr', 'Alte Protokolle räumt er irgendwann weg.'],
 	invalid: ['Der Helfer versteht den Auftrag nicht', 'Vermutlich haben App und Helfer verschiedene Stände. Bringe beide auf denselben.']
@@ -35,7 +37,7 @@ const texts: Record<string, Text> = {
 const fallback: Text = ['Im Helfer ist etwas schiefgegangen', 'Die Originalmeldung hilft bei der Suche nach der Ursache.'];
 
 const kinds: Record<Exclude<HelperErrorKind, 'refused'>, Text> = {
-	missing: ['Der Update-Helfer fehlt', 'Ohne ihn kann die App keine Container aktualisieren. Die Anleitung steht in docs/update-helfer.md.'],
+	missing: ['Der Update-Helfer fehlt', 'Ohne ihn kann die App keine Container aktualisieren und keine Logs zeigen. Die Anleitung steht in docs/update-helfer.md.'],
 	unreachable: ['Der Update-Helfer antwortet nicht', 'Prüfe auf dem Host: systemctl status heimnetz-helper'],
 	certificate: ['Das Zertifikat des Helfers ist nicht vertrauenswürdig', 'Prüfe HELPER_CA_FILE und die Adresse in HELPERS.'],
 	auth: ['Der Update-Helfer lehnt die App ab', 'Token oder Adresse der App stimmen nicht mit seinen Einstellungen überein.'],

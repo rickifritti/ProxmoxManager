@@ -6,6 +6,7 @@
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import ContainerLog from '#lib/components/ContainerLog.svelte';
 	import NetworkCharts from '#lib/components/NetworkCharts.svelte';
 	import RangeTabs from '#lib/components/RangeTabs.svelte';
 	import UpdatePanel from '#lib/components/UpdatePanel.svelte';
@@ -123,6 +124,10 @@
 
 		{#if data.update}
 			<UpdatePanel {service} update={data.update} message={form && 'updateMessage' in form ? (form.updateMessage ?? null) : null} csrf={data.csrf} />
+		{/if}
+
+		{#if service.type === 'lxc' && !service.isOwn}
+			{#key service.vmid}<ContainerLog vmid={service.vmid} running={service.status === 'running'} />{/key}
 		{/if}
 
 		<section class="card mt-4 p-5 sm:p-6">

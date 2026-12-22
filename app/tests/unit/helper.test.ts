@@ -50,6 +50,13 @@ describe('Anbindung des Helfers', () => {
 			{ method: 'POST', url: '/v1/jobs', auth: `Bearer ${TOKEN}`, body: '{"type":"update","vmid":101,"backup":"none","poolLimit":85}' }
 		]);
 	});
+	it('liest das Log eines Containers', async () => {
+		answer = { status: 200, body: '{"text":"bereit\\n"}' };
+		expect(await helper().containerLog('a', 101)).toBe('bereit\n');
+		expect(requests).toMatchObject([{ method: 'GET', url: '/v1/containers/101/log' }]);
+		answer = { status: 200, body: '[]' };
+		await expect(helper().containerLog('a', 101)).rejects.toMatchObject({ kind: 'other' });
+	});
 	it.each([[401, 'wrong_token', 'auth'], [403, 'wrong_address', 'auth'], [409, 'busy', 'refused'], [403, 'own_container', 'refused']])(
 		'ordnet %i %s als „%s“ ein',
 		async (status, code, kind) => {

@@ -25,6 +25,12 @@ printf '%s' "$m" | head -c 300`
 
 	rebootScript = `[ -e /var/run/reboot-required ] && echo yes || echo no`
 
+	// Alpine has no journal and writes to a file instead.
+	logScript = `if command -v journalctl >/dev/null 2>&1; then
+timeout 20 journalctl -q -n 200 --no-pager --no-hostname -o short-iso
+elif [ -f /var/log/messages ]; then tail -n 200 /var/log/messages
+else echo 'Kein Journal und kein /var/log/messages' >&2; exit 3; fi`
+
 	versionMarker = "@@heimnetz-versions@@"
 	inspectScript = `[ -f /usr/bin/update ] || exit 3
 head -c 65536 /usr/bin/update

@@ -46,6 +46,7 @@ rollback) echo rolled; exit "$(cat "$D/rollback-code")" ;;
 exec)
   case "$6" in
   *heimnetz-versions*) cat "$D/inspect"; exit "$(cat "$D/inspect-code")" ;;
+  *journalctl*) cat "$D/journal"; exit "$(cat "$D/journal-code")" ;;
   *errinfo*) cat "$D/errinfo" ;;
   *reboot-required*) cat "$D/reboot" ;;
   *) . "$D/update" ;;
@@ -63,6 +64,8 @@ func newFakeHost(t *testing.T) *fakeHost {
 	h.set("inspect", "export UPDATE_SCRIPT_NAME=\"app\"\n"+versionMarker+"\napp=v1.0.0\n")
 	h.set("inspect-code", "0")
 	h.set("rollback-code", "0")
+	h.set("journal", "2026-12-22T17:03:00+01:00 app[1]: \x1b[32mbereit\x1b[0m\n")
+	h.set("journal-code", "0")
 	h.set("reboot", "no")
 	h.set("update", "echo fertig")
 	for _, name := range []string{"calls", "snapshots", "snapshot-out", "errinfo"} {
@@ -358,6 +361,36 @@ func TestOwnContainerIsLocked(t *testing.T) {
 	}
 }
 
+func TestContainerLog(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	expect := func(vmid string, code int, want string) {
+		t.Helper()
+		if got, answer := h.send("GET", "/v1/containers/"+vmid+"/log", "", nil); got != code || !strings.Contains(answer, want) {
+			t.Errorf("%s: %d %.200s", vmid, got, answer)
+		}
+	}
+	for _, vmid := range []string{"99", "-101", "101x", "101%3Breboot"} {
+		expect(vmid, 400, "invalid")
+	}
+	expect("150", 403, "own_container")
+	if h.calls() != "" {
+		t.Errorf("Es darf kein Befehl gelaufen sein:\n%s", h.calls())
+	}
+	expect("777", 404, "not_here")
+	expect("101", 200, `{"text":"2026-12-22T17:03:00+01:00 app[1]: bereit\n"}`)
+
+	h.set("journal", "anfang\n"+strings.Repeat(strings.Repeat("ä", 500)+"\n", 400)+"ende\n")
+	_, answer := h.send("GET", "/v1/containers/101/log", "", nil)
+	if len(answer) > maxLogChunk+1000 || strings.Contains(answer, "anfang") || strings.Contains(answer, "?") || !strings.Contains(answer, "ende") {
+		t.Errorf("Zu langes Log: %d Zeichen", len(answer))
+	}
+	h.set("journal-code", "3")
+	expect("101", 500, "log_failed")
+	h.set("status", "status: stopped\n")
+	expect("101", 409, "log_stopped")
+}
+
 func TestInputIsChecked(t *testing.T) {
 	t.Parallel()
 	h := newFakeHost(t)
@@ -600,6 +633,10 @@ func TestScriptsInARealShell(t *testing.T) {
 	got := parseInspection(run(inspectScript))
 	if got.Script != "app" || len(got.Versions) != 2 || got.Versions["app"] != "1.2.3" || got.Versions["neu"] != "4.5.6" {
 		t.Errorf("%+v", got)
+	}
+	os.WriteFile(filepath.Join(dir, "messages"), []byte("alt\nneu\n"), 0o600)
+	if out := run(strings.NewReplacer("journalctl", "gibt-es-nicht", "/var/log", dir).Replace(logScript)); out != "alt\nneu\n" {
+		t.Errorf("Log ohne Journal: %q", out)
 	}
 	// macOS has no `timeout`, so this only replaces that one word.
 	run(strings.Replace(updateScript, "timeout -k 30 3600 ", "sh ", 1))

@@ -88,6 +88,28 @@ test('Bind-Mount, eigener Container und fehlender Helfer', async ({ page, contex
 	await expect(panel(page).getByRole('button', { name: 'Jetzt aktualisieren' })).toHaveCount(0);
 });
 
+test('Letzte Logs eines Containers', async ({ page, context }) => {
+	await reset(page);
+	await page.goto('/dienst/203');
+	const log = page.getByRole('region', { name: 'Logs des Containers' });
+	await expect(log).toContainText('mealie[214]: GET /api/health 200');
+	await page.locator('#log').getByRole('button', { name: 'Aktualisieren' }).click();
+	await expect(log).toContainText('mealie[214]');
+	await expectNoSidewaysScroll(page);
+
+	// Neither the app's own container nor a VM or an unknown number.
+	expect(await (await context.request.get('/dienst/100/log')).text()).toContain('App selbst');
+	expect((await context.request.get('/dienst/999/log')).status()).toBe(503);
+	await page.goto('/dienst/100');
+	await expect(page.locator('#log')).toHaveCount(0);
+
+	await page.goto('/');
+	await page.getByLabel('Demo').selectOption('no-helper');
+	await expect(page.getByLabel('Demo')).toHaveValue('no-helper');
+	await page.goto('/dienst/203');
+	await expect(page.locator('#log')).toContainText('Der Update-Helfer fehlt');
+});
+
 test('Host-Seite und Netzwerk eines Dienstes', async ({ page }) => {
 	await reset(page);
 	await page.getByRole('link', { name: /pve-2/ }).click();

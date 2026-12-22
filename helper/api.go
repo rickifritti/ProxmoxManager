@@ -51,6 +51,7 @@ func (a *API) Handler() http.Handler {
 		reply(w, 200, map[string]any{"version": version, "ownVmid": a.jobs.ownVMID})
 	})
 	mux.HandleFunc("GET /v1/containers", a.containers)
+	mux.HandleFunc("GET /v1/containers/{vmid}/log", a.containerLog)
 	mux.HandleFunc("GET /v1/jobs", func(w http.ResponseWriter, r *http.Request) { reply(w, 200, a.jobs.store.List()) })
 	mux.HandleFunc("GET /v1/jobs/{id}/log", a.log)
 	mux.HandleFunc("POST /v1/jobs", a.create)
@@ -116,6 +117,45 @@ func (a *API) containers(w http.ResponseWriter, r *http.Request) {
 		result = append(result, known.value)
 	}
 	reply(w, 200, result)
+}
+
+// containerLog returns the last lines a container has logged. It only reads.
+func (a *API) containerLog(w http.ResponseWriter, r *http.Request) {
+	vmid, err := strconv.Atoi(r.PathValue("vmid"))
+	if err != nil || !validVMID(vmid) {
+		refuse(w, 400, "invalid", "vmid")
+		return
+	}
+	if vmid == a.jobs.ownVMID {
+		refuse(w, 403, "own_container", "")
+		return
+	}
+	ctx, host := r.Context(), a.jobs.host
+	if _, err := host.Container(ctx, vmid); err != nil {
+		refuse(w, 404, "not_here", err.Error())
+		return
+	}
+	if running, err := host.Running(ctx, vmid); err != nil {
+		refuse(w, 500, "internal", err.Error())
+		return
+	} else if !running {
+		refuse(w, 409, "log_stopped", "")
+		return
+	}
+	out, err := host.run.Output(ctx, "pct", "exec", strconv.Itoa(vmid), "--", "sh", "-c", logScript)
+	if err != nil {
+		refuse(w, 500, "log_failed", err.Error())
+		return
+	}
+	if len(out) > maxLogChunk {
+		out = out[len(out)-maxLogChunk:]
+		out = out[strings.IndexByte(out, '\n')+1:]
+	}
+	var text strings.Builder
+	for line := range strings.Lines(out) {
+		text.WriteString(cleanLine(line) + "\n")
+	}
+	reply(w, 200, map[string]string{"text": text.String()})
 }
 
 func (a *API) forget(vmid int) {

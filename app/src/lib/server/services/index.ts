@@ -30,6 +30,7 @@ import { toProblem, type ProxmoxSource } from '../proxmox/source.ts';
 import { isConsole, powerActionOf } from '../../tasks.ts';
 import { assess, byUrgency, headline, toService } from './health.ts';
 import { internalAddress } from './input.ts';
+import { explainHelperError } from './job-text.ts';
 import { createPower, Refused, type Power } from './power.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
 import { backupStorages, chooseStorage, createUpdates, type Updates } from './updates.ts';
@@ -89,7 +90,7 @@ let demoHelper: ReturnType<typeof createDemoHelper> | undefined;
 /** Used until the first helper is installed. */
 const noHelper: HelperSource = (() => {
 	const missing = () => Promise.reject(new HelperError('missing', 'HELPERS ist leer'));
-	return { has: () => false, containers: missing, jobs: missing, log: missing, start: missing };
+	return { has: () => false, containers: missing, containerLog: missing, jobs: missing, log: missing, start: missing };
 })();
 
 let updates: Updates | undefined;
@@ -322,6 +323,20 @@ export async function markJobSeen(vmid: number, jobId: string): Promise<void> {
 export async function readJobLog(vmid: number, jobId: string, from: number): Promise<LogChunk | null> {
 	const guest = (await getSource().overview()).guests.find((entry) => entry.vmid === vmid);
 	return guest ? getUpdates().log(guest, jobId, from) : null;
+}
+
+/** What a container has logged itself. The app does not keep it. */
+export async function readContainerLog(vmid: number): Promise<Result<string>> {
+	const overview = await attempt(() => getSource().overview());
+	if (!overview.ok) return overview;
+	const guest = overview.value.guests.find((entry) => entry.vmid === vmid);
+	try {
+		if (guest?.type !== 'lxc') throw new HelperError('refused', `Kein Container ${vmid}`, 'not_here');
+		if (vmid === getConfig().ownVmid) throw new HelperError('refused', `VMID ${vmid}`, 'own_container');
+		return { ok: true, value: await getUpdates().containerLog(guest) };
+	} catch (error) {
+		return { ok: false, problem: explainHelperError(error) };
+	}
 }
 
 export interface HostView {

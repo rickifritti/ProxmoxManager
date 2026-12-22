@@ -1,10 +1,11 @@
 # Update-Helfer einrichten
 
-Die Proxmox-API kann keine Befehle in Containern ausführen. Das übernimmt der Helfer, ein kleines Programm auf jedem Proxmox-Host. Ohne ihn funktioniert die App weiter, nur Updates fehlen.
+Die Proxmox-API kann keine Befehle in Containern ausführen. Das übernimmt der Helfer, ein kleines Programm auf jedem Proxmox-Host. Ohne ihn funktioniert die App weiter, nur Updates und die Logs der Container fehlen.
 
 Der Helfer läuft als root. Deshalb ist er eng begrenzt:
 
 - Er kennt nur zwei Aufträge: „Container aktualisieren“ und „auf den Snapshot eines eigenen Updates zurückrollen“. Freie Befehle gibt es nicht.
+- Er liest auf Anfrage die letzten 200 Log-Zeilen eines laufenden Containers, mit einem festen Befehl. In Logs können vertrauliche Angaben stehen. Die App zeigt sie nur nach dem Login und speichert sie nicht.
 - Er antwortet nur der IP der App, nur mit Token und nur über TLS. Eine eigene Firewall-Regel sperrt alle anderen aus.
 - Den Container der App fasst er nie an.
 - Er löscht keine Snapshots und keine Backups.

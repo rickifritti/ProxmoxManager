@@ -125,6 +125,11 @@ export function createRealHelper({ urls, token, ca }: HelperConfig): HelperSourc
 		has: (node) => urls.has(node),
 		// Looks into every container, about a second each.
 		containers: async (node) => rows(await send(node, '/v1/containers', undefined, 120_000)).map(parseContainer),
+		containerLog: async (node, vmid) => {
+			const answer = await send(node, `/v1/containers/${vmid}/log`, undefined, 30_000);
+			if (!isRaw(answer) || typeof answer.text !== 'string') throw new HelperError('other', 'Unerwartete Antwort');
+			return answer.text;
+		},
 		jobs: async (node) => rows(await send(node, '/v1/jobs')).map(parseJob),
 		log: async (node, id, from) => {
 			const chunk = await send(node, `/v1/jobs/${encodeURIComponent(id)}/log?from=${from}`);

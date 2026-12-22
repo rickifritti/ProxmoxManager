@@ -201,6 +201,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 		async log(guest: Pick<Guest, 'vmid' | 'node'>, id: string, from: number): Promise<LogChunk | null> {
 			return jobsOf(guest).some((job) => job.id === id) ? helper.log(guest.node, id, from) : null;
 		},
+		containerLog: (guest: Pick<Guest, 'vmid' | 'node'>): Promise<string> => helper.containerLog(guest.node, guest.vmid),
 		clear() {
 			hosts = new Map();
 			db.exec('DELETE FROM seen_jobs');
