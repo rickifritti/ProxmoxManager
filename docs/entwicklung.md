@@ -69,6 +69,18 @@ App, Update-Helfer, Logs, Update mit Snapshot, Zurückrollen, Neustart der App w
 
 - Automatisches Aufräumen: Nach der eingestellten Zeit (Standard 7 Tage) müssen alte Update-Snapshots verschwinden und eigene bleiben.
 
+### So arbeitet die Seite „Netzwerk“
+
+| Teil | Wo |
+|---|---|
+| Sortieren nach Netz, doppelte IPs, Suche | `app/src/lib/network.ts` |
+| Laden aus Proxmox, 60 Sekunden gemerkt | `loadNetwork` in `app/src/lib/server/services/index.ts` |
+| Seite | `app/src/routes/(app)/netzwerk/` |
+
+- **Ein Netz ist Bridge plus VLAN.** Bridges mit gleichem Namen gelten auf allen Hosts als dasselbe Netz.
+- **Doppelte IPs** meldet die App nur innerhalb eines Netzes, auch gegen die Adressen der Hosts.
+- **Am echten Proxmox noch nicht geprüft.**
+
 ### So arbeiten die Zeitpläne
 
 | Teil | Wo |

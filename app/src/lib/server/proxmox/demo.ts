@@ -112,6 +112,8 @@ export interface DemoHost extends ProxmoxSource {
 
 export function createDemoSource(getScenario: () => DemoScenario, speed = 1): DemoHost {
 	const extraSnapshots = new Map<number, { name: string; at: number }[]>();
+	/** Among the problems: Grafana has the address of Vaultwarden. */
+	const hostPart = (vmid: number) => (vmid === 105 && getScenario() === 'problems' ? 103 : vmid % 250);
 	const poolUse = (node: string) =>
 		({ 'pve-1': 0.46, 'pve-2': getScenario() === 'problems' ? 0.88 : 0.71 })[node] ?? 0.39;
 	const start = Math.floor(Date.now() / 1000);
@@ -422,7 +424,7 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 						bridge: 'vmbr0',
 						vlan: VLAN[vmid] ?? null,
 						firewall: vmid !== 104,
-						ip: guest.type === 'qemu' ? null : vmid < 200 ? `192.168.1.${vmid}/24` : 'dhcp',
+						ip: guest.type === 'qemu' ? null : vmid < 200 ? `192.168.1.${hostPart(vmid)}/24` : 'dhcp',
 						ip6: null,
 						gateway: guest.type === 'lxc' && vmid < 200 ? '192.168.1.1' : null,
 						rate: null,
@@ -452,7 +454,7 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 				{
 					name: 'eth0',
 					mac: demoMac(vmid),
-					addresses: [`192.168.${VLAN[vmid] ?? 1}.${vmid % 250}/24`, 'fe80::be24:11ff:fe00:' + vmid + '/64']
+					addresses: [`192.168.${VLAN[vmid] ?? 1}.${hostPart(vmid)}/24`, 'fe80::be24:11ff:fe00:' + vmid + '/64']
 				}
 			];
 		},

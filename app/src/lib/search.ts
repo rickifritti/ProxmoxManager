@@ -14,7 +14,7 @@ export type SearchEntry = {
 	| { kind: 'update'; vmid: number }
 	| { kind: 'host'; name: string }
 	| { kind: 'link'; url: string }
-	| { kind: 'page'; path: 'start' | 'updates' | 'zeitplaene' | 'backups' | 'aufgaben' | 'speicher' | 'einstellungen' }
+	| { kind: 'page'; path: 'start' | 'updates' | 'zeitplaene' | 'backups' | 'aufgaben' | 'speicher' | 'netzwerk' | 'einstellungen' }
 );
 
 /** Other words people type for the same thing */
@@ -42,6 +42,7 @@ export function buildEntries(services: Service[], hosts: string[] = []): SearchE
 		{ kind: 'page', path: 'backups', id: 'p-backups', label: 'Backups', hint: 'Seite', icon: 'shield', words: 'sicherung ampel snapshot vzdump' },
 		{ kind: 'page', path: 'aufgaben', id: 'p-tasks', label: 'Aufgaben', hint: 'Seite', icon: 'activity', words: 'tasks protokoll log verlauf' },
 		{ kind: 'page', path: 'speicher', id: 'p-storage', label: 'Speicher', hint: 'Seite', icon: 'drive', words: 'platte pool festplatte storage' },
+		{ kind: 'page', path: 'netzwerk', id: 'p-network', label: 'Netzwerk', hint: 'Seite', icon: 'network', words: 'netzplan ip adresse mac vlan bridge lan' },
 		{ kind: 'page', path: 'einstellungen', id: 'p-settings', label: 'Einstellungen', hint: 'Seite', icon: 'box', words: 'dunkel hell technik abmelden settings' }
 	];
 	return [

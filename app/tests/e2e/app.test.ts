@@ -170,3 +170,32 @@ test('Prognose und Tage ohne Backup', async ({ page }) => {
 	await form.getByRole('button', { name: 'Speichern' }).click();
 	await expect(form.getByText('Gespeichert.')).toBeVisible();
 });
+
+test('Netzwerk zeigt alle Netze, doppelte IPs und findet Adressen', async ({ page }) => {
+	await login(page);
+	await page.goto('/dienst/104');
+	await page.getByRole('link', { name: 'Alle Netze ansehen' }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Netzwerk' })).toBeVisible();
+	await expect(page.getByText('16 Dienste in 2 Netzen auf 3 Hosts')).toBeVisible();
+	await expect(page.getByRole('list', { name: 'Hinweise' })).toContainText('192.168.1.103 ist doppelt vergeben');
+	const untagged = page.getByRole('region', { name: 'Ohne VLAN' });
+	await expect(untagged).toContainText('192.168.1.0/24 · Gateway 192.168.1.1 · 14 Dienste');
+	await expect(untagged.getByRole('link', { name: /Grafana.*doppelt/ })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'VLAN 30' }).getByRole('link')).toHaveCount(2);
+	await expect(page.getByRole('region', { name: 'Hosts' })).toContainText('bond0 (enp2s0, enp3s0)');
+	await expectNoSidewaysScroll(page);
+
+	const search = page.getByRole('searchbox', { name: 'Name, IP oder MAC suchen' });
+	await search.fill('192.168.1.104');
+	await expect(untagged.getByRole('link')).toHaveCount(1);
+	await search.fill('bc-24-11-00-68');
+	await expect(untagged.getByRole('link')).toContainText('BC:24:11:00:68');
+	await expectNoSidewaysScroll(page);
+	await untagged.getByRole('link').click();
+	await expect(page).toHaveURL('/dienst/104');
+
+	await chooseScenario(page, 'healthy');
+	await page.goto('/netzwerk');
+	await expect(page.getByRole('region', { name: 'Hosts' })).toBeVisible();
+	await expect(page.getByText('doppelt')).toHaveCount(0);
+});

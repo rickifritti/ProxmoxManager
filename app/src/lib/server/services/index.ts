@@ -42,6 +42,7 @@ import { forecast } from './forecast.ts';
 import { assess, byUrgency, headline, toService } from './health.ts';
 import { internalAddress, type BulkRequest } from './input.ts';
 import { explainHelperError } from './job-text.ts';
+import { planNetwork, type NetworkPlan, type ServiceNetwork } from '../../network.ts';
 import { resultText } from '../../updates.ts';
 import { createSchedules, safeChoice, scheduleAttention, type LaunchResult, type Schedules } from './schedules.ts';
 import { createPower, Refused, type Power } from './power.ts';
@@ -726,6 +727,43 @@ export async function readContainerLog(vmid: number): Promise<Result<string>> {
 	} catch (error) {
 		return { ok: false, problem: explainHelperError(error) };
 	}
+}
+
+let readNetwork:
+	| {
+			config: (vmid: number, node: string, type: Guest['type']) => Promise<GuestConfig>;
+			interfaces: (vmid: number, node: string, type: Guest['type']) => Promise<GuestInterface[]>;
+			host: (node: string) => Promise<NodeInterface[]>;
+	  }
+	| undefined;
+
+/** All services sorted by network. What cannot be read is named instead of left out. */
+export async function loadNetwork({ services, overview }: HomeData): Promise<NetworkPlan> {
+	const proxmox = getSource();
+	// The page refreshes often and needs two requests per service. The demo is not remembered, it changes with the case.
+	const keep = <Args extends (string | number)[], T>(load: (...args: Args) => Promise<T>) => (demo ? load : cached(60_000, load));
+	readNetwork ??= {
+		config: keep((vmid: number, node: string, type: Guest['type']) => proxmox.config({ vmid, node, type })),
+		interfaces: keep((vmid: number, node: string, type: Guest['type']) => proxmox.interfaces({ vmid, node, type })),
+		host: keep(proxmox.nodeNetwork)
+	};
+	const { config, interfaces, host } = readNetwork;
+	const online = overview.nodes.filter((node) => node.online).map((node) => node.name);
+	const [guests, hosts] = await Promise.all([
+		Promise.all(
+			services.map(async (service): Promise<ServiceNetwork> => {
+				const { vmid, node, type } = service;
+				if (!online.includes(node)) return { service, nets: null, live: null };
+				const [setup, live] = await Promise.all([
+					config(vmid, node, type).catch(() => null),
+					service.status === 'running' ? interfaces(vmid, node, type).catch(() => null) : []
+				]);
+				return { service, nets: setup?.nets ?? null, live };
+			})
+		),
+		Promise.all(online.map(async (name) => ({ name, interfaces: await host(name).catch(() => []) })))
+	]);
+	return planNetwork(guests, hosts);
 }
 
 export interface HostView {

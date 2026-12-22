@@ -2,6 +2,18 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.0.9
+
+### Neu
+
+- **Seite „Netzwerk“:** alle Container und VMs nach Netz und VLAN sortiert, mit IP, Vergabe, Host und Bridge. Zu finden im Abschnitt „Netzwerk“ jedes Dienstes und Hosts und über die Suche.
+- Suche nach Name, IP oder MAC-Adresse.
+- Hinweis, wenn eine IP im selben Netz doppelt vergeben ist.
+
+### Behoben
+
+- Doppelter Punkt hinter der Dauer unter „Letzter Lauf“.
+
 ## v0.0.8
 
 ### Neu

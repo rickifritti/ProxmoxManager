@@ -40,6 +40,7 @@
 		backups: resolve('/(app)/backups'),
 		aufgaben: resolve('/(app)/aufgaben'),
 		speicher: resolve('/(app)/speicher'),
+		netzwerk: resolve('/(app)/netzwerk'),
 		einstellungen: resolve('/(app)/einstellungen')
 	};
 	function choose(entry: SearchEntry) {

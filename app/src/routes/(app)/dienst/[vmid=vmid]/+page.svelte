@@ -155,7 +155,10 @@
 		</section>
 
 		<section class="card mt-4 p-5 sm:p-6">
-			<h2 class="section-title">Netzwerk</h2>
+			<div class="flex flex-wrap items-baseline justify-between gap-x-4">
+				<h2 class="section-title">Netzwerk</h2>
+				<a class="-my-2.5 inline-flex min-h-11 items-center text-sm text-soft underline underline-offset-4 hover:text-ink" href={resolve('/(app)/netzwerk')}>Alle Netze ansehen</a>
+			</div>
 			{#if !details.config.ok}
 				<div class="mt-3"><ProblemCard problem={details.config.problem} /></div>
 			{:else}
