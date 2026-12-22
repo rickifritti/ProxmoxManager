@@ -5,6 +5,7 @@ Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und
 - **Sehen**, ob alles läuft und was dich braucht
 - **Steuern:** Container und VMs starten, herunterfahren, neu starten
 - **Updaten:** Container aus den Community Scripts aktualisieren, mit Snapshot oder Backup davor
+- **Backups im Blick:** Eine Ampel zeigt pro Dienst, ob und wann das letzte Backup geklappt hat
 
 Die App läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac und iPhone öffnest du sie nur im Browser.
 
@@ -16,7 +17,7 @@ Alle Bilder stammen aus dem Demo-Modus mit erfundenen Beispieldaten. Die Leiste 
 
 **Übersicht:** Oben steht sofort, ob alles läuft oder was dich braucht.
 
-![Übersicht mit zwei Problemen und den Karten der Dienste](docs/bilder/uebersicht.png)
+![Übersicht mit vier Problemen und den Karten der Dienste](docs/bilder/uebersicht.png)
 
 **Dunkel, mit etwas Proxmox-Orange:** folgt dem Gerät oder lässt sich unter „Einstellungen“ fest wählen.
 
@@ -25,6 +26,12 @@ Alle Bilder stammen aus dem Demo-Modus mit erfundenen Beispieldaten. Die Leiste 
 | Ein Dienst im Detail | Mehrere Container updaten |
 |---|---|
 | ![Seite von Jellyfin mit Zustand, Knöpfen und Update](docs/bilder/dienst.png) | ![Update-Seite mit ausgewählten Containern](docs/bilder/updates.png) |
+
+**Backups und Speicher:** Die Ampel zeigt, was gesichert ist. Die Prognose sagt, wann ein Speicher voll ist.
+
+| Backups | Speicher |
+|---|---|
+| ![Backup-Seite, fehlgeschlagene und zu alte Backups stehen oben](docs/bilder/backups.png) | ![Speicher-Seite mit Füllstand und Prognose](docs/bilder/speicher.png) |
 
 **Suche mit Cmd+K oder Strg+K**, auch für Aktionen: „jelly neu“ startet Jellyfin neu.
 

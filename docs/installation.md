@@ -115,5 +115,5 @@ Keine Seite nach dem Start? `journalctl -u proxmoxmanager-setup -n 20` zeigt, ob
 
 ## Bekannte Grenzen
 
-- Vorhandene Backups sind nicht sichtbar. Proxmox verlangt dafür weitere Schreibrechte. Die App zeigt nur, ob ein Backup-Auftrag besteht.
+- Die Backup-Dateien selbst sind nicht sichtbar, dafür verlangt Proxmox weitere Schreibrechte. Ob und wann ein Backup geklappt hat, liest die App aus den Protokollen von Proxmox. Wird eine Datei später gelöscht, merkt sie das nicht.
 - Den Füllstand der Platte meldet Proxmox nur bei Containern, nicht bei VMs.

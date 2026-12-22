@@ -34,7 +34,9 @@
 			? { href: resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(item.target.vmid) }), label: 'Ansehen' }
 			: item.target.kind === 'storage'
 				? { href: resolve('/(app)/speicher'), label: 'Speicher ansehen' }
-				: null;
+				: item.target.kind === 'backups'
+					? { href: resolve('/(app)/backups'), label: 'Backups ansehen' }
+					: null;
 </script>
 
 <svelte:head><title>{home ? home.headline : 'Keine Verbindung'} · ProxmoxManager</title></svelte:head>

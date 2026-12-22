@@ -92,7 +92,8 @@ export function parseServiceSettings(form: FormData): Parsed<ServiceSettings> {
 			link: link.value,
 			favorite: form.get('favorite') === 'on',
 			mayBeOff: form.get('mayBeOff') === 'on',
-			checkUrl: check.value
+			checkUrl: check.value,
+			noBackup: form.get('noBackup') === 'on'
 		}
 	};
 }
@@ -106,8 +107,8 @@ export function parsePoolLimit(form: FormData): Parsed<number> {
 	return { ok: true, value };
 }
 
-export function parseSnapshotDays(form: FormData): Parsed<number> {
-	const raw = text(form, 'snapshotDays');
+export function parseDays(form: FormData, name: 'snapshotDays' | 'backupDays'): Parsed<number> {
+	const raw = text(form, name);
 	const value = Number(raw);
 	if (!/^\d{1,2}$/.test(raw) || value < 1 || value > 90) {
 		return { ok: false, message: 'Wähle zwischen 1 und 90 Tagen.' };

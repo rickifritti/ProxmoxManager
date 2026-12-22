@@ -163,6 +163,24 @@ describe('Proxmox-Anbindung', () => {
 		answers['/nodes/a/tasks/B/status'] = { status: 'stopped', exitstatus: 'OK' };
 		expect(await source().task('a', 'B')).toEqual({ state: 'ok', result: 'OK' });
 	});
+	it('liest für die Backups alle Aufgaben eines Hosts und das ganze Protokoll', async () => {
+		answers['/nodes/a/tasks'] = [{ upid: 'A', node: 'a', type: 'vzdump', id: '', user: 'root@pam', starttime: 10, endtime: 20, status: 'OK' }];
+		answers['/nodes/a/tasks/A/log'] = [{ n: 1, t: 'TASK OK' }];
+		expect(await source().nodeTasks('a', 5)).toMatchObject([{ upid: 'A', state: 'ok' }]);
+		expect(requests.at(-1)?.url).toContain('since=5');
+		expect(await source().taskLog('a', 'A', true)).toEqual(['TASK OK']);
+		expect(requests.at(-1)?.url).toContain('limit=0');
+	});
+	it('liest den Verlauf eines Speichers und ordnet Thin-Pools zu', async () => {
+		answers['/nodes/a/storage/nas/rrddata'] = [{ time: 120, used: 7, total: 9 }, { time: 60 }];
+		expect(await source().storageHistory('a', 'nas')).toEqual([{ time: 120, used: 7 }]);
+		expect(requests.at(-1)?.url).toContain('timeframe=month');
+		answers['/storage'] = [
+			{ storage: 'local-lvm', type: 'lvmthin', vgname: 'pve', thinpool: 'data', nodes: 'a,b' },
+			{ storage: 'nas', type: 'nfs' }
+		];
+		expect(await source().poolStorages()).toEqual([{ storage: 'local-lvm', vg: 'pve', pool: 'data', nodes: ['a', 'b'] }]);
+	});
 	it('übernimmt Lücken im Verlauf', async () => {
 		answers['/nodes/a/lxc/101/rrddata'] = [{ time: 120, cpu: 0.5, mem: 7, netin: 10, netout: 20 }, { time: 60 }];
 		expect(await source().history({ vmid: 101, type: 'lxc', node: 'a' }, 'hour')).toEqual([

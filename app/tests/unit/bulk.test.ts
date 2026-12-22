@@ -7,7 +7,7 @@ import { createDemoSource, type DemoHost, type DemoScenario } from '../../src/li
 import { ProxmoxError } from '../../src/lib/server/proxmox/source.ts';
 import { createBulk, type Bulk, type BulkTarget } from '../../src/lib/server/services/bulk.ts';
 import { dueForCleanup, tidyUp } from '../../src/lib/server/services/cleanup.ts';
-import { parseBulk, parseSnapshotDays } from '../../src/lib/server/services/input.ts';
+import { parseBulk, parseDays } from '../../src/lib/server/services/input.ts';
 import { Refused } from '../../src/lib/server/services/power.ts';
 import { createDemoReleases } from '../../src/lib/server/services/releases.ts';
 import { createUpdates, type Updates } from '../../src/lib/server/services/updates.ts';
@@ -250,7 +250,7 @@ describe('Eingaben und Texte', () => {
 		[['vmid', '1; reboot'], ['backup-1; reboot', 'none'], ['onError', 'stop']]
 	])('lehnt Unvollständiges ab (%#)', (...entries) => expect(parseBulk(form(entries)).ok).toBe(false));
 	it.each([['7', true], ['90', true], ['0', false], ['91', false], ['', false], ['-1', false], ['1e1', false]])('Tage „%s“: %s', (raw, ok) =>
-		expect(parseSnapshotDays(form([['snapshotDays', raw]])).ok).toBe(ok));
+		expect(parseDays(form([['snapshotDays', raw]]), 'snapshotDays').ok).toBe(ok));
 	it('fasst die Auswahl zusammen', () => {
 		expect(planText(['snapshot', 'none', 'backup', 'snapshot'])).toBe('4 Updates, 2 mit Snapshot, 1 mit Backup, 1 ohne Sicherung');
 		expect(planText(['none'])).toBe('1 Update, 1 ohne Sicherung');

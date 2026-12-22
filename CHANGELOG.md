@@ -1,0 +1,51 @@
+# Änderungen
+
+Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
+
+## v0.0.5
+
+### Neu
+
+- **Backup-Ampel** auf der Seite jedes Dienstes: Grün heißt gesichert, Gelb zu alt oder keins gefunden, Rot fehlgeschlagen. Mit Zeitpunkt, Grund in Klartext und dem letzten Backup, das geklappt hat.
+- **Seite „Backups“** mit allen Diensten, die schlimmsten zuerst.
+- **Letzter Snapshot** mit Zeitpunkt, oder dass der letzte Versuch fehlgeschlagen ist.
+- **Startseite** meldet fehlgeschlagene, fehlende und zu alte Backups. Mehrere Dienste stehen in einer Zeile. Auch ein Backup-Auftrag, der gar nicht erst beginnt, wird gemeldet.
+- **Speicher-Prognose** auf der Seite „Speicher“, zum Beispiel „In etwa 6 Wochen voll“.
+- **Einstellbar:** ab wie vielen Tagen ohne Backup die Ampel gelb wird (Standard 7), und pro Dienst „Braucht kein Backup“.
+
+### Geändert
+
+- Die Einstellungen sind jetzt das Zahnrad oben rechts.
+
+### Behoben
+
+- Die Seite eines Dienstes behauptete, die App könne nicht sehen, ob ein Backup gelungen ist. Sie liest das jetzt aus den Protokollen von Proxmox, ohne zusätzliche Rechte.
+
+### Gut zu wissen
+
+- Beim ersten Öffnen liest die App die Protokolle der letzten 90 Tage. So lange kann „Wird geprüft“ dastehen.
+- Die Ampel ist mit Beispieldaten getestet, auf einem echten Proxmox noch nicht. Ob eine Backup-Datei später gelöscht wurde, kann sie nicht sehen.
+
+## v0.0.4
+
+### Behoben
+
+- Das dunkle Design hatte einen leichten Grünstich. Jetzt ist es neutral grau.
+
+## v0.0.3
+
+### Neu
+
+- Dunkles Design mit etwas Proxmox-Orange.
+- Wo der Update-Befehl nicht geht, steht jetzt der Grund, zum Beispiel das fehlende Tag `community-script`.
+- Bilder in der README.
+
+## v0.0.2
+
+### Behoben
+
+- Die Installation brach auf dem Host mit „Permission denied“ ab.
+
+## v0.0.1
+
+Erste Version: Übersicht, Dienste steuern, Suche, Updates einzeln und für mehrere Container, Installation mit einem Befehl.

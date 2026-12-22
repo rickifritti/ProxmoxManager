@@ -14,8 +14,10 @@ import {
 	parseNodeNetwork,
 	parseNodes,
 	parsePools,
+	parsePoolStorages,
 	parseSnapshots,
 	parseStatus,
+	parseStorageHistory,
 	parseStorages,
 	parseTaskResult,
 	parseTasks,
@@ -97,9 +99,22 @@ export function createRealSource(config: ProxmoxConfig): ProxmoxSource {
 			const result = typeof row.exitstatus === 'string' ? row.exitstatus : null;
 			return { state: parseTaskResult(result), result };
 		},
-		taskLog: async (node, upid) =>
-			rows(await client.get(`${taskPath(node, upid)}/log`, { limit: '500' })).map((row) =>
+		nodeTasks: async (node, since) =>
+			parseTasks(
+				await client.get(`${nodePath(node)}/tasks`, { source: 'all', since: String(since), limit: '5000' })
+			),
+		// For Proxmox, a limit of 0 means no limit.
+		taskLog: async (node, upid, all = false) =>
+			rows(await client.get(`${taskPath(node, upid)}/log`, { limit: all ? '0' : '500' })).map((row) =>
 				String(row.t ?? '')
+			),
+		poolStorages: async () => parsePoolStorages(await client.get('/storage')),
+		storageHistory: async (node, storage) =>
+			parseStorageHistory(
+				await client.get(`${nodePath(node)}/storage/${encodeURIComponent(storage)}/rrddata`, {
+					timeframe: 'month',
+					cf: 'AVERAGE'
+				})
 			),
 		power: async (guest, action) => {
 			// Otherwise a shutdown that hangs would block the hard stop. HA refuses the option.

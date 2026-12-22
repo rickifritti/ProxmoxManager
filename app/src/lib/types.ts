@@ -55,6 +55,60 @@ export interface StorageInfo {
 	used: number | null;
 	size: number | null;
 	available: boolean;
+	/** A node that can reach it. null if it is not available. */
+	via: string | null;
+}
+
+/** Which storage in Proxmox stands for a thin pool */
+export interface PoolStorage {
+	storage: string;
+	vg: string;
+	pool: string;
+	/** null: on all nodes */
+	nodes: string[] | null;
+}
+
+export interface StoragePoint {
+	/** Unix time in seconds */
+	time: number;
+	used: number;
+}
+
+/** When a storage will be full if it goes on like in the last weeks */
+export type Forecast =
+	| { kind: 'full'; days: number }
+	/** Not within a year */
+	| { kind: 'steady' }
+	/** Too little is known */
+	| { kind: 'unknown' };
+
+export interface Attempt {
+	/** Unix time in seconds */
+	at: number;
+	ok: boolean;
+	/** Original message */
+	error: string | null;
+}
+
+/** What the logs of Proxmox say about the backups and snapshots of one guest */
+export interface BackupInfo {
+	tone: Tone;
+	label: string;
+	last: Attempt | null;
+	/** Unix time in seconds */
+	lastSuccess: number | null;
+	/** The last time a snapshot was made or tried. It may be deleted by now. */
+	lastSnapshot: Attempt | null;
+	/** The user wants no backup of this service */
+	exempt: boolean;
+	running: boolean;
+}
+
+/** A backup job that failed before it reached any guest */
+export interface FailedJob {
+	node: string;
+	at: number;
+	error: string;
 }
 
 /** A scheduled backup in Proxmox */
@@ -168,6 +222,8 @@ export interface ServiceSettings {
 	mayBeOff: boolean;
 	/** Asked after an update. null means: use the link. */
 	checkUrl: string | null;
+	/** Never report that a backup is missing */
+	noBackup: boolean;
 }
 
 export interface Service extends Guest {
@@ -267,7 +323,7 @@ export interface AttentionItem {
 	tone: 'warn' | 'bad';
 	title: string;
 	text: string;
-	target: { kind: 'service'; vmid: number } | { kind: 'storage' } | { kind: 'proxmox' };
+	target: { kind: 'service'; vmid: number } | { kind: 'storage' } | { kind: 'backups' } | { kind: 'proxmox' };
 }
 
 export type TaskState = 'running' | 'ok' | 'warnings' | 'failed';

@@ -166,7 +166,7 @@ describe('Ohne Helfer', () => {
 
 describe('Speicher für Backups', () => {
 	const storage = (name: string, node: string | null, change: Partial<StorageInfo> = {}): StorageInfo => ({
-		name, node, type: 'nfs', content: ['backup'], used: 1, size: 2, available: true, ...change
+		name, node, type: 'nfs', content: ['backup'], used: 1, size: 2, available: true, via: null, ...change
 	});
 	const all = [
 		storage('nas', null, { size: 100, used: 90 }), storage('usb', 'a', { size: 100, used: 10 }), storage('usb', 'b'),

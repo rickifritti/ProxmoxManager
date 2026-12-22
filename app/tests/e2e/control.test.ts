@@ -7,14 +7,14 @@ watchConsole();
 async function reset(page: Page) {
 	await login(page, 'healthy');
 	await chooseScenario(page, 'problems');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 Dinge brauchen dich');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 Dinge brauchen dich');
 }
 
 test('Starten behebt das Problem direkt von der Startseite', async ({ page }) => {
 	await reset(page);
 	await page.getByRole('button', { name: 'Paperless starten' }).click();
 	await expect(page.getByText('Startet …').first()).toBeVisible({ timeout: 1000 });
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eine Sache braucht dich');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('3 Dinge brauchen dich');
 	await expect(page.getByText('Paperless läuft', { exact: true })).toBeVisible({ timeout: 8000 });
 });
 
@@ -50,7 +50,7 @@ test('Hängt ein Dienst, hilft hartes Stoppen, aber nur nach Rückfrage', async 
 	await dialog.getByRole('button', { name: 'Hart stoppen' }).click();
 	await expect(page.getByRole('button', { name: 'Starten' })).toBeVisible({ timeout: 8000 });
 	await page.goto('/');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 Dinge brauchen dich');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 Dinge brauchen dich');
 });
 
 test('Gesperrt, eigener Container und Aufgaben', async ({ page, context, baseURL }) => {

@@ -1,7 +1,11 @@
 import type {
 	AttentionItem,
 	BackupChoice,
+	BackupInfo,
 	BulkRun,
+	FailedJob,
+	Forecast,
+	Guest,
 	GuestConfig,
 	GuestInterface,
 	HistoryPoint,
@@ -20,8 +24,8 @@ import type {
 } from '../../types.ts';
 import { cached } from '../cache.ts';
 import { getConfig } from '../config.ts';
-import { getDb } from '../db/index.ts';
-import { getAllServiceSettings, getBackupChoice, getPoolLimit, getSnapshotDays } from '../db/settings.ts';
+import { getDb, openDatabase } from '../db/index.ts';
+import { getAllServiceSettings, getBackupChoice, getBackupDays, getPoolLimit, getSnapshotDays } from '../db/settings.ts';
 import { createDemoSource, type DemoScenario } from '../proxmox/demo.ts';
 import { createDemoHelper, demoReleases } from '../helper/demo.ts';
 import { createRealHelper } from '../helper/real.ts';
@@ -29,8 +33,10 @@ import { HelperError, type HelperSource, type LogChunk } from '../helper/source.
 import { createRealSource } from '../proxmox/real.ts';
 import { toProblem, type ProxmoxSource } from '../proxmox/source.ts';
 import { isConsole, powerActionOf } from '../../tasks.ts';
+import { backupAttention, createBackups, type Backups } from './backups.ts';
 import { createBulk, type Bulk, type BulkTarget } from './bulk.ts';
 import { tidyUp, withSnapshot } from './cleanup.ts';
+import { forecast } from './forecast.ts';
 import { assess, byUrgency, headline, toService } from './health.ts';
 import { internalAddress, type BulkRequest } from './input.ts';
 import { explainHelperError } from './job-text.ts';
@@ -45,6 +51,7 @@ export function setDemoScenario(scenario: DemoScenario) {
 	getPower().clear();
 	getUpdates().clear();
 	getBulk().clear();
+	getBackups().clear();
 	demo?.reset();
 	demoHelper?.reset();
 }
@@ -116,6 +123,16 @@ function getUpdates(): Updates {
 	return updates;
 }
 
+let backups: Backups | undefined;
+function getBackups(): Backups {
+	if (!backups) {
+		const proxmox = getSource();
+		// The demo makes up a new past each time it starts, so nothing of it is kept.
+		backups = createBackups({ source: proxmox, db: demo ? openDatabase(':memory:') : getDb() });
+	}
+	return backups;
+}
+
 let bulk: Bulk | undefined;
 function getBulk(): Bulk {
 	bulk ??= createBulk({ db: getDb(), updates: getUpdates(), lookup: bulkTarget });
@@ -137,6 +154,12 @@ export interface HomeData {
 	overview: Overview;
 	poolLimit: number;
 	tasks: Task[];
+	backups: Record<number, BackupInfo>;
+	backupDays: number;
+	/** Jobs that failed as a whole */
+	failedJobs: FailedJob[];
+	/** Hosts whose logs cannot be read right now */
+	unreadableHosts: string[];
 }
 
 /** The overview, corrected for guests whose status has just changed. */
@@ -170,12 +193,13 @@ export function loadHome(): Promise<Result<HomeData>> {
 				.tasks()
 				.catch(() => [] as Task[])
 		]);
-		await getUpdates().sync(overview.nodes.filter((node) => node.online).map((node) => node.name));
+		const onlineNames = overview.nodes.filter((node) => node.online).map((node) => node.name);
+		await Promise.all([getUpdates().sync(onlineNames), getBackups().sync(onlineNames)]);
 		const db = getDb();
 		const settings = getAllServiceSettings(db);
 		const poolLimit = getPoolLimit(db);
 		const { ownVmid } = getConfig();
-		const online = new Set(overview.nodes.filter((node) => node.online).map((node) => node.name));
+		const online = new Set(onlineNames);
 		const turnedOff = getPower().turnedOff(overview.guests);
 		const recent = getPower().recentlyChanged();
 		const services = overview.guests
@@ -194,16 +218,89 @@ export function loadHome(): Promise<Result<HomeData>> {
 				});
 			})
 			.sort((a, b) => a.title.localeCompare(b.title, 'de'));
-		const items = byUrgency([...assess(overview, services, poolLimit), ...getUpdates().attention(services)]);
+		const backupDays = getBackupDays(db);
+		const infos = Object.fromEntries(
+			overview.guests.map((guest) => [
+				guest.vmid,
+				getBackups().info(guest, online.has(guest.node), backupDays, settings.get(guest.vmid)?.noBackup ?? false)
+			])
+		);
+		const failedJobs = getBackups().failedJobs(onlineNames);
+		const items = byUrgency([
+			...assess(overview, services, poolLimit),
+			...getUpdates().attention(services),
+			// An offline host is reported already, and its services cannot be backed up now anyway.
+			...backupAttention(services.filter((service) => online.has(service.node)), infos, failedJobs)
+		]);
 		return {
 			headline: headline(items, services.length),
 			items,
 			services,
 			overview,
 			poolLimit,
-			tasks: tasks.filter((task) => !isConsole(task.type))
+			tasks: tasks.filter((task) => !isConsole(task.type)),
+			backups: infos,
+			backupDays,
+			failedJobs,
+			unreadableHosts: getBackups().unreadable(onlineNames)
 		};
 	});
+}
+
+let readSnapshots: ((vmid: number, node: string, type: Guest['type']) => Promise<Snapshot[]>) | undefined;
+
+/** The newest snapshot of each service. Services that cannot be asked are left out. */
+export async function loadNewestSnapshots(services: Service[]): Promise<Record<number, Snapshot | null>> {
+	readSnapshots ??= cached(60_000, (vmid: number, node: string, type: Guest['type']) => getSource().snapshots({ vmid, node, type }));
+	const found = await Promise.all(
+		services.map(async ({ vmid, node, type }) => {
+			try {
+				return [[vmid, (await readSnapshots!(vmid, node, type))[0] ?? null] as const];
+			} catch {
+				return [];
+			}
+		})
+	);
+	return Object.fromEntries(found.flat());
+}
+
+export interface Forecasts {
+	/** By "node/vg/name" */
+	pools: Record<string, Forecast>;
+	/** By "node/name", with * for shared storage */
+	storages: Record<string, Forecast>;
+}
+
+let readHistory: ProxmoxSource['storageHistory'] | undefined;
+
+export async function loadForecasts({ nodes, pools, storages }: Overview): Promise<Forecasts> {
+	const proxmox = getSource();
+	// The demo changes its past with the case, so it is not remembered there.
+	readHistory ??= demo ? proxmox.storageHistory : cached(30 * 60_000, proxmox.storageHistory);
+	const look = async (node: string | null | undefined, storage: string | undefined, used: number | null, size: number | null) => {
+		if (!node || !storage) return { kind: 'unknown' } as const;
+		return forecast(await readHistory!(node, storage).catch(() => []), used, size);
+	};
+	const names = await proxmox.poolStorages().catch(() => []);
+	const online = new Set(nodes.filter((node) => node.online).map((node) => node.name));
+	const [poolEntries, storageEntries] = await Promise.all([
+		Promise.all(
+			pools.map(async (pool) => {
+				const name = names.find(
+					(entry) => entry.vg === pool.vg && entry.pool === pool.name && (entry.nodes?.includes(pool.node) ?? true)
+				);
+				return [`${pool.node}/${pool.vg}/${pool.name}`, await look(pool.node, name?.storage, pool.used, pool.size)] as const;
+			})
+		),
+		Promise.all(
+			storages
+				.filter((storage) => storage.type !== 'lvmthin' && storage.via !== null && online.has(storage.via))
+				.map(async (storage) =>
+					[`${storage.node ?? '*'}/${storage.name}`, await look(storage.via, storage.name, storage.used, storage.size)] as const
+				)
+		)
+	]);
+	return { pools: Object.fromEntries(poolEntries), storages: Object.fromEntries(storageEntries) };
 }
 
 export const listOperations = (): Operation[] => getPower().list();

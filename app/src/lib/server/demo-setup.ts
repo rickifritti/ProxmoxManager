@@ -21,7 +21,15 @@ const links: [vmid: number, link: string, favorite: boolean][] = [
 
 export async function setupDemo(db: DatabaseSync): Promise<void> {
 	if (!hasUsers(db)) await setPassword(db, DEMO_USER, DEMO_PASSWORD);
-	if (getAllServiceSettings(db).size === 0) {
+	const known = getAllServiceSettings(db);
+	const withoutBackup = [204, 305];
+	for (const vmid of withoutBackup) {
+		if (known.has(vmid)) continue;
+		saveServiceSettings(db, vmid, {
+			displayName: null, icon: null, link: null, favorite: false, mayBeOff: false, checkUrl: null, noBackup: true
+		});
+	}
+	if (known.size === 0) {
 		for (const [vmid, link, favorite] of links) {
 			saveServiceSettings(db, vmid, {
 				displayName: null,
@@ -29,7 +37,8 @@ export async function setupDemo(db: DatabaseSync): Promise<void> {
 				link,
 				favorite,
 				mayBeOff: false,
-				checkUrl: null
+				checkUrl: null,
+				noBackup: false
 			});
 		}
 	}

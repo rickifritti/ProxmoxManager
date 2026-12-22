@@ -70,6 +70,21 @@
 	</section>
 
 	<section class="card p-5 sm:p-6">
+		<h2 class="section-title">Warnung bei Backups</h2>
+		<form method="POST" action="?/backupDays" class="mt-3" {@attach fromAction(enhance, () => keepValues)}>
+			<input type="hidden" name="csrf" value={data.csrf} />
+			<label for="backupDays" class="text-soft">Nach so vielen Tagen ohne erfolgreiches Backup wird die Ampel gelb (1 bis 90)</label>
+			<div class="mt-2 flex gap-2">
+				<input id="backupDays" class="field max-w-28" type="number" inputmode="numeric" name="backupDays" min="1" max="90" required defaultValue={data.backupDays} />
+				<button class="btn btn-main">Speichern</button>
+			</div>
+			<p class="mt-2 min-h-6" role="status">
+				{#if form && 'backupMessage' in form}<span class="text-bad">{form.backupMessage}</span>{:else if form && 'backupSaved' in form}Gespeichert.{/if}
+			</p>
+		</form>
+	</section>
+
+	<section class="card p-5 sm:p-6">
 		<h2 class="section-title">Snapshots nach einem Update</h2>
 		<form method="POST" action="?/snapshotDays" class="mt-3" {@attach fromAction(enhance, () => keepValues)}>
 			<input type="hidden" name="csrf" value={data.csrf} />

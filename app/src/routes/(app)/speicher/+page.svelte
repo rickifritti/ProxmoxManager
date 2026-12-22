@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Meter from '#lib/components/Meter.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
+	import { forecastText } from '#lib/backups.ts';
 	import { formatBytes, share } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
@@ -18,7 +19,7 @@
 {:else if home}
 	<h1 class="text-3xl font-semibold tracking-tight">Speicher</h1>
 	<p class="mt-1 max-w-2xl text-soft">
-		Auf den Thin-Pools liegen die Dienste. Ab {home.poolLimit} % meldet sich die Startseite.
+		Auf den Thin-Pools liegen die Dienste. Ab {home.poolLimit} % meldet sich die Startseite. Die Prognose folgt dem Verlauf der letzten 30 Tage.
 	</p>
 
 	<div class="mt-6 grid gap-3 sm:gap-4 lg:grid-cols-3">
@@ -46,6 +47,7 @@
 								warnAt={limit}
 								badAt={0.95}
 							/>
+							<p class="-mt-2 text-sm">{forecastText(data.forecasts?.pools[`${pool.node}/${pool.vg}/${pool.name}`])}</p>
 							<Meter
 								label="Metadaten"
 								value={share(pool.metaUsed, pool.metaSize)}
@@ -73,6 +75,7 @@
 							value={share(storage.used, storage.size)}
 							detail="{formatBytes(storage.used)} von {formatBytes(storage.size)}{data.tech ? ` · ${storage.type} · ${storage.content.join(', ')}` : ''}"
 						/>
+						<p class="mt-1 text-sm">{forecastText(data.forecasts?.storages[`${storage.node ?? '*'}/${storage.name}`])}</p>
 					{:else}
 						<p class="text-soft">{storage.name} · {storage.node ?? 'alle Hosts'}</p>
 						<p>Gerade nicht verfügbar</p>

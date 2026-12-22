@@ -9,9 +9,11 @@ import type {
 	NodeDetails,
 	NodeInterface,
 	Overview,
+	PoolStorage,
 	PowerAction,
 	Problem,
 	Snapshot,
+	StoragePoint,
 	Task
 } from '../../types.ts';
 
@@ -37,7 +39,13 @@ export interface ProxmoxSource {
 	/** Running tasks and the latest finished ones, newest first */
 	tasks(): Promise<Task[]>;
 	task(node: string, upid: string): Promise<Pick<Task, 'state' | 'result'>>;
-	taskLog(node: string, upid: string): Promise<string[]>;
+	/** Everything a host has done since then, newest first. Goes back further than tasks(). */
+	nodeTasks(node: string, since: number): Promise<Task[]>;
+	/** The first 500 lines, or all of them */
+	taskLog(node: string, upid: string, all?: boolean): Promise<string[]>;
+	poolStorages(): Promise<PoolStorage[]>;
+	/** The last 30 days */
+	storageHistory(node: string, storage: string): Promise<StoragePoint[]>;
 	/** Starts the action and returns the UPID of its task */
 	power(guest: GuestRef & Pick<Guest, 'ha'>, action: PowerAction): Promise<string>;
 }

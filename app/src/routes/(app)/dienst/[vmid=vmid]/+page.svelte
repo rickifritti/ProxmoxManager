@@ -6,6 +6,7 @@
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import BackupState from '#lib/components/BackupState.svelte';
 	import ContainerLog from '#lib/components/ContainerLog.svelte';
 	import NetworkCharts from '#lib/components/NetworkCharts.svelte';
 	import RangeTabs from '#lib/components/RangeTabs.svelte';
@@ -199,40 +200,36 @@
 			{/if}
 		</section>
 
-		<section class="card mt-4 p-5 sm:p-6">
+		<section class="card mt-4 scroll-mt-20 p-5 sm:p-6" id="backups">
 			<h2 class="section-title">Backups und Snapshots</h2>
-			{#if details.inBackupJob.ok}
-				<p class="mt-3 flex gap-2">
-					{#if details.inBackupJob.value}
-						Ein Backup-Auftrag schließt diesen Dienst ein.
-					{:else}
-						<Warn size={20} class="mt-0.5 shrink-0 text-warn" aria-hidden="true" />Kein Backup-Auftrag schließt diesen Dienst ein.
-					{/if}
-				</p>
-			{:else}
+			<BackupState info={data.backup} snapshot={details.snapshots.ok ? (details.snapshots.value[0] ?? null) : undefined} />
+			{#if !details.inBackupJob.ok}
 				<p class="mt-3">Ob ein Backup-Auftrag besteht, ist gerade unbekannt.</p>
+			{:else if details.inBackupJob.value}
+				<p class="mt-3 text-soft">Ein Backup-Auftrag schließt diesen Dienst ein.</p>
+			{:else if data.backup.exempt}
+				<p class="mt-3 text-soft">Kein Backup-Auftrag schließt diesen Dienst ein.</p>
+			{:else}
+				<p class="mt-3 flex gap-2">
+					<Warn size={20} class="mt-0.5 shrink-0 text-warn" aria-hidden="true" />Kein Backup-Auftrag schließt diesen Dienst ein.
+				</p>
 			{/if}
-			<p class="mt-1 text-sm text-soft">
-				Ob und wann zuletzt ein Backup gelungen ist, kann die App mit reinen Leserechten nicht sehen.
-			</p>
 			{#if details.config.ok && details.config.value.bindMounts.length > 0}
 				<p class="mt-3 text-sm text-soft">
 					Nicht im Backup, weil vom Host eingebunden:
 					<span class="font-mono wrap-anywhere">{details.config.value.bindMounts.join(', ')}</span>
 				</p>
 			{/if}
-			<h3 class="mt-5 font-medium">Snapshots</h3>
 			{#if !details.snapshots.ok}
-				<div class="mt-2"><ProblemCard problem={details.snapshots.problem} /></div>
-			{:else}
+				<div class="mt-5"><ProblemCard problem={details.snapshots.problem} /></div>
+			{:else if details.snapshots.value.length > 0}
+				<h3 class="mt-5 font-medium">Alle Snapshots</h3>
 				<ul class="mt-1 divide-y divide-line">
 					{#each details.snapshots.value as snapshot (snapshot.name)}
 						<li class="py-2.5">
 							<p class="font-medium wrap-anywhere">{snapshot.name}</p>
 							<p class="text-sm text-soft wrap-anywhere">{formatDate(snapshot.createdAt)}{snapshot.description ? ` · ${snapshot.description}` : ''}</p>
 						</li>
-					{:else}
-						<li class="py-1 text-soft">Keine vorhanden</li>
 					{/each}
 				</ul>
 			{/if}
@@ -288,6 +285,10 @@
 				<label class="flex min-h-11 items-center gap-3">
 					<input class="size-6 shrink-0 accent-accent" type="checkbox" name="mayBeOff" defaultChecked={service.mayBeOff} />
 					<span>Darf aus sein, dann nicht als Problem melden</span>
+				</label>
+				<label class="flex min-h-11 items-center gap-3">
+					<input class="size-6 shrink-0 accent-accent" type="checkbox" name="noBackup" defaultChecked={data.settings?.noBackup ?? false} />
+					<span>Braucht kein Backup, dann nicht als Problem melden</span>
 				</label>
 				<div class="flex flex-wrap items-center gap-3">
 					<button class="btn btn-main">Speichern</button>

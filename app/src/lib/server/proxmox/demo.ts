@@ -14,7 +14,7 @@ import type {
 import { ProxmoxError, type ProxmoxSource } from './source.ts';
 
 export const demoScenarios = {
-	problems: 'Zwei Probleme',
+	problems: 'Mehrere Probleme',
 	healthy: 'Alles läuft',
 	'node-offline': 'Ein Host offline',
 	unreachable: 'Proxmox nicht erreichbar',
@@ -80,6 +80,9 @@ const DURATION: Record<PowerAction, number> = { start: 2, shutdown: 3, reboot: 5
 const HANGS = 301;
 const BROKEN = 305;
 const BACKUP = 302;
+/** Among the problems: a backup that failed twice, and a guest that fell out of the backup job */
+const UNSAVED = 202;
+const FORGOTTEN = 205;
 
 interface DemoTask extends Omit<Task, 'state' | 'result' | 'endedAt'> {
 	endsAt: number;
@@ -132,11 +135,46 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 	const history: DemoTask[] = [
 		{ ...past(0, 0, 'pve-3', 'vzdump', String(BACKUP)), startedAt: start - 140, endsAt: Infinity, log: ['INFO: starting new backup job: vzdump 302', 'INFO: Starting Backup of VM 302 (lxc)', 'INFO: creating vzdump archive'] },
 		past(5, 95, 'pve-1', 'aptupdate'),
-		past(14, 1310, 'pve-1', 'vzdump', '', 'OK', ['INFO: Finished Backup of VM 105']),
-		past(14, 2045, 'pve-2', 'vzdump', '', 'WARNINGS: 1', ['WARN: 202: excluding bind mount point mp0 from backup']),
 		past(27, 4, 'pve-3', 'vzstart', String(BROKEN), `startup for container '${BROKEN}' failed`, ['run_buffer: 571 Script exited with status 2', 'lxc_init: 845 Failed to run lxc.hook.pre-start']),
+		past(76, 1, 'pve-1', 'vzsnapshot', '104', 'snapshot feature is not available'),
 		past(147, 6, 'pve-1', 'vzreboot', '104')
 	];
+
+	/** The backup job of one night on one host, with a log like the one of vzdump. */
+	function nightly(node: string, night: number, scenario: DemoScenario): DemoTask {
+		const startedAt = start - (14 + 24 * night) * 3600;
+		const problems = scenario === 'problems';
+		const lines = ['INFO: starting new backup job: vzdump --all 1 --storage backup-nas --mode snapshot'];
+		let at = startedAt;
+		let failed = false;
+		const stamp = () => new Date(at * 1000).toISOString().slice(0, 19).replace('T', ' ');
+		for (const guest of guests) {
+			if (guest.node !== node || guest.noBackupJob) continue;
+			if (problems && guest.vmid === FORGOTTEN && night < 11) continue;
+			lines.push(`INFO: Starting Backup of VM ${guest.vmid} (${guest.type})`, `INFO: Backup started at ${stamp()}`);
+			at += 60 + guest.diskGb * 12;
+			if (problems && guest.vmid === UNSAVED && night < 2) {
+				failed = true;
+				lines.push(`ERROR: Backup of VM ${guest.vmid} failed - CT is locked (snapshot-delete)`, `INFO: Failed at ${stamp()}`);
+				continue;
+			}
+			if (guest.bindMounts) lines.push(`INFO: excluding bind mount point mp0 ('${guest.bindMounts[0]}') from backup (not a volume)`);
+			lines.push(
+				`INFO: creating vzdump archive '/mnt/pve/backup-nas/dump/vzdump-${guest.type}-${guest.vmid}.zst'`,
+				`INFO: Finished Backup of VM ${guest.vmid} (00:0${1 + (guest.vmid % 8)}:12)`,
+				`INFO: Backup finished at ${stamp()}`
+			);
+		}
+		lines.push(failed ? 'INFO: Backup job finished with errors' : 'INFO: Backup job finished successfully');
+		lines.push(failed ? 'TASK ERROR: job errors' : 'TASK OK');
+		const hex = startedAt.toString(16).toUpperCase().padStart(8, '0');
+		return {
+			upid: `UPID:${node}:0000B000:00000000:${hex}:vzdump::root@pam:`, node, type: 'vzdump', vmid: null, user: 'root@pam',
+			startedAt, endsAt: at + 2, finalResult: failed ? 'job errors' : 'OK', log: lines
+		};
+	}
+	const NIGHTS = 20;
+	const nights = (node: string) => Array.from({ length: NIGHTS }, (_, night) => nightly(node, night, getScenario()));
 
 	/** Applies everything that has finished by now. */
 	function settle() {
@@ -154,7 +192,7 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 		const state = finalResult === 'OK' ? 'ok' : finalResult.startsWith('WARNINGS') ? 'warnings' : 'failed';
 		return { ...task, endedAt: Math.floor(endsAt), state, result: finalResult };
 	};
-	const allTasks = () => [...ownTasks, ...history];
+	const allTasks = () => [...ownTasks, ...history, ...Object.keys(hosts).flatMap(nights)];
 
 	function check(node?: string) {
 		const scenario = getScenario();
@@ -236,7 +274,7 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 			].filter((entry) => !offline(entry.node)),
 			poolErrors: [],
 			storages: [
-				{ name: 'backup-nas', node: null, type: 'nfs', content: ['backup'], used: 2210 * GB, size: 3700 * GB, available: true },
+				{ name: 'backup-nas', node: null, type: 'nfs', content: ['backup'], used: 2210 * GB, size: 3700 * GB, available: true, via: 'pve-1' },
 				...nodes.map((node, i) => ({
 					name: 'local',
 					node: node.name,
@@ -244,7 +282,8 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 					content: ['iso', 'vztmpl'],
 					used: node.online ? (18 + i * 9) * GB : null,
 					size: node.online ? 94 * GB : null,
-					available: node.online
+					available: node.online,
+					via: node.online ? node.name : null
 				}))
 			]
 		};
@@ -282,7 +321,37 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 			return allTasks()
 				.filter((task) => getScenario() !== 'node-offline' || task.node !== 'pve-3' || task.endsAt !== Infinity)
 				.map(toTask)
+				.sort((a, b) => b.startedAt - a.startedAt)
+				.slice(0, 25);
+		},
+		async nodeTasks(node, since) {
+			check(node);
+			settle();
+			return allTasks()
+				.filter((task) => task.node === node && task.startedAt >= since)
+				.map(toTask)
 				.sort((a, b) => b.startedAt - a.startedAt);
+		},
+		async poolStorages() {
+			check();
+			return [{ storage: 'local-lvm', vg: 'pve', pool: 'data', nodes: null }];
+		},
+		async storageHistory(node, storage) {
+			check(node);
+			const now = Math.floor(Date.now() / 1000);
+			const [size, share, perDay] =
+				storage === 'backup-nas'
+					? [3700, 2210 / 3700, 0.0021]
+					: storage === 'local-lvm'
+						? node === 'pve-2'
+							? [1670, poolUse(node), getScenario() === 'problems' ? 0.0029 : 0.001]
+							: [node === 'pve-1' ? 794 : 348, poolUse(node), 0.0001]
+						: [94, 0.2, 0];
+			return Array.from({ length: 360 }, (_, i) => {
+				const time = now - (359 - i) * 7200;
+				const days = (now - time) / DAY;
+				return { time, used: size * GB * (share - days * perDay + 0.002 * wave(size, time, 3 * DAY)) };
+			});
 		},
 		async task(node, id) {
 			check(node);

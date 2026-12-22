@@ -33,7 +33,7 @@ test('Cookie ist geschützt und Änderungen brauchen den CSRF-Wert', async ({ pa
 
 test('Startseite beantwortet, ob alles läuft', async ({ page }) => {
 	await login(page);
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 Dinge brauchen dich');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 Dinge brauchen dich');
 	await expectNoSidewaysScroll(page);
 	await page.getByRole('link', { name: /Paperless.*Ansehen/ }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paperless');
@@ -54,7 +54,7 @@ test('alle Demo-Fälle sind verständlich', async ({ page }) => {
 	await page.goto('/speicher');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Proxmox ist nicht erreichbar');
 	await chooseScenario(page, 'problems');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('2 Dinge brauchen dich');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 Dinge brauchen dich');
 });
 
 test('Dienst lässt sich anpassen, Eingaben überstehen die Aktualisierung', async ({ page }) => {
@@ -118,4 +118,55 @@ test('Verlauf, Speicher und Einstellungen', async ({ page }) => {
 	await page.goto('/einstellungen');
 	await page.getByRole('button', { name: 'Abmelden' }).click();
 	await expect(page).toHaveURL('/login');
+});
+
+test('Backup-Ampel zeigt das Schlimmste zuerst und erklärt es', async ({ page }) => {
+	await login(page);
+	await page.getByRole('link', { name: 'Backups', exact: true }).filter({ visible: true }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Backups');
+	const rows = page.getByRole('list', { name: 'Dienste' }).getByRole('listitem');
+	await expect(rows.nth(0)).toContainText('Immich');
+	await expect(rows.nth(0)).toContainText('gesperrt');
+	await expect(rows.nth(1)).toContainText('Zu alt');
+	await expectNoSidewaysScroll(page);
+	await rows.nth(0).getByRole('link').click();
+	const section = page.locator('#backups');
+	await expect(section.getByText('Fehlgeschlagen', { exact: true })).toBeVisible();
+	await expect(section.getByText(/Zuletzt geklappt/)).toBeVisible();
+	await section.getByText('Originalmeldung').click();
+	await expect(section.getByText('CT is locked (snapshot-delete)')).toBeVisible();
+	await expectNoSidewaysScroll(page);
+
+	await page.goto('/dienst/205');
+	await page.getByText('Dienst anpassen').click();
+	const exempt = page.getByRole('checkbox', { name: /Braucht kein Backup/ });
+	await exempt.check();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.locator('#backups').getByText('Ohne Backup gewollt')).toBeVisible();
+	await page.goto('/');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('3 Dinge brauchen dich');
+	await page.goto('/dienst/205');
+	await page.getByText('Dienst anpassen').click();
+	await exempt.uncheck();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.locator('#backups').getByText('Zu alt')).toBeVisible();
+});
+
+test('Prognose und Tage ohne Backup', async ({ page }) => {
+	await login(page);
+	await page.goto('/speicher');
+	await expect(page.getByText(/In etwa \d+ Wochen voll/)).toBeVisible();
+	await page.getByRole('link', { name: 'Einstellungen' }).click();
+	const days = page.getByLabel(/ohne erfolgreiches Backup/);
+	await expect(days).toHaveValue('7');
+	const form = page.locator('form', { has: days });
+	await days.fill('20');
+	await form.getByRole('button', { name: 'Speichern' }).click();
+	await expect(form.getByText('Gespeichert.')).toBeVisible();
+	await page.goto('/backups');
+	await expect(page.getByText('Zu alt')).toBeHidden();
+	await page.goto('/einstellungen');
+	await days.fill('7');
+	await form.getByRole('button', { name: 'Speichern' }).click();
+	await expect(form.getByText('Gespeichert.')).toBeVisible();
 });

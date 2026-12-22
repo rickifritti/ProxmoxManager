@@ -9,10 +9,12 @@ interface Row {
 	favorite: number;
 	may_be_off: number;
 	check_url: string | null;
+	no_backup: number;
 }
 
 export const DEFAULT_POOL_LIMIT = 85;
 export const DEFAULT_SNAPSHOT_DAYS = 7;
+export const DEFAULT_BACKUP_DAYS = 7;
 
 export function getAllServiceSettings(db: DatabaseSync): Map<number, ServiceSettings> {
 	const rows = db.prepare('SELECT * FROM service_settings').all() as unknown as Row[];
@@ -25,7 +27,8 @@ export function getAllServiceSettings(db: DatabaseSync): Map<number, ServiceSett
 				link: row.link,
 				favorite: row.favorite === 1,
 				mayBeOff: row.may_be_off === 1,
-				checkUrl: row.check_url
+				checkUrl: row.check_url,
+				noBackup: row.no_backup === 1
 			}
 		])
 	);
@@ -33,12 +36,12 @@ export function getAllServiceSettings(db: DatabaseSync): Map<number, ServiceSett
 
 export function saveServiceSettings(db: DatabaseSync, vmid: number, s: ServiceSettings): void {
 	db.prepare(
-		`INSERT INTO service_settings (vmid, display_name, icon, link, favorite, may_be_off, check_url)
-		 VALUES (?, ?, ?, ?, ?, ?, ?)
+		`INSERT INTO service_settings (vmid, display_name, icon, link, favorite, may_be_off, check_url, no_backup)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
 		 ON CONFLICT (vmid) DO UPDATE SET display_name = excluded.display_name, icon = excluded.icon,
 		 link = excluded.link, favorite = excluded.favorite, may_be_off = excluded.may_be_off,
-		 check_url = excluded.check_url`
-	).run(vmid, s.displayName, s.icon, s.link, s.favorite ? 1 : 0, s.mayBeOff ? 1 : 0, s.checkUrl);
+		 check_url = excluded.check_url, no_backup = excluded.no_backup`
+	).run(vmid, s.displayName, s.icon, s.link, s.favorite ? 1 : 0, s.mayBeOff ? 1 : 0, s.checkUrl, s.noBackup ? 1 : 0);
 }
 
 export function setFavorite(db: DatabaseSync, vmid: number, favorite: boolean): void {
@@ -87,3 +90,9 @@ export const getSnapshotDays = (db: DatabaseSync) =>
 	Number(getSetting(db, 'snapshot_days') ?? DEFAULT_SNAPSHOT_DAYS);
 export const setSnapshotDays = (db: DatabaseSync, days: number) =>
 	setSetting(db, 'snapshot_days', String(days));
+
+/** Without a successful backup for this many days, a service needs attention. */
+export const getBackupDays = (db: DatabaseSync) =>
+	Number(getSetting(db, 'backup_days') ?? DEFAULT_BACKUP_DAYS);
+export const setBackupDays = (db: DatabaseSync, days: number) =>
+	setSetting(db, 'backup_days', String(days));

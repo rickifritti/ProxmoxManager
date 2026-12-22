@@ -79,6 +79,30 @@ const migrations = [
 		result TEXT,
 		PRIMARY KEY (run_id, position)
 	) STRICT;
+	`,
+	`
+	ALTER TABLE service_settings ADD COLUMN no_backup INTEGER NOT NULL DEFAULT 0;
+	-- Tasks whose outcome is known. A finished task never changes, so its log is read once.
+	CREATE TABLE backup_tasks (
+		upid TEXT PRIMARY KEY,
+		node TEXT NOT NULL,
+		type TEXT NOT NULL,
+		-- Covers several guests, or none that is named
+		bulk INTEGER NOT NULL,
+		at INTEGER NOT NULL,
+		-- Set if the task failed before it reached any guest
+		error TEXT
+	) STRICT;
+	CREATE TABLE backup_results (
+		upid TEXT NOT NULL REFERENCES backup_tasks(upid) ON DELETE CASCADE,
+		vmid INTEGER NOT NULL,
+		kind TEXT NOT NULL,
+		at INTEGER NOT NULL,
+		ok INTEGER NOT NULL,
+		error TEXT,
+		PRIMARY KEY (upid, vmid)
+	) STRICT;
+	CREATE INDEX backup_results_of_guest ON backup_results (vmid, kind, at);
 	`
 ];
 

@@ -9,8 +9,10 @@ import type {
 	HistoryPoint,
 	NodeDetails,
 	NodeInterface,
+	PoolStorage,
 	Snapshot,
 	StorageInfo,
+	StoragePoint,
 	Task,
 	ThinPool
 } from '../../types.ts';
@@ -124,7 +126,8 @@ export function parseStorages(resources: Raw[]): StorageInfo[] {
 			content: list(row.content, /,/),
 			used: available ? num(row.disk) : null,
 			size: available ? num(row.maxdisk) : null,
-			available
+			available,
+			via: available ? str(row.node) : null
 		});
 	}
 	return [...seen.values()].sort(
@@ -151,6 +154,24 @@ export function parsePools(node: string, value: unknown): ThinPool[] {
 			metaUsed
 		};
 	});
+}
+
+export function parsePoolStorages(value: unknown): PoolStorage[] {
+	return rows(value).flatMap((row) => {
+		const [storage, vg, pool] = [str(row.storage), str(row.vgname), str(row.thinpool)];
+		if (row.type !== 'lvmthin' || !storage || !vg || !pool) return [];
+		const nodes = list(row.nodes, /,/);
+		return [{ storage, vg, pool, nodes: nodes.length > 0 ? nodes : null }];
+	});
+}
+
+export function parseStorageHistory(value: unknown): StoragePoint[] {
+	return rows(value)
+		.flatMap((row) => {
+			const [time, used] = [num(row.time), num(row.used)];
+			return time === null || used === null ? [] : [{ time, used }];
+		})
+		.sort((a, b) => a.time - b.time);
 }
 
 export function parseCluster(value: unknown): { clusterName: string | null; quorate: boolean | null } {

@@ -5,6 +5,7 @@
 	import Grid from '@lucide/svelte/icons/layout-grid';
 	import Search from '@lucide/svelte/icons/search';
 	import Settings from '@lucide/svelte/icons/settings';
+	import Shield from '@lucide/svelte/icons/shield-check';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -20,9 +21,9 @@
 	const links = [
 		{ href: resolve('/(app)'), label: 'Übersicht', icon: Grid },
 		{ href: resolve('/(app)/updates'), label: 'Updates', icon: Update },
+		{ href: resolve('/(app)/backups'), label: 'Backups', icon: Shield },
 		{ href: resolve('/(app)/aufgaben'), label: 'Aufgaben', icon: Activity },
-		{ href: resolve('/(app)/speicher'), label: 'Speicher', icon: Drive },
-		{ href: resolve('/(app)/einstellungen'), label: 'Einstellungen', icon: Settings }
+		{ href: resolve('/(app)/speicher'), label: 'Speicher', icon: Drive }
 	];
 	const isCurrent = (href: string) =>
 		href === '/'
@@ -91,6 +92,9 @@
 			<span class="hidden sm:inline">Suchen</span>
 			<kbd class="hidden font-sans text-xs sm:inline" aria-hidden="true">⌘K</kbd>
 		</button>
+		<a class="icon-btn {isCurrent(resolve('/(app)/einstellungen')) ? 'text-accent' : ''}" href={resolve('/(app)/einstellungen')} aria-label="Einstellungen" title="Einstellungen" aria-current={isCurrent(resolve('/(app)/einstellungen')) ? 'page' : undefined}>
+			<Settings size={20} aria-hidden="true" />
+		</a>
 	</div>
 </header>
 

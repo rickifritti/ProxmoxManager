@@ -59,3 +59,14 @@ export function formatShortDate(unixSeconds: number): string {
 		today ? time : { day: 'numeric', month: 'numeric', ...time }
 	).format(date);
 }
+
+/** "heute, 03:12", "gestern, 03:12" or "20.12., 18:40" */
+export function formatMoment(unixSeconds: number): string {
+	const date = new Date(unixSeconds * 1000);
+	const yesterday = new Date();
+	yesterday.setDate(yesterday.getDate() - 1);
+	const time = new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' }).format(date);
+	if (date.toDateString() === new Date().toDateString()) return `heute, ${time}`;
+	if (date.toDateString() === yesterday.toDateString()) return `gestern, ${time}`;
+	return formatShortDate(unixSeconds);
+}

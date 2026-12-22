@@ -39,11 +39,13 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		service,
 		range,
 		items: home.value.items.filter(
-			({ target }) => target.kind === 'service' && target.vmid === vmid
+			// Backups have their own section on this page.
+			({ id, target }) => target.kind === 'service' && target.vmid === vmid && !id.startsWith('backup-')
 		),
 		nodeOnline: home.value.overview.nodes.some((n) => n.name === service.node && n.online),
 		tasks: home.value.tasks.filter((task) => task.vmid === vmid).slice(0, 5),
 		details,
+		backup: home.value.backups[vmid]!,
 		update: await describeUpdate(service, details, home.value.overview.storages),
 		settings: getAllServiceSettings(getDb()).get(vmid) ?? null
 	};

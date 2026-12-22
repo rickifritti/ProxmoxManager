@@ -19,6 +19,8 @@ jobs:
         with:
           go-version-file: helper/go.mod
           cache: false
+      # First, because a release without a list of changes should not take minutes to fail.
+      - run: deploy/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
       - run: shellcheck deploy/*.sh deploy/container/*.sh helper/deploy/install.sh
       - run: cd helper && go vet ./... && go test -race ./...
       - run: npm ci
@@ -26,6 +28,6 @@ jobs:
       - run: npm run check && npm run lint && npm test
         working-directory: app
       - run: deploy/build-release.sh "$GITHUB_REF_NAME"
-      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --generate-notes
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --title "$GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
         env:
           GH_TOKEN: ${{ github.token }}

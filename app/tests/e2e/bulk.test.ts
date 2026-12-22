@@ -70,7 +70,7 @@ test('Abbrechen, Sperren und Einstellung', async ({ page, context, baseURL }) =>
 	await expect(page.getByRole('region', { name: 'Letzter Lauf' })).toContainText('übersprungen', { timeout: 30_000 });
 
 	await page.goto('/einstellungen');
-	await page.getByLabel(/Nach so vielen Tagen/).fill('3');
+	await page.getByLabel(/Nach so vielen Tagen löscht/).fill('3');
 	await page.locator('form[action="?/snapshotDays"]').getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Gespeichert.')).toBeVisible();
 	await page.goto('/updates');

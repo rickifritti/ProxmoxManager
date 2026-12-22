@@ -1,0 +1,323 @@
+import type { DatabaseSync } from 'node:sqlite';
+import type { Attempt, AttentionItem, BackupInfo, FailedJob, Guest, Service, Task } from '../../types.ts';
+import { ProxmoxError, type ProxmoxSource } from '../proxmox/source.ts';
+
+const DAY = 86_400;
+/** How far back the first look goes */
+const LOOK_BACK = 90 * DAY;
+/** Later looks overlap, because a task is listed by its start but only counts once it has ended. */
+const OVERLAP = 2 * DAY;
+const KEEP = 400 * DAY;
+const REFRESH_MS = 60_000;
+const RETRY_MS = 15_000;
+/** Pages do not wait longer than this. They show what is known. */
+const PATIENCE_MS = 1_000;
+
+const KINDS: Record<string, 'backup' | 'snapshot' | 'created'> = {
+	vzdump: 'backup',
+	vzsnapshot: 'snapshot',
+	qmsnapshot: 'snapshot',
+	vzcreate: 'created',
+	qmcreate: 'created'
+};
+
+export type GuestResult = Attempt & { vmid: number };
+
+const localTime = (text: string) => Date.parse(`${text.replace(' ', 'T')}Z`) / 1000;
+
+/**
+ * Reads from the log of vzdump how each guest went. The list of tasks is not
+ * enough: it only has one result for the whole job, and no VMIDs if there are several.
+ */
+export function parseBackupLog(lines: string[], { startedAt, endedAt }: { startedAt: number; endedAt: number }): GuestResult[] {
+	const found = new Map<number, { ok: boolean; error: string | null; time: number | null }>();
+	let current: number | null = null;
+	let begin: number | null = null;
+	for (const line of lines) {
+		const started = /^INFO: Starting Backup of VM (\d+) /.exec(line);
+		const finished = /^INFO: Finished Backup of VM (\d+) /.exec(line);
+		const failed = /^ERROR: Backup of VM (\d+) failed - (.*)$/.exec(line);
+		const stamp = /^INFO: (?:Backup finished|Failed) at (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)$/.exec(line);
+		const begun = /^INFO: Backup started at (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)$/.exec(line);
+		if (begun) begin ??= localTime(begun[1]!);
+		else if (started) {
+			current = Number(started[1]);
+			// Stays like this if the job is stopped in the middle.
+			found.set(current, { ok: false, error: 'interrupted by signal', time: null });
+		} else if (finished) {
+			current = Number(finished[1]);
+			found.set(current, { ok: true, error: null, time: null });
+		} else if (failed) {
+			current = Number(failed[1]);
+			found.set(current, { ok: false, error: failed[2]!.trim() || 'unknown error', time: null });
+		} else if (stamp && current !== null) {
+			found.get(current)!.time = localTime(stamp[1]!);
+		}
+	}
+	// The log uses the clock of the host without naming its time zone. The last
+	// guest is done right before the task ends, which gives the difference. If the
+	// job was stopped, the start is the best guess.
+	const last = current === null ? null : found.get(current)!.time;
+	const quarters = (seconds: number) => Math.round(seconds / 900) * 900;
+	const offset = last !== null ? quarters(last - endedAt) : begin !== null ? quarters(begin - startedAt) : 0;
+	return [...found].map(([vmid, { ok, error, time }]) => ({
+		vmid,
+		ok,
+		error,
+		at: time === null ? endedAt : Math.min(time - offset, endedAt)
+	}));
+}
+
+interface Outcome {
+	results: GuestResult[];
+	/** Set if the job failed before it reached any guest */
+	error: string | null;
+}
+
+/** What a finished task means for the guests. `lines` is only needed for backups. */
+export function readOutcome(task: Task, lines: string[]): Outcome {
+	const endedAt = task.endedAt ?? task.startedAt;
+	const ok = task.state !== 'failed';
+	const results = task.type === 'vzdump' ? parseBackupLog(lines, { startedAt: task.startedAt, endedAt }) : [];
+	if (results.length > 0) return { results, error: null };
+	const error = ok ? null : (task.result ?? 'unknown error');
+	if (task.vmid !== null) return { results: [{ vmid: task.vmid, at: endedAt, ok, error }], error: null };
+	// "job errors" means that guests were reached, but the log is gone.
+	return { results: [], error: task.type === 'vzdump' && error !== 'job errors' ? error : null };
+}
+
+export interface History {
+	backup: Attempt | null;
+	lastSuccess: number | null;
+	snapshot: Attempt | null;
+}
+
+export interface BackupRules {
+	days: number;
+	exempt: boolean;
+	/** All logs of the host have been read */
+	complete: boolean;
+	/** They could not be read */
+	unreadable: boolean;
+	running: boolean;
+	/** Unix time in seconds */
+	now: number;
+}
+
+/** Only a backup makes it green. A snapshot is lost together with the disk. */
+export function judge(history: History, rules: BackupRules): BackupInfo {
+	const { backup: last, lastSuccess, snapshot } = history;
+	const info = { last, lastSuccess, lastSnapshot: snapshot, exempt: rules.exempt, running: rules.running };
+	if (rules.exempt) return { ...info, tone: 'off', label: 'Ohne Backup gewollt' };
+	if (last && !last.ok) return { ...info, tone: 'bad', label: 'Fehlgeschlagen' };
+	if (lastSuccess === null) {
+		if (rules.unreadable) return { ...info, tone: 'unknown', label: 'Unbekannt' };
+		return rules.complete ? { ...info, tone: 'warn', label: 'Kein Backup' } : { ...info, tone: 'unknown', label: 'Wird geprüft' };
+	}
+	// Half a day extra: a backup that runs every 7 days is not late just because it takes a while.
+	const late = rules.now - lastSuccess > (rules.days + 0.5) * DAY;
+	return late ? { ...info, tone: 'warn', label: 'Zu alt' } : { ...info, tone: 'good', label: 'Gesichert' };
+}
+
+interface NodeState {
+	/** Everything that started before this has been read */
+	doneUntil: number | null;
+	failed: boolean;
+	nextAt: number;
+	loading: Promise<void> | null;
+}
+
+export interface BackupsDeps {
+	source: Pick<ProxmoxSource, 'nodeTasks' | 'taskLog'>;
+	db: DatabaseSync;
+}
+
+/** Knows how the backups went, from the task logs of the hosts. */
+export function createBackups({ source, db }: BackupsDeps) {
+	let nodes = new Map<string, NodeState>();
+	const seconds = () => Math.floor(Date.now() / 1000);
+
+	function stateOf(node: string): NodeState {
+		let state = nodes.get(node);
+		if (!state) nodes.set(node, (state = { doneUntil: null, failed: false, nextAt: 0, loading: null }));
+		return state;
+	}
+
+	function store(task: Task, { results, error }: Outcome) {
+		db.exec('BEGIN');
+		try {
+			db.prepare('INSERT OR IGNORE INTO backup_tasks (upid, node, type, bulk, at, error) VALUES (?, ?, ?, ?, ?, ?)').run(
+				task.upid, task.node, task.type, task.vmid === null ? 1 : 0, task.endedAt ?? task.startedAt, error
+			);
+			const insert = db.prepare(
+				'INSERT OR IGNORE INTO backup_results (upid, vmid, kind, at, ok, error) VALUES (?, ?, ?, ?, ?, ?)'
+			);
+			for (const result of results) {
+				insert.run(task.upid, result.vmid, KINDS[task.type]!, result.at, result.ok ? 1 : 0, result.error);
+			}
+			db.exec('COMMIT');
+		} catch (error) {
+			db.exec('ROLLBACK');
+			throw error;
+		}
+	}
+
+	async function load(node: string, state: NodeState): Promise<void> {
+		const now = seconds();
+		const since = state.doneUntil === null ? now - LOOK_BACK : state.doneUntil - OVERLAP;
+		const isKnown = db.prepare('SELECT 1 FROM backup_tasks WHERE upid = ?');
+		for (const task of await source.nodeTasks(node, since)) {
+			if (!KINDS[task.type] || task.state === 'running' || isKnown.get(task.upid)) continue;
+			let lines: string[] = [];
+			if (task.type === 'vzdump') {
+				try {
+					lines = await source.taskLog(node, task.upid, true);
+				} catch (error) {
+					// One broken log must not hide the others. It is tried again later.
+					if (error instanceof ProxmoxError && error.kind === 'other') continue;
+					throw error;
+				}
+			}
+			if (nodes.get(node) !== state) return;
+			store(task, readOutcome(task, lines));
+		}
+		db.prepare('DELETE FROM backup_tasks WHERE at < ?').run(now - KEEP);
+		state.doneUntil = now;
+	}
+
+	function refresh(node: string): Promise<void> {
+		const state = stateOf(node);
+		if (state.loading) return state.loading;
+		if (Date.now() < state.nextAt) return Promise.resolve();
+		state.loading = load(node, state)
+			.then(() => {
+				state.failed = false;
+				state.nextAt = Date.now() + REFRESH_MS;
+			})
+			.catch((error: unknown) => {
+				if (!(error instanceof ProxmoxError)) console.error(error);
+				state.failed = true;
+				state.nextAt = Date.now() + RETRY_MS;
+			})
+			.finally(() => (state.loading = null));
+		return state.loading;
+	}
+
+	function history(vmid: number): History {
+		// A VMID can be used again. What happened to an earlier guest does not count for the new one.
+		const created = db
+			.prepare(`SELECT max(at) AS at FROM backup_results WHERE vmid = ? AND kind = 'created' AND ok = 1`)
+			.get(vmid) as { at: number | null };
+		const newest = db.prepare(
+			`SELECT at, ok, error FROM backup_results WHERE vmid = ? AND kind = ? AND at > ? AND ok >= ? ORDER BY at DESC LIMIT 1`
+		);
+		const find = (kind: 'backup' | 'snapshot', onlyOk = false): Attempt | null => {
+			const row = newest.get(vmid, kind, created.at ?? 0, onlyOk ? 1 : 0) as
+				| { at: number; ok: number; error: string | null }
+				| undefined;
+			return row ? { at: row.at, ok: row.ok === 1, error: row.error } : null;
+		};
+		return { backup: find('backup'), lastSuccess: find('backup', true)?.at ?? null, snapshot: find('snapshot') };
+	}
+
+	return {
+		/** Reads what is new, but never blocks a page for long. */
+		async sync(online: string[]): Promise<void> {
+			let timer: NodeJS.Timeout | undefined;
+			const limit = new Promise((resolve) => (timer = setTimeout(resolve, PATIENCE_MS)));
+			await Promise.race([Promise.all(online.map(refresh)), limit]);
+			clearTimeout(timer);
+		},
+		info(guest: Pick<Guest, 'vmid' | 'node' | 'lock'>, nodeOnline: boolean, days: number, exempt: boolean): BackupInfo {
+			const state = nodes.get(guest.node);
+			return judge(history(guest.vmid), {
+				days,
+				exempt,
+				complete: state !== undefined && state.doneUntil !== null,
+				unreadable: !nodeOnline || state?.failed === true,
+				running: guest.lock === 'backup',
+				now: seconds()
+			});
+		},
+		/** Hosts whose latest job for several guests did not even get to the first one */
+		failedJobs(names: string[]): FailedJob[] {
+			const latest = db.prepare(
+				`SELECT at, error FROM backup_tasks WHERE node = ? AND type = 'vzdump' AND bulk = 1 ORDER BY at DESC LIMIT 1`
+			);
+			return names.flatMap((node) => {
+				const row = latest.get(node) as { at: number; error: string | null } | undefined;
+				return row?.error ? [{ node, at: row.at, error: row.error }] : [];
+			});
+		},
+		unreadable: (names: string[]): string[] => names.filter((name) => nodes.get(name)?.failed === true),
+		clear() {
+			nodes = new Map();
+			db.exec('DELETE FROM backup_tasks');
+		}
+	};
+}
+
+export type Backups = ReturnType<typeof createBackups>;
+
+const listNames = (services: Pick<Service, 'title'>[]): string => {
+	const names = services.slice(0, 3).map((service) => service.title);
+	const more = services.length - names.length;
+	return more > 0 ? `${names.join(', ')} und ${more} weitere` : names.join(', ').replace(/, ([^,]*)$/, ' und $1');
+};
+
+/** One message per kind of problem, so that a broken storage does not fill the start page. */
+export function backupAttention(
+	services: Pick<Service, 'vmid' | 'title'>[],
+	infos: Record<number, BackupInfo>,
+	failedJobs: FailedJob[]
+): AttentionItem[] {
+	const items: AttentionItem[] = failedJobs.map(({ node }) => ({
+		id: `backup-job-${node}`,
+		tone: 'bad',
+		title: `Der Backup-Auftrag auf ${node} ist gescheitert`,
+		text: 'Er ist abgebrochen, bevor ein Dienst gesichert wurde.',
+		target: { kind: 'backups' }
+	}));
+	const failed = services.filter((service) => infos[service.vmid]?.tone === 'bad');
+	const missing = services.filter((service) => infos[service.vmid]?.tone === 'warn');
+	const [onlyFailed, onlyMissing] = [failed[0], missing[0]];
+	if (failed.length === 1 && onlyFailed) {
+		items.push({
+			id: 'backup-failed',
+			tone: 'bad',
+			title: `${onlyFailed.title}: Backup fehlgeschlagen`,
+			text: infos[onlyFailed.vmid]!.lastSuccess === null ? 'Ein älteres Backup hat die App nicht gefunden.' : 'Ein älteres Backup hat geklappt.',
+			target: { kind: 'service', vmid: onlyFailed.vmid }
+		});
+	} else if (failed.length > 1) {
+		items.push({
+			id: 'backup-failed',
+			tone: 'bad',
+			title: `${failed.length} Backups sind fehlgeschlagen`,
+			text: `${listNames(failed)}.`,
+			target: { kind: 'backups' }
+		});
+	}
+	if (missing.length === 1 && onlyMissing) {
+		const { lastSuccess } = infos[onlyMissing.vmid]!;
+		items.push({
+			id: 'backup-missing',
+			tone: 'warn',
+			title: `${onlyMissing.title}: ${lastSuccess === null ? 'noch kein Backup' : 'Backup zu alt'}`,
+			text:
+				lastSuccess === null
+					? 'In den Protokollen von Proxmox steht keins.'
+					: `Das letzte ist ${Math.floor((Date.now() / 1000 - lastSuccess) / DAY)} Tage alt.`,
+			target: { kind: 'service', vmid: onlyMissing.vmid }
+		});
+	} else if (missing.length > 1) {
+		items.push({
+			id: 'backup-missing',
+			tone: 'warn',
+			title: `${missing.length} Dienste ohne aktuelles Backup`,
+			text: `${listNames(missing)}.`,
+			target: { kind: 'backups' }
+		});
+	}
+	return items;
+}

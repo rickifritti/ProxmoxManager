@@ -1,15 +1,16 @@
 import { fail } from '@sveltejs/kit';
 import { getConfig } from '#lib/server/config.ts';
 import { getDb } from '#lib/server/db/index.ts';
-import { getPoolLimit, getSnapshotDays, setPoolLimit, setSnapshotDays } from '#lib/server/db/settings.ts';
+import { getBackupDays, getPoolLimit, getSnapshotDays, setBackupDays, setPoolLimit, setSnapshotDays } from '#lib/server/db/settings.ts';
 import { tidySoon } from '#lib/server/services/index.ts';
-import { parsePoolLimit, parseSnapshotDays } from '#lib/server/services/input.ts';
+import { parseDays, parsePoolLimit } from '#lib/server/services/input.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => ({
 	hasCertificate: getConfig().appCaFile !== null,
 	poolLimit: getPoolLimit(getDb()),
-	snapshotDays: getSnapshotDays(getDb())
+	snapshotDays: getSnapshotDays(getDb()),
+	backupDays: getBackupDays(getDb())
 });
 
 export const actions: Actions = {
@@ -20,10 +21,16 @@ export const actions: Actions = {
 		return { saved: true };
 	},
 	snapshotDays: async ({ request }) => {
-		const parsed = parseSnapshotDays(await request.formData());
+		const parsed = parseDays(await request.formData(), 'snapshotDays');
 		if (!parsed.ok) return fail(400, { daysMessage: parsed.message });
 		setSnapshotDays(getDb(), parsed.value);
 		tidySoon();
 		return { daysSaved: true };
+	},
+	backupDays: async ({ request }) => {
+		const parsed = parseDays(await request.formData(), 'backupDays');
+		if (!parsed.ok) return fail(400, { backupMessage: parsed.message });
+		setBackupDays(getDb(), parsed.value);
+		return { backupSaved: true };
 	}
 };
