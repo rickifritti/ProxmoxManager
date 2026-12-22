@@ -6,15 +6,19 @@ import {
 	parseAddresses,
 	parseCluster,
 	parseConfig,
+	num,
 	parseGuests,
 	parseHistory,
 	parseNodes,
 	parsePools,
 	parseSnapshots,
+	parseStatus,
 	parseStorages,
+	parseTaskResult,
+	parseTasks,
 	rows
 } from './parse.ts';
-import type { GuestRef, ProxmoxSource } from './source.ts';
+import { ProxmoxError, type GuestRef, type ProxmoxSource } from './source.ts';
 
 const guestPath = (guest: GuestRef) =>
 	`/nodes/${encodeURIComponent(guest.node)}/${guest.type}/${guest.vmid}`;
@@ -72,8 +76,36 @@ export function createRealSource(config: ProxmoxConfig): ProxmoxSource {
 		};
 	}
 
+	const taskPath = (node: string, upid: string) =>
+		`/nodes/${encodeURIComponent(node)}/tasks/${encodeURIComponent(upid)}`;
+
 	return {
 		overview,
+		status: async (guest) => {
+			const row = (await client.get(`${guestPath(guest)}/status/current`)) as Record<string, unknown>;
+			return { status: parseStatus(row.status), uptime: num(row.uptime) };
+		},
+		tasks: async () => parseTasks(await client.get('/cluster/tasks')),
+		task: async (node, upid) => {
+			const row = (await client.get(`${taskPath(node, upid)}/status`)) as Record<string, unknown>;
+			if (row.status === 'running') return { state: 'running', result: null };
+			const result = typeof row.exitstatus === 'string' ? row.exitstatus : null;
+			return { state: parseTaskResult(result), result };
+		},
+		taskLog: async (node, upid) =>
+			rows(await client.get(`${taskPath(node, upid)}/log`, { limit: '500' })).map((row) =>
+				String(row.t ?? '')
+			),
+		power: async (guest, action) => {
+			// Otherwise a shutdown that hangs would block the hard stop. HA refuses the option.
+			const params: Record<string, string> =
+				action === 'stop' && !guest.ha ? { 'overrule-shutdown': '1' } : {};
+			const upid = await client.post(`${guestPath(guest)}/status/${action}`, params);
+			if (typeof upid !== 'string') {
+				throw new ProxmoxError('other', 'Proxmox hat keine Aufgabe zurückgegeben', true);
+			}
+			return upid;
+		},
 		config: (guest) => readConfig(guestPath(guest), guest.type),
 		snapshots: async (guest) => parseSnapshots(await client.get(`${guestPath(guest)}/snapshot`)),
 		addresses: async (guest) =>

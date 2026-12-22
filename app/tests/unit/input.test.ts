@@ -49,8 +49,16 @@ describe('Konfiguration', () => {
 	const env = {
 		PVE_URLS: 'https://10.0.0.1:8006, https://10.0.0.2:8006',
 		PVE_TOKEN_ID: 'app@pve!read',
-		PVE_TOKEN_SECRET: '12345678-1234-1234-1234-123456789abc'
+		PVE_TOKEN_SECRET: '12345678-1234-1234-1234-123456789abc',
+		OWN_VMID: '150'
 	};
+	it('verlangt die eigene VMID, damit der Schutz nicht unbemerkt fehlt', () => {
+		expect(loadConfig(env).ownVmid).toBe(150);
+		expect(loadConfig({ ...env, OWN_VMID: 'keine' }).ownVmid).toBeNull();
+		for (const OWN_VMID of ['', '0', 'abc', '15x']) {
+			expect(() => loadConfig({ ...env, OWN_VMID })).toThrow(/OWN_VMID/);
+		}
+	});
 	it('liest mehrere Hosts', () => {
 		expect(loadConfig(env).proxmox?.urls.map((url) => url.host)).toEqual(['10.0.0.1:8006', '10.0.0.2:8006']);
 	});

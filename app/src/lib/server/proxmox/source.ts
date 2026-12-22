@@ -1,16 +1,19 @@
 import type {
 	Guest,
 	GuestConfig,
+	GuestStatus,
 	HistoryPoint,
 	HistoryRange,
 	Overview,
+	PowerAction,
 	Problem,
-	Snapshot
+	Snapshot,
+	Task
 } from '../../types.ts';
 
 export type GuestRef = Pick<Guest, 'vmid' | 'type' | 'node'>;
 
-/** Everything the app reads from Proxmox. Implemented by real.ts and demo.ts. */
+/** All the app reads from and asks of Proxmox. Implemented by real.ts and demo.ts. */
 export interface ProxmoxSource {
 	overview(): Promise<Overview>;
 	config(guest: GuestRef): Promise<GuestConfig>;
@@ -19,6 +22,14 @@ export interface ProxmoxSource {
 	history(guest: GuestRef, range: HistoryRange): Promise<HistoryPoint[]>;
 	/** VMIDs that are not part of any backup job */
 	withoutBackupJob(): Promise<Set<number>>;
+	/** Current status, without the delay of up to ten seconds that overview() has */
+	status(guest: GuestRef): Promise<Pick<Guest, 'uptime'> & { status: GuestStatus }>;
+	/** Running tasks and the latest finished ones, newest first */
+	tasks(): Promise<Task[]>;
+	task(node: string, upid: string): Promise<Pick<Task, 'state' | 'result'>>;
+	taskLog(node: string, upid: string): Promise<string[]>;
+	/** Starts the action and returns the UPID of its task */
+	power(guest: GuestRef & Pick<Guest, 'ha'>, action: PowerAction): Promise<string>;
 }
 
 export type ProxmoxErrorKind =
@@ -44,8 +55,8 @@ const explanations: Record<ProxmoxErrorKind, { title: string; hint: string }> = 
 		hint: 'Der Token ist falsch, abgelaufen oder gelöscht. Lege ihn neu an.'
 	},
 	forbidden: {
-		title: 'Dem API-Token fehlen Leserechte',
-		hint: 'Nötig sind VM.Audit, Sys.Audit und Datastore.Audit für Nutzer und Token.'
+		title: 'Dem API-Token fehlen Rechte',
+		hint: 'Nötig sind VM.Audit, Sys.Audit und Datastore.Audit, zum Steuern auch VM.PowerMgmt.'
 	},
 	timeout: {
 		title: 'Proxmox antwortet zu langsam',
@@ -63,11 +74,14 @@ const explanations: Record<ProxmoxErrorKind, { title: string; hint: string }> = 
 
 export class ProxmoxError extends Error {
 	readonly kind: ProxmoxErrorKind;
+	/** The request may have reached Proxmox before it failed */
+	readonly sent: boolean;
 
-	constructor(kind: ProxmoxErrorKind, detail: string) {
+	constructor(kind: ProxmoxErrorKind, detail: string, sent = false) {
 		super(detail);
 		this.name = 'ProxmoxError';
 		this.kind = kind;
+		this.sent = sent;
 	}
 }
 

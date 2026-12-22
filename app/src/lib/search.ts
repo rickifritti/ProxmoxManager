@@ -1,0 +1,84 @@
+import { powerText } from './power.ts';
+import type { PowerAction, Service } from './types.ts';
+
+export type SearchEntry = {
+	id: string;
+	label: string;
+	hint: string;
+	icon: string;
+	words: string;
+} & (
+	| { kind: 'service'; vmid: number }
+	| { kind: 'action'; vmid: number; title: string; action: PowerAction }
+	| { kind: 'link'; url: string }
+	| { kind: 'page'; path: 'start' | 'aufgaben' | 'speicher' | 'einstellungen' }
+);
+
+/** Other words people type for the same thing */
+const synonyms: Record<PowerAction, string> = {
+	start: 'an einschalten anschalten hochfahren',
+	reboot: 'neustart neustarten restart reboot',
+	shutdown: 'aus ausschalten ausmachen beenden shutdown',
+	stop: 'aus abbrechen kill erzwingen'
+};
+
+export function normalize(text: string): string {
+	return text
+		.toLowerCase()
+		.replaceAll('ß', 'ss')
+		.replace(/[äöü]/g, (c) => ({ ä: 'ae', ö: 'oe', ü: 'ue' })[c] ?? c)
+		.normalize('NFD')
+		.replace(/\p{M}/gu, '');
+}
+
+export function buildEntries(services: Service[]): SearchEntry[] {
+	const pages: SearchEntry[] = [
+		{ kind: 'page', path: 'start', id: 'p-start', label: 'Übersicht', hint: 'Seite', icon: 'home', words: 'start startseite' },
+		{ kind: 'page', path: 'aufgaben', id: 'p-tasks', label: 'Aufgaben', hint: 'Seite', icon: 'activity', words: 'tasks protokoll log verlauf' },
+		{ kind: 'page', path: 'speicher', id: 'p-storage', label: 'Speicher', hint: 'Seite', icon: 'drive', words: 'platte pool festplatte storage' },
+		{ kind: 'page', path: 'einstellungen', id: 'p-settings', label: 'Einstellungen', hint: 'Seite', icon: 'box', words: 'dunkel hell technik abmelden settings' }
+	];
+	return [
+		...services.map((s): SearchEntry => ({
+			kind: 'service', vmid: s.vmid, id: `s-${s.vmid}`, label: s.title, hint: s.stateLabel, icon: s.icon,
+			words: `${s.name} ${s.vmid} ${s.node}`
+		})),
+		...services.flatMap((s) => [
+			...(s.link
+				? [{ kind: 'link', url: s.link, id: `l-${s.vmid}`, label: `${s.title} öffnen`, hint: 'Neuer Tab', icon: s.icon, words: s.name } as const]
+				: []),
+			...s.actions.map((action): SearchEntry => ({
+				kind: 'action', vmid: s.vmid, title: s.title, action, id: `a-${s.vmid}-${action}`,
+				label: `${s.title} ${powerText[action].label.toLowerCase()}`, hint: 'Aktion', icon: s.icon,
+				words: `${s.name} ${synonyms[action]}`
+			}))
+		]),
+		...pages
+	];
+}
+
+/** Every typed word must start a word of the entry, or appear in its label. */
+export function search(entries: SearchEntry[], query: string, limit = 9): SearchEntry[] {
+	const typed = normalize(query).split(/\s+/).filter(Boolean);
+	if (typed.length === 0) {
+		return entries.filter((entry) => entry.kind === 'service' || entry.kind === 'page').slice(0, 50);
+	}
+	return entries
+		.map((entry, order) => {
+			const label = normalize(entry.label);
+			const labelWords = label.split(/[\s-]+/);
+			const words = normalize(entry.words).split(/[\s-]+/);
+			let score = 0;
+			for (const part of typed) {
+				if (labelWords.some((word) => word.startsWith(part))) score += 3;
+				else if (words.some((word) => word.startsWith(part))) score += 2;
+				else if (label.includes(part)) score += 1;
+				else return { entry, order, score: 0 };
+			}
+			return { entry, order, score: score + (label.startsWith(typed[0] ?? '') ? 1 : 0) };
+		})
+		.filter(({ score }) => score > 0)
+		.sort((a, b) => b.score - a.score || a.order - b.order)
+		.slice(0, limit)
+		.map(({ entry }) => entry);
+}

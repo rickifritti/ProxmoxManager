@@ -53,7 +53,7 @@ Für Proxmox und Helfer gibt es je eine Schnittstelle mit zwei Umsetzungen: echt
 - Der Helfer nimmt **nur feste Auftragstypen** an, niemals freie Befehle. Jeder Parameter wird streng geprüft (VMID ist eine Zahl und existiert).
 - Der Helfer ruft Programme mit Argumentliste auf und baut keine Shell-Strings aus Eingaben.
 - Der Helfer lauscht nur auf der internen Adresse, mit TLS und eigenem Token. Per Firewall darf nur der App-Container zugreifen.
-- Die App darf ihren eigenen Container nie updaten oder stoppen. Das wird in App **und** Helfer gesperrt.
+- Die App darf ihren eigenen Container nie updaten oder stoppen. Das wird in App **und** Helfer gesperrt. Die eigene VMID steht in `OWN_VMID` und ist Pflicht.
 
 ## Bedienung und Look
 
@@ -66,6 +66,7 @@ Für Proxmox und Helfer gibt es je eine Schnittstelle mit zwei Umsetzungen: echt
 - Farbe nur mit Bedeutung: Grün läuft, Gelb braucht Aufmerksamkeit, Rot ist kaputt. Zusätzlich immer Text oder Icon.
 - Muss am iPhone genauso gut funktionieren. Als Web-App installierbar.
 - Hartes Stoppen und Zurückrollen immer mit Rückfrage, die die Folge nennt.
+- Container-Neustart nie über `status/reboot`: Proxmox beendet den Container nach 60 Sekunden hart. Die App fährt herunter und startet dann.
 
 ## Update-Funktion
 

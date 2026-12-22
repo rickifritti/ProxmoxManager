@@ -5,7 +5,7 @@ import type { Guest, Overview, ServiceSettings } from '../../src/lib/types.ts';
 
 const guest = (change: Partial<Guest> = {}): Guest => ({
 	vmid: 100, type: 'lxc', name: 'jellyfin', node: 'a', status: 'running', cpu: 0, cores: 1, mem: 1,
-	maxMem: 2, disk: 10, maxDisk: 100, uptime: 1, tags: [], lock: null, autostart: null, ...change
+	maxMem: 2, disk: 10, maxDisk: 100, uptime: 1, tags: [], lock: null, autostart: null, ha: false, ...change
 });
 const overview = (change: Partial<Overview> = {}): Overview => ({
 	clusterName: 'c', quorate: true, pools: [], poolErrors: [], storages: [], guests: [guest()],
@@ -61,6 +61,15 @@ describe('Was braucht dich?', () => {
 	it('stellt Kaputtes nach oben', () => {
 		const o = overview({ guests: [guest({ disk: 91 }), guest({ vmid: 101, status: 'stopped', autostart: true })] });
 		expect(check(o).items.map((item) => item.tone)).toEqual(['bad', 'warn']);
+	});
+	it('meldet nicht, was der Nutzer selbst ausgeschaltet hat oder was gerade startet', () => {
+		const stopped = guest({ status: 'stopped', autostart: true });
+		const base = { isOwn: false, nodeOnline: true, busy: null, turnedOff: false };
+		const items = (context: Partial<typeof base> | { busy: 'start' }) =>
+			assess(overview({ guests: [stopped] }), [toService(stopped, undefined, { ...base, ...context })], 85);
+		expect(items({})).toHaveLength(1);
+		expect(items({ turnedOff: true })).toEqual([]);
+		expect(items({ busy: 'start' })).toEqual([]);
 	});
 	it('behält abweichende Namen bei', () => {
 		expect(toService(guest({ name: 'jellyfin-test' }), undefined)).toMatchObject({ title: 'jellyfin-test', icon: 'film' });

@@ -1,0 +1,16 @@
+<script lang="ts">
+	import { getControl } from '#lib/control.svelte.ts';
+	import { powerText } from '#lib/power.ts';
+	import type { Service } from '#lib/types.ts';
+	import StatusPill from './StatusPill.svelte';
+
+	let { service }: { service: Service } = $props();
+	const control = getControl();
+	const pending = $derived(control.pending[service.vmid]);
+</script>
+
+{#if pending}
+	<StatusPill tone="off" label="{powerText[pending].busy} …" busy />
+{:else}
+	<StatusPill tone={service.tone} label={service.stateLabel} busy={service.busy !== null} />
+{/if}

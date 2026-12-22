@@ -2,9 +2,9 @@
 export function cached<Args extends (string | number)[], T>(
 	ttlMs: number,
 	load: (...args: Args) => Promise<T>
-): (...args: Args) => Promise<T> {
+): ((...args: Args) => Promise<T>) & { clear(): void } {
 	const entries = new Map<string, { expires: number; value: Promise<T> }>();
-	return (...args) => {
+	const get = (...args: Args) => {
 		const now = Date.now();
 		for (const [key, entry] of entries) if (entry.expires <= now) entries.delete(key);
 
@@ -19,4 +19,5 @@ export function cached<Args extends (string | number)[], T>(
 		});
 		return value;
 	};
+	return Object.assign(get, { clear: () => entries.clear() });
 }

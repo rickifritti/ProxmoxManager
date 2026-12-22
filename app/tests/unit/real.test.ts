@@ -13,7 +13,7 @@ const dir = mkdtempSync(join(tmpdir(), 'heimnetz-'));
 let server: Server;
 let ca: string;
 let url: URL;
-let requests: { method?: string; url?: string; auth?: string }[] = [];
+let requests: { method?: string; url?: string; auth?: string; body?: string }[] = [];
 let answers: Record<string, unknown> = {};
 
 const base = {
@@ -40,15 +40,19 @@ beforeAll(async () => {
 	server = createServer(
 		{ cert: readFileSync(join(dir, 'app.crt')), key: readFileSync(join(dir, 'app.key')) },
 		(req, res) => {
-			requests.push({ method: req.method, url: req.url, auth: req.headers.authorization });
+			const entry: (typeof requests)[number] = { method: req.method, url: req.url, auth: req.headers.authorization, body: '' };
+			requests.push(entry);
+			req.on('data', (chunk) => (entry.body += String(chunk)));
 			const path = (req.url ?? '').replace('/api2/json', '').split('?')[0]!;
 			const answer = answers[path];
-			if (typeof answer === 'number') {
+			if (answer === 'abbruch') {
+				req.socket.destroy();
+			} else if (typeof answer === 'number') {
 				res.writeHead(answer).end();
 			} else if (answer === undefined) {
 				res.writeHead(501).end();
 			} else {
-				res.end(JSON.stringify({ data: answer }));
+				req.on('end', () => res.end(JSON.stringify({ data: answer })));
 			}
 		}
 	);
@@ -115,6 +119,48 @@ describe('Proxmox-Anbindung', () => {
 		const error = await source({ urls: [dead] }).overview().catch((e: unknown) => e);
 		expect(error).toMatchObject({ kind: 'unreachable' });
 		expect(String(error)).not.toContain(SECRET);
+	});
+	it('sendet Aktionen als POST und erlaubt nur die vier vorgesehenen', async () => {
+		const guest = { vmid: 101, type: 'lxc', node: 'a', ha: false } as const;
+		const upid = 'UPID:a:1:2:3:vzstop:101:app@pve!read:';
+		for (const action of ['start', 'stop', 'shutdown', 'reboot'] as const) {
+			answers[`/nodes/a/lxc/101/status/${action}`] = upid;
+			expect(await source().power(guest, action)).toBe(upid);
+			expect(requests.at(-1)).toMatchObject({
+				method: 'POST',
+				url: `/api2/json/nodes/a/lxc/101/status/${action}`,
+				body: action === 'stop' ? 'overrule-shutdown=1' : ''
+			});
+		}
+		await source().power({ ...guest, ha: true }, 'stop');
+		expect(requests.at(-1)?.body).toBe('');
+
+		requests = [];
+		await expect(source().power(guest, 'suspend' as 'stop')).rejects.toThrow(/Nicht erlaubt/);
+		await expect(source().power({ ...guest, node: '../../access' }, 'stop')).rejects.toThrow(/Nicht erlaubt/);
+		expect(requests).toEqual([]);
+	});
+	it('schickt eine Aktion nach einem Abbruch nicht noch einmal', async () => {
+		const guest = { vmid: 101, type: 'lxc', node: 'a', ha: false } as const;
+		answers['/nodes/a/lxc/101/status/reboot'] = 'abbruch';
+		await expect(source({ urls: [url, url] }).power(guest, 'reboot')).rejects.toMatchObject({ sent: true });
+		expect(requests).toHaveLength(1);
+
+		answers['/nodes/a/lxc/101/status/start'] = 'UPID:x';
+		const dead = new URL('https://127.0.0.1:1');
+		expect(await source({ urls: [dead, url] }).power(guest, 'start')).toBe('UPID:x');
+	});
+	it('liest Aufgaben und ihren Ausgang', async () => {
+		answers['/cluster/tasks'] = [
+			{ upid: 'A', node: 'a', type: 'vzdump', id: '', user: 'root@pam', starttime: 10, endtime: 20, status: 'WARNINGS: 2' },
+			{ upid: 'B', node: 'a', type: 'vzstart', id: '101', user: 'root@pam', starttime: 30 },
+			{ upid: 'C', node: 'a', type: 'vzstop', id: '101', user: 'root@pam', starttime: 5, endtime: 6, status: 'kaputt' }
+		];
+		expect((await source().tasks()).map((t) => [t.upid, t.vmid, t.state])).toEqual([
+			['B', 101, 'running'], ['A', null, 'warnings'], ['C', 101, 'failed']
+		]);
+		answers['/nodes/a/tasks/B/status'] = { status: 'stopped', exitstatus: 'OK' };
+		expect(await source().task('a', 'B')).toEqual({ state: 'ok', result: 'OK' });
 	});
 	it('übernimmt Lücken im Verlauf', async () => {
 		answers['/nodes/a/lxc/101/rrddata'] = [{ time: 120, cpu: 0.5, mem: 7 }, { time: 60 }];

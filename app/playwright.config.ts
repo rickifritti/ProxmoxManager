@@ -1,10 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
-// The demo scenario is shared by a whole server. Each device therefore gets its
-// own server, so both can be tested at the same time.
+// The demo state is shared by a whole server. Each combination of device and
+// test file therefore gets its own server, so all can run at the same time.
 const targets = [
-	{ name: 'mac-safari', device: devices['Desktop Safari'], port: 4173 },
-	{ name: 'iphone', device: devices['iPhone 15'], port: 4174 }
+	{ name: 'mac-app', device: devices['Desktop Safari'], file: 'app.test.ts', port: 4173 },
+	{ name: 'iphone-app', device: devices['iPhone 15'], file: 'app.test.ts', port: 4174 },
+	{ name: 'mac-control', device: devices['Desktop Safari'], file: 'control.test.ts', port: 4175 },
+	{ name: 'iphone-control', device: devices['iPhone 15'], file: 'control.test.ts', port: 4176 }
 ];
 
 export default defineConfig({
@@ -12,10 +14,11 @@ export default defineConfig({
 	workers: targets.length,
 	fullyParallel: false,
 	reporter: 'list',
-	timeout: 20_000,
-	use: { locale: 'de-DE' },
-	projects: targets.map(({ name, device, port }) => ({
+	timeout: 30_000,
+	use: { locale: 'de-DE', actionTimeout: 8_000 },
+	projects: targets.map(({ name, device, file, port }) => ({
 		name,
+		testMatch: file,
 		use: { ...device, baseURL: `http://localhost:${port}` }
 	})),
 	webServer: targets.map(({ name, port }) => ({

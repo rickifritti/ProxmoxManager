@@ -14,7 +14,7 @@ export default defineConfig(
 		rules: { 'no-undef': 'off', '@typescript-eslint/no-non-null-assertion': 'off' }
 	},
 	{
-		files: ['**/*.svelte'],
+		files: ['**/*.svelte', '**/*.svelte.ts'],
 		languageOptions: { parserOptions: { parser: ts.parser } }
 	}
 );

@@ -1,16 +1,22 @@
 import { redirect } from '@sveltejs/kit';
 import { getConfig } from '#lib/server/config.ts';
 import { demoScenarios } from '#lib/server/proxmox/demo.ts';
-import { getDemoScenario } from '#lib/server/services/index.ts';
+import { getDemoScenario, listOperations, loadHome } from '#lib/server/services/index.ts';
 import type { LayoutServerLoad } from './$types';
 
-export const load: LayoutServerLoad = ({ locals, cookies }) => {
+export const load: LayoutServerLoad = async ({ locals, cookies }) => {
 	if (!locals.session) redirect(303, '/login');
 	const theme = cookies.get('theme');
+	const home = await loadHome();
 	return {
 		userName: locals.session.userName,
 		csrf: locals.session.csrfToken,
 		theme: theme === 'light' || theme === 'dark' ? theme : ('auto' as const),
+		services: home.ok ? home.value.services : [],
+		runningTasks: home.ok
+			? home.value.tasks.filter((task) => task.state === 'running').length
+			: 0,
+		operations: listOperations(),
 		tech: cookies.get('tech') === '1',
 		demo: getConfig().demo
 			? {

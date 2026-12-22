@@ -1,4 +1,13 @@
-import type { ClusterNode, Guest, GuestType, HistoryRange, Overview, ThinPool } from '../../types.ts';
+import type {
+	ClusterNode,
+	Guest,
+	GuestType,
+	HistoryRange,
+	Overview,
+	PowerAction,
+	Task,
+	ThinPool
+} from '../../types.ts';
 import { ProxmoxError, type ProxmoxSource } from './source.ts';
 
 export const demoScenarios = {
@@ -36,6 +45,7 @@ interface DemoGuest {
 }
 
 const guests: DemoGuest[] = [
+	{ vmid: 100, type: 'lxc', name: 'heimnetz', node: 'pve-1', cores: 1, memGb: 1, memUse: 0.24, diskGb: 8, diskUse: 0.18, cpu: 0.02, days: 6 },
 	{ vmid: 101, type: 'lxc', name: 'adguard', node: 'pve-1', cores: 1, memGb: 0.5, memUse: 0.31, diskGb: 4, diskUse: 0.42, cpu: 0.02, days: 41, community: true },
 	{ vmid: 102, type: 'lxc', name: 'nginxproxymanager', node: 'pve-1', cores: 2, memGb: 1, memUse: 0.44, diskGb: 8, diskUse: 0.37, cpu: 0.03, days: 41, community: true },
 	{ vmid: 103, type: 'lxc', name: 'vaultwarden', node: 'pve-1', cores: 1, memGb: 0.5, memUse: 0.27, diskGb: 6, diskUse: 0.22, cpu: 0.01, days: 12, community: true, snapshot: 'vor-umbau' },
@@ -60,8 +70,68 @@ const wave = (seed: number, time: number, period: number) =>
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-export function createDemoSource(getScenario: () => DemoScenario): ProxmoxSource {
+/** How long an action takes in the demo, in seconds */
+const DURATION: Record<PowerAction, number> = { start: 2, shutdown: 3, reboot: 5, stop: 1 };
+/** Two guests that show what a failure looks like */
+const HANGS = 301;
+const BROKEN = 305;
+const BACKUP = 302;
+
+interface DemoTask extends Omit<Task, 'state' | 'result' | 'endedAt'> {
+	endsAt: number;
+	finalResult: string;
+	log: string[];
+	effect?: () => void;
+}
+
+export function createDemoSource(
+	getScenario: () => DemoScenario,
+	speed = 1
+): ProxmoxSource & { reset(): void } {
 	const start = Math.floor(Date.now() / 1000);
+	/** Guests switched on or off by the user, with the time of the change */
+	const changed = new Map<number, { running: boolean; at: number }>();
+	let ownTasks: DemoTask[] = [];
+	let counter = 0;
+
+	const upid = (node: string, type: string, id: string, startedAt: number) => {
+		const hex = (value: number) => value.toString(16).toUpperCase().padStart(8, '0');
+		return `UPID:${node}:${hex(4096 + counter++)}:${hex(startedAt % 1e6)}:${hex(startedAt)}:${type}:${id}:root@pam:`;
+	};
+	const past = (hours: number, seconds: number, node: string, type: string, id = '', finalResult = 'OK', log: string[] = []): DemoTask => {
+		const startedAt = start - hours * 3600;
+		return {
+			upid: upid(node, type, id, startedAt), node, type, vmid: id ? Number(id) : null, user: 'root@pam',
+			startedAt, endsAt: startedAt + seconds, finalResult,
+			log: [...log, finalResult === 'OK' ? 'TASK OK' : finalResult.startsWith('WARN') ? `TASK ${finalResult}` : `TASK ERROR: ${finalResult}`]
+		};
+	};
+	const history: DemoTask[] = [
+		{ ...past(0, 0, 'pve-3', 'vzdump', String(BACKUP)), startedAt: start - 140, endsAt: Infinity, log: ['INFO: starting new backup job: vzdump 302', 'INFO: Starting Backup of VM 302 (lxc)', 'INFO: creating vzdump archive'] },
+		past(5, 95, 'pve-1', 'aptupdate'),
+		past(14, 1310, 'pve-1', 'vzdump', '', 'OK', ['INFO: Finished Backup of VM 105']),
+		past(14, 2045, 'pve-2', 'vzdump', '', 'WARNINGS: 1', ['WARN: 202: excluding bind mount point mp0 from backup']),
+		past(27, 4, 'pve-3', 'vzstart', String(BROKEN), `startup for container '${BROKEN}' failed`, ['run_buffer: 571 Script exited with status 2', 'lxc_init: 845 Failed to run lxc.hook.pre-start']),
+		past(147, 6, 'pve-1', 'vzreboot', '104')
+	];
+
+	/** Applies everything that has finished by now. */
+	function settle() {
+		const now = Date.now() / 1000;
+		for (const task of ownTasks) {
+			if (task.effect && task.endsAt <= now) {
+				task.effect();
+				delete task.effect;
+			}
+		}
+	}
+	const toTask = ({ upid, node, type, vmid, user, startedAt, endsAt, finalResult }: DemoTask): Task => {
+		const task = { upid, node, type, vmid, user, startedAt };
+		if (endsAt > Date.now() / 1000) return { ...task, endedAt: null, state: 'running', result: null };
+		const state = finalResult === 'OK' ? 'ok' : finalResult.startsWith('WARNINGS') ? 'warnings' : 'failed';
+		return { ...task, endedAt: Math.floor(endsAt), state, result: finalResult };
+	};
+	const allTasks = () => [...ownTasks, ...history];
 
 	function check(node?: string) {
 		const scenario = getScenario();
@@ -83,7 +153,9 @@ export function createDemoSource(getScenario: () => DemoScenario): ProxmoxSource
 	function toGuest(entry: DemoGuest, scenario: DemoScenario, now: number): Guest {
 		const offline = scenario === 'node-offline' && entry.node === 'pve-3';
 		const crashed = scenario === 'problems' && entry.name === 'paperless-ngx';
-		const status = offline ? 'unknown' : entry.off || crashed ? 'stopped' : 'running';
+		const change = changed.get(entry.vmid);
+		const isOn = change?.running ?? !(entry.off || crashed);
+		const status = offline ? 'unknown' : isOn ? 'running' : 'stopped';
 		const running = status === 'running';
 		const move = wave(entry.vmid, now, 600);
 		return {
@@ -98,15 +170,17 @@ export function createDemoSource(getScenario: () => DemoScenario): ProxmoxSource
 			maxMem: entry.memGb * GB,
 			disk: running && entry.type === 'lxc' ? entry.diskGb * GB * entry.diskUse : null,
 			maxDisk: entry.diskGb * GB,
-			uptime: running ? entry.days * DAY + 11_520 + (now - start) : null,
+			uptime: running ? (change ? now - change.at : entry.days * DAY + 11_520 + (now - start)) : null,
 			tags: entry.community ? ['community-script'] : [],
-			lock: null,
-			autostart: status === 'stopped' ? !entry.off : null
+			lock: entry.vmid === BACKUP && !offline ? 'backup' : null,
+			autostart: status === 'stopped' ? !entry.off : null,
+			ha: false
 		};
 	}
 
 	async function overview(): Promise<Overview> {
 		const scenario = check();
+		settle();
 		const now = Math.floor(Date.now() / 1000);
 		const offline = (node: string) => scenario === 'node-offline' && node === 'pve-3';
 		const nodes: ClusterNode[] = [
@@ -161,6 +235,77 @@ export function createDemoSource(getScenario: () => DemoScenario): ProxmoxSource
 
 	return {
 		overview,
+		reset() {
+			changed.clear();
+			ownTasks = [];
+		},
+		async status({ vmid, node }) {
+			const scenario = check(node);
+			settle();
+			return toGuest(find(vmid), scenario, Math.floor(Date.now() / 1000));
+		},
+		async tasks() {
+			check();
+			settle();
+			return allTasks()
+				.filter((task) => getScenario() !== 'node-offline' || task.node !== 'pve-3' || task.endsAt !== Infinity)
+				.map(toTask)
+				.sort((a, b) => b.startedAt - a.startedAt);
+		},
+		async task(node, id) {
+			check(node);
+			settle();
+			const task = allTasks().find((entry) => entry.upid === id);
+			if (!task) throw new ProxmoxError('other', '500 no such task');
+			return toTask(task);
+		},
+		async taskLog(node, id) {
+			check(node);
+			return allTasks().find((entry) => entry.upid === id)?.log ?? [];
+		},
+		async power(guest, action) {
+			check(guest.node);
+			settle();
+			const { vmid, node, type } = guest;
+			const now = Date.now() / 1000;
+			const kind = `${type === 'lxc' ? 'vz' : 'qm'}${action}`;
+			const hangs = vmid === HANGS && (action === 'shutdown' || action === 'reboot');
+			const error =
+				vmid === BACKUP
+					? 'CT is locked (backup)'
+					: hangs
+						? 'VM quit/powerdown failed - got timeout'
+						: vmid === BROKEN && action === 'start'
+							? `startup for container '${vmid}' failed`
+							: null;
+			// Like overrule-shutdown: the hard stop ends a shutdown that is still running.
+			if (action === 'stop') {
+				for (const task of ownTasks) {
+					if (task.vmid === vmid && task.endsAt > now) {
+						Object.assign(task, { endsAt: now, finalResult: 'unexpected status' });
+						delete task.effect;
+					}
+				}
+			}
+			const seconds = (hangs ? 6 : DURATION[action]) / speed;
+			const task: DemoTask = {
+				upid: upid(node, kind, String(vmid), Math.floor(now)),
+				node,
+				type: kind,
+				vmid,
+				user: 'heimnetz@pve!app',
+				startedAt: Math.floor(now),
+				endsAt: now + (vmid === BACKUP ? 0.5 / speed : seconds),
+				finalResult: error ?? 'OK',
+				log: [error ? `TASK ERROR: ${error}` : 'TASK OK']
+			};
+			if (!error) {
+				const running = action === 'start' || action === 'reboot';
+				task.effect = () => changed.set(vmid, { running, at: Math.floor(task.endsAt) });
+			}
+			ownTasks = [task, ...ownTasks].slice(0, 20);
+			return task.upid;
+		},
 		async config({ vmid, node }) {
 			check(node);
 			const guest = find(vmid);

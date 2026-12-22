@@ -2,9 +2,11 @@ import type {
 	ClusterNode,
 	Guest,
 	GuestConfig,
+	GuestStatus,
 	HistoryPoint,
 	Snapshot,
 	StorageInfo,
+	Task,
 	ThinPool
 } from '../../types.ts';
 import { ProxmoxError } from './source.ts';
@@ -34,6 +36,9 @@ const list = (value: unknown, separator: RegExp): string[] =>
 		.map((part) => part.trim())
 		.filter(Boolean);
 
+export const parseStatus = (value: unknown): GuestStatus =>
+	value === 'running' || value === 'stopped' ? value : 'unknown';
+
 export function parseGuests(resources: Raw[]): Guest[] {
 	const guests: Guest[] = [];
 	for (const row of resources) {
@@ -41,7 +46,7 @@ export function parseGuests(resources: Raw[]): Guest[] {
 		const node = str(row.node);
 		if ((row.type !== 'lxc' && row.type !== 'qemu') || vmid === null || !node) continue;
 		if (flag(row.template)) continue;
-		const status = row.status === 'running' || row.status === 'stopped' ? row.status : 'unknown';
+		const status = parseStatus(row.status);
 		const running = status === 'running';
 		guests.push({
 			vmid,
@@ -59,7 +64,8 @@ export function parseGuests(resources: Raw[]): Guest[] {
 			uptime: running ? num(row.uptime) : null,
 			tags: list(row.tags, /[;, ]/),
 			lock: str(row.lock),
-			autostart: null
+			autostart: null,
+			ha: str(row.hastate) !== null && row.hastate !== 'ignored'
 		});
 	}
 	return guests.sort((a, b) => a.vmid - b.vmid);
@@ -171,4 +177,37 @@ export function parseHistory(value: unknown): HistoryPoint[] {
 		.map((row) => ({ time: num(row.time) ?? 0, cpu: num(row.cpu), mem: num(row.mem) }))
 		.filter((point) => point.time > 0)
 		.sort((a, b) => a.time - b.time);
+}
+
+export function parseTaskResult(result: string | null): Task['state'] {
+	if (result === 'OK') return 'ok';
+	return result?.startsWith('WARNINGS') ? 'warnings' : 'failed';
+}
+
+export function parseTasks(value: unknown): Task[] {
+	return rows(value)
+		.flatMap((row): Task[] => {
+			const upid = str(row.upid);
+			const node = str(row.node);
+			const type = str(row.type);
+			const startedAt = num(row.starttime);
+			if (!upid || !node || !type || startedAt === null) return [];
+			const id = str(row.id) ?? '';
+			const endedAt = num(row.endtime);
+			const result = str(row.status);
+			return [
+				{
+					upid,
+					node,
+					type,
+					vmid: /^\d{3,9}$/.test(id) ? Number(id) : null,
+					user: str(row.user) ?? '',
+					startedAt,
+					endedAt,
+					state: endedAt === null ? 'running' : parseTaskResult(result),
+					result: endedAt === null ? null : result
+				}
+			];
+		})
+		.sort((a, b) => b.startedAt - a.startedAt);
 }

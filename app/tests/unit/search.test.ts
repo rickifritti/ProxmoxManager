@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { buildEntries, search } from '../../src/lib/search.ts';
+import { createDemoSource } from '../../src/lib/server/proxmox/demo.ts';
+import { toService } from '../../src/lib/server/services/health.ts';
+import { lockText, taskName } from '../../src/lib/tasks.ts';
+
+const services = (await createDemoSource(() => 'healthy').overview()).guests.map((guest) =>
+	toService(guest, undefined, { isOwn: guest.vmid === 100, nodeOnline: true, busy: null, turnedOff: false })
+);
+const find = (query: string) => search(buildEntries(services), query).map((entry) => entry.label);
+
+describe('Suche', () => {
+	it('findet Aktionen mit Wortanfängen', () => {
+		expect(find('jelly neu')[0]).toBe('Jellyfin neu starten');
+		expect(find('jelly restart')[0]).toBe('Jellyfin neu starten');
+		expect(find('neu jelly')[0]).toBe('Jellyfin neu starten');
+	});
+	it('zeigt den Dienst vor seinen Aktionen', () => {
+		expect(find('jelly')[0]).toBe('Jellyfin');
+		expect(find('104')[0]).toBe('Jellyfin');
+	});
+	it('bietet nur an, was gerade geht', () => {
+		expect(find('jelly starten')).not.toContain('Jellyfin starten');
+		expect(find('test starten')).toEqual(['testcontainer starten']);
+		expect(find('heimnetz')).toEqual(['heimnetz']);
+	});
+	it('kommt mit Umlauten und Unsinn zurecht', () => {
+		expect(find('übers')).toEqual(['Übersicht']);
+		expect(find('uebers')).toEqual(['Übersicht']);
+		expect(find('gibtsnicht')).toEqual([]);
+	});
+	it('zeigt ohne Eingabe keine Aktionen', () => {
+		expect(find('')).not.toContain('Jellyfin neu starten');
+	});
+});
+
+describe('Aufgabennamen', () => {
+	it('sind verständlich, Unbekanntes bleibt lesbar', () => {
+		expect(taskName('vzdump')).toBe('Backup');
+		expect(taskName('qmreboot')).toBe('Neustart');
+		expect(taskName('hashutdown')).toBe('Herunterfahren');
+		expect(taskName('etwasneues')).toBe('etwasneues');
+		expect(lockText('backup')).toContain('Backup');
+		expect(lockText('mounted')).toContain('mounted');
+	});
+});

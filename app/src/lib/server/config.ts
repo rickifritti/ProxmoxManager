@@ -13,7 +13,11 @@ export interface Config {
 	databasePath: string;
 	/** null in demo mode, so that a real token is never even read there */
 	proxmox: ProxmoxConfig | null;
+	/** VMID of the guest this app runs in. null if it runs outside of the cluster. */
+	ownVmid: number | null;
 }
+
+export const DEMO_OWN_VMID = 100;
 
 type Env = Record<string, string | undefined>;
 
@@ -47,11 +51,20 @@ function readSecret(env: Env): string {
 	return secret;
 }
 
+/** Must be answered, because a forgotten value would switch off the protection silently. */
+function parseOwnVmid(raw: string): number | null {
+	if (raw === 'keine') return null;
+	if (!/^[1-9]\d{2,8}$/.test(raw)) {
+		throw new Error('OWN_VMID muss die VMID des App-Containers sein, oder "keine".');
+	}
+	return Number(raw);
+}
+
 export function loadConfig(env: Env): Config {
 	const demo = env.DEMO === '1';
 	const dataDir = env.DATA_DIR?.trim() || 'data';
 	const databasePath = resolve(dataDir, demo ? 'demo.db' : 'app.db');
-	if (demo) return { demo, databasePath, proxmox: null };
+	if (demo) return { demo, databasePath, proxmox: null, ownVmid: DEMO_OWN_VMID };
 
 	const urls = parseUrls(required(env, 'PVE_URLS'));
 	if (urls.length === 0) throw new Error('PVE_URLS ist leer.');
@@ -63,6 +76,7 @@ export function loadConfig(env: Env): Config {
 	return {
 		demo,
 		databasePath,
+		ownVmid: parseOwnVmid(required(env, 'OWN_VMID')),
 		proxmox: {
 			urls,
 			tokenId,

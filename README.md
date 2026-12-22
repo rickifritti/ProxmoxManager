@@ -1,6 +1,6 @@
 # Heimnetz
 
-Web-Oberfläche für einen Proxmox-Cluster im Heimnetz. Stand: Etappe 1, nur lesend.
+Web-Oberfläche für einen Proxmox-Cluster im Heimnetz. Stand: Etappe 2, ansehen und steuern.
 
 ## Demo auf dem MacBook
 

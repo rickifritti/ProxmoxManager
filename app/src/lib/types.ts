@@ -1,5 +1,6 @@
 export type GuestType = 'lxc' | 'qemu';
 export type GuestStatus = 'running' | 'stopped' | 'unknown';
+export type PowerAction = 'start' | 'shutdown' | 'reboot' | 'stop';
 export type Tone = 'good' | 'warn' | 'bad' | 'off' | 'unknown';
 
 export interface Guest {
@@ -21,6 +22,8 @@ export interface Guest {
 	lock: string | null;
 	/** Only looked up for stopped guests. null means unknown. */
 	autostart: boolean | null;
+	/** Started and stopped by the cluster's high availability manager */
+	ha: boolean;
 }
 
 export interface ClusterNode {
@@ -104,6 +107,12 @@ export interface Service extends Guest {
 	mayBeOff: boolean;
 	tone: Tone;
 	stateLabel: string;
+	/** The app runs in this guest, so it must never stop it */
+	isOwn: boolean;
+	/** Power action that is running right now */
+	busy: PowerAction | null;
+	/** What the user may do at the moment */
+	actions: PowerAction[];
 }
 
 export interface AttentionItem {
@@ -112,6 +121,37 @@ export interface AttentionItem {
 	title: string;
 	text: string;
 	target: { kind: 'service'; vmid: number } | { kind: 'storage' } | { kind: 'proxmox' };
+}
+
+export type TaskState = 'running' | 'ok' | 'warnings' | 'failed';
+
+/** Something Proxmox does or did, no matter who started it. */
+export interface Task {
+	upid: string;
+	node: string;
+	type: string;
+	/** null when the task is not about a single guest */
+	vmid: number | null;
+	user: string;
+	/** Unix time in seconds */
+	startedAt: number;
+	endedAt: number | null;
+	state: TaskState;
+	/** Original result, for example "container did not stop" */
+	result: string | null;
+}
+
+/** A power action that was started in this app. */
+export interface Operation {
+	id: string;
+	vmid: number;
+	action: PowerAction;
+	state: 'running' | 'done' | 'failed';
+	/** Unix time in milliseconds */
+	endedAt: number | null;
+	problem: Problem | null;
+	/** A way out, offered next to the error message */
+	offer: PowerAction | null;
 }
 
 /** A failure explained in plain words. `detail` is the original message. */

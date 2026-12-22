@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Warn from '@lucide/svelte/icons/triangle-alert';
@@ -9,13 +10,19 @@
 	import Meter from '#lib/components/Meter.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import ServiceIcon from '#lib/components/ServiceIcon.svelte';
-	import StatusPill from '#lib/components/StatusPill.svelte';
+	import PowerIcon from '#lib/components/PowerIcon.svelte';
+	import ServiceState from '#lib/components/ServiceState.svelte';
+	import TaskRow from '#lib/components/TaskRow.svelte';
+	import { getControl } from '#lib/control.svelte.ts';
+	import { powerText } from '#lib/power.ts';
+	import { lockText } from '#lib/tasks.ts';
 	import { formatBytes, formatDate, formatDuration, formatPercent, guestKind, share } from '#lib/format.ts';
 	import { iconLabels } from '#lib/icon-names.ts';
 	import { keepValues } from '#lib/forms.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const control = getControl();
 
 	const ranges = [
 		{ id: 'hour', slug: 'stunde', label: 'Stunde' },
@@ -44,7 +51,7 @@
 	{const { service, details } = $derived(data)}
 	<div>
 		<header class="flex flex-wrap items-center gap-4">
-			<div class="rounded-3xl bg-sunken p-4"><ServiceIcon name={service.icon} size={36} /></div>
+			<div class="rounded-2xl bg-card border border-line p-4"><ServiceIcon name={service.icon} size={30} /></div>
 			<div class="min-w-0 flex-1">
 				<h1 class="text-3xl font-semibold tracking-tight wrap-anywhere">{service.title}</h1>
 				<p class="text-sm text-soft">{guestKind(service.type)} {service.vmid} · {service.node}</p>
@@ -61,13 +68,13 @@
 		<section class="card mt-6 p-5 sm:p-6">
 			<h2 class="section-title">Zustand</h2>
 			<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-				<StatusPill tone={service.tone} label={service.stateLabel} />
+				<ServiceState {service} />
 				{#if service.uptime !== null}
 					<span class="text-soft">
 						{service.uptime < 120 ? 'gerade gestartet' : `seit ${formatDuration(service.uptime)}`}
 					</span>
 				{/if}
-				{#if service.lock}<span class="text-soft">Gesperrt durch laufende Aufgabe: {service.lock}</span>{/if}
+				{#if service.lock}<span class="text-soft">{lockText(service.lock)}</span>{/if}
 			</div>
 			{#if !data.nodeOnline}
 				<p class="mt-3 flex gap-2"><Warn size={20} class="mt-0.5 shrink-0 text-warn" aria-hidden="true" />Host {service.node} ist offline. Deshalb ist der Zustand unbekannt.</p>
@@ -77,6 +84,21 @@
 					<Warn size={20} class="mt-0.5 shrink-0 {item.tone === 'bad' ? 'text-bad' : 'text-warn'}" aria-hidden="true" />{item.text}
 				</p>
 			{/each}
+			{#if service.isOwn}
+				<p class="mt-4 text-soft">In diesem Container läuft die App selbst. Stoppen und Neustarten geht deshalb nur in Proxmox.</p>
+			{:else if service.actions.length > 0 || service.busy || control.pending[service.vmid]}
+				<div class="mt-4 grid gap-2 sm:flex" role="group" aria-label="Aktionen">
+					{#each service.actions as action (action)}
+						<button
+							class="btn {action === 'start' ? 'btn-main' : ''} {action === 'stop' ? 'bg-transparent text-bad' : ''}"
+							disabled={Boolean(control.pending[service.vmid])}
+							onclick={() => control.run(service, action)}
+						>
+							<PowerIcon {action} />{powerText[action].label}{action === 'stop' ? ' …' : ''}
+						</button>
+					{/each}
+				</div>
+			{/if}
 			{#if service.status === 'running'}
 				<div class="mt-5 grid gap-5 sm:grid-cols-3">
 					<Meter label="CPU" value={service.cpu} detail="{service.cores ?? '?'} {service.cores === 1 ? 'Kern' : 'Kerne'}" />
@@ -166,9 +188,22 @@
 			{/if}
 		</section>
 
-		<section class="card mt-4 p-5 sm:p-6">
-			<h2 class="section-title">Anpassen</h2>
-			<form method="POST" action="?/settings" class="mt-4 grid gap-4" {@attach fromAction(enhance, () => keepValues)}>
+		{#if data.tasks.length > 0}
+			<section class="card mt-4 overflow-hidden">
+				<h2 class="section-title px-5 pt-5 pb-2 sm:px-6">Letzte Aufgaben</h2>
+				<ul class="divide-y divide-line">
+					{#each data.tasks as task (task.upid)}<TaskRow {task} tech={data.tech} />{/each}
+				</ul>
+			</section>
+		{/if}
+
+		<details class="card group mt-4">
+			<summary class="section-title flex min-h-16 list-none items-center justify-between px-5 sm:px-6 [&::-webkit-details-marker]:hidden">
+				Name, Icon und Link anpassen
+				<ChevronDown size={20} class="text-soft transition-transform group-open:rotate-180" aria-hidden="true" />
+			</summary>
+			<div class="px-5 pb-6 sm:px-6">
+			<form method="POST" action="?/settings" class="grid gap-4" {@attach fromAction(enhance, () => keepValues)}>
 				<input type="hidden" name="csrf" value={data.csrf} />
 				<label class="grid gap-1.5">
 					<span class="font-medium">Name</span>
@@ -204,7 +239,8 @@
 					</p>
 				</div>
 			</form>
-		</section>
+			</div>
+		</details>
 	</div>
 {/if}
 </div>

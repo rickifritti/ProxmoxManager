@@ -18,20 +18,36 @@ function kindForStatus(status: number): ProxmoxErrorKind {
 	return 'other';
 }
 
-/** Minimal client for the Proxmox API. It can only read: there is no way to send anything but GET. */
+type Method = 'GET' | 'POST';
+
+/** The only changes this client can request. Everything else is refused before it is sent. */
+const ALLOWED_POST = /^\/nodes\/[A-Za-z0-9-]+\/(lxc|qemu)\/\d{3,9}\/status\/(start|shutdown|reboot|stop)$/;
+
+/** Minimal client for the Proxmox API: reads everything, changes only the power state of guests. */
 export class ProxmoxClient {
 	readonly #config: ProxmoxConfig;
 	readonly #agent: Agent;
+	readonly #actionAgent: Agent;
 	#preferred = 0;
 
 	constructor(config: ProxmoxConfig) {
 		this.#config = config;
 		// Certificate checks stay on. Without a CA file the system store is used.
 		this.#agent = new Agent({ keepAlive: true, maxSockets: 8, ca: config.ca });
+		this.#actionAgent = new Agent({ keepAlive: false, ca: config.ca });
+	}
+
+	get(path: string, query: Record<string, string> = {}): Promise<unknown> {
+		return this.#send('GET', path, query);
+	}
+
+	post(path: string, params: Record<string, string> = {}): Promise<unknown> {
+		if (!ALLOWED_POST.test(path)) throw new Error(`Nicht erlaubter Auftrag: ${path}`);
+		return this.#send('POST', path, params);
 	}
 
 	/** Tries the hosts one after another and stays with the first that can be reached. */
-	async get(path: string, query: Record<string, string> = {}): Promise<unknown> {
+	async #send(method: Method, path: string, query: Record<string, string>): Promise<unknown> {
 		const { urls } = this.#config;
 		const start = this.#preferred;
 		let lastError: unknown;
@@ -40,39 +56,51 @@ export class ProxmoxClient {
 			const base = urls[index];
 			if (!base) continue;
 			try {
-				const data = await this.#request(base, path, query);
+				const data = await this.#request(method, base, path, query);
 				this.#preferred = index;
 				return data;
 			} catch (error) {
 				lastError = error;
 				const tryNext =
 					error instanceof ProxmoxError &&
-					(error.kind === 'unreachable' || error.kind === 'certificate');
+					(error.kind === 'unreachable' || error.kind === 'certificate') &&
+					// An action that may already have arrived must not be sent twice.
+					(method === 'GET' || !error.sent);
 				if (!tryNext) throw error;
 			}
 		}
 		throw lastError;
 	}
 
-	#request(base: URL, path: string, query: Record<string, string>): Promise<unknown> {
+	#request(method: Method, base: URL, path: string, query: Record<string, string>): Promise<unknown> {
 		const url = new URL(`/api2/json${path}`, base);
-		url.search = new URLSearchParams(query).toString();
+		const params = new URLSearchParams(query).toString();
+		const body = method === 'POST' ? params : '';
+		if (method === 'GET') url.search = params;
 		const where = `${base.host} ${path}`;
 
 		return new Promise((resolve, reject) => {
+			let connected = false;
 			const fail = (kind: ProxmoxErrorKind, detail: string) => {
 				clearTimeout(connectTimer);
 				clearTimeout(responseTimer);
-				reject(new ProxmoxError(kind, `${where}: ${detail}`));
+				reject(new ProxmoxError(kind, `${where}: ${detail}`, connected));
 				req.destroy();
 			};
 			const req = request(
 				url,
 				{
-					method: 'GET',
-					agent: this.#agent,
+					method,
+					// A kept connection may be closed at any time, which is only harmless for reading.
+					agent: method === 'GET' ? this.#agent : this.#actionAgent,
 					headers: {
 						accept: 'application/json',
+						...(method === 'POST'
+							? {
+									'content-type': 'application/x-www-form-urlencoded',
+									'content-length': Buffer.byteLength(body)
+								}
+							: {}),
 						authorization: `PVEAPIToken=${this.#config.tokenId}=${this.#config.tokenSecret}`
 					}
 				},
@@ -109,14 +137,18 @@ export class ProxmoxClient {
 				RESPONSE_TIMEOUT_MS
 			);
 			req.on('socket', (socket) => {
-				if (req.reusedSocket) clearTimeout(connectTimer);
-				else socket.once('secureConnect', () => clearTimeout(connectTimer));
+				const ready = () => {
+					connected = true;
+					clearTimeout(connectTimer);
+				};
+				if (req.reusedSocket) ready();
+				else socket.once('secureConnect', ready);
 			});
 			req.on('error', (error: NodeJS.ErrnoException) => {
 				const code = error.code ?? '';
 				fail(isCertificateError(code) ? 'certificate' : 'unreachable', code || error.message);
 			});
-			req.end();
+			req.end(body);
 		});
 	}
 }

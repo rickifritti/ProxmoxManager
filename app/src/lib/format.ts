@@ -40,3 +40,20 @@ export const share = (used: number | null, size: number | null): number | null =
 	used !== null && size ? used / size : null;
 
 export const guestKind = (type: 'lxc' | 'qemu') => (type === 'lxc' ? 'Container' : 'VM');
+
+export function formatSpan(seconds: number): string {
+	if (seconds < 60) return `${Math.max(1, Math.round(seconds))} Sek.`;
+	const minutes = Math.round(seconds / 60);
+	return minutes < 60 ? `${minutes} Min.` : `${Math.floor(minutes / 60)} Std. ${minutes % 60} Min.`;
+}
+
+/** "17:20" today, "21.12., 17:20" before */
+export function formatShortDate(unixSeconds: number): string {
+	const date = new Date(unixSeconds * 1000);
+	const time = { hour: '2-digit', minute: '2-digit' } as const;
+	const today = date.toDateString() === new Date().toDateString();
+	return new Intl.DateTimeFormat(
+		'de-DE',
+		today ? time : { day: 'numeric', month: 'numeric', ...time }
+	).format(date);
+}

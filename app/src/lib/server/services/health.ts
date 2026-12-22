@@ -1,4 +1,13 @@
-import type { AttentionItem, Guest, Overview, Service, ServiceSettings, Tone } from '../../types.ts';
+import { availableActions, powerText } from '../../power.ts';
+import type {
+	AttentionItem,
+	Guest,
+	Overview,
+	PowerAction,
+	Service,
+	ServiceSettings,
+	Tone
+} from '../../types.ts';
 import { formatPercent } from '../../format.ts';
 import { guessApp } from './known-apps.ts';
 
@@ -23,7 +32,22 @@ function state(guest: Guest, mayBeOff: boolean): { tone: Tone; stateLabel: strin
 	return { tone: 'good', stateLabel: 'Läuft' };
 }
 
-export function toService(guest: Guest, settings: ServiceSettings | undefined): Service {
+export interface ServiceContext {
+	isOwn: boolean;
+	nodeOnline: boolean;
+	busy: PowerAction | null;
+	/** The user switched it off in this app */
+	turnedOff: boolean;
+}
+
+const quiet: ServiceContext = { isOwn: false, nodeOnline: true, busy: null, turnedOff: false };
+
+export function toService(
+	guest: Guest,
+	settings: ServiceSettings | undefined,
+	context: ServiceContext = quiet
+): Service {
+	const { isOwn, busy, turnedOff } = context;
 	const guess = guessApp(guest.name, guest.type);
 	const mayBeOff = settings?.mayBeOff ?? false;
 	return {
@@ -33,7 +57,12 @@ export function toService(guest: Guest, settings: ServiceSettings | undefined): 
 		link: settings?.link ?? null,
 		favorite: settings?.favorite ?? false,
 		mayBeOff,
-		...state(guest, mayBeOff)
+		isOwn,
+		busy,
+		actions: availableActions({ status: guest.status, ...context }),
+		...(busy
+			? { tone: 'off' as const, stateLabel: `${powerText[busy].busy} …` }
+			: state(guest, mayBeOff || turnedOff))
 	};
 }
 
@@ -71,8 +100,8 @@ export function assess(
 		});
 	}
 	for (const service of services) {
-		// Already covered by the message about the host.
-		if (offline.has(service.node)) continue;
+		// Already covered by the message about the host, or about to change anyway.
+		if (offline.has(service.node) || service.busy) continue;
 		const target = { kind: 'service', vmid: service.vmid } as const;
 		const id = `service-${service.vmid}`;
 		if (service.status === 'unknown') {

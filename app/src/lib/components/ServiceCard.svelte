@@ -1,72 +1,111 @@
 <script lang="ts">
+	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Star from '@lucide/svelte/icons/star';
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { formatPercent, guestKind, share } from '#lib/format.ts';
+	import { getControl } from '#lib/control.svelte.ts';
+	import type { FormSubmit } from '#lib/forms.ts';
+	import { formatPercent, share } from '#lib/format.ts';
+	import { powerText } from '#lib/power.ts';
 	import type { Service } from '#lib/types.ts';
+	import PowerIcon from './PowerIcon.svelte';
 	import ServiceIcon from './ServiceIcon.svelte';
-	import StatusPill from './StatusPill.svelte';
+	import ServiceState from './ServiceState.svelte';
 
 	let { service, tech, csrf }: { service: Service; tech: boolean; csrf: string } = $props();
+	const control = getControl();
+	const actions = $derived(control.pending[service.vmid] ? [] : service.actions);
+
+	let open = $state(false);
+	let menu = $state<HTMLElement>();
+	let toggle = $state<HTMLButtonElement>();
+
+	function closeOutside(event: Event) {
+		if (!open || !(event.target instanceof Node)) return;
+		if (!menu?.contains(event.target) && !toggle?.contains(event.target)) open = false;
+	}
+	/** Closing earlier would remove the form before it is sent. */
+	const submitFavorite: FormSubmit = () => {
+		open = false;
+		return ({ update }) => update();
+	};
+	function keys(event: KeyboardEvent) {
+		if (!open) return;
+		if (event.key === 'Escape') {
+			open = false;
+			toggle?.focus();
+		}
+	}
 </script>
 
-<article class="card relative flex flex-col gap-4 p-5 hover:border-soft">
-	<div class="flex items-start gap-3">
-		<div class="rounded-2xl bg-sunken p-3"><ServiceIcon name={service.icon} /></div>
+<svelte:window onpointerdown={closeOutside} onfocusin={closeOutside} onkeydown={keys} />
+
+<article class="card relative p-4 transition-colors hover:border-soft/50 {open ? 'z-10' : ''}">
+	<div class="flex items-center gap-3">
+		<div class="rounded-2xl bg-sunken p-3"><ServiceIcon name={service.icon} size={22} /></div>
 		<div class="min-w-0 flex-1">
-			<h3 class="truncate text-lg font-semibold">
+			<h3 class="truncate font-semibold">
 				<!-- The link covers the whole card. The buttons lie above it. -->
 				<a
 					class="after:absolute after:inset-0 after:rounded-[1.25rem]"
 					href={resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(service.vmid) })}>{service.title}</a
 				>
 			</h3>
-			<p class="truncate text-sm text-soft">
-				{guestKind(service.type)}
-				{service.vmid} · {service.node}
-			</p>
+			<ServiceState {service} />
 		</div>
-		<form method="POST" action="/?/favorite" class="relative -mt-1 -mr-2" {@attach fromAction(enhance)}>
-			<input type="hidden" name="csrf" value={csrf} />
-			<input type="hidden" name="vmid" value={service.vmid} />
-			<input type="hidden" name="favorite" value={service.favorite ? '0' : '1'} />
-			<button
-				class="grid size-11 place-items-center rounded-xl text-soft hover:bg-sunken"
-				aria-pressed={service.favorite}
-				aria-label="{service.title} als Favorit"
-			>
-				<Star size={20} fill={service.favorite ? 'currentColor' : 'none'} aria-hidden="true" />
+		<div class="relative -mr-1.5 flex">
+			{#if service.link}
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- external address -->
+				<a class="icon-btn" href={service.link} target="_blank" rel="noopener noreferrer" aria-label="{service.title} öffnen" title="Öffnen">
+					<ExternalLink size={19} aria-hidden="true" />
+				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{/if}
+			<button bind:this={toggle} class="icon-btn" aria-expanded={open} aria-label="Aktionen für {service.title}" onclick={() => (open = !open)}>
+				<Ellipsis size={20} aria-hidden="true" />
 			</button>
-		</form>
+			{#if open}
+				<div bind:this={menu} class="floating absolute top-12 right-0 w-60 p-1.5" role="group" aria-label="Aktionen für {service.title}">
+					{#each actions as action (action)}
+						<button
+							class="menu-item {action === 'stop' ? 'text-bad' : ''}"
+							onclick={() => {
+								open = false;
+								control.run(service, action);
+							}}><PowerIcon {action} />{powerText[action].label}{action === 'stop' ? ' …' : ''}</button
+						>
+					{/each}
+					{#if service.isOwn}
+						<p class="px-3 py-2 text-sm text-soft">Hier läuft diese App. Deshalb lässt sie sich nicht stoppen.</p>
+					{/if}
+					<form method="POST" action="/?/favorite" {@attach fromAction(enhance, () => submitFavorite)}>
+						<input type="hidden" name="csrf" value={csrf} />
+						<input type="hidden" name="vmid" value={service.vmid} />
+						<input type="hidden" name="favorite" value={service.favorite ? '0' : '1'} />
+						<button class="menu-item">
+							<Star size={18} fill={service.favorite ? 'currentColor' : 'none'} aria-hidden="true" />
+							{service.favorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten'}
+						</button>
+					</form>
+				</div>
+			{/if}
+		</div>
 	</div>
 
 	{#if tech}
-		<dl class="grid grid-cols-3 gap-2 text-sm">
+		<dl class="mt-3 grid grid-cols-4 gap-2 border-t border-line pt-3 text-sm">
 			{#each [['CPU', service.cpu], ['RAM', share(service.mem, service.maxMem)], ['Platte', share(service.disk, service.maxDisk)]] as const as [label, value] (label)}
 				<div>
 					<dt class="text-soft">{label}</dt>
 					<dd class="font-medium tabular-nums">{value === null ? '–' : formatPercent(value)}</dd>
 				</div>
 			{/each}
+			<div class="min-w-0">
+				<dt class="text-soft">{service.vmid}</dt>
+				<dd class="truncate font-medium">{service.node}</dd>
+			</div>
 		</dl>
 	{/if}
-
-	<div class="mt-auto flex min-h-11 items-center justify-between gap-2">
-		<StatusPill tone={service.tone} label={service.stateLabel} />
-		{#if service.link}
-			<!-- eslint-disable svelte/no-navigation-without-resolve -- external address -->
-			<a
-				class="btn relative"
-				href={service.link}
-				target="_blank"
-				rel="noopener noreferrer"
-				aria-label="{service.title} öffnen"
-			>
-				Öffnen <ExternalLink size={16} aria-hidden="true" />
-			</a>
-			<!-- eslint-enable svelte/no-navigation-without-resolve -->
-		{/if}
-	</div>
 </article>

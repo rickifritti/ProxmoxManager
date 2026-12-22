@@ -1,16 +1,24 @@
 <script lang="ts">
+	import Activity from '@lucide/svelte/icons/activity';
 	import Drive from '@lucide/svelte/icons/hard-drive';
 	import Grid from '@lucide/svelte/icons/layout-grid';
+	import Search from '@lucide/svelte/icons/search';
 	import Settings from '@lucide/svelte/icons/settings';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import ConfirmStop from '#lib/components/ConfirmStop.svelte';
+	import Notices from '#lib/components/Notices.svelte';
+	import SearchDialog from '#lib/components/SearchDialog.svelte';
+	import { Control, setControl } from '#lib/control.svelte.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+	const control = setControl(new Control(() => data.csrf));
 
 	const links = [
 		{ href: resolve('/(app)'), label: 'Übersicht', icon: Grid },
+		{ href: resolve('/(app)/aufgaben'), label: 'Aufgaben', icon: Activity },
 		{ href: resolve('/(app)/speicher'), label: 'Speicher', icon: Drive },
 		{ href: resolve('/(app)/einstellungen'), label: 'Einstellungen', icon: Settings }
 	];
@@ -19,7 +27,10 @@
 			? page.url.pathname === '/' || page.url.pathname.startsWith('/dienst/')
 			: page.url.pathname.startsWith(href);
 
-	// Keeps the page current, but only while someone is looking at it.
+	// Keeps the page current while someone is looking at it, and faster while something happens.
+	const eager = $derived(
+		data.services.some((s) => s.busy) || data.operations.some((op) => op.state === 'running')
+	);
 	$effect(() => {
 		let running = false;
 		const update = async () => {
@@ -28,7 +39,7 @@
 			await refreshAll().catch(() => undefined);
 			running = false;
 		};
-		const timer = setInterval(update, 10_000);
+		const timer = setInterval(update, eager ? 1_000 : 10_000);
 		document.addEventListener('visibilitychange', update);
 		return () => {
 			clearInterval(timer);
@@ -41,19 +52,25 @@
 	<nav class={css} aria-label="Hauptmenü">
 		{#each links as { href, label, icon: Icon } (href)}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
-			<a {href} aria-current={isCurrent(href) ? 'page' : undefined} class="{linkCss} {isCurrent(href) ? 'text-ink' : 'text-soft'}">
-				<Icon {size} aria-hidden="true" />{label}
+			<a {href} aria-current={isCurrent(href) ? 'page' : undefined} class="{linkCss} {isCurrent(href) ? 'text-ink' : 'text-soft hover:text-ink'}">
+				<span class="relative">
+					<Icon {size} aria-hidden="true" />
+					{#if label === 'Aufgaben' && data.runningTasks > 0}
+						<span class="absolute -top-1 -right-1 size-2 rounded-full bg-ink ring-2 ring-page"></span>
+					{/if}
+				</span>
+				{label}{#if label === 'Aufgaben' && data.runningTasks > 0}<span class="sr-only">, {data.runningTasks} laufen</span>{/if}
 			</a>
 		{/each}
 	</nav>
 {/snippet}
 
 {#if data.demo}
-	<form method="POST" action={resolve('/(app)/demo')} class="border-b border-line bg-sunken pt-[env(safe-area-inset-top)]">
-		<div class="mx-auto flex max-w-6xl items-center gap-2 px-4 py-1.5 text-sm">
+	<form method="POST" action={resolve('/(app)/demo')} class="border-b border-line pt-[env(safe-area-inset-top)]">
+		<div class="mx-auto flex max-w-6xl items-center gap-2 px-4 py-1 text-sm text-soft sm:px-6">
 			<input type="hidden" name="csrf" value={data.csrf} />
-			<label for="scenario" class="shrink-0 font-medium">Demo</label>
-			<select id="scenario" name="scenario" class="min-h-9 min-w-0 rounded-lg border border-line bg-card px-2 text-base sm:text-sm" value={data.demo.current} onchange={(event) => event.currentTarget.form?.requestSubmit()}>
+			<label for="scenario" class="shrink-0">Demo</label>
+			<select id="scenario" name="scenario" class="min-h-9 min-w-0 bg-transparent text-base font-medium text-ink sm:text-sm" value={data.demo.current} onchange={(event) => event.currentTarget.form?.requestSubmit()}>
 				{#each data.demo.scenarios as scenario (scenario.id)}
 					<option value={scenario.id}>{scenario.label}</option>
 				{/each}
@@ -63,17 +80,28 @@
 	</form>
 {/if}
 
-<header class="mx-auto hidden max-w-6xl items-center justify-between px-6 py-4 sm:flex">
-	<a href={resolve('/(app)')} class="text-lg font-semibold">Heimnetz</a>
-	{@render nav('flex gap-1', 'flex min-h-11 items-center gap-2 rounded-xl px-3 font-medium hover:bg-sunken', 18)}
+<header class="sticky top-0 z-20 bg-page/85 backdrop-blur-lg {data.demo ? '' : 'pt-[env(safe-area-inset-top)]'}">
+	<div class="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 sm:px-6 sm:py-3">
+		<a href={resolve('/(app)')} class="mr-auto text-lg font-semibold tracking-tight sm:mr-6">Heimnetz</a>
+		{@render nav('mr-auto hidden gap-1 md:flex', 'flex min-h-11 items-center gap-2 rounded-xl px-3 text-[0.9375rem] font-medium', 18)}
+		<button class="btn min-h-10 px-3 font-normal text-soft" onclick={() => (control.searching = true)} aria-label="Suchen">
+			<Search size={18} aria-hidden="true" />
+			<span class="hidden sm:inline">Suchen</span>
+			<kbd class="hidden font-sans text-xs sm:inline" aria-hidden="true">⌘K</kbd>
+		</button>
+	</div>
 </header>
 
-<main class="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pb-16">
+<main class="mx-auto max-w-6xl px-4 pt-6 pb-32 sm:px-6 sm:pt-8 md:pb-20">
 	{@render children()}
 </main>
 
 {@render nav(
-	'fixed inset-x-0 bottom-0 z-10 grid grid-cols-3 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] sm:hidden',
+	'fixed inset-x-0 bottom-0 z-20 grid grid-cols-4 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden',
 	'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium',
 	22
 )}
+
+<Notices operations={data.operations} services={data.services} />
+<ConfirmStop />
+<SearchDialog services={data.services} />

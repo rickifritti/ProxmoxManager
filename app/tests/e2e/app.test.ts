@@ -1,32 +1,7 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
 
-async function login(page: Page, scenario = 'problems') {
-	await page.goto('/login');
-	await page.getByLabel('Name').fill('demo');
-	await page.getByLabel('Passwort').fill('demo');
-	await page.getByRole('button', { name: 'Anmelden' }).click();
-	await expect(page.getByLabel('Demo')).toBeVisible();
-	const select = page.getByLabel('Demo');
-	if ((await select.inputValue()) !== scenario) {
-		await Promise.all([page.waitForResponse((r) => r.url().endsWith('/demo')), select.selectOption(scenario)]);
-		await expect(page.getByLabel('Demo')).toHaveValue(scenario);
-	}
-}
-
-async function expectNoSidewaysScroll(page: Page) {
-	const extra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-	expect(extra).toBeLessThanOrEqual(0);
-}
-
-let consoleErrors: string[];
-test.beforeEach(({ page }) => {
-	consoleErrors = [];
-	page.on('pageerror', (error) => consoleErrors.push(error.message));
-	page.on('console', (message) => {
-		if (/Content.Security.Policy|hydration/i.test(message.text())) consoleErrors.push(message.text());
-	});
-});
-test.afterEach(() => expect(consoleErrors).toEqual([]));
+watchConsole();
 
 test('ohne Anmeldung ist nichts zu sehen', async ({ page, request }) => {
 	await page.goto('/dienst/104');
@@ -86,6 +61,7 @@ test('Dienst lässt sich anpassen, Eingaben überstehen die Aktualisierung', asy
 	await login(page);
 	await page.goto('/dienst/203');
 	const name = page.getByLabel('Name', { exact: true });
+	await page.getByText('Name, Icon und Link anpassen').click();
 	await name.fill('Kochbuch');
 	await page.waitForResponse((r) => r.url().includes('__data.json'), { timeout: 15_000 });
 	await expect(name).toHaveValue('Kochbuch');
@@ -98,15 +74,21 @@ test('Dienst lässt sich anpassen, Eingaben überstehen die Aktualisierung', asy
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByText('Gespeichert.')).toBeVisible();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kochbuch');
-	await expect(page.getByRole('link', { name: 'Öffnen' })).toHaveAttribute('href', 'http://192.168.1.203:9000/');
+	await expect(page.getByRole('link', { name: 'Öffnen', exact: true })).toHaveAttribute('href', 'http://192.168.1.203:9000/');
 
 	await page.goto('/');
-	const star = page.getByRole('button', { name: 'Kochbuch als Favorit' });
-	await star.click();
-	await expect(star).toHaveAttribute('aria-pressed', 'true');
-	await star.click();
-	await expect(star).toHaveAttribute('aria-pressed', 'false');
+	const menu = page.getByRole('button', { name: 'Aktionen für Kochbuch' });
+	await menu.click();
+	await page.getByRole('button', { name: 'Zu Favoriten' }).click();
+	const favorites = page.locator('section', { has: page.getByRole('heading', { name: 'Favoriten' }) });
+	await expect(favorites.getByRole('link', { name: 'Kochbuch', exact: true })).toBeVisible();
+	await menu.click();
+	await page.getByRole('button', { name: 'Aus Favoriten entfernen' }).click();
+	await expect(favorites.getByRole('link', { name: 'Kochbuch', exact: true })).toBeHidden();
+	await menu.click();
+	await expect(page.getByRole('button', { name: 'Zu Favoriten' })).toBeVisible();
 	await page.goto('/dienst/203');
+	await page.getByText('Name, Icon und Link anpassen').click();
 	await name.fill('');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mealie');

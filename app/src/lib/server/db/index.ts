@@ -36,6 +36,12 @@ const migrations = [
 		key TEXT PRIMARY KEY,
 		value TEXT NOT NULL
 	) STRICT;
+	`,
+	`
+	CREATE TABLE turned_off (
+		vmid INTEGER PRIMARY KEY,
+		at INTEGER NOT NULL
+	) STRICT;
 	`
 ];
 

@@ -2,19 +2,20 @@
 
 :root {
 	color-scheme: light dark;
-	--page: light-dark(#f5f5f3, #141413);
-	--card: light-dark(#ffffff, #1e1e1c);
-	--sunken: light-dark(#ececea, #2a2a28);
-	--line: light-dark(#e0e0dc, #333330);
-	--ink: light-dark(#1b1b19, #f1f1ee);
-	--ink-soft: light-dark(#5e5e59, #a9a9a3);
-	--good: light-dark(#0a7d1c, #37c24b);
-	--good-bg: light-dark(#e4f4e6, #17301b);
+	--page: light-dark(#f7f7f8, #0e0e10);
+	--card: light-dark(#ffffff, #18181b);
+	--sunken: light-dark(#efeff1, #26262a);
+	--line: light-dark(#e6e6e9, #29292e);
+	--ink: light-dark(#17171a, #f4f4f5);
+	--ink-soft: light-dark(#62626b, #a3a3ad);
+	--good: light-dark(#0a7d3b, #3fcf7a);
+	--good-bg: light-dark(#e2f5e9, #12301f);
 	--warn: light-dark(#8a5a00, #f5b83d);
 	--warn-fill: light-dark(#eaa800, #f5b83d);
-	--warn-bg: light-dark(#fdf0d2, #36290f);
-	--bad: light-dark(#b92527, #ff7b7b);
-	--bad-bg: light-dark(#fce6e5, #3b1b1b);
+	--warn-bg: light-dark(#fdf1d6, #33270f);
+	--bad: light-dark(#c0262d, #ff7a7a);
+	--bad-bg: light-dark(#fde8e8, #3a1a1c);
+	--shadow: light-dark(rgb(20 20 40 / 0.05), transparent);
 }
 :root[data-theme='light'] {
 	color-scheme: light;
@@ -49,7 +50,7 @@
 		font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 		line-height: 1.5;
 	}
-	button,
+	button:not(:disabled),
 	summary,
 	select {
 		cursor: pointer;
@@ -58,10 +59,13 @@
 		outline: 2px solid var(--ink);
 		outline-offset: 2px;
 	}
+	dialog::backdrop {
+		background: rgb(0 0 0 / 0.4);
+	}
 	@media (prefers-reduced-motion: reduce) {
 		* {
 			transition: none !important;
-			animation: none !important;
+			animation-duration: 3s !important;
 		}
 	}
 }
@@ -71,6 +75,15 @@
 		background: var(--card);
 		border: 1px solid var(--line);
 		border-radius: 1.25rem;
+		box-shadow: 0 1px 2px var(--shadow);
+	}
+	/* Floats above the page: menus, dialogs, messages */
+	.floating {
+		background: var(--card);
+		color: var(--ink);
+		border: 1px solid var(--line);
+		border-radius: 1.25rem;
+		box-shadow: 0 16px 48px rgb(0 0 0 / 0.18);
 	}
 	.btn {
 		display: inline-flex;
@@ -78,15 +91,19 @@
 		align-items: center;
 		justify-content: center;
 		gap: 0.5rem;
-		border-radius: 0.75rem;
+		border-radius: 0.875rem;
 		padding: 0 1rem;
 		font-weight: 500;
 		white-space: nowrap;
 		background: var(--sunken);
 		color: var(--ink);
+		transition: background-color 120ms;
 	}
 	.btn:hover {
 		background: color-mix(in oklab, var(--sunken), var(--ink) 8%);
+	}
+	.btn:disabled {
+		opacity: 0.55;
 	}
 	.btn-main {
 		background: var(--ink);
@@ -95,18 +112,53 @@
 	.btn-main:hover {
 		background: color-mix(in oklab, var(--ink), var(--page) 18%);
 	}
+	.btn-bad {
+		background: light-dark(#c0262d, #d13a40);
+		color: #fff;
+	}
+	.btn-bad:hover {
+		background: #a81f26;
+	}
+	.icon-btn {
+		display: grid;
+		width: 2.75rem;
+		height: 2.75rem;
+		flex-shrink: 0;
+		place-items: center;
+		border-radius: 0.875rem;
+		color: var(--ink-soft);
+		transition: background-color 120ms;
+	}
+	.icon-btn:hover {
+		background: var(--sunken);
+		color: var(--ink);
+	}
+	.menu-item {
+		display: flex;
+		width: 100%;
+		min-height: 2.75rem;
+		align-items: center;
+		gap: 0.75rem;
+		border-radius: 0.75rem;
+		padding: 0 0.75rem;
+		text-align: left;
+	}
+	.menu-item:hover,
+	.menu-item:focus-visible {
+		background: var(--sunken);
+	}
 	/* 16px keeps iOS from zooming into the field */
 	.field {
 		width: 100%;
 		min-height: 2.75rem;
 		border: 1px solid color-mix(in oklab, var(--line), var(--ink) 35%);
-		border-radius: 0.75rem;
-		background: var(--page);
+		border-radius: 0.875rem;
+		background: var(--card);
 		padding: 0 0.875rem;
 		font-size: 1rem;
 	}
 	.section-title {
-		font-size: 1.125rem;
+		font-size: 1.0625rem;
 		font-weight: 600;
 	}
 }

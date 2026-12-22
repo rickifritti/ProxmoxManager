@@ -2,24 +2,30 @@
 
 Die App läuft in einem eigenen Container (Debian 13, 1 Kern, 1 GB RAM, 8 GB Platte, feste IP). In den Beispielen hat er die Adresse `192.168.1.50`.
 
-## 1. Lesenden Zugang in Proxmox anlegen
+## 1. Zugang in Proxmox anlegen
 
 Auf **einem** Host des Clusters als root ausführen. Es gilt dann für alle Hosts.
 
 ```sh
-# Rolle, die nur lesen darf
-pveum role add HeimnetzLesen --privs "VM.Audit Sys.Audit Datastore.Audit"
+# Rolle: alles lesen, Dienste starten und stoppen, sonst nichts
+pveum role add Heimnetz --privs "VM.Audit Sys.Audit Datastore.Audit VM.PowerMgmt"
 
 # Eigener Nutzer ohne Passwort und ein Token dazu
 pveum user add heimnetz@pve --comment "Heimnetz-App"
 pveum user token add heimnetz@pve app --privsep 1
 
 # Der Token darf nur, was Nutzer und Token beide dürfen. Deshalb zwei Zeilen.
-pveum acl modify / --users heimnetz@pve --roles HeimnetzLesen
-pveum acl modify / --tokens 'heimnetz@pve!app' --roles HeimnetzLesen
+pveum acl modify / --users heimnetz@pve --roles Heimnetz
+pveum acl modify / --tokens 'heimnetz@pve!app' --roles Heimnetz
 ```
 
 Der dritte Befehl zeigt den geheimen Wert (`value`) **nur einmal**. Er kommt in Schritt 4 in die Konfiguration.
+
+`VM.PowerMgmt` erlaubt Starten, Herunterfahren, Neustart und Stoppen, aber kein Löschen oder Umbauen. Willst du erst nur zusehen, lass es weg. Nachrüsten geht so:
+
+```sh
+pveum role modify Heimnetz --privs "VM.PowerMgmt" --append 1
+```
 
 Prüfen, was der Token darf:
 
@@ -70,7 +76,7 @@ scp .env.example root@192.168.1.50:/etc/heimnetz/env
 scp ../docs/heimnetz.service root@192.168.1.50:/etc/systemd/system/
 ```
 
-Danach im Container `/etc/heimnetz/env` öffnen und Adressen und Token eintragen. In `PVE_URLS` stehen mehrere Hosts, durch Komma getrennt. Fällt einer aus, fragt die App den nächsten.
+Danach im Container `/etc/heimnetz/env` öffnen und Adressen und Token eintragen. In `PVE_URLS` stehen mehrere Hosts, durch Komma getrennt. Fällt einer aus, fragt die App den nächsten. In `OWN_VMID` gehört die VMID dieses Containers. Damit kann sich die App nicht selbst abschalten.
 
 ```sh
 # Im Container
@@ -97,10 +103,11 @@ Die App läuft dann unter <https://192.168.1.50>. Auf dem iPhone in Safari „Te
 |---|---|
 | Das Zertifikat von Proxmox ist nicht vertrauenswürdig | Falsche CA, oder die Adresse in `PVE_URLS` steht nicht im Zertifikat des Hosts |
 | Proxmox lehnt den API-Token ab | `PVE_TOKEN_ID` oder `PVE_TOKEN_SECRET` stimmt nicht |
-| Dem API-Token fehlen Leserechte | Eine der beiden `acl`-Zeilen fehlt |
+| Dem API-Token fehlen Rechte | Eine der beiden `acl`-Zeilen fehlt |
+| Dem API-Token fehlt das Recht zum Steuern | `VM.PowerMgmt` fehlt in der Rolle |
 | Keine Dienste sichtbar | `VM.Audit` fehlt für Nutzer oder Token |
 
-## Bekannte Grenzen des Lesezugangs
+## Bekannte Grenzen
 
-- Vorhandene Backups sind nicht sichtbar. Proxmox verlangt dafür Schreibrechte. Die App zeigt nur, ob ein Backup-Auftrag besteht.
+- Vorhandene Backups sind nicht sichtbar. Proxmox verlangt dafür weitere Schreibrechte. Die App zeigt nur, ob ein Backup-Auftrag besteht.
 - Den Füllstand der Platte meldet Proxmox nur bei Containern, nicht bei VMs.
