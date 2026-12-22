@@ -110,8 +110,9 @@ describe('Proxmox-Anbindung', () => {
 		}
 	);
 	it('lehnt ein unbekanntes Zertifikat ab, bevor der Token gesendet wird', async () => {
-		await expect(source({ ca: undefined }).overview()).rejects.toMatchObject({ kind: 'certificate' });
-		expect(requests).toEqual([]);
+		// Its own token: a late request of the test before may still arrive here.
+		await expect(source({ ca: undefined, tokenId: 'fremd@pve!x' }).overview()).rejects.toMatchObject({ kind: 'certificate' });
+		expect(requests.filter((r) => r.auth?.includes('fremd@pve!x'))).toEqual([]);
 	});
 	it('weicht auf den nächsten Host aus', async () => {
 		const dead = new URL('https://127.0.0.1:1');
