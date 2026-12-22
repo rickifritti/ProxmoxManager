@@ -12,7 +12,7 @@ Auf **einem** Proxmox-Host als root:
 bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
 ```
 
-Das Skript wählt freie VMID und Speicher selbst. Anders geht es mit `--vmid 150`, `--storage local-lvm` oder `--bridge vmbr1` am Ende.
+Das Skript fragt nach der VMID (Enter nimmt die nächste freie im Cluster) und zweimal nach einem Root-Passwort für den Container. Den Speicher wählt es selbst. Vorgeben geht mit `--vmid 150`, `--storage local-lvm` oder `--bridge vmbr1` am Ende.
 
 | Was es anlegt | Einzelheiten |
 |---|---|
@@ -20,17 +20,25 @@ Das Skript wählt freie VMID und Speicher selbst. Anders geht es mit `--vmid 150
 | Rolle `ProxmoxManager` und Nutzer `proxmoxmanager@pve` | `VM.Audit`, `Sys.Audit`, `Datastore.Audit`, `VM.PowerMgmt`: lesen und Dienste schalten, sonst nichts |
 | API-Token `app-<VMID>` | Liegt nur im Container, für root lesbar |
 
-Am Ende stehen Name und Passwort für den ersten Login. **Das Passwort wird nur dort angezeigt.** Klappt etwas nicht, entfernt das Skript den angefangenen Container und seinen Token wieder.
+Am Ende stehen Name und Passwort für den ersten Login in der App. **Das Passwort wird nur dort angezeigt.** Klappt etwas nicht, entfernt das Skript den angefangenen Container und seinen Token wieder.
 
 ## 2. Netzwerk einstellen und starten
 
 1. In Proxmox beim Container unter „Netzwerk“ `net0` öffnen und Bridge, VLAN, IP und Gateway einstellen. Voreingestellt ist DHCP auf `vmbr0`. Nimm am besten eine feste IP.
 2. Container starten.
-3. Nach etwa einer Minute `https://<IP des Containers>` öffnen. Die Adresse steht auch in der Konsole des Containers.
+3. Nach etwa einer Minute `https://<IP des Containers>` öffnen. Die Adresse steht auch in der Konsole des Containers, sobald du dich dort anmeldest.
 
 Der Container muss die Proxmox-Hosts auf Port 8006 erreichen, für den Update-Helfer auch auf Port 8010. Liegt er in einem anderen VLAN, muss die Firewall dazwischen das erlauben. Zum ersten Start braucht er kein Internet, später für `update` und den Versionsvergleich schon.
 
-Die Konsole in Proxmox öffnet sich ohne Passwort. Dorthin kommt nur, wer sich in Proxmox anmelden und Konsolen öffnen darf.
+Die Konsole in Proxmox fragt nach Name (`root`) und dem Passwort aus Schritt 1. Per SSH kommt root damit nicht hinein, nur mit einem Schlüssel. Passwort vergessen: auf dem Host `pct exec <VMID> -- passwd` ausführen.
+
+**Container, die mit v0.0.5 oder früher angelegt wurden,** öffnen die Konsole weiter ohne Passwort. So stellst du sie um, in der Konsole des Containers:
+
+```sh
+passwd && rm /etc/systemd/system/container-getty@1.service.d/override.conf && systemctl daemon-reload
+```
+
+Der erste Teil setzt das Passwort, der Rest schaltet die automatische Anmeldung ab dem nächsten Abmelden ab.
 
 ## 3. Geräte einrichten
 

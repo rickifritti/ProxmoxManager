@@ -2,6 +2,18 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.0.6
+
+### Neu
+
+- **Root-Passwort:** Die Installation fragt danach, und die Konsole des neuen Containers verlangt es.
+- **Nummer des Containers:** Enter nimmt die nächste freie im Cluster, oder du gibst eine eigene ein.
+
+### Geändert
+
+- Die Konsole neuer Container meldet dich nicht mehr automatisch an. Per SSH kommt root nur mit Schlüssel hinein.
+- Vorhandene Container bleiben, wie sie sind. Umstellen: siehe `docs/installation.md`, Schritt 2.
+
 ## v0.0.5
 
 ### Neu

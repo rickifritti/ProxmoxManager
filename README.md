@@ -65,11 +65,16 @@ In Proxmox **einen** Host anklicken, „Shell“ öffnen und als root ausführen
 bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
 ```
 
-Der Befehl legt den Container `proxmoxmanager` an und lässt ihn **ausgeschaltet**.
+Der Befehl stellt dir zuerst zwei Fragen:
 
-**Notiere dir zwei Dinge aus der Ausgabe:** das Passwort, es wird nur dieses eine Mal angezeigt, und die Nummer des Containers (VMID).
+1. **Nummer des Containers (VMID):** Enter nimmt die nächste freie im Cluster.
+2. **Root-Passwort:** Das denkst du dir aus, mindestens 8 Zeichen. Beim Tippen siehst du nichts. Du brauchst es später für die Konsole des Containers.
 
-VMID, Speicher und Bridge wählt das Skript selbst. Willst du sie vorgeben, hänge zum Beispiel `--vmid 150 --storage local-lvm --bridge vmbr0` an.
+Danach legt er den Container `proxmoxmanager` an und lässt ihn **ausgeschaltet**.
+
+**Notiere dir aus der Ausgabe das Passwort für die App.** Es wird nur dieses eine Mal angezeigt.
+
+Speicher und Bridge wählt das Skript selbst. Willst du sie vorgeben, hänge zum Beispiel `--vmid 150 --storage local-lvm --bridge vmbr0` an.
 
 ## 2. Netzwerk einstellen und starten
 
@@ -95,7 +100,7 @@ Nach etwa einer Minute im Browser öffnen:
 https://<IP des Containers>
 ```
 
-Die IP zeigt auch die Konsole des Containers. Name: `admin`, Passwort: das aus Schritt 1.
+Die IP zeigt auch die Konsole des Containers, sobald du dich dort als `root` anmeldest. In der App ist der Name `admin` und das Passwort das aus der Ausgabe in Schritt 1.
 
 - **Der Browser warnt vor dem Zertifikat.** Das ist normal, du kannst die Warnung bestätigen. Dauerhaft weg geht sie in der App unter „Einstellungen“ > „Zertifikat laden“.
 - **Als App auf dem iPhone:** in Safari „Teilen“ > „Zum Home-Bildschirm“.
@@ -168,12 +173,13 @@ Der zweite Befehl zeigt unter `value` den neuen Schlüssel. Trage ihn im Contain
 
 ## Im Alltag
 
-Alles in der Konsole des Containers:
+Alles in der Konsole des Containers, angemeldet als `root` mit deinem Passwort aus Schritt 1:
 
 | Was | Befehl |
 |---|---|
 | Neueste Version der App holen | `update` |
-| Passwort ändern | `proxmoxmanager-passwort` |
+| Passwort der App ändern | `proxmoxmanager-passwort` |
+| Root-Passwort ändern | `passwd` |
 | Einstellungen ändern | `nano /etc/proxmoxmanager/env`, danach `systemctl restart proxmoxmanager` |
 | Log ansehen | `journalctl -u proxmoxmanager -n 50` |
 
@@ -183,6 +189,7 @@ Alles in der Konsole des Containers:
 
 | Problem | Lösung |
 |---|---|
+| Root-Passwort vergessen | Auf dem Proxmox-Host `pct exec <VMID> -- passwd` ausführen, der Container muss laufen |
 | Die Seite öffnet sich nicht | Hat der Container eine IP? `journalctl -u proxmoxmanager-setup -n 20` zeigt es |
 | Die IP hat sich geändert | Container neu starten, dann passt das Zertifikat wieder |
 | Die App erreicht Proxmox nicht | Firewall oder VLAN: Port 8006 vom Container zu den Hosts freigeben |

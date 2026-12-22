@@ -14,6 +14,10 @@ import { loadConfig } from '../../src/lib/server/config.ts';
 const REPO = resolve('..');
 const ASSET = 'proxmoxmanager-linux-amd64.tar.gz';
 const uid = String(process.getuid!());
+/** macOS has its own openssl, which cannot make the hashes that Linux uses. */
+const OPENSSL = ['openssl', '/opt/homebrew/bin/openssl', '/usr/local/bin/openssl'].find(
+	(path) => spawnSync(path, ['passwd', '-6', '-stdin'], { input: 'x\n' }).status === 0
+)!;
 let dir: string;
 beforeEach(() => {
 	dir = mkdtempSync(join(tmpdir(), 'proxmoxmanager-deploy-'));
@@ -49,13 +53,15 @@ describe('Installation auf dem Proxmox-Host', () => {
 		mkdirSync(at('rootfs/etc/systemd/system'), { recursive: true });
 		mkdirSync(at('rootfs/etc/profile.d'));
 		mkdirSync(at('rootfs/opt'));
+		write(at('rootfs/etc/shadow'), 'root:*:20000:0:99999:7:::\ndaemon:*:20000:0:99999:7:::\n', 0o640);
 		program('id', 'echo 0');
 		program('stat', `echo ${uid}`);
 		// macOS and Linux name the group differently, and only root may give files away.
 		program('install', 'args=(); while [ $# -gt 0 ]; do case "$1" in -o|-g) shift ;; *) args+=("$1") ;; esac; shift; done; exec /usr/bin/install "${args[@]}"');
 		program('chown', 'exit 0');
+		if (OPENSSL !== 'openssl') symlinkSync(OPENSSL, at('bin/openssl'));
 		program('curl', 'while [ $# -gt 1 ]; do [ "$1" = -o ] && out=$2; shift; done; cp "$D/files/${1##*/}" "$out" 2>/dev/null || exit 22');
-		program('pvesh', `case "$2" in /cluster/nextid) echo '"117"' ;; /cluster/status) echo '[{"type":"cluster","name":"z"},{"type":"node","ip":"192.168.1.12","local":0},{"type":"node","ip":"192.168.1.11","local":1}]' ;; esac`);
+		program('pvesh', `case "$2" in /cluster/nextid) case "$4" in '') echo '"117"' ;; 104) echo 'guest ID 104 is already in use' >&2; exit 255 ;; *) echo "$4" ;; esac ;; /cluster/status) echo '[{"type":"cluster","name":"z"},{"type":"node","ip":"192.168.1.12","local":0},{"type":"node","ip":"192.168.1.11","local":1}]' ;; esac`);
 		program('pvesm', `echo 'Name Type Status Total Used Available %'
 case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inactive 9 1 9999 1%'; echo 'klein lvmthin active 9 1 10 1%'; echo 'ssd lvmthin active 9 1 500 1%' ;; vztmpl) echo 'local dir active 9 1 8 1%' ;; esac`);
 		program('pveam', `case "$1" in available) printf 'system debian-12-standard_12.7-1_amd64.tar.zst\\nsystem debian-13-standard_13.1-2_amd64.tar.zst\\nsystem debian-13-standard_13.6-1_amd64.tar.zst\\nsystem debian-13-standard_13.6-1_arm64.tar.zst\\n' ;; esac`);
@@ -65,11 +71,14 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		write(at('roles'), '[{"roleid":"PVEAdmin"}]');
 		write(at('users'), '[{"userid":"root@pam"}]');
 	});
-	const install = (...args: string[]) => {
+	const PASSWORD = ' Gehe1m & $(x) ';
+	const install = (...args: string[]) => installWith(`${args.includes('--vmid') ? '' : '\n'}${PASSWORD}\n${PASSWORD}\n`, ...args);
+	const installWith = (input: string, ...args: string[]) => {
 		// The same way as in the instructions
 		const script = readFileSync(join(REPO, 'deploy/install.sh'), 'utf8');
 		return spawnSync('bash', ['-c', `umask 077\n${script}`, '--', ...args], {
 			encoding: 'utf8',
+			input,
 			env: { ...process.env, PATH: `${at('bin')}:${process.env.PATH}`, PVE_DIR: at('pve') }
 		});
 	};
@@ -96,7 +105,8 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		expect(new Set(readFileSync(at('umasks'), 'utf8').trim().split('\n'))).toEqual(new Set(['0022']));
 		expect(statSync(at('rootfs/etc/proxmoxmanager')).mode & 0o777).toBe(0o700);
 		expect(statSync(at('rootfs/etc/proxmoxmanager/first-login')).mode & 0o777).toBe(0o600);
-		expect(statSync(at('rootfs/etc/systemd/system/container-getty@1.service.d/override.conf')).mode & 0o777).toBe(0o644);
+		expect(existsSync(at('rootfs/etc/systemd/system/container-getty@1.service.d'))).toBe(false);
+		expect(readFileSync(at('rootfs/etc/ssh/sshd_config.d/proxmoxmanager.conf'), 'utf8')).toBe('PermitRootLogin prohibit-password\n');
 
 		const password = readFileSync(at('rootfs/etc/proxmoxmanager/first-login'), 'utf8');
 		expect(password).toMatch(/^[0-9a-f]{20}$/);
@@ -138,6 +148,39 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 	it.each([[['--vmid', '1; reboot']], [['https://github.com/a/b/c']], [['https://example.org/a/b']], [['--storage', '$(x)']], [['--loeschen']]])('lehnt %j ab', (args) => {
 		expect(install(...args).status).toBe(1);
 		expect(existsSync(at('calls'))).toBe(false);
+	});
+	it('setzt das Root-Passwort nur als Hash und zeigt es nirgends', () => {
+		const result = install();
+		const shadow = readFileSync(at('rootfs/etc/shadow'), 'utf8').split('\n');
+		const [name, hash, day] = shadow[0]!.split(':');
+		expect(name).toBe('root');
+		expect(hash).toMatch(/^\$6\$[^$]+\$[A-Za-z0-9./]{86}$/);
+		const again = execFileSync(OPENSSL, ['passwd', '-6', '-salt', hash!.split('$')[2]!, '-stdin'], { input: `${PASSWORD}\n`, encoding: 'utf8' });
+		expect(again.trim()).toBe(hash);
+		// A 0 would force a new password at the first login.
+		expect(Number(day)).toBeGreaterThan(20000);
+		expect(shadow.slice(1)).toEqual(['daemon:*:20000:0:99999:7:::', '']);
+		expect(statSync(at('rootfs/etc/shadow')).mode & 0o777).toBe(0o640);
+		for (const text of [result.stdout, result.stderr, calls()]) {
+			expect(text).not.toContain('Gehe1m');
+			expect(text).not.toContain(hash);
+		}
+	});
+	it('fragt so lange, bis Nummer und Passwort passen', () => {
+		const result = installWith('abc\n104\n150\nkurz\nlanggenug1\nlanggenug2\nlanggenug1\nlanggenug1\n');
+		expect(result.status).toBe(0);
+		for (const text of ['[117]', 'eine Zahl ab 100', '104 ist schon vergeben', '8 bis 128 Zeichen', 'sind verschieden']) expect(result.stdout).toContain(text);
+		expect(calls()).toMatch(/pct create 150 /);
+		expect(readFileSync(at('rootfs/etc/proxmoxmanager/env'), 'utf8')).toContain('OWN_VMID=150\n');
+	});
+	it('legt ohne Eingabe oder mit vergebener Nummer nichts an', () => {
+		for (const input of ['', '\n', '\nlanggenug1\n']) {
+			const result = installWith(input);
+			expect(result.status).toBe(1);
+			expect(result.stderr).toContain('direkt in der Shell');
+		}
+		expect(install('--vmid', '104').stderr).toContain('schon vergeben');
+		expect(calls()).not.toMatch(/pct|pveum|curl/);
 	});
 });
 

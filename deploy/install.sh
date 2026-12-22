@@ -1,5 +1,6 @@
 #!/bin/bash
 # Creates a container for ProxmoxManager on this Proxmox host and leaves it switched off.
+# Asks for the number of the container and for a password for root inside it.
 #   bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)"
 # Options, after "--": [link to the project on GitHub] [--vmid N] [--storage NAME] [--bridge NAME]
 # The quotes in German texts are meant to be there, and $ in single quotes belongs to Perl.
@@ -12,7 +13,7 @@ ROLE=ProxmoxManager
 PVE_USER=proxmoxmanager@pve
 ASSET=proxmoxmanager-linux-amd64.tar.gz
 VMID='' STORAGE='' BRIDGE=vmbr0
-WORK='' CREATED='' MOUNTED='' TOKEN=''
+WORK='' CREATED='' MOUNTED='' TOKEN='' ROOT_HASH=''
 
 say() { printf '%s\n' "$*"; }
 stop() { say "Abbruch: $*" >&2; exit 1; }
@@ -48,6 +49,64 @@ clean_up() {
 	fi
 	[ -z "$WORK" ] || rm -rf "$WORK"
 	exit "$code"
+}
+
+# Answers come from the keyboard, so nothing secret is in a command line or in the history.
+no_keyboard() { say ""; stop "Die Installation fragt nach einem Passwort. Bitte direkt in der Shell des Hosts starten"; }
+
+# Free in the whole cluster, not only on this host
+is_free() { pvesh get /cluster/nextid --vmid "$1" > /dev/null 2>&1; }
+
+ask_vmid() {
+	local next answer
+	if [ -n "$VMID" ]; then
+		is_free "$VMID" || stop "Die Nummer $VMID ist in Proxmox schon vergeben oder nicht erlaubt"
+		return
+	fi
+	next=$(pvesh get /cluster/nextid | tr -d '"')
+	[[ $next =~ ^[1-9][0-9]{2,8}$ ]] || stop "Proxmox hat keine freie Nummer genannt"
+	while true; do
+		printf 'Nummer des Containers, Enter nimmt die nächste freie [%s]: ' "$next"
+		read -r answer || no_keyboard
+		VMID=${answer:-$next}
+		if ! [[ $VMID =~ ^[1-9][0-9]{2,8}$ ]]; then say "Das muss eine Zahl ab 100 sein."
+		elif ! is_free "$VMID"; then say "Die Nummer $VMID ist schon vergeben oder nicht erlaubt."
+		else return 0; fi
+	done
+}
+
+# Only the hash is kept, the same way Linux does it.
+ask_password() {
+	local first second
+	say "Der Container bekommt ein Passwort für den Nutzer root. Du brauchst es für seine Konsole."
+	while true; do
+		printf 'Root-Passwort (mindestens 8 Zeichen, bleibt unsichtbar): '
+		IFS= read -rs first || no_keyboard
+		say ""
+		if [ "${#first}" -lt 8 ] || [ "${#first}" -gt 128 ]; then say "Es muss 8 bis 128 Zeichen lang sein."; continue; fi
+		printf 'Noch einmal: '
+		IFS= read -rs second || no_keyboard
+		say ""
+		[ "$first" != "$second" ] || break
+		say "Die beiden Eingaben sind verschieden."
+	done
+	ROOT_HASH=$(printf '%s\n' "$first" | openssl passwd -6 -stdin)
+	[[ $ROOT_HASH == '$6$'* ]] || stop "Das Passwort ließ sich nicht verschlüsseln"
+}
+
+# Writes into the existing file, which keeps its owner and its rights.
+set_root_password() { # root of the container
+	local file=$1/etc/shadow line found='' result=''
+	[ -f "$file" ] && [ ! -L "$file" ] || stop "Im Container fehlt die Datei für Passwörter"
+	while IFS= read -r line; do
+		if [[ $line == root:* ]]; then
+			line="root:$ROOT_HASH:$(($(date +%s) / 86400)):0:99999:7:::"
+			found=1
+		fi
+		result+=$line$'\n'
+	done < "$file"
+	[ -n "$found" ] || stop "Im Container gibt es keinen Nutzer root"
+	printf '%s' "$result" > "$file"
 }
 
 # The storage with the most free space. Local thin storage goes first.
@@ -104,6 +163,8 @@ main() {
 	[ -f "$PVE_DIR/pve-root-ca.pem" ] || stop "Die CA des Clusters fehlt: $PVE_DIR/pve-root-ca.pem"
 	# Proxmox creates folders with this mask, and the container must be able to enter them.
 	umask 022
+	ask_vmid
+	ask_password
 	trap clean_up EXIT
 	WORK=$(mktemp -d)
 
@@ -115,7 +176,6 @@ main() {
 	done
 	(cd "$WORK" && sha256sum -c "$ASSET.sha256" > /dev/null) || stop "Die Prüfsumme des Pakets stimmt nicht"
 
-	[ -n "$VMID" ] || VMID=$(pvesh get /cluster/nextid | tr -d '"')
 	[ -n "$STORAGE" ] || STORAGE=$(choose_storage)
 	[ -n "$STORAGE" ] || stop "Es gibt keinen Speicher für Container"
 	local image nodes root owner version login
@@ -173,12 +233,12 @@ main() {
 		# HELPER_TOKEN=
 	EOF
 	umask 022
-	# The console in Proxmox opens without a password. Only Proxmox users with
-	# the right to open it get there.
-	local getty="$root/etc/systemd/system/container-getty@1.service.d"
-	mkdir -p "$getty"
-	printf '%s\n' '[Service]' 'ExecStart=' 'ExecStart=-/sbin/agetty --autologin root --noclear --keep-baud tty%I 115200,38400,9600 $TERM' > "$getty/override.conf"
-	chown -hR "$owner:$owner" "$root/opt/proxmoxmanager" "$root/etc/proxmoxmanager" "$getty"
+	set_root_password "$root"
+	# The password is for the console. Over the network, root only gets in with a key.
+	local ssh="$root/etc/ssh/sshd_config.d"
+	mkdir -p "$ssh"
+	say "PermitRootLogin prohibit-password" > "$ssh/proxmoxmanager.conf"
+	chown -hR "$owner:$owner" "$root/opt/proxmoxmanager" "$root/etc/proxmoxmanager" "$ssh"
 	sh "$root/opt/proxmoxmanager/current/container/apply.sh" "$root" "$owner"
 	pct unmount "$VMID" > /dev/null
 	MOUNTED=''
@@ -191,11 +251,17 @@ main() {
 		  1. In Proxmox unter $VMID > Netzwerk > net0 IP, Gateway und VLAN einstellen.
 		     Am besten eine feste IP. Der Container muss die Hosts auf Port 8006 erreichen.
 		  2. Container starten. Nach etwa einer Minute läuft die App.
-		  3. Im Browser https://<IP des Containers> öffnen. Die IP steht auch in der Konsole.
+		  3. Im Browser https://<IP des Containers> öffnen. Die IP steht auch in der Konsole,
+		     sobald du dich dort anmeldest.
 
+		Login in der App:
 		  Name:      admin
 		  Passwort:  $login
 		  Das Passwort steht nur hier. Ändern: in der Konsole „proxmoxmanager-passwort“ eingeben.
+
+		Login in der Konsole des Containers:
+		  Name:      root
+		  Passwort:  das von dir gewählte
 
 		Neue Version holen: in der Konsole „update“ eingeben.
 	EOF
