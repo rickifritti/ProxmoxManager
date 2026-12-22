@@ -5,11 +5,12 @@ Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und
 - **Sehen**, ob alles läuft und was dich braucht
 - **Steuern:** Container und VMs starten, herunterfahren, neu starten
 - **Updaten:** Container aus den Community Scripts aktualisieren, mit Snapshot oder Backup davor
+- **Zeitpläne:** Updates laufen nachts von selbst, das Ergebnis steht morgens auf der Startseite
 - **Backups im Blick:** Eine Ampel zeigt pro Dienst, ob und wann das letzte Backup geklappt hat
 
 Die App läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac und iPhone öffnest du sie nur im Browser.
 
-> **Stand:** frühe Testversion. Installation, Container-Updates mit Snapshot und die Backup-Ampel laufen auf einem echten Proxmox. Zurückrollen und Updates für mehrere Container sind dort noch nicht erprobt. Probiere sie zuerst an unwichtigen Containern.
+> **Stand:** frühe Testversion. Installation, Container-Updates mit Snapshot, Zeitpläne und die Backup-Ampel laufen auf einem echten Proxmox. Zurückrollen und Updates für mehrere Container sind dort noch nicht erprobt. Probiere sie zuerst an unwichtigen Containern.
 
 ## So sieht es aus
 
@@ -26,6 +27,10 @@ Alle Bilder stammen aus dem Demo-Modus mit erfundenen Beispieldaten. Die Leiste 
 | Ein Dienst im Detail | Mehrere Container updaten |
 |---|---|
 | ![Seite von Jellyfin mit Zustand, Knöpfen und Update](docs/bilder/dienst.png) | ![Update-Seite mit ausgewählten Containern](docs/bilder/updates.png) |
+
+**Zeitpläne:** Updates täglich, wöchentlich oder monatlich von selbst laufen lassen, siehe [Updates nach Zeitplan](#updates-nach-zeitplan).
+
+<img src="docs/bilder/zeitplaene.png" width="560" alt="Seite Zeitpläne mit einem täglichen und einem wöchentlichen Plan">
 
 **Backups und Speicher:** Die Ampel zeigt, was gesichert ist. Die Prognose sagt, wann ein Speicher voll ist.
 
@@ -184,6 +189,16 @@ Alles in der Konsole des Containers, angemeldet als `root` mit deinem Passwort a
 | Log ansehen | `journalctl -u proxmoxmanager -n 50` |
 
 `update` sichert vorher die Datenbank. Startet die neue Version nicht, kommt die alte zurück. Meldet es, dass sich der Update-Helfer geändert hat, wiederhole Schritt 4a auf jedem Host.
+
+## Updates nach Zeitplan
+
+Dafür muss der [Update-Helfer](#4-update-helfer-einrichten) laufen. In der App „Updates“ > „Zeitpläne“ > „Neuer Zeitplan“ öffnen und wählen, wann und für welche Container er gilt.
+
+- **Nie ohne Sicherung:** Vor jedem Update gibt es einen Snapshot oder ein Backup, auch wenn beim Dienst „Nichts“ eingestellt ist.
+- **Nur echte Updates:** Container ohne neue oder mit unbekannter Version bleiben unberührt.
+- **Etwas anderes läuft gerade?** Bei anderen Updates oder einem Backup wartet der Zeitplan bis zu 2 Stunden. Danach fällt der Termin aus, und die Startseite nennt den Grund.
+- **Die App war aus?** Verpasste Termine holt sie nicht nach.
+- **Ein Update ist fehlgeschlagen?** Die App rollt nie von selbst zurück. Den Knopf „Zurückrollen“ findest du auf der Seite des Dienstes.
 
 ## Wenn etwas nicht klappt
 

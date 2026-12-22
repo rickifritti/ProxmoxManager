@@ -61,17 +61,15 @@ Stand vom 22.12.2026. Dieser Abschnitt reicht, um in einem neuen Chat direkt wei
 
 Zusätzlich gebaut: „Letzte Logs“ auf der Seite jedes Containers, Installation mit einem Befehl und `update` im Container. Die Installation lief am 22.12.2026 auf einem echten Host durch.
 
-Danach dazugekommen: **Zeitpläne** für Updates, im Demo-Modus fertig, Test am echten Proxmox steht aus.
+Danach dazugekommen: **Zeitpläne** für Updates. Ein geplantes Update mit Snapshot lief am 22.12.2026 am echten Proxmox pünktlich durch (v0.0.8).
 
 ### Am echten Proxmox noch offen
 
-App, Update-Helfer, Logs, Update mit Snapshot und Backup-Ampel laufen dort (v0.0.5, 22.12.2026). Es fehlen, immer an unwichtigen Containern:
+App, Update-Helfer, Logs, Update mit Snapshot, Backup-Ampel und Zeitpläne laufen dort (v0.0.8, 22.12.2026). Es fehlen, immer an unwichtigen Containern:
 
 1. Zurückrollen auf den Snapshot eines Updates.
 2. Die App während eines Updates neu starten. Das Update muss weiterlaufen. Danach ist Etappe 3 laut CLAUDE.md fertig.
 3. Ein Lauf mit zwei Containern. Danach prüfen, ob alte Update-Snapshots verschwinden und eigene bleiben.
-
-4. Einen Zeitplan für einen Container nachts laufen lassen. Stimmt die Uhrzeit, auch wenn der App-Container auf UTC steht?
 
 ### So arbeiten die Zeitpläne
 
