@@ -1,0 +1,105 @@
+import { expect, test, type Page } from '@playwright/test';
+import { expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
+
+watchConsole();
+
+/** Switching the demo case also undoes all updates. */
+async function reset(page: Page) {
+	await login(page, 'problems');
+	await page.getByLabel('Demo').selectOption('healthy');
+	await expect(page.getByLabel('Demo')).toHaveValue('healthy');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alles läuft');
+}
+const panel = (page: Page) => page.locator('#update');
+const start = (page: Page) => panel(page).getByRole('button', { name: 'Jetzt aktualisieren' }).click();
+const slow = { timeout: 20_000 };
+
+test('Update mit Snapshot, Live-Log und Zurückrollen', async ({ page }) => {
+	await reset(page);
+	await page.goto('/dienst/203');
+	await expect(panel(page)).toContainText('Version 3.8.0 ist da.');
+	await start(page);
+	await expect(panel(page).getByRole('log')).toContainText('Stopping Service', slow);
+	await expect(page.getByRole('button', { name: 'Herunterfahren' })).toHaveCount(0);
+	// The update does not depend on the open page.
+	await page.reload();
+	await expect(panel(page).getByRole('log')).toContainText('== Prüfen');
+	await expect(panel(page)).toContainText('Aktualisiert von 3.6.1 auf 3.8.0', slow);
+	await expect(panel(page)).toContainText('Aktuell, Version 3.8.0');
+
+	await panel(page).getByRole('button', { name: 'Zurückrollen …' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Mealie zurückrollen?' });
+	await expect(dialog).toContainText('gehen verloren');
+	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(dialog).toBeHidden();
+	await panel(page).getByRole('button', { name: 'Zurückrollen …' }).click();
+	await dialog.getByRole('button', { name: 'Zurückrollen' }).click();
+	await expect(panel(page).getByRole('group', { name: 'Letzter Lauf' })).toContainText('Zurückgerollt', slow);
+	await expect(panel(page)).toContainText('Version 3.8.0 ist da.');
+	await expect(panel(page).getByRole('button', { name: 'Zurückrollen …' })).toHaveCount(0);
+	await expectNoSidewaysScroll(page);
+});
+
+test('Ohne Sicherung gibt es kein Zurück, Eingaben sind kein Fehler', async ({ page }) => {
+	await reset(page);
+	await page.goto('/dienst/102');
+	await panel(page).getByText('Nichts', { exact: true }).click();
+	await expect(panel(page)).toContainText('keinen Weg zurück');
+	await start(page);
+	await expect(panel(page)).toContainText('Bitte selbst machen', slow);
+	await expect(panel(page)).toContainText('Zurückrollen geht deshalb nicht');
+	await expect(panel(page).getByRole('button', { name: 'Zurückrollen …' })).toHaveCount(0);
+	// The choice was for one run only.
+	await expect(panel(page).getByRole('radio', { name: 'Snapshot' })).toBeChecked();
+
+	await page.goto('/');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eine Sache braucht dich');
+	await page.goto('/dienst/102');
+	await panel(page).getByRole('button', { name: 'Nicht mehr melden' }).click();
+	await page.goto('/');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alles läuft');
+});
+
+test('Bind-Mount, eigener Container und fehlender Helfer', async ({ page, context, baseURL }) => {
+	await reset(page);
+	await page.goto('/dienst/104');
+	await expect(panel(page).getByRole('radio', { name: 'Snapshot' })).toBeDisabled();
+	await expect(panel(page).getByRole('radio', { name: 'Backup' })).toBeChecked();
+	await expect(panel(page)).toContainText('Nicht im Backup: /mnt/medien');
+
+	const csrf = await page.locator('input[name=csrf]').first().inputValue();
+	const post = async (path: string, form: Record<string, string>) => {
+		const response = await context.request.post(path, { headers: { origin: baseURL!, accept: 'application/json', 'x-sveltekit-action': 'true' }, form });
+		return response.text();
+	};
+	expect(await post('/dienst/104?/update', { csrf, backup: 'snapshot' })).toContain('Snapshot geht hier nicht');
+	expect(await post('/dienst/104?/update', { csrf, backup: 'rm -rf' })).toContain('Wähle');
+	expect(await post('/dienst/100?/update', { csrf, backup: 'none' })).toContain('App selbst');
+	expect(await post('/dienst/203?/rollback', { csrf, job: 'x' })).toContain('Bestätigung');
+	expect(await post('/dienst/203?/update', { backup: 'none' })).toContain('Ungültige Anfrage');
+	await page.goto('/dienst/100');
+	await expect(panel(page)).toHaveCount(0);
+
+	await page.goto('/');
+	await page.getByLabel('Demo').selectOption('no-helper');
+	await expect(page.getByLabel('Demo')).toHaveValue('no-helper');
+	await page.goto('/dienst/203');
+	await expect(panel(page)).toContainText('Der Update-Helfer fehlt');
+	await expect(panel(page).getByRole('button', { name: 'Jetzt aktualisieren' })).toHaveCount(0);
+});
+
+test('Host-Seite und Netzwerk eines Dienstes', async ({ page }) => {
+	await reset(page);
+	await page.getByRole('link', { name: /pve-2/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('pve-2');
+	await expect(page.getByRole('meter', { name: 'RAM' })).toBeVisible();
+	await expect(page.getByText('192.168.1.12/24')).toBeVisible();
+	await expect(page.getByRole('img', { name: /Empfangen/ })).toBeVisible();
+	await expectNoSidewaysScroll(page);
+	await page.getByRole('link', { name: /Mealie/ }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mealie');
+	await expect(page.getByText(/^BC:24:11/)).toBeVisible();
+	await expect(page.getByText('vmbr0')).toBeVisible();
+	await expectNoSidewaysScroll(page);
+	expect((await page.goto('/host/gibt-es-nicht'))?.status()).toBe(404);
+});

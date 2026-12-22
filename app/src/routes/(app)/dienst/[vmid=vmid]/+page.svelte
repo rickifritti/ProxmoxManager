@@ -6,7 +6,10 @@
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import HistoryChart from '#lib/components/HistoryChart.svelte';
+	import NetworkCharts from '#lib/components/NetworkCharts.svelte';
+	import RangeTabs from '#lib/components/RangeTabs.svelte';
+	import UpdatePanel from '#lib/components/UpdatePanel.svelte';
+	import UsageCharts from '#lib/components/UsageCharts.svelte';
 	import Meter from '#lib/components/Meter.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import ServiceIcon from '#lib/components/ServiceIcon.svelte';
@@ -16,7 +19,7 @@
 	import { getControl } from '#lib/control.svelte.ts';
 	import { powerText } from '#lib/power.ts';
 	import { lockText } from '#lib/tasks.ts';
-	import { formatBytes, formatDate, formatDuration, formatPercent, guestKind, share } from '#lib/format.ts';
+	import { formatBytes, formatDate, formatDuration, guestKind, share } from '#lib/format.ts';
 	import { iconLabels } from '#lib/icon-names.ts';
 	import { keepValues } from '#lib/forms.ts';
 	import type { PageProps } from './$types';
@@ -24,18 +27,8 @@
 	let { data, form }: PageProps = $props();
 	const control = getControl();
 
-	const ranges = [
-		{ id: 'hour', slug: 'stunde', label: 'Stunde' },
-		{ id: 'day', slug: 'tag', label: 'Tag' },
-		{ id: 'week', slug: 'woche', label: 'Woche' }
-	];
 	const icons = Object.entries(iconLabels);
 	const history = $derived(data.found && data.details.history.ok ? data.details.history.value : []);
-	// Most services idle at a few percent. A fitting scale keeps their curve readable.
-	const cpuScale = $derived.by(() => {
-		const highest = Math.max(0, ...history.map((point) => point.cpu ?? 0));
-		return [0.05, 0.1, 0.25, 0.5].find((step) => highest <= step) ?? 1;
-	});
 </script>
 
 <svelte:head><title>{data.found ? data.service.title : 'Keine Verbindung'} · Heimnetz</title></svelte:head>
@@ -54,7 +47,7 @@
 			<div class="rounded-2xl bg-card border border-line p-4"><ServiceIcon name={service.icon} size={30} /></div>
 			<div class="min-w-0 flex-1">
 				<h1 class="text-3xl font-semibold tracking-tight wrap-anywhere">{service.title}</h1>
-				<p class="text-sm text-soft">{guestKind(service.type)} {service.vmid} · {service.node}</p>
+				<p class="text-sm text-soft">{guestKind(service.type)} {service.vmid} · <a class="underline decoration-line underline-offset-4 hover:decoration-soft" href={resolve('/(app)/host/[node=node]', { node: service.node })}>{service.node}</a></p>
 			</div>
 			{#if service.link}
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- external address -->
@@ -86,6 +79,8 @@
 			{/each}
 			{#if service.isOwn}
 				<p class="mt-4 text-soft">In diesem Container läuft die App selbst. Stoppen und Neustarten geht deshalb nur in Proxmox.</p>
+			{:else if service.updating}
+				<p class="mt-4 text-soft">Bis das Update fertig ist, lässt sich der Dienst nicht steuern.</p>
 			{:else if service.actions.length > 0 || service.busy || control.pending[service.vmid]}
 				<div class="mt-4 grid gap-2 sm:flex" role="group" aria-label="Aktionen">
 					{#each service.actions as action (action)}
@@ -115,9 +110,6 @@
 			{#if data.tech}
 				<dl class="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 border-t border-line pt-4 text-sm">
 					<dt class="text-soft">Name in Proxmox</dt><dd class="wrap-anywhere">{service.name}</dd>
-					{#if details.addresses.ok && details.addresses.value.length > 0}
-						<dt class="text-soft">IP-Adresse</dt><dd class="font-mono wrap-anywhere">{details.addresses.value.join(', ')}</dd>
-					{/if}
 					{#if details.config.ok}
 						{const config = $derived(details.config.value)}
 						<dt class="text-soft">Startet automatisch</dt><dd>{config.autostart ? 'Ja' : 'Nein'}</dd>
@@ -129,24 +121,68 @@
 			{/if}
 		</section>
 
+		{#if data.update}
+			<UpdatePanel {service} update={data.update} message={form && 'updateMessage' in form ? (form.updateMessage ?? null) : null} csrf={data.csrf} />
+		{/if}
+
 		<section class="card mt-4 p-5 sm:p-6">
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<h2 class="section-title">Verlauf</h2>
-				<div class="flex gap-1 rounded-xl bg-sunken p-1" role="group" aria-label="Zeitraum">
-					{#each ranges as entry (entry.id)}
-						<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, only the query changes -->
-						<a href="?zeitraum={entry.slug}" data-sveltekit-reset="off" aria-current={data.range === entry.id ? 'true' : undefined} class="grid min-h-9 place-items-center rounded-lg px-3 text-sm font-medium {data.range === entry.id ? 'bg-card' : 'text-soft'}">{entry.label}</a>
-					{/each}
-				</div>
+				<RangeTabs range={data.range} />
 			</div>
 			<div class="mt-4 grid gap-6">
 				{#if details.history.ok}
-					<HistoryChart title="CPU" points={history.map((p) => ({ time: p.time, value: p.cpu }))} max={cpuScale} format={formatPercent} range={data.range} />
-					<HistoryChart title="RAM" points={history.map((p) => ({ time: p.time, value: p.mem }))} max={service.maxMem || 1} format={formatBytes} range={data.range} />
+					<UsageCharts {history} maxMem={service.maxMem} range={data.range} />
 				{:else}
 					<ProblemCard problem={details.history.problem} />
 				{/if}
 			</div>
+		</section>
+
+		<section class="card mt-4 p-5 sm:p-6">
+			<h2 class="section-title">Netzwerk</h2>
+			{#if !details.config.ok}
+				<div class="mt-3"><ProblemCard problem={details.config.problem} /></div>
+			{:else}
+				{const live = $derived(details.interfaces.ok ? details.interfaces.value : [])}
+				{#each details.config.value.nets as net (net.name)}
+					{const now = $derived(live.find((entry) => entry.name === net.name || (net.mac !== null && entry.mac === net.mac)))}
+					<div class="mt-4 border-line not-first-of-type:border-t not-first-of-type:pt-4">
+						<h3 class="font-medium">{net.name}{net.connected ? '' : ' (getrennt)'}</h3>
+						<dl class="mt-1.5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5">
+							<dt class="text-soft">IP-Adresse</dt>
+							<dd class="wrap-anywhere">
+								{#each now?.addresses ?? [] as address (address)}
+									<span class="block font-mono text-[0.9375rem]">{address}</span>
+								{:else}
+									{#if service.type === 'qemu'}
+										<span class="text-soft">Die kennt nur die VM selbst</span>
+									{:else if net.ip && !['dhcp', 'manual'].includes(net.ip)}
+										<span class="font-mono text-[0.9375rem]">{net.ip}</span>
+									{:else}
+										<span class="text-soft">{service.status === 'running' ? 'Keine' : 'Keine, solange der Dienst aus ist'}</span>
+									{/if}
+								{/each}
+							</dd>
+							{#if net.ip}
+								<dt class="text-soft">Vergabe</dt>
+								<dd>{net.ip === 'dhcp' ? 'Automatisch (DHCP)' : net.ip === 'manual' ? 'Im Container selbst' : 'Fest'}</dd>
+							{/if}
+							{#if net.gateway}<dt class="text-soft">Gateway</dt><dd class="font-mono text-[0.9375rem]">{net.gateway}</dd>{/if}
+							<dt class="text-soft">MAC-Adresse</dt><dd class="font-mono text-[0.9375rem] wrap-anywhere">{net.mac ?? 'unbekannt'}</dd>
+							<dt class="text-soft">Bridge</dt><dd>{net.bridge ?? 'Keine'}</dd>
+							<dt class="text-soft">VLAN</dt><dd>{net.vlan ?? 'Keins'}</dd>
+							<dt class="text-soft">Firewall</dt><dd>{net.firewall ? 'An dieser Schnittstelle an' : 'An dieser Schnittstelle aus'}</dd>
+							{#if net.rate !== null}<dt class="text-soft">Begrenzung</dt><dd>{net.rate} MB/s</dd>{/if}
+						</dl>
+					</div>
+				{:else}
+					<p class="mt-3 text-soft">Dieser Dienst hat keine Netzwerkschnittstelle.</p>
+				{/each}
+			{/if}
+			{#if details.history.ok}
+				<div class="mt-6 grid gap-6"><NetworkCharts {history} range={data.range} /></div>
+			{/if}
 		</section>
 
 		<section class="card mt-4 p-5 sm:p-6">
@@ -199,7 +235,7 @@
 
 		<details class="card group mt-4">
 			<summary class="section-title flex min-h-16 list-none items-center justify-between px-5 sm:px-6 [&::-webkit-details-marker]:hidden">
-				Name, Icon und Link anpassen
+				Dienst anpassen
 				<ChevronDown size={20} class="text-soft transition-transform group-open:rotate-180" aria-hidden="true" />
 			</summary>
 			<div class="px-5 pb-6 sm:px-6">
@@ -213,6 +249,13 @@
 					<span class="font-medium">Link</span>
 					<input class="field" name="link" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="500" placeholder="http://192.168.1.20:8096" defaultValue={data.settings?.link ?? ''} />
 				</label>
+				{#if data.update}
+					<div class="grid gap-1.5">
+						<label class="font-medium" for="checkUrl">Adresse für den Funktionscheck</label>
+						<input id="checkUrl" aria-describedby="checkUrl-hint" class="field" name="checkUrl" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="500" placeholder={data.update.checkUrl ?? 'http://192.168.1.20:8096'} defaultValue={data.settings?.checkUrl ?? ''} />
+						<p id="checkUrl-hint" class="text-sm text-soft">Nach einem Update prüft die App, ob hier jemand antwortet. Leer heißt: der Link von oben.</p>
+					</div>
+				{/if}
 				<fieldset>
 					<legend class="mb-1.5 font-medium">Icon</legend>
 					<div class="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1">

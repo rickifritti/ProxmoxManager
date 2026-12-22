@@ -1,0 +1,612 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"io"
+	"log"
+	"net/http"
+	"net/http/httptest"
+	"net/netip"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+)
+
+const testToken = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+
+func TestMain(m *testing.M) {
+	log.SetOutput(io.Discard)
+	os.Exit(m.Run())
+}
+
+// fakeHost replaces pct, vzdump, lvs and pvesm with scripts. They note every
+// call and answer from files, so a test can change what the "host" says.
+type fakeHost struct {
+	t   *testing.T
+	dir string
+	api *API
+}
+
+const fakePct = `#!/bin/sh
+D='@DIR@'
+echo "pct $1 $2 $3 $4 $5 $6" | head -n1 >> "$D/calls"
+case "$1" in
+list) printf 'VMID Status Lock Name\n101 running app\n102 stopped aus\n150 running heimnetz\n' ;;
+config) cat "$D/config-$2" 2>/dev/null || { echo "Configuration file 'nodes/a/lxc/$2.conf' does not exist" >&2; exit 2; } ;;
+status) cat "$D/status" ;;
+snapshot) cat "$D/snapshot-out"; [ ! -s "$D/snapshot-out" ] || exit 255; echo "$3" >> "$D/snapshots" ;;
+listsnapshot) while read -r s; do printf '\140-> %s  2026-12-22 17:03:00  Text\n' "$s"; done < "$D/snapshots"; echo ' \140-> current' ;;
+rollback) echo rolled; exit "$(cat "$D/rollback-code")" ;;
+exec)
+  case "$6" in
+  *heimnetz-versions*) cat "$D/inspect"; exit "$(cat "$D/inspect-code")" ;;
+  *errinfo*) cat "$D/errinfo" ;;
+  *reboot-required*) cat "$D/reboot" ;;
+  *) . "$D/update" ;;
+  esac ;;
+*) exit 99 ;;
+esac
+`
+
+func newFakeHost(t *testing.T) *fakeHost {
+	t.Helper()
+	h := &fakeHost{t: t, dir: t.TempDir()}
+	h.set("config-101", "arch: amd64\nhostname: app\nostype: debian\nrootfs: local-lvm:vm-101-disk-0,size=4G\ntags: community-script;dns\n")
+	h.set("config-150", "hostname: heimnetz\nostype: debian\ntags: community-script\n")
+	h.set("status", "status: running\n")
+	h.set("inspect", "export UPDATE_SCRIPT_NAME=\"app\"\n"+versionMarker+"\napp=v1.0.0\n")
+	h.set("inspect-code", "0")
+	h.set("rollback-code", "0")
+	h.set("reboot", "no")
+	h.set("update", "echo fertig")
+	for _, name := range []string{"calls", "snapshots", "snapshot-out", "errinfo"} {
+		h.set(name, "")
+	}
+	h.pool("46.00", "12.50")
+	h.set("storages", "Name Type Status Total Used Available %\nnas nfs active 10 5 5 50%\nweg nfs inactive 0 0 0 0%\n")
+	h.program("pct", fakePct)
+	h.program("lvs", "#!/bin/sh\ncat '@DIR@/lvs.json'\n")
+	h.program("pvesm", "#!/bin/sh\ncat '@DIR@/storages'\n")
+	h.program("vzdump", "#!/bin/sh\necho \"vzdump $*\" >> '@DIR@/calls'\necho 'INFO: Finished Backup of VM 101'\n")
+
+	store, err := openStore(filepath.Join(h.dir, "jobs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := Config{OwnVMID: 150, Token: testToken, AppIP: netip.MustParseAddr("192.0.2.1")}
+	h.api = newAPI(t.Context(), config, store, h.runner())
+	h.api.jobs.verifyLimit, h.api.jobs.verifyEvery = 50*time.Millisecond, 10*time.Millisecond
+	return h
+}
+
+func (h *fakeHost) runner() Runner {
+	paths := map[string]string{}
+	for _, name := range []string{"pct", "lvs", "pvesm", "vzdump"} {
+		paths[name] = filepath.Join(h.dir, name)
+	}
+	return Runner{paths}
+}
+
+func (h *fakeHost) set(name, content string) {
+	if err := os.WriteFile(filepath.Join(h.dir, name), []byte(content), 0o600); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+func (h *fakeHost) program(name, content string) {
+	h.set(name, strings.ReplaceAll(content, "@DIR@", h.dir))
+	if err := os.Chmod(filepath.Join(h.dir, name), 0o700); err != nil {
+		h.t.Fatal(err)
+	}
+}
+
+func (h *fakeHost) pool(data, metadata string) {
+	h.set("lvs.json", `{"report":[{"lv":[
+		{"vg_name":"pve","lv_name":"data","pool_lv":"","data_percent":"`+data+`","metadata_percent":"`+metadata+`"},
+		{"vg_name":"pve","lv_name":"root","pool_lv":"","data_percent":"","metadata_percent":""},
+		{"vg_name":"pve","lv_name":"vm-101-disk-0","pool_lv":"data","data_percent":"40.00","metadata_percent":""},
+		{"vg_name":"ssd","lv_name":"voll","pool_lv":"","data_percent":"99.00","metadata_percent":"99.00"}]}]}`)
+}
+
+func (h *fakeHost) calls() string {
+	raw, _ := os.ReadFile(filepath.Join(h.dir, "calls"))
+	return string(raw)
+}
+
+func (h *fakeHost) send(method, path, body string, change func(*http.Request)) (int, string) {
+	request := httptest.NewRequest(method, path, strings.NewReader(body))
+	request.RemoteAddr = "192.0.2.1:5000"
+	request.Header.Set("Authorization", "Bearer "+testToken)
+	if change != nil {
+		change(request)
+	}
+	recorder := httptest.NewRecorder()
+	h.api.Handler().ServeHTTP(recorder, request)
+	return recorder.Code, recorder.Body.String()
+}
+
+// order sends a job and waits for its result.
+func (h *fakeHost) order(body string) Job {
+	h.t.Helper()
+	code, answer := h.send("POST", "/v1/jobs", body, nil)
+	if code != 201 {
+		h.t.Fatalf("Auftrag abgelehnt: %d %s", code, answer)
+	}
+	var job Job
+	if err := json.Unmarshal([]byte(answer), &job); err != nil {
+		h.t.Fatal(err)
+	}
+	h.api.running.Wait()
+	job, _ = h.api.jobs.store.Get(job.ID)
+	return job
+}
+
+func updateRequest(backup string) string {
+	return `{"type":"update","vmid":101,"backup":"` + backup + `","poolLimit":85}`
+}
+
+func (h *fakeHost) expect(job Job, state State, code string) {
+	h.t.Helper()
+	if job.State != state || job.Error != code {
+		h.t.Fatalf("erwartet %s/%s, bekommen %s/%s (%s)", state, code, job.State, job.Error, job.Detail)
+	}
+}
+
+func TestUpdateWithSnapshot(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	h.set("update", `printf 'export UPDATE_SCRIPT_NAME="app"\n`+versionMarker+`\napp=1.1.0\n' > "$D/inspect"; printf '\033[32mok\033[0m\rfertig\n'; echo yes > "$D/reboot"`)
+	job := h.order(updateRequest("snapshot"))
+	h.expect(job, Done, "")
+	if !strings.HasPrefix(job.Snapshot, "vor-update-") || len(job.Snapshot) != len("vor-update-20261222-1703") {
+		t.Errorf("Name des Snapshots: %q", job.Snapshot)
+	}
+	if len(job.Changes) != 1 || job.Changes[0] != (VersionChange{"app", "1.0.0", "1.1.0"}) || !job.RebootRequired {
+		t.Errorf("Ergebnis: %+v", job)
+	}
+	calls := h.calls()
+	if snapshot, update := strings.Index(calls, "pct snapshot 101 vor-update-"), strings.Index(calls, "pct exec 101 -- bash -c mkdir"); snapshot < 0 || update < snapshot {
+		t.Errorf("Der Snapshot muss vor dem Update kommen:\n%s", calls)
+	}
+	chunk, err := h.api.jobs.store.ReadLog(job.ID, 0)
+	if err != nil || chunk.Running || !strings.Contains(chunk.Text, "\nok\nfertig\n") {
+		t.Errorf("Protokoll: %v %+v", err, chunk)
+	}
+}
+
+func TestBackupChoice(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	job := h.order(`{"type":"update","vmid":101,"backup":"backup","storage":"nas","poolLimit":85}`)
+	h.expect(job, Done, "")
+	if !job.BackedUp || job.Snapshot != "" || !strings.Contains(h.calls(), "vzdump 101 --storage nas --mode snapshot --compress zstd --remove 0") {
+		t.Errorf("Backup: %+v\n%s", job, h.calls())
+	}
+	h.set("calls", "")
+	job = h.order(updateRequest("none"))
+	h.expect(job, Done, "")
+	if job.BackedUp || job.Snapshot != "" || strings.Contains(h.calls(), "snapshot 101") || strings.Contains(h.calls(), "vzdump") {
+		t.Errorf("Ohne Sicherung: %+v\n%s", job, h.calls())
+	}
+	h.expect(h.order(`{"type":"update","vmid":101,"backup":"backup","storage":"weg","poolLimit":85}`), Failed, "storage_missing")
+}
+
+func TestNoUpdateWithoutBackup(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	h.set("snapshot-out", "snapshot feature is not available\n")
+	job := h.order(updateRequest("snapshot"))
+	h.expect(job, Failed, "backup_failed")
+	if job.Detail != "snapshot feature is not available" || job.Snapshot != "" || strings.Contains(h.calls(), "-- bash") {
+		t.Errorf("Nach einer gescheiterten Sicherung darf kein Update starten: %+v\n%s", job, h.calls())
+	}
+	h.program("vzdump", "#!/bin/sh\necho 'ERROR: No space left on device'\nexit 1\n")
+	h.expect(h.order(`{"type":"update","vmid":101,"backup":"backup","storage":"nas","poolLimit":85}`), Failed, "backup_failed")
+	if strings.Contains(h.calls(), "-- bash") {
+		t.Error("Update trotz gescheitertem Backup")
+	}
+}
+
+func TestChecksBeforeUpdate(t *testing.T) {
+	t.Parallel()
+	config := "hostname: app\nostype: debian\nrootfs: local-lvm:vm-101-disk-0\ntags: community-script\n"
+	tests := map[string]struct {
+		prepare func(*fakeHost)
+		backup  string
+		code    string
+	}{
+		"Daten voll":         {func(h *fakeHost) { h.pool("85.00", "1.00") }, "none", "pool_full"},
+		"Metadaten voll":     {func(h *fakeHost) { h.pool("10.00", "91.20") }, "snapshot", "pool_full"},
+		"Füllstand fehlt":    {func(h *fakeHost) { h.pool("", "") }, "snapshot", "pool_unknown"},
+		"lvs unverständlich": {func(h *fakeHost) { h.set("lvs.json", "kaputt") }, "snapshot", "pool_unknown"},
+		"gestoppt":           {func(h *fakeHost) { h.set("status", "status: stopped\n") }, "snapshot", "not_running"},
+		"gesperrt":           {func(h *fakeHost) { h.set("config-101", config+"lock: backup\n") }, "snapshot", "locked"},
+		"kein Community-Tag": {func(h *fakeHost) { h.set("config-101", "hostname: app\nostype: debian\ntags: dns\n") }, "snapshot", "not_community"},
+		"Bind-Mount":         {func(h *fakeHost) { h.set("config-101", config+"mp0: /mnt/medien,mp=/medien\n") }, "snapshot", "bind_mount"},
+		"fremdes System":     {func(h *fakeHost) { h.set("config-101", strings.Replace(config, "debian", "nixos", 1)) }, "snapshot", "unknown_system"},
+		"kein update-Befehl": {func(h *fakeHost) { h.set("inspect", ""); h.set("inspect-code", "3") }, "snapshot", "no_updater"},
+		"alte Quelle": {func(h *fakeHost) {
+			h.set("inspect", "bash -c \"$(curl -fsSL https://git.community-scripts.org/x/ct/app.sh)\"\n"+versionMarker+"\n")
+		}, "snapshot", "retired_source"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			h := newFakeHost(t)
+			test.prepare(h)
+			h.expect(h.order(updateRequest(test.backup)), Failed, test.code)
+			if calls := h.calls(); strings.Contains(calls, "pct snapshot") || strings.Contains(calls, "-- bash") {
+				t.Errorf("Es darf noch nichts passiert sein:\n%s", calls)
+			}
+		})
+	}
+	h := newFakeHost(t)
+	h.set("config-101", config+"mp0: /mnt/medien,mp=/medien\n")
+	h.expect(h.order(updateRequest("none")), Done, "")
+	h.set("config-101", strings.Replace(config, "debian", "alpine", 1))
+	h.expect(h.order(updateRequest("none")), Done, "")
+	if !strings.Contains(h.calls(), "-- ash -c") {
+		t.Error("Alpine braucht ash")
+	}
+}
+
+func TestExitCodes(t *testing.T) {
+	t.Parallel()
+	for code, want := range map[int]struct {
+		state State
+		error string
+	}{
+		0: {Done, ""}, 1: {Failed, "update_failed"}, 75: {NeedsInput, "needs_input"},
+		113: {Failed, "too_small"}, 114: {Failed, "disk_full"}, 124: {Failed, "timeout"}, 137: {Failed, "killed"},
+	} {
+		h := newFakeHost(t)
+		h.set("update", "echo 'letzte Zeile'; exit "+strconv.Itoa(code))
+		job := h.order(updateRequest("snapshot"))
+		h.expect(job, want.state, want.error)
+		if job.Snapshot == "" {
+			t.Errorf("Code %d: Der Snapshot muss für das Zurückrollen bekannt bleiben", code)
+		}
+		if strings.Contains(h.calls(), "rollback") {
+			t.Errorf("Code %d: Es darf nie von selbst zurückgerollt werden", code)
+		}
+	}
+	h := newFakeHost(t)
+	h.set("update", "exit 100")
+	h.set("errinfo", "apt-get install fehlgeschlagen")
+	if job := h.order(updateRequest("none")); job.Detail != "Exit-Code 100: apt-get install fehlgeschlagen" {
+		t.Errorf("Ursache: %q", job.Detail)
+	}
+}
+
+func TestTimeLimit(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	h.api.jobs.updateLimit = 100 * time.Millisecond
+	h.set("update", "sleep 20")
+	begin := time.Now()
+	h.expect(h.order(updateRequest("none")), Failed, "timeout")
+	if time.Since(begin) > 5*time.Second {
+		t.Error("Das Zeitlimit greift zu spät")
+	}
+}
+
+func TestRollback(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	h.set("update", "exit 1")
+	update := h.order(updateRequest("snapshot"))
+	order := `{"type":"rollback","vmid":101,"job":"` + update.ID + `"}`
+	job := h.order(order)
+	h.expect(job, Done, "")
+	if !strings.Contains(h.calls(), "pct rollback 101 "+update.Snapshot+" --start 1") {
+		t.Errorf("Aufrufe:\n%s", h.calls())
+	}
+	if update, _ = h.api.jobs.store.Get(update.ID); !update.RolledBack {
+		t.Error("Das Update muss als zurückgerollt gelten")
+	}
+	h.set("rollback-code", "255")
+	h.expect(h.order(order), Failed, "rollback_failed")
+	h.set("snapshots", "von-hand\n"+update.Snapshot+"-anders\n")
+	h.expect(h.order(order), Failed, "snapshot_missing")
+
+	without := h.order(updateRequest("none"))
+	for _, body := range []string{
+		`{"type":"rollback","vmid":101,"job":"` + without.ID + `"}`,
+		`{"type":"rollback","vmid":102,"job":"` + update.ID + `"}`,
+		`{"type":"rollback","vmid":101,"job":"von-hand"}`,
+		`{"type":"rollback","vmid":101}`,
+	} {
+		if code, _ := h.send("POST", "/v1/jobs", body, nil); code != 400 {
+			t.Errorf("%s: %d", body, code)
+		}
+	}
+}
+
+func TestOwnContainerIsLocked(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	for _, body := range []string{
+		`{"type":"update","vmid":150,"backup":"none","poolLimit":85}`,
+		`{"type":"update","vmid":150,"backup":"snapshot","poolLimit":85}`,
+	} {
+		if code, answer := h.send("POST", "/v1/jobs", body, nil); code != 403 || !strings.Contains(answer, "own_container") {
+			t.Errorf("%d %s", code, answer)
+		}
+	}
+	// Even a job that got past the API must not run.
+	for _, kind := range []string{"update", "rollback"} {
+		job, err := h.api.jobs.store.Create(Job{Type: kind, VMID: 150, Backup: "none", Snapshot: "x", PoolLimit: 85})
+		if err != nil {
+			t.Fatal(err)
+		}
+		h.api.jobs.Run(t.Context(), job)
+		job, _ = h.api.jobs.store.Get(job.ID)
+		h.expect(job, Failed, "own_container")
+	}
+	if h.calls() != "" {
+		t.Errorf("Es darf kein Befehl gelaufen sein:\n%s", h.calls())
+	}
+	_, answer := h.send("GET", "/v1/containers", "", nil)
+	if strings.Contains(answer, "150") || !strings.Contains(answer, `"versions":{"app":"1.0.0"}`) {
+		t.Errorf("Liste: %s", answer)
+	}
+}
+
+func TestInputIsChecked(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	for _, body := range []string{
+		``, `[]`, `{"type":"exec","vmid":101}`, `{"type":"update"}`,
+		`{"type":"update","vmid":"101; reboot","backup":"none","poolLimit":85}`,
+		`{"type":"update","vmid":99,"backup":"none","poolLimit":85}`,
+		`{"type":"update","vmid":-101,"backup":"none","poolLimit":85}`,
+		`{"type":"update","vmid":101,"backup":"none","poolLimit":85,"command":"reboot"}`,
+		`{"type":"update","vmid":101,"backup":"vielleicht","poolLimit":85}`,
+		`{"type":"update","vmid":101,"poolLimit":85}`,
+		`{"type":"update","vmid":101,"backup":"none","poolLimit":100}`,
+		`{"type":"update","vmid":101,"backup":"none"}`,
+		`{"type":"update","vmid":101,"backup":"backup","poolLimit":85}`,
+		`{"type":"update","vmid":101,"backup":"backup","storage":"--all","poolLimit":85}`,
+		`{"type":"update","vmid":101,"backup":"backup","storage":"nas mode","poolLimit":85}`,
+		`{"type":"update","vmid":101,"backup":"none","poolLimit":85,"checkUrl":"file:///etc/passwd"}`,
+		`{"type":"update","vmid":101,"backup":"none","poolLimit":85,"checkUrl":"http://example.org/"}`,
+		`{"type":"update","vmid":101,"backup":"none","poolLimit":85,"checkUrl":"http://8.8.8.8/"}`,
+		`{"type":"update","vmid":101,"backup":"none","poolLimit":85,"checkUrl":"https://127.0.0.1:8006/"}`,
+		`{"type":"update","vmid":101,"backup":"none","poolLimit":85,"checkUrl":"http://a:b@192.168.1.5/"}`,
+	} {
+		if code, answer := h.send("POST", "/v1/jobs", body, nil); code != 400 {
+			t.Errorf("%s: %d %s", body, code, answer)
+		}
+	}
+	if h.calls() != "" {
+		t.Errorf("Es darf kein Befehl gelaufen sein:\n%s", h.calls())
+	}
+	if code, _ := h.send("POST", "/v1/jobs", `{"type":"update","vmid":777,"backup":"none","poolLimit":85}`, nil); code != 404 {
+		t.Errorf("Unbekannte VMID: %d", code)
+	}
+}
+
+func TestOnlyTheAppGetsIn(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	for name, test := range map[string]struct {
+		code   int
+		change func(*http.Request)
+	}{
+		"richtig":        {200, nil},
+		"ohne Token":     {401, func(r *http.Request) { r.Header.Del("Authorization") }},
+		"falscher Token": {401, func(r *http.Request) { r.Header.Set("Authorization", "Bearer "+strings.Repeat("0", 64)) }},
+		"andere Adresse": {403, func(r *http.Request) { r.RemoteAddr = "192.0.2.2:5000" }},
+	} {
+		if code, _ := h.send("GET", "/v1/jobs", "", test.change); code != test.code {
+			t.Errorf("%s: %d", name, code)
+		}
+	}
+}
+
+func TestOneJobAtATime(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	h.set("update", `while [ ! -f "$D/weiter" ]; do sleep 0.02; done`)
+	if code, _ := h.send("POST", "/v1/jobs", updateRequest("none"), nil); code != 201 {
+		t.Fatal(code)
+	}
+	if code, answer := h.send("POST", "/v1/jobs", updateRequest("none"), nil); code != 409 || !strings.Contains(answer, "busy") {
+		t.Errorf("%d %s", code, answer)
+	}
+	h.set("weiter", "")
+	h.api.running.Wait()
+	h.order(updateRequest("none"))
+}
+
+func TestRestartMarksInterrupted(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	ctx, stop := context.WithCancel(t.Context())
+	h.api.background = ctx
+	h.set("update", `echo halb; touch "$D/laeuft"; sleep 20`)
+	if code, _ := h.send("POST", "/v1/jobs", updateRequest("snapshot"), nil); code != 201 {
+		t.Fatal(code)
+	}
+	for range 200 {
+		if _, err := os.Stat(filepath.Join(h.dir, "laeuft")); err == nil {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	stop()
+	h.api.running.Wait()
+	calls := h.calls()
+
+	store, err := openStore(filepath.Join(h.dir, "jobs"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	jobs := store.List()
+	if len(jobs) != 1 {
+		t.Fatalf("%+v", jobs)
+	}
+	h.expect(jobs[0], Interrupted, "interrupted")
+	if jobs[0].Snapshot == "" || jobs[0].EndedAt == 0 {
+		t.Errorf("%+v", jobs[0])
+	}
+	if chunk, _ := store.ReadLog(jobs[0].ID, 0); !strings.Contains(chunk.Text, "halb") || chunk.Running {
+		t.Errorf("Protokoll: %+v", chunk)
+	}
+	if h.calls() != calls {
+		t.Error("Ein unterbrochener Auftrag darf nicht von selbst weiterlaufen")
+	}
+}
+
+func TestVerify(t *testing.T) {
+	t.Parallel()
+	status := 200
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(status) })
+	plain, selfSigned := httptest.NewServer(handler), httptest.NewTLSServer(handler)
+	selfSigned.Config.ErrorLog = log.New(io.Discard, "", 0)
+	defer selfSigned.Close()
+	ask := func(address string) error {
+		_, err := waitForService(t.Context(), address, 30*time.Millisecond, 10*time.Millisecond)
+		return err
+	}
+	for code, ok := range map[int]bool{200: true, 302: true, 401: true, 404: true, 500: false, 502: false} {
+		status = code
+		if err := ask(plain.URL); (err == nil) != ok {
+			t.Errorf("%d: %v", code, err)
+		}
+	}
+	if err := ask(selfSigned.URL); err != nil {
+		t.Errorf("Ein selbst signiertes Zertifikat ist auch eine Antwort: %v", err)
+	}
+	plain.Close()
+	if ask(plain.URL) == nil {
+		t.Error("Ohne Antwort muss der Check scheitern")
+	}
+	h := newFakeHost(t)
+	job, _ := h.api.jobs.store.Create(Job{Type: "update", VMID: 101, Backup: "snapshot", PoolLimit: 85, CheckURL: plain.URL})
+	h.api.jobs.Run(t.Context(), job)
+	job, _ = h.api.jobs.store.Get(job.ID)
+	h.expect(job, Failed, "not_answering")
+	if job.Verified != "failed" || job.Snapshot == "" {
+		t.Errorf("%+v", job)
+	}
+}
+
+func TestLogChunks(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	h.set("update", "echo eins; echo zwei")
+	job := h.order(updateRequest("none"))
+	_, answer := h.send("GET", "/v1/jobs/"+job.ID+"/log?from=0", "", nil)
+	var first LogChunk
+	if err := json.Unmarshal([]byte(answer), &first); err != nil || !strings.Contains(first.Text, "eins\nzwei\n") {
+		t.Fatalf("%v %s", err, answer)
+	}
+	if rest, _ := h.api.jobs.store.ReadLog(job.ID, first.Next); rest.Text != "" || rest.Next != first.Next {
+		t.Errorf("%+v", rest)
+	}
+	for path, want := range map[string]int{
+		"/v1/jobs/" + job.ID + "/log?from=-1": 400, "/v1/jobs/" + job.ID + "/log": 400,
+		"/v1/jobs/0000000000000000/log?from=0": 404,
+	} {
+		if code, _ := h.send("GET", path, "", nil); code != want {
+			t.Errorf("%s: %d", path, code)
+		}
+	}
+}
+
+func TestInspectionOnlyShowsVersions(t *testing.T) {
+	t.Parallel()
+	got := parseInspection("bash -c \"$(curl -fsSL https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/mealie.sh)\"\n" +
+		versionMarker + "\nmealie=v2.8.0\n\nimmich=2.1.0-rc.1\nbash_history=ls\npassword=geheim123\ntoken=9f3ab2c4d5e6f7a8b9c0d1e2f3a4b5c6\n../x=1.0\n")
+	if got.Script != "mealie" || got.Retired || len(got.Versions) != 2 || got.Versions["mealie"] != "2.8.0" || got.Versions["immich"] != "2.1.0-rc.1" {
+		t.Errorf("%+v", got)
+	}
+}
+
+func TestConfig(t *testing.T) {
+	t.Parallel()
+	token := filepath.Join(t.TempDir(), "token")
+	os.WriteFile(token, []byte(testToken+"\n"), 0o600)
+	valid := map[string]string{"LISTEN": "192.168.1.11:8010", "APP_IP": "192.168.1.50", "OWN_VMID": "150", "TOKEN_FILE": token}
+	load := func(name, value string) error {
+		_, err := loadConfig(func(key string) string {
+			if key == name {
+				return value
+			}
+			return valid[key]
+		})
+		return err
+	}
+	if err := load("", ""); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range [][2]string{
+		{"LISTEN", "0.0.0.0:8010"}, {"LISTEN", "[::]:8010"}, {"LISTEN", "8.8.8.8:8010"}, {"LISTEN", ""},
+		{"APP_IP", ""}, {"APP_IP", "0.0.0.0"}, {"OWN_VMID", ""}, {"OWN_VMID", "12"}, {"OWN_VMID", "x"},
+		{"TOKEN_FILE", "/gibt/es/nicht"},
+	} {
+		if load(bad[0], bad[1]) == nil {
+			t.Errorf("%s=%q muss abgelehnt werden", bad[0], bad[1])
+		}
+	}
+	os.Chmod(token, 0o644)
+	if load("", "") == nil {
+		t.Error("Ein für alle lesbarer Token muss abgelehnt werden")
+	}
+	os.Chmod(token, 0o600)
+	os.WriteFile(token, []byte("zu-kurz"), 0o600)
+	if err := load("", ""); err == nil || strings.Contains(err.Error(), "zu-kurz") {
+		t.Errorf("Falscher Token: %v", err)
+	}
+}
+
+func TestRunnerKnowsOnlyFourPrograms(t *testing.T) {
+	t.Parallel()
+	if _, err := hostRunner().Output(t.Context(), "sh", "-c", "true"); err == nil {
+		t.Error("Andere Programme dürfen nicht starten")
+	}
+	var out bytes.Buffer
+	if _, err := hostRunner().Stream(t.Context(), &out, "/bin/sh"); err == nil {
+		t.Error("Andere Programme dürfen nicht starten")
+	}
+}
+
+// The real scripts, with only the paths changed, in a real shell.
+func TestScriptsInARealShell(t *testing.T) {
+	t.Parallel()
+	dir := t.TempDir()
+	run := func(script string) string {
+		script = strings.NewReplacer("/usr/bin/update", dir+"/update", "/root", dir, "/tmp/", dir+"/", "/root /tmp", dir).Replace(script)
+		out, err := exec.Command("/bin/sh", "-c", script).CombinedOutput()
+		if err != nil {
+			t.Fatalf("%v: %s", err, out)
+		}
+		return string(out)
+	}
+	for name, content := range map[string]string{
+		"update": "export SCRIPT_SLUG='app'\necho hallo", ".app": "v1.2.3", ".neu": "4.5.6\n", ".lang": strings.Repeat("1", 200),
+	} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(content), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got := parseInspection(run(inspectScript))
+	if got.Script != "app" || len(got.Versions) != 2 || got.Versions["app"] != "1.2.3" || got.Versions["neu"] != "4.5.6" {
+		t.Errorf("%+v", got)
+	}
+	// macOS has no `timeout`, so this only replaces that one word.
+	run(strings.Replace(updateScript, "timeout -k 30 3600 ", "sh ", 1))
+	os.WriteFile(filepath.Join(dir, "x.errinfo"), []byte("COMMAND=apt\nMESSAGE=Platte voll\n"), 0o600)
+	later := time.Now().Add(time.Minute)
+	os.Chtimes(filepath.Join(dir, "x.errinfo"), later, later)
+	if out := run(reasonScript); out != "Platte voll" {
+		t.Errorf("Ursache: %q", out)
+	}
+}

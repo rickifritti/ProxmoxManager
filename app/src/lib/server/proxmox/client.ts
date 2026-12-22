@@ -6,7 +6,7 @@ const CONNECT_TIMEOUT_MS = 3_000;
 const RESPONSE_TIMEOUT_MS = 10_000;
 const MAX_BODY_BYTES = 20 * 1024 * 1024;
 
-function isCertificateError(code: string): boolean {
+export function isCertificateError(code: string): boolean {
 	return /CERT|ISSUER|LEAF_SIGNATURE|CRL|ERR_TLS/.test(code);
 }
 

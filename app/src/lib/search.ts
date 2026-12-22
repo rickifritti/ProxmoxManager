@@ -10,6 +10,9 @@ export type SearchEntry = {
 } & (
 	| { kind: 'service'; vmid: number }
 	| { kind: 'action'; vmid: number; title: string; action: PowerAction }
+	/** Opens the page, because an update needs a choice first */
+	| { kind: 'update'; vmid: number }
+	| { kind: 'host'; name: string }
 	| { kind: 'link'; url: string }
 	| { kind: 'page'; path: 'start' | 'aufgaben' | 'speicher' | 'einstellungen' }
 );
@@ -31,7 +34,7 @@ export function normalize(text: string): string {
 		.replace(/\p{M}/gu, '');
 }
 
-export function buildEntries(services: Service[]): SearchEntry[] {
+export function buildEntries(services: Service[], hosts: string[] = []): SearchEntry[] {
 	const pages: SearchEntry[] = [
 		{ kind: 'page', path: 'start', id: 'p-start', label: 'Übersicht', hint: 'Seite', icon: 'home', words: 'start startseite' },
 		{ kind: 'page', path: 'aufgaben', id: 'p-tasks', label: 'Aufgaben', hint: 'Seite', icon: 'activity', words: 'tasks protokoll log verlauf' },
@@ -47,12 +50,18 @@ export function buildEntries(services: Service[]): SearchEntry[] {
 			...(s.link
 				? [{ kind: 'link', url: s.link, id: `l-${s.vmid}`, label: `${s.title} öffnen`, hint: 'Neuer Tab', icon: s.icon, words: s.name } as const]
 				: []),
+			...(s.update && !s.updating
+				? [{ kind: 'update', vmid: s.vmid, id: `u-${s.vmid}`, label: `${s.title} aktualisieren`, hint: s.update.state === 'available' ? 'Update da' : 'Update', icon: s.icon, words: `${s.name} update upgrade updaten` } as const]
+				: []),
 			...s.actions.map((action): SearchEntry => ({
 				kind: 'action', vmid: s.vmid, title: s.title, action, id: `a-${s.vmid}-${action}`,
 				label: `${s.title} ${powerText[action].label.toLowerCase()}`, hint: 'Aktion', icon: s.icon,
 				words: `${s.name} ${synonyms[action]}`
 			}))
 		]),
+		...hosts.map((name): SearchEntry => ({
+			kind: 'host', name, id: `h-${name}`, label: name, hint: 'Host', icon: 'drive', words: 'host server proxmox netzwerk cpu ram'
+		})),
 		...pages
 	];
 }
@@ -61,7 +70,7 @@ export function buildEntries(services: Service[]): SearchEntry[] {
 export function search(entries: SearchEntry[], query: string, limit = 9): SearchEntry[] {
 	const typed = normalize(query).split(/\s+/).filter(Boolean);
 	if (typed.length === 0) {
-		return entries.filter((entry) => entry.kind === 'service' || entry.kind === 'page').slice(0, 50);
+		return entries.filter((entry) => entry.kind === 'service' || entry.kind === 'host' || entry.kind === 'page').slice(0, 50);
 	}
 	return entries
 		.map((entry, order) => {

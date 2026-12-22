@@ -8,11 +8,20 @@ export interface ProxmoxConfig {
 	ca: string | undefined;
 }
 
+export interface HelperConfig {
+	/** Address of the helper on each host, by name of the host */
+	urls: Map<string, URL>;
+	token: string;
+	ca: string | undefined;
+}
+
 export interface Config {
 	demo: boolean;
 	databasePath: string;
 	/** null in demo mode, so that a real token is never even read there */
 	proxmox: ProxmoxConfig | null;
+	/** null in demo mode and as long as no helper is installed */
+	helper: HelperConfig | null;
 	/** VMID of the guest this app runs in. null if it runs outside of the cluster. */
 	ownVmid: number | null;
 }
@@ -51,6 +60,27 @@ function readSecret(env: Env): string {
 	return secret;
 }
 
+/** "pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010" */
+function parseHelper(env: Env, ca: string | undefined): HelperConfig | null {
+	const raw = env.HELPERS?.trim();
+	if (!raw) return null;
+	const urls = new Map<string, URL>();
+	for (const part of raw.split(',').map((entry) => entry.trim()).filter(Boolean)) {
+		const [, name, address] = /^([A-Za-z0-9-]+)=(\S+)$/.exec(part) ?? [];
+		const url = address && URL.canParse(address) ? new URL(address) : null;
+		if (!name || url?.protocol !== 'https:' || url.username || url.password) {
+			throw new Error('HELPERS muss so aussehen: pve-1=https://192.168.1.11:8010,pve-2=https://…');
+		}
+		urls.set(name, url);
+	}
+	const file = env.HELPER_TOKEN_FILE?.trim();
+	const token = file ? readFileSync(file, 'utf8').trim() : required(env, 'HELPER_TOKEN');
+	// Never echo the value here: this message ends up in the log.
+	if (!/^[0-9a-f]{64}$/.test(token)) throw new Error('HELPER_TOKEN hat ein falsches Format.');
+	const caFile = env.HELPER_CA_FILE?.trim();
+	return { urls, token, ca: caFile ? readFileSync(caFile, 'utf8') : ca };
+}
+
 /** Must be answered, because a forgotten value would switch off the protection silently. */
 function parseOwnVmid(raw: string): number | null {
 	if (raw === 'keine') return null;
@@ -64,7 +94,7 @@ export function loadConfig(env: Env): Config {
 	const demo = env.DEMO === '1';
 	const dataDir = env.DATA_DIR?.trim() || 'data';
 	const databasePath = resolve(dataDir, demo ? 'demo.db' : 'app.db');
-	if (demo) return { demo, databasePath, proxmox: null, ownVmid: DEMO_OWN_VMID };
+	if (demo) return { demo, databasePath, proxmox: null, helper: null, ownVmid: DEMO_OWN_VMID };
 
 	const urls = parseUrls(required(env, 'PVE_URLS'));
 	if (urls.length === 0) throw new Error('PVE_URLS ist leer.');
@@ -73,6 +103,7 @@ export function loadConfig(env: Env): Config {
 		throw new Error('PVE_TOKEN_ID muss so aussehen: nutzer@pve!name');
 	}
 	const caFile = env.PVE_CA_FILE?.trim();
+	const ca = caFile ? readFileSync(caFile, 'utf8') : undefined;
 	return {
 		demo,
 		databasePath,
@@ -81,8 +112,9 @@ export function loadConfig(env: Env): Config {
 			urls,
 			tokenId,
 			tokenSecret: readSecret(env),
-			ca: caFile ? readFileSync(caFile, 'utf8') : undefined
-		}
+			ca
+		},
+		helper: parseHelper(env, ca)
 	};
 }
 

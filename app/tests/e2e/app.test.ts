@@ -61,7 +61,7 @@ test('Dienst lässt sich anpassen, Eingaben überstehen die Aktualisierung', asy
 	await login(page);
 	await page.goto('/dienst/203');
 	const name = page.getByLabel('Name', { exact: true });
-	await page.getByText('Name, Icon und Link anpassen').click();
+	await page.getByText('Dienst anpassen').click();
 	await name.fill('Kochbuch');
 	await page.waitForResponse((r) => r.url().includes('__data.json'), { timeout: 15_000 });
 	await expect(name).toHaveValue('Kochbuch');
@@ -88,7 +88,7 @@ test('Dienst lässt sich anpassen, Eingaben überstehen die Aktualisierung', asy
 	await menu.click();
 	await expect(page.getByRole('button', { name: 'Zu Favoriten' })).toBeVisible();
 	await page.goto('/dienst/203');
-	await page.getByText('Name, Icon und Link anpassen').click();
+	await page.getByText('Dienst anpassen').click();
 	await name.fill('');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mealie');
@@ -100,7 +100,7 @@ test('Verlauf, Speicher und Einstellungen', async ({ page }) => {
 	await page.getByRole('link', { name: 'Woche' }).click();
 	await expect(page).toHaveURL(/zeitraum=woche/);
 	await expect(page.getByRole('img', { name: /^CPU: Verlauf/ })).toBeVisible();
-	await expect(page.getByText('/mnt/medien')).toBeVisible();
+	await expect(page.getByText('Nicht im Backup, weil vom Host eingebunden: /mnt/medien')).toBeVisible();
 	await expectNoSidewaysScroll(page);
 
 	await page.goto('/speicher');

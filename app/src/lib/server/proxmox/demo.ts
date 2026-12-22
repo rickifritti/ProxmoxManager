@@ -2,7 +2,10 @@ import type {
 	ClusterNode,
 	Guest,
 	GuestType,
+	HistoryPoint,
 	HistoryRange,
+	NodeDetails,
+	NodeInterface,
 	Overview,
 	PowerAction,
 	Task,
@@ -14,7 +17,8 @@ export const demoScenarios = {
 	problems: 'Zwei Probleme',
 	healthy: 'Alles läuft',
 	'node-offline': 'Ein Host offline',
-	unreachable: 'Proxmox nicht erreichbar'
+	unreachable: 'Proxmox nicht erreichbar',
+	'no-helper': 'Ohne Update-Helfer'
 } as const;
 
 export type DemoScenario = keyof typeof demoScenarios;
@@ -84,10 +88,28 @@ interface DemoTask extends Omit<Task, 'state' | 'result' | 'endedAt'> {
 	effect?: () => void;
 }
 
-export function createDemoSource(
-	getScenario: () => DemoScenario,
-	speed = 1
-): ProxmoxSource & { reset(): void } {
+const hosts: Record<string, NodeDetails & { ip: string; ports: string[]; cpu: number; mem: number; net: number }> = {
+	'pve-1': { ip: '192.168.1.11', ports: ['enp1s0'], cpu: 0.14, mem: 14.2, net: 2.4e6, cpuModel: 'Intel(R) Core(TM) i5-12500T', sockets: 1, cores: 6, threads: 12, load: [1.12, 0.98, 1.04], swap: 0.1 * GB, maxSwap: 8 * GB, root: 18 * GB, maxRoot: 94 * GB, version: '9.1.4', kernel: '6.17.4-1-pve' },
+	'pve-2': { ip: '192.168.1.12', ports: ['enp2s0', 'enp3s0'], cpu: 0.21, mem: 27.9, net: 6.1e6, cpuModel: 'AMD Ryzen 7 5700G', sockets: 1, cores: 8, threads: 16, load: [2.31, 2.05, 1.88], swap: 0, maxSwap: 8 * GB, root: 27 * GB, maxRoot: 94 * GB, version: '9.1.4', kernel: '6.17.4-1-pve' },
+	'pve-3': { ip: '192.168.1.13', ports: ['enp1s0'], cpu: 0.09, mem: 11.4, net: 1.1e6, cpuModel: 'Intel(R) N305', sockets: 1, cores: 8, threads: 8, load: [0.61, 0.7, 0.66], swap: 0, maxSwap: 4 * GB, root: 36 * GB, maxRoot: 94 * GB, version: '9.1.2', kernel: '6.17.2-1-pve' }
+};
+const demoMac = (vmid: number) =>
+	`BC:24:11:${[vmid >> 8, vmid & 255, (vmid * 37) & 255].map((n) => n.toString(16).padStart(2, '0')).join(':')}`.toUpperCase();
+/** These are on their own network for devices that should stay apart. */
+const VLAN: Record<number, number> = { 204: 30, 305: 30 };
+
+/** What the demo of the update helper needs to change here */
+export interface DemoHost extends ProxmoxSource {
+	reset(): void;
+	addSnapshot(vmid: number, name: string): void;
+	poolShare(node: string): number;
+	isRunning(vmid: number): boolean;
+}
+
+export function createDemoSource(getScenario: () => DemoScenario, speed = 1): DemoHost {
+	const extraSnapshots = new Map<number, { name: string; at: number }[]>();
+	const poolUse = (node: string) =>
+		({ 'pve-1': 0.46, 'pve-2': getScenario() === 'problems' ? 0.88 : 0.71 })[node] ?? 0.39;
 	const start = Math.floor(Date.now() / 1000);
 	/** Guests switched on or off by the user, with the time of the change */
 	const changed = new Map<number, { running: boolean; at: number }>();
@@ -207,9 +229,9 @@ export function createDemoSource(
 			nodes,
 			guests: guests.map((entry) => toGuest(entry, scenario, now)),
 			pools: [
-				pool('pve-1', 794, 0.46, 0.12),
-				pool('pve-2', 1670, scenario === 'problems' ? 0.88 : 0.71, 0.24),
-				pool('pve-3', 348, 0.39, 0.09)
+				pool('pve-1', 794, poolUse('pve-1'), 0.12),
+				pool('pve-2', 1670, poolUse('pve-2'), 0.24),
+				pool('pve-3', 348, poolUse('pve-3'), 0.09)
 			].filter((entry) => !offline(entry.node)),
 			poolErrors: [],
 			storages: [
@@ -237,8 +259,15 @@ export function createDemoSource(
 		overview,
 		reset() {
 			changed.clear();
+			extraSnapshots.clear();
 			ownTasks = [];
 		},
+		addSnapshot(vmid, name) {
+			const at = Math.floor(Date.now() / 1000);
+			extraSnapshots.set(vmid, [{ name, at }, ...(extraSnapshots.get(vmid) ?? [])]);
+		},
+		poolShare: poolUse,
+		isRunning: (vmid) => toGuest(find(vmid), getScenario(), start).status === 'running',
 		async status({ vmid, node }) {
 			const scenario = check(node);
 			settle();
@@ -313,19 +342,82 @@ export function createDemoSource(
 				autostart: !guest.off,
 				osType: guest.type === 'lxc' ? 'debian' : guest.name.startsWith('windows') ? 'win11' : 'l26',
 				unprivileged: guest.type === 'lxc' ? true : null,
-				bindMounts: guest.bindMounts ?? []
+				bindMounts: guest.bindMounts ?? [],
+				nets: [
+					{
+						name: guest.type === 'lxc' ? 'eth0' : 'net0',
+						mac: demoMac(vmid),
+						bridge: 'vmbr0',
+						vlan: VLAN[vmid] ?? null,
+						firewall: vmid !== 104,
+						ip: guest.type === 'qemu' ? null : vmid < 200 ? `192.168.1.${vmid}/24` : 'dhcp',
+						ip6: null,
+						gateway: guest.type === 'lxc' && vmid < 200 ? '192.168.1.1' : null,
+						rate: null,
+						connected: true
+					}
+				]
 			};
 		},
 		async snapshots({ vmid, node }) {
 			check(node);
 			const { snapshot } = find(vmid);
-			return snapshot
-				? [{ name: snapshot, createdAt: start - 17 * DAY, description: 'Von Hand angelegt' }]
-				: [];
+			return [
+				...(extraSnapshots.get(vmid) ?? []).map(({ name, at }) => ({
+					name,
+					createdAt: at,
+					description: 'Vor dem Update angelegt von Heimnetz'
+				})),
+				...(snapshot
+					? [{ name: snapshot, createdAt: start - 17 * DAY, description: 'Von Hand angelegt' }]
+					: [])
+			];
 		},
-		async addresses({ vmid, node, type }) {
+		async interfaces({ vmid, node, type }) {
 			check(node);
-			return type === 'lxc' && !find(vmid).off ? [`192.168.1.${vmid % 250}`] : [];
+			if (type !== 'lxc') return [];
+			return [
+				{
+					name: 'eth0',
+					mac: demoMac(vmid),
+					addresses: [`192.168.${VLAN[vmid] ?? 1}.${vmid % 250}/24`, 'fe80::be24:11ff:fe00:' + vmid + '/64']
+				}
+			];
+		},
+		async node(name) {
+			check(name);
+			const host = hosts[name];
+			if (!host) throw new ProxmoxError('other', `500 hostname lookup '${name}' failed`);
+			return host;
+		},
+		async nodeNetwork(name): Promise<NodeInterface[]> {
+			check(name);
+			const { ip, ports } = hosts[name]!;
+			const base = { active: true, addresses: [], gateway: null, ports: [], vlanAware: false, comment: null };
+			const bonded = ports.length > 1;
+			return [
+				...(bonded ? [{ ...base, name: 'bond0', type: 'bond', ports }] : []),
+				...ports.map((port) => ({ ...base, name: port, type: 'eth' })),
+				{ ...base, name: 'vmbr0', type: 'bridge', addresses: [`${ip}/24`], gateway: '192.168.1.1', ports: bonded ? ['bond0'] : ports, vlanAware: true, comment: 'Heimnetz' },
+				...(name === 'pve-1' ? [{ ...base, name: 'wlp2s0', type: 'eth', active: false }] : [])
+			];
+		},
+		async nodeHistory(name, range) {
+			check(name);
+			const { cpu, mem, net, cores } = hosts[name]!;
+			const [step, count] = steps[range];
+			const end = Math.floor(Date.now() / 1000 / step) * step;
+			const seed = cores! + net / 1e6;
+			return Array.from({ length: count }, (_, i): HistoryPoint => {
+				const time = end - (count - 1 - i) * step;
+				return {
+					time,
+					cpu: clamp(cpu * (1.1 + 0.6 * wave(seed, time, 40 * step)), 0.01, 1),
+					mem: mem * GB * (1 + 0.04 * wave(seed + 1, time, 70 * step)),
+					netIn: net * Math.exp(1.2 * wave(seed + 2, time, 30 * step)),
+					netOut: 0.6 * net * Math.exp(1.4 * wave(seed + 3, time, 25 * step))
+				};
+			});
 		},
 		async history({ vmid, node }, range) {
 			const scenario = check(node);
@@ -336,11 +428,14 @@ export function createDemoSource(
 			return Array.from({ length: count }, (_, i) => {
 				const time = end - (count - 1 - i) * step;
 				const stopped = guest.off || (crashed && time > start - 25 * 60);
-				if (stopped) return { time, cpu: null, mem: null };
+				if (stopped) return { time, cpu: null, mem: null, netIn: null, netOut: null };
+				const net = 4e4 + 6e6 * guest.cpu;
 				return {
 					time,
 					cpu: clamp(guest.cpu * (1.1 + 0.8 * wave(vmid, time, 40 * step)), 0.002, 1),
-					mem: guest.memGb * GB * clamp(guest.memUse + 0.06 * wave(vmid + 1, time, 70 * step), 0, 1)
+					mem: guest.memGb * GB * clamp(guest.memUse + 0.06 * wave(vmid + 1, time, 70 * step), 0, 1),
+					netIn: net * Math.exp(1.2 * wave(vmid + 2, time, 30 * step)),
+					netOut: 1.8 * net * Math.exp(1.4 * wave(vmid + 3, time, 25 * step))
 				};
 			});
 		},

@@ -1,0 +1,48 @@
+import type { BackupChoice, HelperJob } from '../../types.ts';
+
+/** What a container tells about its update command. All of it is untrusted text. */
+export interface HelperContainer {
+	vmid: number;
+	error: string | null;
+	script: string;
+	/** The command points to a server that no longer exists */
+	retired: boolean;
+	versions: Record<string, string>;
+}
+
+export type HelperOrder =
+	| { type: 'update'; vmid: number; backup: BackupChoice; storage?: string; poolLimit: number; checkUrl?: string }
+	| { type: 'rollback'; vmid: number; job: string; checkUrl?: string };
+
+export interface LogChunk {
+	text: string;
+	next: number;
+	running: boolean;
+}
+
+/** The update helper on each Proxmox host. Implemented by real.ts and demo.ts. */
+export interface HelperSource {
+	has(node: string): boolean;
+	containers(node: string): Promise<HelperContainer[]>;
+	jobs(node: string): Promise<HelperJob[]>;
+	log(node: string, id: string, from: number): Promise<LogChunk>;
+	start(node: string, order: HelperOrder): Promise<HelperJob>;
+}
+
+export type HelperErrorKind = 'missing' | 'unreachable' | 'certificate' | 'auth' | 'refused' | 'other';
+
+export class HelperError extends Error {
+	readonly kind: HelperErrorKind;
+	/** Fixed code of a refused order, for example "busy" */
+	readonly code: string | null;
+	/** The order may have arrived before it failed */
+	readonly sent: boolean;
+
+	constructor(kind: HelperErrorKind, detail: string, code: string | null = null, sent = false) {
+		super(detail);
+		this.name = 'HelperError';
+		this.kind = kind;
+		this.code = code;
+		this.sent = sent;
+	}
+}

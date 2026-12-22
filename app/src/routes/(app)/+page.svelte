@@ -18,6 +18,7 @@
 	const home = $derived(data.home.ok ? data.home.value : null);
 	const running = $derived(home?.services.filter((s) => s.status === 'running').length ?? 0);
 	const off = $derived(home?.services.filter((s) => s.tone === 'off' && !s.busy).length ?? 0);
+	const updates = $derived(home?.services.filter((s) => s.update?.state === 'available').length ?? 0);
 	const groups = $derived(
 		home
 			? [
@@ -55,7 +56,7 @@
 			<h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{home.headline}</h1>
 			<p class="text-soft">
 				{#if home.services.length > 0}
-					{running} von {home.services.length} Diensten laufen{off > 0 ? `, ${off} aus` : ''}
+					{running} von {home.services.length} Diensten laufen{off > 0 ? `, ${off} aus` : ''}{updates > 0 ? ` · ${updates} ${updates === 1 ? 'Update' : 'Updates'} verfügbar` : ''}
 				{:else}
 					Es gibt keine Dienste, oder dem API-Token fehlt das Recht VM.Audit.
 				{/if}
@@ -105,16 +106,18 @@
 
 	<section class="mt-10">
 		<h2 class="section-title mb-3">Hosts</h2>
-		<ul class="card divide-y divide-line sm:flex sm:divide-x sm:divide-y-0">
+		<ul class="card divide-y divide-line overflow-hidden sm:flex sm:divide-x sm:divide-y-0">
 			{#each home.overview.nodes as node (node.name)}
-				<li class="flex min-w-0 flex-1 items-center justify-between gap-3 px-5 py-3.5">
-					<div class="min-w-0">
-						<h3 class="truncate font-medium">{node.name}</h3>
-						{#if data.tech && node.online}
-							<p class="text-sm text-soft">CPU {formatPercent(node.cpu)} · RAM {formatPercent(share(node.mem, node.maxMem))}</p>
-						{/if}
-					</div>
-					<StatusPill tone={node.online ? 'good' : 'bad'} label={node.online ? 'Online' : 'Offline'} />
+				<li class="min-w-0 flex-1 ">
+					<a class="flex min-h-16 items-center justify-between gap-3 px-5 py-3.5 hover:bg-sunken/50" href={resolve('/(app)/host/[node=node]', { node: node.name })}>
+						<span class="min-w-0">
+							<span class="block truncate font-medium">{node.name}</span>
+							{#if node.online}
+								<span class="block text-sm text-soft">CPU {formatPercent(node.cpu)} · RAM {formatPercent(share(node.mem, node.maxMem))}</span>
+							{/if}
+						</span>
+						<StatusPill tone={node.online ? 'good' : 'bad'} label={node.online ? 'Online' : 'Offline'} />
+					</a>
 				</li>
 			{/each}
 		</ul>

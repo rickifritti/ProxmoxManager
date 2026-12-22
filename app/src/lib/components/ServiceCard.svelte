@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Ellipsis from '@lucide/svelte/icons/ellipsis';
 	import ExternalLink from '@lucide/svelte/icons/external-link';
+	import Update from '@lucide/svelte/icons/circle-arrow-up';
 	import Star from '@lucide/svelte/icons/star';
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
@@ -53,7 +54,12 @@
 					href={resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(service.vmid) })}>{service.title}</a
 				>
 			</h3>
-			<ServiceState {service} />
+			<div class="flex flex-wrap items-center gap-x-3">
+				<ServiceState {service} />
+				{#if service.update?.state === 'available' && !service.updating}
+					<span class="inline-flex items-center gap-1 text-sm text-soft"><Update size={15} aria-hidden="true" />Update</span>
+				{/if}
+			</div>
 		</div>
 		<div class="relative -mr-1.5 flex">
 			{#if service.link}

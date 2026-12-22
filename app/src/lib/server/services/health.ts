@@ -2,12 +2,15 @@ import { availableActions, powerText } from '../../power.ts';
 import type {
 	AttentionItem,
 	Guest,
+	JobType,
 	Overview,
 	PowerAction,
 	Service,
 	ServiceSettings,
-	Tone
+	Tone,
+	UpdateInfo
 } from '../../types.ts';
+import { jobText } from '../../updates.ts';
 import { formatPercent } from '../../format.ts';
 import { guessApp } from './known-apps.ts';
 
@@ -38,6 +41,8 @@ export interface ServiceContext {
 	busy: PowerAction | null;
 	/** The user switched it off in this app */
 	turnedOff: boolean;
+	update?: UpdateInfo | null;
+	updating?: JobType | null;
 }
 
 const quiet: ServiceContext = { isOwn: false, nodeOnline: true, busy: null, turnedOff: false };
@@ -47,7 +52,7 @@ export function toService(
 	settings: ServiceSettings | undefined,
 	context: ServiceContext = quiet
 ): Service {
-	const { isOwn, busy, turnedOff } = context;
+	const { isOwn, busy, turnedOff, update = null, updating = null } = context;
 	const guess = guessApp(guest.name, guest.type);
 	const mayBeOff = settings?.mayBeOff ?? false;
 	return {
@@ -59,9 +64,12 @@ export function toService(
 		mayBeOff,
 		isOwn,
 		busy,
-		actions: availableActions({ status: guest.status, ...context }),
-		...(busy
-			? { tone: 'off' as const, stateLabel: `${powerText[busy].busy} …` }
+		update,
+		updating,
+		// Stopping a container in the middle of an update could break it.
+		actions: updating ? [] : availableActions({ status: guest.status, ...context }),
+		...(busy || updating
+			? { tone: 'off' as const, stateLabel: `${busy ? powerText[busy].busy : jobText[updating!].busy} …` }
 			: state(guest, mayBeOff || turnedOff))
 	};
 }
@@ -101,7 +109,7 @@ export function assess(
 	}
 	for (const service of services) {
 		// Already covered by the message about the host, or about to change anyway.
-		if (offline.has(service.node) || service.busy) continue;
+		if (offline.has(service.node) || service.busy || service.updating) continue;
 		const target = { kind: 'service', vmid: service.vmid } as const;
 		const id = `service-${service.vmid}`;
 		if (service.status === 'unknown') {
@@ -153,8 +161,11 @@ export function assess(
 			target: { kind: 'storage' }
 		});
 	}
-	return items.sort((a, b) => Number(b.tone === 'bad') - Number(a.tone === 'bad'));
+	return byUrgency(items);
 }
+
+export const byUrgency = (items: AttentionItem[]) =>
+	items.sort((a, b) => Number(b.tone === 'bad') - Number(a.tone === 'bad'));
 
 export function headline(items: AttentionItem[], serviceCount: number): string {
 	if (items.length === 1) return 'Eine Sache braucht dich';

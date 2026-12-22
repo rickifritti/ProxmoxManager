@@ -9,14 +9,14 @@
 	import PowerIcon from './PowerIcon.svelte';
 	import ServiceIcon from './ServiceIcon.svelte';
 
-	let { services }: { services: Service[] } = $props();
+	let { services, hosts }: { services: Service[]; hosts: string[] } = $props();
 	const control = getControl();
 	let dialog = $state<HTMLDialogElement>();
 	let query = $state('');
 	/** The chosen entry is kept by id, so fresh data cannot move the selection to another action. */
 	let activeId = $state<string | null>(null);
 
-	const results = $derived(control.searching ? search(buildEntries(services), query) : []);
+	const results = $derived(control.searching ? search(buildEntries(services, hosts), query) : []);
 	const active = $derived(results.find((entry) => entry.id === activeId) ?? null);
 
 	$effect(() => {
@@ -26,7 +26,7 @@
 
 	function select(value: string) {
 		query = value;
-		activeId = search(buildEntries(services), value)[0]?.id ?? null;
+		activeId = search(buildEntries(services, hosts), value)[0]?.id ?? null;
 	}
 	function close() {
 		control.searching = false;
@@ -44,6 +44,8 @@
 		if (entry.kind === 'action') control.run(entry, entry.action);
 		else if (entry.kind === 'link') window.open(entry.url, '_blank', 'noopener,noreferrer');
 		else if (entry.kind === 'service') void goto(resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(entry.vmid) }));
+		else if (entry.kind === 'update') void goto(resolve('/(app)/dienst/[vmid=vmid]#update', { vmid: String(entry.vmid) }));
+		else if (entry.kind === 'host') void goto(resolve('/(app)/host/[node=node]', { node: entry.name }));
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above
 		else void goto(pages[entry.path]);
 	}

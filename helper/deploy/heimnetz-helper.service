@@ -1,0 +1,22 @@
+[Unit]
+Description=Heimnetz Update-Helfer
+# The certificate lies in /etc/pve, which pve-cluster provides.
+After=network-online.target pve-cluster.service
+Wants=network-online.target
+Requires=pve-cluster.service
+
+[Service]
+EnvironmentFile=/etc/heimnetz-helper/env
+# Without the firewall rule the helper does not start.
+ExecStartPre=/usr/sbin/nft -f /etc/heimnetz-helper/firewall.nft
+ExecStart=/usr/local/sbin/heimnetz-helper
+Restart=on-failure
+RestartSec=5
+StateDirectory=heimnetz-helper
+StateDirectoryMode=0700
+UMask=0077
+# No sandbox options here: pct and vzdump need root, the LVM devices and the
+# mounts of the host. The helper limits itself to fixed job types instead.
+
+[Install]
+WantedBy=multi-user.target

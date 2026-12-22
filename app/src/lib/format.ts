@@ -13,6 +13,8 @@ export function formatBytes(bytes: number | null): string {
 	return `${number(value < 10 && unit > 0 ? 1 : 0).format(value)} ${units[unit]}`;
 }
 
+export const formatRate = (bytesPerSecond: number) => `${formatBytes(bytesPerSecond)}/s`;
+
 export function formatPercent(share: number | null): string {
 	if (share === null) return 'unbekannt';
 	return `${number(share < 0.1 ? 1 : 0).format(share * 100)} %`;

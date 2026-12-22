@@ -1,9 +1,12 @@
 import type {
 	Guest,
 	GuestConfig,
+	GuestInterface,
 	GuestStatus,
 	HistoryPoint,
 	HistoryRange,
+	NodeDetails,
+	NodeInterface,
 	Overview,
 	PowerAction,
 	Problem,
@@ -18,8 +21,12 @@ export interface ProxmoxSource {
 	overview(): Promise<Overview>;
 	config(guest: GuestRef): Promise<GuestConfig>;
 	snapshots(guest: GuestRef): Promise<Snapshot[]>;
-	addresses(guest: GuestRef): Promise<string[]>;
+	/** Empty for VMs: only the guest agent knows, and the token may not ask it */
+	interfaces(guest: GuestRef): Promise<GuestInterface[]>;
 	history(guest: GuestRef, range: HistoryRange): Promise<HistoryPoint[]>;
+	node(name: string): Promise<NodeDetails>;
+	nodeNetwork(name: string): Promise<NodeInterface[]>;
+	nodeHistory(name: string, range: HistoryRange): Promise<HistoryPoint[]>;
 	/** VMIDs that are not part of any backup job */
 	withoutBackupJob(): Promise<Set<number>>;
 	/** Current status, without the delay of up to ten seconds that overview() has */

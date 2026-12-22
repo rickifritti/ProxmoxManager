@@ -132,6 +132,8 @@ Drei Stufen: **Snapshot**, **Backup**, **Nichts**.
 ### Etappe 3: Update für einen Container
 - Update-Helfer mit Installationsanleitung und systemd-Dienst
 - Snapshot, Backup oder nichts, Live-Log, Funktionscheck, Zurückrollen
+- Seite pro Host: CPU, RAM, Speicher, Netzwerk (Schnittstellen und Verlauf), Dienste auf dem Host
+- Netzwerk pro Container und VM: Schnittstellen, IP, MAC, Bridge, VLAN, Firewall, Datenverkehr
 
 **Fertig, wenn:** Snapshot, Update und Zurückrollen an einem unwichtigen Testcontainer sauber laufen und ein Neustart der App das Update nicht unterbricht.
 

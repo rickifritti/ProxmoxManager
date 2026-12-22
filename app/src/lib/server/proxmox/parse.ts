@@ -2,8 +2,12 @@ import type {
 	ClusterNode,
 	Guest,
 	GuestConfig,
+	GuestInterface,
+	GuestNet,
 	GuestStatus,
 	HistoryPoint,
+	NodeDetails,
+	NodeInterface,
 	Snapshot,
 	StorageInfo,
 	Task,
@@ -150,7 +154,34 @@ export function parseConfig(value: unknown, type: 'lxc' | 'qemu'): GuestConfig {
 		autostart: flag(config.onboot),
 		osType: str(config.ostype),
 		unprivileged: type === 'lxc' ? flag(config.unprivileged) : null,
-		bindMounts
+		bindMounts,
+		nets: Object.entries(config)
+			.filter(([key]) => /^net\d+$/.test(key))
+			.sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
+			.map(([key, value]) => parseNet(key, str(value) ?? ''))
+	};
+}
+
+/** "name=eth0,bridge=vmbr0,hwaddr=BC:24:…" for containers, "virtio=BC:24:…,bridge=vmbr0" for VMs */
+function parseNet(key: string, value: string): GuestNet {
+	const options = new Map(
+		value.split(',').map((part): [string, string] => {
+			const at = part.indexOf('=');
+			return at < 0 ? [part, ''] : [part.slice(0, at), part.slice(at + 1)];
+		})
+	);
+	const mac = /(?:^|[,=])((?:[0-9a-f]{2}:){5}[0-9a-f]{2})(?:,|$)/i.exec(value)?.[1];
+	return {
+		name: options.get('name') || key,
+		mac: mac?.toUpperCase() ?? null,
+		bridge: options.get('bridge') || null,
+		vlan: num(options.get('tag')),
+		firewall: flag(options.get('firewall')),
+		ip: options.get('ip') || null,
+		ip6: options.get('ip6') || null,
+		gateway: options.get('gw') || null,
+		rate: num(options.get('rate')),
+		connected: !flag(options.get('link_down'))
 	};
 }
 
@@ -165,16 +196,68 @@ export function parseSnapshots(value: unknown): Snapshot[] {
 		.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0));
 }
 
-export function parseAddresses(value: unknown): string[] {
+export function parseInterfaces(value: unknown): GuestInterface[] {
 	return rows(value)
-		.filter((row) => row.name !== 'lo')
-		.map((row) => str(row.inet)?.split('/')[0])
-		.filter((address): address is string => Boolean(address));
+		.filter((row) => str(row.name) && row.name !== 'lo')
+		.map((row) => ({
+			name: String(row.name),
+			mac: str(row.hwaddr)?.toUpperCase() ?? null,
+			addresses: [str(row.inet), str(row.inet6)].filter(
+				(address): address is string => address !== null
+			)
+		}));
+}
+
+const part = (value: unknown): Raw => (typeof value === 'object' && value !== null ? (value as Raw) : {});
+
+export function parseNodeDetails(value: unknown): NodeDetails {
+	const row = part(value);
+	const [cpu, swap, root] = [part(row.cpuinfo), part(row.swap), part(row.rootfs)];
+	return {
+		cpuModel: str(cpu.model),
+		sockets: num(cpu.sockets),
+		cores: num(cpu.cores),
+		threads: num(cpu.cpus),
+		load: Array.isArray(row.loadavg)
+			? row.loadavg.map(num).filter((load): load is number => load !== null)
+			: [],
+		swap: num(swap.used),
+		maxSwap: num(swap.total),
+		root: num(root.used),
+		maxRoot: num(root.total),
+		version: str(row.pveversion)?.split('/')[1] ?? null,
+		kernel: str(part(row['current-kernel']).release)
+	};
+}
+
+export function parseNodeNetwork(value: unknown): NodeInterface[] {
+	return rows(value)
+		.filter((row) => str(row.iface) && row.iface !== 'lo')
+		.map((row) => ({
+			name: String(row.iface),
+			type: str(row.type) ?? 'unknown',
+			active: flag(row.active),
+			addresses: [str(row.cidr) ?? str(row.address), str(row.cidr6) ?? str(row.address6)].filter(
+				(address): address is string => address !== null
+			),
+			gateway: str(row.gateway),
+			ports: list(row.bridge_ports ?? row.slaves ?? row.ovs_ports ?? row['vlan-raw-device'], /\s+/),
+			vlanAware: flag(row.bridge_vlan_aware),
+			comment: str(row.comments)?.trim() || null
+		}))
+		.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
 }
 
 export function parseHistory(value: unknown): HistoryPoint[] {
 	return rows(value)
-		.map((row) => ({ time: num(row.time) ?? 0, cpu: num(row.cpu), mem: num(row.mem) }))
+		.map((row) => ({
+			time: num(row.time) ?? 0,
+			cpu: num(row.cpu),
+			// Hosts call it memused, guests mem.
+			mem: num(row.mem ?? row.memused),
+			netIn: num(row.netin),
+			netOut: num(row.netout)
+		}))
 		.filter((point) => point.time > 0)
 		.sort((a, b) => a.time - b.time);
 }

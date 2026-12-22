@@ -28,7 +28,8 @@ export async function setupDemo(db: DatabaseSync): Promise<void> {
 				icon: null,
 				link,
 				favorite,
-				mayBeOff: false
+				mayBeOff: false,
+				checkUrl: null
 			});
 		}
 	}

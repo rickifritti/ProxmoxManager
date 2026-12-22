@@ -12,5 +12,5 @@
 {#if pending}
 	<StatusPill tone="off" label="{powerText[pending].busy} …" busy />
 {:else}
-	<StatusPill tone={service.tone} label={service.stateLabel} busy={service.busy !== null} />
+	<StatusPill tone={service.tone} label={service.stateLabel} busy={service.busy !== null || service.updating !== null} />
 {/if}

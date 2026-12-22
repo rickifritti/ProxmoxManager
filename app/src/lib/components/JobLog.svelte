@@ -1,0 +1,36 @@
+<script lang="ts">
+	import { resolve } from '$app/paths';
+
+	let { vmid, job }: { vmid: number; job: string } = $props();
+
+	const MAX_CHARS = 400_000;
+	let text = $state('');
+	let ended = $state(false);
+	let note = $state('');
+	let box = $state<HTMLPreElement>();
+
+	$effect(() => {
+		const source = new EventSource(
+			resolve('/(app)/dienst/[vmid=vmid]/protokoll/[job=job]', { vmid: String(vmid), job })
+		);
+		text = '';
+		note = '';
+		ended = false;
+		source.onmessage = (event) => {
+			// Follow new lines, unless someone has scrolled up to read.
+			const follow = !box || box.scrollHeight - box.scrollTop - box.clientHeight < 40;
+			text = (text + (JSON.parse(event.data as string) as string)).slice(-MAX_CHARS);
+			if (follow) requestAnimationFrame(() => box?.scrollTo({ top: box.scrollHeight }));
+		};
+		source.addEventListener('ende', (event) => {
+			note = JSON.parse((event as MessageEvent<string>).data) as string;
+			ended = true;
+			source.close();
+		});
+		return () => source.close();
+	});
+</script>
+
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<!-- It scrolls, so the keyboard has to reach it. -->
+<pre bind:this={box} tabindex="0" role="log" aria-label="Protokoll" class="max-h-80 overflow-auto rounded-xl bg-sunken p-4 text-sm wrap-anywhere whitespace-pre-wrap">{text || (ended ? 'Das Protokoll ist leer.' : 'Protokoll wird geladen …')}{note}</pre>

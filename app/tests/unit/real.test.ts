@@ -94,7 +94,7 @@ describe('Proxmox-Anbindung', () => {
 	});
 	it('gibt aus der Konfiguration nur bekannte Felder weiter', async () => {
 		const config = await source().config({ vmid: 102, type: 'lxc', node: 'a' });
-		expect(config).toEqual({ autostart: true, osType: 'debian', unprivileged: false, bindMounts: ['/mnt/x'] });
+		expect(config).toEqual({ autostart: true, osType: 'debian', unprivileged: false, bindMounts: ['/mnt/x'], nets: [] });
 	});
 	it('zeigt die Übersicht auch, wenn ein Pool nicht lesbar ist', async () => {
 		answers['/nodes/a/disks/lvmthin'] = 500;
@@ -163,12 +163,58 @@ describe('Proxmox-Anbindung', () => {
 		expect(await source().task('a', 'B')).toEqual({ state: 'ok', result: 'OK' });
 	});
 	it('übernimmt Lücken im Verlauf', async () => {
-		answers['/nodes/a/lxc/101/rrddata'] = [{ time: 120, cpu: 0.5, mem: 7 }, { time: 60 }];
+		answers['/nodes/a/lxc/101/rrddata'] = [{ time: 120, cpu: 0.5, mem: 7, netin: 10, netout: 20 }, { time: 60 }];
 		expect(await source().history({ vmid: 101, type: 'lxc', node: 'a' }, 'hour')).toEqual([
-			{ time: 60, cpu: null, mem: null },
-			{ time: 120, cpu: 0.5, mem: 7 }
+			{ time: 60, cpu: null, mem: null, netIn: null, netOut: null },
+			{ time: 120, cpu: 0.5, mem: 7, netIn: 10, netOut: 20 }
 		]);
 		expect(requests.at(-1)?.url).toContain('timeframe=hour');
+	});
+	it('liest die Schnittstellen von Containern und VMs', async () => {
+		const guest = { vmid: 101, type: 'lxc', node: 'a' } as const;
+		answers['/nodes/a/lxc/101/config'] = {
+			net0: 'name=eth0,bridge=vmbr0,firewall=1,gw=192.168.1.1,hwaddr=bc:24:11:aa:bb:cc,ip=192.168.1.20/24,tag=30,type=veth',
+			net1: 'name=eth1,bridge=vmbr1,hwaddr=BC:24:11:AA:BB:CD,ip=dhcp,link_down=1,rate=12.5'
+		};
+		expect((await source().config(guest)).nets).toEqual([
+			{ name: 'eth0', mac: 'BC:24:11:AA:BB:CC', bridge: 'vmbr0', vlan: 30, firewall: true, ip: '192.168.1.20/24', ip6: null, gateway: '192.168.1.1', rate: null, connected: true },
+			{ name: 'eth1', mac: 'BC:24:11:AA:BB:CD', bridge: 'vmbr1', vlan: null, firewall: false, ip: 'dhcp', ip6: null, gateway: null, rate: 12.5, connected: false }
+		]);
+		answers['/nodes/a/qemu/200/config'] = { net0: 'virtio=BC:24:11:00:00:01,bridge=vmbr0' };
+		expect((await source().config({ vmid: 200, type: 'qemu', node: 'a' })).nets).toMatchObject([
+			{ name: 'net0', mac: 'BC:24:11:00:00:01', bridge: 'vmbr0', ip: null, firewall: false }
+		]);
+		answers['/nodes/a/lxc/101/interfaces'] = [
+			{ name: 'lo', inet: '127.0.0.1/8' },
+			{ name: 'eth0', hwaddr: 'bc:24:11:aa:bb:cc', inet: '192.168.1.20/24', inet6: 'fe80::1/64' }
+		];
+		expect(await source().interfaces(guest)).toEqual([
+			{ name: 'eth0', mac: 'BC:24:11:AA:BB:CC', addresses: ['192.168.1.20/24', 'fe80::1/64'] }
+		]);
+	});
+	it('liest Werte, Netz und Verlauf eines Hosts', async () => {
+		answers['/nodes/a/status'] = {
+			cpuinfo: { model: 'N305', cores: 8, cpus: 8, sockets: 1 }, loadavg: ['0.61', '0.70', '0.66'],
+			swap: { used: 0, total: 4 }, rootfs: { used: 3, total: 9 }, pveversion: 'pve-manager/9.1.4/abc',
+			'current-kernel': { release: '6.17.4-1-pve' }
+		};
+		expect(await source().node('a')).toEqual({
+			cpuModel: 'N305', sockets: 1, cores: 8, threads: 8, load: [0.61, 0.7, 0.66], swap: 0, maxSwap: 4,
+			root: 3, maxRoot: 9, version: '9.1.4', kernel: '6.17.4-1-pve'
+		});
+		answers['/nodes/a/status'] = {};
+		expect(await source().node('a')).toMatchObject({ cpuModel: null, load: [], root: null, version: null });
+		answers['/nodes/a/network'] = [
+			{ iface: 'vmbr0', type: 'bridge', active: 1, cidr: '192.168.1.11/24', gateway: '192.168.1.1', bridge_ports: 'enp1s0', bridge_vlan_aware: 1, comments: 'Heimnetz\n' },
+			{ iface: 'enp1s0', type: 'eth' }
+		];
+		expect(await source().nodeNetwork('a')).toEqual([
+			{ name: 'enp1s0', type: 'eth', active: false, addresses: [], gateway: null, ports: [], vlanAware: false, comment: null },
+			{ name: 'vmbr0', type: 'bridge', active: true, addresses: ['192.168.1.11/24'], gateway: '192.168.1.1', ports: ['enp1s0'], vlanAware: true, comment: 'Heimnetz' }
+		]);
+		answers['/nodes/a/rrddata'] = [{ time: 60, cpu: 0.1, memused: 5, netin: 1, netout: 2 }];
+		expect(await source().nodeHistory('a', 'day')).toEqual([{ time: 60, cpu: 0.1, mem: 5, netIn: 1, netOut: 2 }]);
+		expect(new Set(requests.map((r) => r.method))).toEqual(new Set(['GET']));
 	});
 	it('blendet den Eintrag „current“ bei Snapshots aus', async () => {
 		answers['/nodes/a/lxc/101/snapshot'] = [{ name: 'alt', snaptime: 1 }, { name: 'neu', snaptime: 2 }, { name: 'current' }];

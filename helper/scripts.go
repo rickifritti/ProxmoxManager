@@ -1,0 +1,79 @@
+package main
+
+import (
+	"regexp"
+	"strings"
+)
+
+// The scripts that run inside a container. They are fixed: nothing from a
+// request, a file or a container is ever inserted into them.
+const (
+	// TERM and PHS_SILENT are set here, because `pct exec` may stop passing on the
+	// environment. `clear` fails without a terminal, so it is replaced by nothing.
+	// `timeout` ends the update inside the container, where the host cannot reach it.
+	updateScript = `mkdir -p /tmp/.nc && printf '#!/bin/sh\n:\n' > /tmp/.nc/clear && chmod +x /tmp/.nc/clear
+: > /tmp/.heimnetz-start
+export PATH=/tmp/.nc:$PATH TERM=dumb PHS_SILENT=1
+timeout -k 30 3600 /usr/bin/update`
+
+	// The engine of the community scripts notes there what went wrong.
+	reasonScript = `f=$(find /root /tmp -maxdepth 1 -name '*.errinfo' -newer /tmp/.heimnetz-start 2>/dev/null | head -n1)
+[ -n "$f" ] || exit 0
+m=$(sed -n 's/^MESSAGE=//p' "$f" | head -n1)
+[ -n "$m" ] || m=$(sed -n 's/^COMMAND=//p' "$f" | head -n1)
+printf '%s' "$m" | head -c 300`
+
+	rebootScript = `[ -e /var/run/reboot-required ] && echo yes || echo no`
+
+	versionMarker = "@@heimnetz-versions@@"
+	inspectScript = `[ -f /usr/bin/update ] || exit 3
+head -c 65536 /usr/bin/update
+printf '\n%s\n' '` + versionMarker + `'
+for f in /root/.[a-zA-Z0-9]*; do
+[ -f "$f" ] && [ "$(wc -c < "$f")" -le 64 ] || continue
+printf '%s=' "${f##*/.}"; head -n1 "$f"; echo
+done`
+)
+
+// Inspection is what a container tells about its update command.
+type Inspection struct {
+	// Script is the name of the community script, for example "mealie". It may be empty.
+	Script string `json:"script"`
+	// Retired is set if the command still points to a server that was switched off.
+	// It would then report success without doing anything.
+	Retired bool `json:"retired"`
+	// Versions holds the version files in /root, for example {"mealie": "2.1.0"}.
+	Versions map[string]string `json:"versions"`
+}
+
+var (
+	scriptNames = []*regexp.Regexp{
+		regexp.MustCompile(`(?m)^\s*export\s+UPDATE_SCRIPT_NAME=["']?([a-zA-Z0-9._-]+)`),
+		regexp.MustCompile(`(?m)^\s*export\s+SCRIPT_SLUG=["']?([a-zA-Z0-9._-]+)`),
+		regexp.MustCompile(`/ct/([a-zA-Z0-9._-]+)\.sh`),
+	}
+	versionName  = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9._-]{0,60}$`)
+	versionValue = regexp.MustCompile(`^[a-z]{0,2}\d{1,8}([._+-][0-9A-Za-z]{1,16}){0,6}$`)
+)
+
+func parseInspection(output string) Inspection {
+	script, versions, _ := strings.Cut(output, "\n"+versionMarker+"\n")
+	result := Inspection{
+		Retired:  strings.Contains(script, "git.community-scripts.org"),
+		Versions: map[string]string{},
+	}
+	for _, pattern := range scriptNames {
+		if match := pattern.FindStringSubmatch(script); match != nil {
+			result.Script = match[1]
+			break
+		}
+	}
+	for line := range strings.Lines(versions) {
+		name, value, _ := strings.Cut(strings.TrimSpace(line), "=")
+		// Other small files may hold anything, so only real version numbers get through.
+		if versionName.MatchString(name) && versionValue.MatchString(value) {
+			result.Versions[name] = strings.TrimPrefix(value, "v")
+		}
+	}
+	return result
+}

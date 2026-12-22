@@ -1,0 +1,177 @@
+import type { DatabaseSync } from 'node:sqlite';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getBackupChoice, setBackupStorage } from '../../src/lib/server/db/settings.ts';
+import { openDatabase } from '../../src/lib/server/db/index.ts';
+import { createDemoHelper, demoReleases } from '../../src/lib/server/helper/demo.ts';
+import { HelperError, type HelperSource } from '../../src/lib/server/helper/source.ts';
+import { createDemoSource, type DemoHost, type DemoScenario } from '../../src/lib/server/proxmox/demo.ts';
+import { toService } from '../../src/lib/server/services/health.ts';
+import { Refused } from '../../src/lib/server/services/power.ts';
+import { createDemoReleases } from '../../src/lib/server/services/releases.ts';
+import { backupStorages, chooseStorage, createUpdates, type Updates } from '../../src/lib/server/services/updates.ts';
+import type { BackupChoice, Guest, StorageInfo } from '../../src/lib/types.ts';
+
+let scenario: DemoScenario;
+let db: DatabaseSync;
+let host: DemoHost;
+let helper: HelperSource;
+let updates: Updates;
+const nodes = ['pve-1', 'pve-2', 'pve-3'];
+
+beforeEach(async () => {
+	scenario = 'healthy';
+	db = openDatabase(':memory:');
+	host = createDemoSource(() => scenario, 200);
+	helper = createDemoHelper(host, () => scenario, 200);
+	updates = createUpdates({ helper, releases: createDemoReleases(demoReleases), db, ownVmid: 100, jobsTtl: 0 });
+	await updates.sync(nodes);
+});
+
+const guest = async (vmid: number): Promise<Guest> =>
+	(await host.overview()).guests.find((entry) => entry.vmid === vmid)!;
+const options = (choice: BackupChoice, change: Partial<Parameters<Updates['start']>[1]> = {}) => ({
+	choice, remember: false, bindMounts: [], storages: ['backup-nas'], checkUrl: 'http://192.168.1.20/', ...change
+});
+/** Runs an update to its end and returns the job. */
+async function run(vmid: number, choice: BackupChoice = 'snapshot', change = {}) {
+	const target = await guest(vmid);
+	await updates.start(target, options(choice, change));
+	return finished(target);
+}
+async function finished(target: Guest) {
+	await vi.waitFor(async () => {
+		await updates.sync(nodes);
+		expect(updates.active(target)).toBeNull();
+	}, 5000);
+	return updates.jobsOf(target)[0]!;
+}
+
+describe('Update starten', () => {
+	it('läuft mit Snapshot durch, und danach geht Zurückrollen', async () => {
+		const job = await run(203);
+		expect(job).toMatchObject({ state: 'done', verified: 'ok', changes: [{ from: '3.6.1', to: '3.8.0' }], problem: null });
+		expect(job.snapshot).toMatch(/^vor-update-\d{8}-\d{4}$/);
+		await vi.waitFor(async () => expect(updates.info(await guest(203))).toEqual({ state: 'current', installed: '3.8.0' }));
+
+		const target = await guest(203);
+		await updates.rollback(target, job.id, null);
+		expect(await finished(target)).toMatchObject({ type: 'rollback', state: 'done', snapshot: job.snapshot });
+		expect(updates.jobsOf(target)[1]?.rolledBack).toBe(true);
+	});
+	it('sperrt den eigenen Container und alles ohne Community Script', async () => {
+		const spy = vi.spyOn(helper, 'start');
+		const own = { ...(await guest(100)), tags: ['community-script'] };
+		await expect(updates.start(own, options('none'))).rejects.toThrow(Refused);
+		await expect(updates.rollback(own, 'x', null)).rejects.toThrow(Refused);
+		await expect(updates.start(await guest(301), options('none'))).rejects.toThrow(/nicht aktualisieren/);
+		expect(updates.info(own)).toBeNull();
+		expect(updates.info(await guest(301))).toBeNull();
+		expect(spy).not.toHaveBeenCalled();
+	});
+	it('prüft die Wahl der Sicherung', async () => {
+		const spy = vi.spyOn(helper, 'start');
+		const jellyfin = await guest(104);
+		await expect(updates.start(jellyfin, options('snapshot', { bindMounts: ['/mnt/medien'] }))).rejects.toThrow(/Snapshot geht hier nicht/);
+		await expect(updates.start(jellyfin, options('backup', { storages: [] }))).rejects.toThrow(/Einstellungen/);
+		await expect(updates.start(jellyfin, options('backup', { storages: ['a', 'b'] }))).rejects.toThrow(/Einstellungen/);
+		expect(spy).not.toHaveBeenCalled();
+		setBackupStorage(db, 'b');
+		await updates.start(jellyfin, options('backup', { storages: ['a', 'b'], bindMounts: ['/mnt/medien'] }));
+		expect(spy.mock.calls[0]?.[1]).toEqual({
+			type: 'update', vmid: 104, backup: 'backup', storage: 'b', poolLimit: 85, checkUrl: 'http://192.168.1.20/'
+		});
+		await finished(jellyfin);
+	});
+	it('ändert den Standard nur auf Wunsch', async () => {
+		expect(getBackupChoice(db, 203)).toBe('snapshot');
+		await run(203, 'none');
+		expect(getBackupChoice(db, 203)).toBe('snapshot');
+		await run(203, 'none', { remember: true });
+		expect(getBackupChoice(db, 203)).toBe('none');
+	});
+	it('gibt nur interne Adressen an den Helfer weiter', async () => {
+		const spy = vi.spyOn(helper, 'start');
+		await run(203, 'none', { checkUrl: 'https://example.org/' });
+		expect(spy.mock.calls[0]?.[1]).not.toHaveProperty('checkUrl');
+	});
+	it('lässt je Host nur ein Update zu', async () => {
+		const mealie = await guest(203);
+		await updates.start(mealie, options('snapshot'));
+		await expect(updates.start(mealie, options('snapshot'))).rejects.toThrow(/läuft schon ein Update/);
+		await expect(updates.start(await guest(205), options('snapshot'))).rejects.toThrow(/läuft schon ein Update/);
+		await finished(mealie);
+	});
+});
+
+describe('Ergebnisse', () => {
+	it.each([
+		[102, 'needs_input', 'Bitte selbst machen'],
+		[105, 'failed', 'Das Update ist fehlgeschlagen'],
+		[205, 'failed', 'Der Dienst antwortet nicht'],
+		[302, 'failed', 'Der Dienst ist gerade gesperrt'],
+		[304, 'failed', 'Der Update-Befehl ist veraltet']
+	] as const)('%i endet als %s: %s', async (vmid, state, title) => {
+		const job = await run(vmid);
+		expect(job).toMatchObject({ state, problem: { title } });
+		const service = toService(await guest(vmid), undefined);
+		expect(updates.attention([service])).toMatchObject([{ tone: 'warn', target: { vmid } }]);
+		updates.markSeen(service, job.id);
+		expect(updates.attention([service])).toEqual([]);
+	});
+	it('startet bei vollem Thin-Pool nicht', async () => {
+		scenario = 'problems';
+		const job = await run(203);
+		expect(job).toMatchObject({ state: 'failed', error: 'pool_full', snapshot: null });
+	});
+	it('rollt nie ohne passenden Snapshot zurück', async () => {
+		const job = await run(203, 'none');
+		await expect(updates.rollback(await guest(203), job.id, null)).rejects.toThrow(/keinen Snapshot/);
+		await expect(updates.rollback(await guest(203), 'gibt-es-nicht', null)).rejects.toThrow(/keinen Snapshot/);
+	});
+});
+
+describe('Versionen', () => {
+	it('unterscheidet verfügbar, aktuell und unbekannt', async () => {
+		await vi.waitFor(async () => expect(updates.info(await guest(203))?.state).toBe('available'));
+		expect(updates.info(await guest(103))).toEqual({ state: 'current', installed: '1.35.1' });
+		expect(updates.info(await guest(104))?.state).toBe('unknown');
+		expect(updates.info(await guest(304))).toMatchObject({ state: 'unknown', reason: expect.stringContaining('abgeschaltete') });
+	});
+});
+
+describe('Ohne Helfer', () => {
+	it('sagt, was fehlt, und startet nichts', async () => {
+		scenario = 'no-helper';
+		expect(updates.problem('pve-1')?.title).toBe('Der Update-Helfer fehlt');
+		expect(updates.info(await guest(203))).toMatchObject({ state: 'unknown' });
+		await expect(updates.start(await guest(203), options('snapshot'))).rejects.toThrow(/Update-Helfer fehlt/);
+	});
+	it('behält bei einem Ausfall den letzten Stand und bremst die Seite nicht', async () => {
+		await updates.sync(nodes);
+		const before = updates.jobsOf(await guest(103));
+		expect(before).toHaveLength(1);
+		vi.spyOn(helper, 'jobs').mockRejectedValue(new HelperError('unreachable', 'weg'));
+		await updates.sync(nodes);
+		expect(updates.jobsOf(await guest(103))).toEqual(before);
+		expect(updates.problem('pve-1')?.title).toContain('antwortet nicht');
+
+		vi.spyOn(helper, 'jobs').mockReturnValue(new Promise(() => undefined));
+		const slow = createUpdates({ helper, releases: createDemoReleases({}), db, ownVmid: 100 });
+		const begin = Date.now();
+		await slow.sync(nodes);
+		expect(Date.now() - begin).toBeLessThan(1500);
+	});
+});
+
+describe('Speicher für Backups', () => {
+	const storage = (name: string, node: string | null, change: Partial<StorageInfo> = {}): StorageInfo => ({
+		name, node, type: 'nfs', content: ['backup'], used: 1, size: 2, available: true, ...change
+	});
+	it('nimmt nur passende Speicher und rät nicht', () => {
+		const all = [storage('nas', null), storage('usb', 'a'), storage('usb', 'b'), storage('iso', 'a', { content: ['iso'] }), storage('weg', 'a', { available: false })];
+		expect(backupStorages(all, 'a')).toEqual(['nas', 'usb']);
+		expect(chooseStorage(null, ['nas', 'usb'])).toBeNull();
+		expect(chooseStorage(null, ['nas'])).toBe('nas');
+		expect(chooseStorage('usb', ['nas'])).toBeNull();
+	});
+});

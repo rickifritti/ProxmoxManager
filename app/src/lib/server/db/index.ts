@@ -42,6 +42,19 @@ const migrations = [
 		vmid INTEGER PRIMARY KEY,
 		at INTEGER NOT NULL
 	) STRICT;
+	`,
+	`
+	ALTER TABLE service_settings ADD COLUMN check_url TEXT;
+	ALTER TABLE service_settings ADD COLUMN backup_choice TEXT;
+	CREATE TABLE web_cache (
+		key TEXT PRIMARY KEY,
+		value TEXT NOT NULL,
+		fetched_at INTEGER NOT NULL
+	) STRICT;
+	CREATE TABLE seen_jobs (
+		id TEXT PRIMARY KEY,
+		at INTEGER NOT NULL
+	) STRICT;
 	`
 ];
 

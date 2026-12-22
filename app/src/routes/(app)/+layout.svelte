@@ -24,12 +24,12 @@
 	];
 	const isCurrent = (href: string) =>
 		href === '/'
-			? page.url.pathname === '/' || page.url.pathname.startsWith('/dienst/')
+			? page.url.pathname === '/' || /^\/(dienst|host)\//.test(page.url.pathname)
 			: page.url.pathname.startsWith(href);
 
 	// Keeps the page current while someone is looking at it, and faster while something happens.
 	const eager = $derived(
-		data.services.some((s) => s.busy) || data.operations.some((op) => op.state === 'running')
+		data.services.some((s) => s.busy || s.updating) || data.operations.some((op) => op.state === 'running')
 	);
 	$effect(() => {
 		let running = false;
@@ -104,4 +104,4 @@
 
 <Notices operations={data.operations} services={data.services} />
 <ConfirmStop />
-<SearchDialog services={data.services} />
+<SearchDialog services={data.services} hosts={data.hosts} />

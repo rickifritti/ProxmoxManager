@@ -12,7 +12,7 @@ const overview = (change: Partial<Overview> = {}): Overview => ({
 	nodes: [{ name: 'a', online: true, cpu: 0, cores: 1, mem: 0, maxMem: 1, uptime: 1 }], ...change
 });
 const check = (o: Overview, settings?: Partial<ServiceSettings>) => {
-	const full = { displayName: null, icon: null, link: null, favorite: false, mayBeOff: false, ...settings };
+	const full = { displayName: null, icon: null, link: null, favorite: false, mayBeOff: false, checkUrl: null, ...settings };
 	const services = o.guests.map((g) => toService(g, full));
 	const items = assess(o, services, 85);
 	return { items, services, text: headline(items, services.length) };

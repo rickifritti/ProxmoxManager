@@ -3,12 +3,14 @@ import type { ProxmoxConfig } from '../config.ts';
 import { cached } from '../cache.ts';
 import { ProxmoxClient } from './client.ts';
 import {
-	parseAddresses,
 	parseCluster,
 	parseConfig,
 	num,
 	parseGuests,
 	parseHistory,
+	parseInterfaces,
+	parseNodeDetails,
+	parseNodeNetwork,
 	parseNodes,
 	parsePools,
 	parseSnapshots,
@@ -22,6 +24,8 @@ import { ProxmoxError, type GuestRef, type ProxmoxSource } from './source.ts';
 
 const guestPath = (guest: GuestRef) =>
 	`/nodes/${encodeURIComponent(guest.node)}/${guest.type}/${guest.vmid}`;
+
+const nodePath = (name: string) => `/nodes/${encodeURIComponent(name)}`;
 
 export function createRealSource(config: ProxmoxConfig): ProxmoxSource {
 	const client = new ProxmoxClient(config);
@@ -108,11 +112,16 @@ export function createRealSource(config: ProxmoxConfig): ProxmoxSource {
 		},
 		config: (guest) => readConfig(guestPath(guest), guest.type),
 		snapshots: async (guest) => parseSnapshots(await client.get(`${guestPath(guest)}/snapshot`)),
-		addresses: async (guest) =>
-			// VMs would need the guest agent, which a read-only token may not ask.
+		interfaces: async (guest) =>
 			guest.type === 'lxc'
-				? parseAddresses(await client.get(`${guestPath(guest)}/interfaces`))
+				? parseInterfaces(await client.get(`${guestPath(guest)}/interfaces`))
 				: [],
+		node: async (name) => parseNodeDetails(await client.get(`${nodePath(name)}/status`)),
+		nodeNetwork: async (name) => parseNodeNetwork(await client.get(`${nodePath(name)}/network`)),
+		nodeHistory: async (name, range) =>
+			parseHistory(
+				await client.get(`${nodePath(name)}/rrddata`, { timeframe: range, cf: 'AVERAGE' })
+			),
 		history: async (guest, range) =>
 			parseHistory(
 				await client.get(`${guestPath(guest)}/rrddata`, { timeframe: range, cf: 'AVERAGE' })

@@ -1,0 +1,199 @@
+import type { HelperJob, JobState, JobStep } from '../../types.ts';
+import type { DemoHost, DemoScenario } from '../proxmox/demo.ts';
+import { HelperError, type HelperContainer, type HelperOrder, type HelperSource } from './source.ts';
+
+interface DemoApp {
+	node: string;
+	script: string;
+	/** null: the installed version is not known */
+	installed: string | null;
+	retired?: boolean;
+	/** How an update ends. Without it, everything goes well. */
+	ends?: { code: number; line: string } | 'silent';
+}
+
+/** Together these containers show every way an update can end. */
+const apps: Record<number, DemoApp> = {
+	101: { node: 'pve-1', script: 'adguard', installed: null },
+	102: { node: 'pve-1', script: 'nginxproxymanager', installed: '2.13.4', ends: { code: 75, line: 'This update changes the Node.js major version. Run it interactively.' } },
+	103: { node: 'pve-1', script: 'vaultwarden', installed: '1.35.1' },
+	104: { node: 'pve-1', script: 'jellyfin', installed: null },
+	105: { node: 'pve-1', script: 'grafana', installed: '12.3.0', ends: { code: 100, line: 'E: Unable to fetch some archives, maybe run apt-get update?' } },
+	201: { node: 'pve-2', script: 'paperless-ngx', installed: '2.20.1' },
+	202: { node: 'pve-2', script: 'immich', installed: '2.3.1' },
+	203: { node: 'pve-2', script: 'mealie', installed: '3.6.1' },
+	205: { node: 'pve-2', script: 'uptimekuma', installed: '2.0.2', ends: 'silent' },
+	302: { node: 'pve-3', script: 'forgejo', installed: null },
+	303: { node: 'pve-3', script: 'postgresql', installed: null },
+	304: { node: 'pve-3', script: 'freshrss', installed: '1.27.1', retired: true }
+};
+
+/** Stands in for GitHub. A missing entry means that it cannot be compared. */
+export const demoReleases: Record<string, string> = {
+	nginxproxymanager: '2.13.5',
+	vaultwarden: '1.35.1',
+	grafana: '12.3.1',
+	'paperless-ngx': '2.20.3',
+	immich: '2.4.0',
+	mealie: '3.8.0',
+	uptimekuma: '2.0.2',
+	freshrss: '1.28.0'
+};
+
+interface DemoJob extends HelperJob {
+	node: string;
+	log: string;
+}
+
+export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario, speed = 1): HelperSource & { reset(): void } {
+	const now = () => Math.floor(Date.now() / 1000);
+	let jobs: DemoJob[] = [];
+	const versions = new Map<number, string>();
+	/** Jobs of an earlier demo case stop when this changes. */
+	let round = 0;
+	let counter = 0;
+
+	const newJob = (node: string, vmid: number, type: HelperJob['type']): DemoJob => ({
+		id: (0x1000 + counter++).toString(16).padStart(16, '0'), node, type, vmid, backup: null, state: 'running',
+		step: 'check', error: null, detail: null, snapshot: null, backedUp: false, rolledBack: false, verified: null,
+		changes: [], rebootRequired: false, startedAt: now(), endedAt: null, log: ''
+	});
+	function reset() {
+		round++;
+		versions.clear();
+		const old = newJob('pve-1', 103, 'update');
+		jobs = [
+			{
+				...old, backup: 'snapshot', state: 'done', step: 'verify', verified: 'ok', startedAt: now() - 262_000,
+				endedAt: now() - 261_820, changes: [{ name: 'vaultwarden', from: '1.34.3', to: '1.35.1' }],
+				log: '== Prüfen\n== Snapshot vor-update\n== Update von vaultwarden\nUpdated successfully!\n== Der Dienst antwortet mit 200 OK\n'
+			}
+		];
+	}
+	reset();
+
+	function check(node: string) {
+		if (getScenario() === 'no-helper') throw new HelperError('missing', `HELPERS enthält ${node} nicht`);
+		if (getScenario() === 'node-offline' && node === 'pve-3') {
+			throw new HelperError('unreachable', '192.168.1.13:8010: EHOSTUNREACH');
+		}
+	}
+
+	async function run(job: DemoJob, order: HelperOrder) {
+		const mine = round;
+		const app = apps[job.vmid];
+		const say = async (line: string, seconds = 0.5) => {
+			await new Promise((resolve) => setTimeout(resolve, (seconds * 1000) / speed));
+			if (mine !== round) throw new Error('reset');
+			job.log += `${line}\n`;
+		};
+		const end = (state: JobState, error: string | null = null, detail: string | null = null) =>
+			Object.assign(job, { state, error, detail, endedAt: now() });
+		const step = (name: JobStep) => (job.step = name);
+
+		await say('== Prüfen');
+		if (!host.isRunning(job.vmid)) return end('failed', 'not_running', 'Der Container läuft nicht');
+		if (order.type === 'update') {
+			if (job.vmid === 302) return end('failed', 'locked', 'backup');
+			const share = host.poolShare(job.node) * 100;
+			await say(`== Thin-Pool pve/data: Daten ${share.toFixed(1)} %, Metadaten 24.0 %`);
+			if (share >= order.poolLimit) {
+				return end('failed', 'pool_full', `pve/data: Daten ${share.toFixed(1)} %, Metadaten 24.0 %, Grenze ${order.poolLimit} %`);
+			}
+			if (app?.retired) return end('failed', 'retired_source', 'git.community-scripts.org in /usr/bin/update');
+
+			step('backup');
+			if (order.backup === 'snapshot') {
+				const local = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000);
+				const stamp = local.toISOString().replace(/[-:]/g, '');
+				const name = `vor-update-${stamp.slice(0, 8)}-${stamp.slice(9, 13)}`;
+				await say(`== Snapshot ${name}`);
+				await say(`  Logical volume "snap_vm-${job.vmid}-disk-0_${name}" created.`, 1);
+				host.addSnapshot(job.vmid, name);
+				job.snapshot = name;
+			} else if (order.backup === 'backup') {
+				await say(`== Backup nach ${order.storage}`);
+				for (const line of ['starting new backup job', 'creating vzdump archive', 'archive file size: 412MB', 'Backup job finished successfully']) {
+					await say(`INFO: ${line}`, 0.8);
+				}
+				job.backedUp = true;
+			} else await say('== Ohne Sicherung');
+
+			step('update');
+			await say(`== Update von ${app?.script}`);
+			for (const line of ['Checking for update', 'Stopping Service', 'Stopped Service', 'Backing up Configuration', 'Backup completed', 'Deploying new release']) {
+				await say(line, 0.6);
+			}
+			if (typeof app?.ends === 'object') {
+				await say(app.ends.line);
+				return app.ends.code === 75
+					? end('needs_input', 'needs_input', app.ends.line)
+					: end('failed', 'update_failed', `Exit-Code ${app.ends.code}: ${app.ends.line}`);
+			}
+			await say('Starting Service');
+			await say('Updated successfully!');
+			const from = versions.get(job.vmid) ?? app?.installed;
+			const to = app && demoReleases[app.script];
+			if (app && from && to && from !== to) {
+				versions.set(job.vmid, to);
+				job.changes = [{ name: app.script, from, to }];
+			}
+		} else {
+			step('rollback');
+			await say(`== Zurückrollen auf ${job.snapshot}`);
+			await say('  Merging of volume finished.', 1.5);
+			versions.delete(job.vmid);
+			for (const other of jobs) if (other.id === order.job) other.rolledBack = true;
+		}
+
+		step('verify');
+		if (!order.checkUrl) await say('== Kein Funktionscheck, weil keine Adresse eingetragen ist');
+		else {
+			await say(`== Funktionscheck: ${order.checkUrl}`);
+			if (order.type === 'update' && app?.ends === 'silent') {
+				await say('', 2);
+				job.verified = 'failed';
+				return end('failed', 'not_answering', `Get "${order.checkUrl}": connect: connection refused`);
+			}
+			await say('== Der Dienst antwortet mit 200 OK', 1);
+			job.verified = 'ok';
+		}
+		end('done');
+	}
+
+	return {
+		reset,
+		has: () => getScenario() !== 'no-helper',
+		async containers(node) {
+			check(node);
+			return Object.entries(apps)
+				.filter(([vmid, app]) => app.node === node && host.isRunning(Number(vmid)))
+				.map(([vmid, { script, installed, retired }]): HelperContainer => {
+					const version = versions.get(Number(vmid)) ?? installed;
+					return { vmid: Number(vmid), error: null, script, retired: retired ?? false, versions: version ? { [script]: version } : {} };
+				});
+		},
+		async jobs(node) {
+			check(node);
+			return jobs.filter((job) => job.node === node).map((job) => ({ ...job })).reverse();
+		},
+		async log(node, id, from) {
+			check(node);
+			const job = jobs.find((entry) => entry.id === id && entry.node === node);
+			if (!job) throw new HelperError('refused', '404 unknown_job', 'unknown_job');
+			return { text: job.log.slice(from), next: job.log.length, running: job.state === 'running' };
+		},
+		async start(node, order) {
+			check(node);
+			if (jobs.some((job) => job.node === node && job.state === 'running')) {
+				throw new HelperError('refused', '409 busy', 'busy');
+			}
+			const job = newJob(node, order.vmid, order.type);
+			if (order.type === 'update') job.backup = order.backup;
+			else job.snapshot = jobs.find((entry) => entry.id === order.job)?.snapshot ?? null;
+			jobs.push(job);
+			run(job, order).catch(() => undefined);
+			return { ...job };
+		}
+	};
+}

@@ -27,6 +27,12 @@ Der dritte Befehl zeigt den geheimen Wert (`value`) **nur einmal**. Er kommt in 
 pveum role modify Heimnetz --privs "VM.PowerMgmt" --append 1
 ```
 
+Soll die App auf der Seite eines Hosts auch die Bridges zeigen, braucht sie das Leserecht `SDN.Audit`. Ohne das Recht lässt Proxmox sie weg. Es ist freiwillig:
+
+```sh
+pveum role modify Heimnetz --privs "SDN.Audit" --append 1
+```
+
 Prüfen, was der Token darf:
 
 ```sh
@@ -94,6 +100,8 @@ systemctl start heimnetz
 ```
 
 Die App läuft dann unter <https://192.168.1.50>. Auf dem iPhone in Safari „Teilen“ und „Zum Home-Bildschirm“ wählen.
+
+Damit die App Container aktualisieren kann, fehlt noch der [Update-Helfer](update-helfer.md) auf den Hosts.
 
 ## Wenn etwas nicht klappt
 

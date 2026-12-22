@@ -1,22 +1,39 @@
 import { error, fail } from '@sveltejs/kit';
 import { getDb } from '#lib/server/db/index.ts';
 import { getAllServiceSettings, saveServiceSettings } from '#lib/server/db/settings.ts';
-import { loadDetails, loadHome } from '#lib/server/services/index.ts';
-import { parseServiceSettings } from '#lib/server/services/input.ts';
-import type { HistoryRange } from '#lib/types.ts';
+import {
+	describeUpdate,
+	loadDetails,
+	loadHome,
+	markJobSeen,
+	startRollback,
+	startUpdate
+} from '#lib/server/services/index.ts';
+import { parseBackup, parseServiceSettings } from '#lib/server/services/input.ts';
+import { Refused } from '#lib/server/services/power.ts';
+import { readRange } from '#lib/ranges.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-const ranges: Record<string, HistoryRange> = { stunde: 'hour', tag: 'day', woche: 'week' };
+/** Turns a refusal into a message next to the button. */
+async function answer(work: () => Promise<void>) {
+	try {
+		await work();
+		return { started: true };
+	} catch (error) {
+		if (error instanceof Refused) return fail(409, { updateMessage: error.message });
+		throw error;
+	}
+}
 
 export const load: PageServerLoad = async ({ params, url }) => {
 	const vmid = Number(params.vmid);
-	const rangeName = url.searchParams.get('zeitraum') ?? 'tag';
-	const range = Object.hasOwn(ranges, rangeName) ? ranges[rangeName]! : 'day';
+	const range = readRange(url);
 
 	const home = await loadHome();
 	if (!home.ok) return { found: false as const, problem: home.problem };
 	const service = home.value.services.find((entry) => entry.vmid === vmid);
 	if (!service) error(404, 'Diesen Dienst gibt es nicht (mehr).');
+	const details = await loadDetails(service, range);
 	return {
 		found: true as const,
 		service,
@@ -26,12 +43,27 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		),
 		nodeOnline: home.value.overview.nodes.some((n) => n.name === service.node && n.online),
 		tasks: home.value.tasks.filter((task) => task.vmid === vmid).slice(0, 5),
-		details: await loadDetails(service, range),
+		details,
+		update: describeUpdate(service, details, home.value.overview.storages),
 		settings: getAllServiceSettings(getDb()).get(vmid) ?? null
 	};
 };
 
 export const actions: Actions = {
+	update: async ({ request, params }) => {
+		const parsed = parseBackup(await request.formData());
+		if (!parsed.ok) return fail(400, { updateMessage: parsed.message });
+		return answer(() => startUpdate(Number(params.vmid), parsed.value.choice, parsed.value.remember));
+	},
+	rollback: async ({ request, params }) => {
+		const form = await request.formData();
+		if (form.get('confirmed') !== '1') return fail(400, { updateMessage: 'Zurückrollen braucht eine Bestätigung.' });
+		return answer(() => startRollback(Number(params.vmid), String(form.get('job') ?? '')));
+	},
+	seen: async ({ request, params }) => {
+		const form = await request.formData();
+		return answer(() => markJobSeen(Number(params.vmid), String(form.get('job') ?? '')));
+	},
 	settings: async ({ request, params }) => {
 		const vmid = Number(params.vmid);
 		const parsed = parseServiceSettings(await request.formData());

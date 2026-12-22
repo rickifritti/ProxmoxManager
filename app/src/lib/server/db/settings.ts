@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { ServiceSettings } from '../../types.ts';
+import type { BackupChoice, ServiceSettings } from '../../types.ts';
 
 interface Row {
 	vmid: number;
@@ -8,6 +8,7 @@ interface Row {
 	link: string | null;
 	favorite: number;
 	may_be_off: number;
+	check_url: string | null;
 }
 
 export const DEFAULT_POOL_LIMIT = 85;
@@ -22,7 +23,8 @@ export function getAllServiceSettings(db: DatabaseSync): Map<number, ServiceSett
 				icon: row.icon,
 				link: row.link,
 				favorite: row.favorite === 1,
-				mayBeOff: row.may_be_off === 1
+				mayBeOff: row.may_be_off === 1,
+				checkUrl: row.check_url
 			}
 		])
 	);
@@ -30,11 +32,12 @@ export function getAllServiceSettings(db: DatabaseSync): Map<number, ServiceSett
 
 export function saveServiceSettings(db: DatabaseSync, vmid: number, s: ServiceSettings): void {
 	db.prepare(
-		`INSERT INTO service_settings (vmid, display_name, icon, link, favorite, may_be_off)
-		 VALUES (?, ?, ?, ?, ?, ?)
+		`INSERT INTO service_settings (vmid, display_name, icon, link, favorite, may_be_off, check_url)
+		 VALUES (?, ?, ?, ?, ?, ?, ?)
 		 ON CONFLICT (vmid) DO UPDATE SET display_name = excluded.display_name, icon = excluded.icon,
-		 link = excluded.link, favorite = excluded.favorite, may_be_off = excluded.may_be_off`
-	).run(vmid, s.displayName, s.icon, s.link, s.favorite ? 1 : 0, s.mayBeOff ? 1 : 0);
+		 link = excluded.link, favorite = excluded.favorite, may_be_off = excluded.may_be_off,
+		 check_url = excluded.check_url`
+	).run(vmid, s.displayName, s.icon, s.link, s.favorite ? 1 : 0, s.mayBeOff ? 1 : 0, s.checkUrl);
 }
 
 export function setFavorite(db: DatabaseSync, vmid: number, favorite: boolean): void {
@@ -44,16 +47,41 @@ export function setFavorite(db: DatabaseSync, vmid: number, favorite: boolean): 
 	).run(vmid, favorite ? 1 : 0);
 }
 
-export function getPoolLimit(db: DatabaseSync): number {
-	const row = db.prepare("SELECT value FROM app_settings WHERE key = 'pool_limit'").get() as
-		| { value: string }
+/** How a service is saved before an update. New services start with a snapshot. */
+export function getBackupChoice(db: DatabaseSync, vmid: number): BackupChoice {
+	const row = db.prepare('SELECT backup_choice FROM service_settings WHERE vmid = ?').get(vmid) as
+		| { backup_choice: BackupChoice | null }
 		| undefined;
-	return row ? Number(row.value) : DEFAULT_POOL_LIMIT;
+	return row?.backup_choice ?? 'snapshot';
 }
 
-export function setPoolLimit(db: DatabaseSync, percent: number): void {
+export function setBackupChoice(db: DatabaseSync, vmid: number, choice: BackupChoice): void {
 	db.prepare(
-		`INSERT INTO app_settings (key, value) VALUES ('pool_limit', ?)
-		 ON CONFLICT (key) DO UPDATE SET value = excluded.value`
-	).run(String(percent));
+		`INSERT INTO service_settings (vmid, backup_choice) VALUES (?, ?)
+		 ON CONFLICT (vmid) DO UPDATE SET backup_choice = excluded.backup_choice`
+	).run(vmid, choice);
 }
+
+function getSetting(db: DatabaseSync, key: string): string | null {
+	const row = db.prepare('SELECT value FROM app_settings WHERE key = ?').get(key) as
+		| { value: string }
+		| undefined;
+	return row?.value ?? null;
+}
+
+function setSetting(db: DatabaseSync, key: string, value: string): void {
+	db.prepare(
+		`INSERT INTO app_settings (key, value) VALUES (?, ?)
+		 ON CONFLICT (key) DO UPDATE SET value = excluded.value`
+	).run(key, value);
+}
+
+export const getPoolLimit = (db: DatabaseSync) =>
+	Number(getSetting(db, 'pool_limit') ?? DEFAULT_POOL_LIMIT);
+export const setPoolLimit = (db: DatabaseSync, percent: number) =>
+	setSetting(db, 'pool_limit', String(percent));
+
+/** Where backups before an update go. null: not chosen yet. */
+export const getBackupStorage = (db: DatabaseSync) => getSetting(db, 'backup_storage');
+export const setBackupStorage = (db: DatabaseSync, name: string) =>
+	setSetting(db, 'backup_storage', name);

@@ -80,6 +80,59 @@ export interface GuestConfig {
 	osType: string | null;
 	unprivileged: boolean | null;
 	bindMounts: string[];
+	nets: GuestNet[];
+}
+
+/** A network interface as it is set up in Proxmox */
+export interface GuestNet {
+	/** Name inside a container. VMs only have the name of the setting, such as net0. */
+	name: string;
+	mac: string | null;
+	bridge: string | null;
+	vlan: number | null;
+	/** Only says that the filter is on for this interface. Rules are a different matter. */
+	firewall: boolean;
+	/** "dhcp", "manual" or a fixed address. null for VMs. */
+	ip: string | null;
+	ip6: string | null;
+	gateway: string | null;
+	/** Upper limit in MB/s */
+	rate: number | null;
+	connected: boolean;
+}
+
+/** What a running container says about its interface */
+export interface GuestInterface {
+	name: string;
+	mac: string | null;
+	addresses: string[];
+}
+
+export interface NodeDetails {
+	cpuModel: string | null;
+	sockets: number | null;
+	cores: number | null;
+	threads: number | null;
+	load: number[];
+	swap: number | null;
+	maxSwap: number | null;
+	/** System disk of the host */
+	root: number | null;
+	maxRoot: number | null;
+	version: string | null;
+	kernel: string | null;
+}
+
+export interface NodeInterface {
+	name: string;
+	type: string;
+	active: boolean;
+	addresses: string[];
+	gateway: string | null;
+	/** Physical ports of a bridge or bond */
+	ports: string[];
+	vlanAware: boolean;
+	comment: string | null;
 }
 
 export type HistoryRange = 'hour' | 'day' | 'week';
@@ -89,7 +142,12 @@ export interface HistoryPoint {
 	time: number;
 	cpu: number | null;
 	mem: number | null;
+	/** Bytes per second */
+	netIn: number | null;
+	netOut: number | null;
 }
+
+export type BackupChoice = 'snapshot' | 'backup' | 'none';
 
 export interface ServiceSettings {
 	displayName: string | null;
@@ -97,6 +155,8 @@ export interface ServiceSettings {
 	link: string | null;
 	favorite: boolean;
 	mayBeOff: boolean;
+	/** Asked after an update. null means: use the link. */
+	checkUrl: string | null;
 }
 
 export interface Service extends Guest {
@@ -113,6 +173,48 @@ export interface Service extends Guest {
 	busy: PowerAction | null;
 	/** What the user may do at the moment */
 	actions: PowerAction[];
+	/** null when this service cannot be updated by the app */
+	update: UpdateInfo | null;
+	/** An update or rollback that is running right now */
+	updating: JobType | null;
+}
+
+/** Unclear always means unknown, never current. */
+export type UpdateInfo =
+	| { state: 'checking' }
+	| { state: 'available'; installed: string; latest: string }
+	| { state: 'current'; installed: string }
+	| { state: 'unknown'; reason: string };
+
+export type JobType = 'update' | 'rollback';
+export type JobState = 'running' | 'done' | 'needs_input' | 'failed' | 'interrupted';
+export type JobStep = 'check' | 'backup' | 'update' | 'rollback' | 'verify';
+
+/** A job as the helper on the host keeps it. */
+export interface HelperJob {
+	id: string;
+	type: JobType;
+	vmid: number;
+	backup: BackupChoice | null;
+	state: JobState;
+	step: JobStep;
+	error: string | null;
+	detail: string | null;
+	/** Name of the snapshot, once it exists */
+	snapshot: string | null;
+	backedUp: boolean;
+	rolledBack: boolean;
+	verified: 'ok' | 'failed' | null;
+	changes: { name: string; from: string; to: string }[];
+	rebootRequired: boolean;
+	/** Unix time in seconds */
+	startedAt: number;
+	endedAt: number | null;
+}
+
+export interface Job extends HelperJob {
+	node: string;
+	problem: Problem | null;
 }
 
 export interface AttentionItem {

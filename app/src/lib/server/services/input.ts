@@ -1,5 +1,6 @@
 import { isIconName } from '../../icon-names.ts';
-import type { ServiceSettings } from '../../types.ts';
+import { isBackupChoice } from '../../updates.ts';
+import type { BackupChoice, ServiceSettings } from '../../types.ts';
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -27,6 +28,25 @@ export function parseLink(raw: string): Parsed<string | null> {
 	return { ok: true, value: url.href };
 }
 
+/**
+ * The helper only asks addresses in the home network, given as an IP. Returns
+ * null for anything else, which means that there is no check.
+ */
+export function internalAddress(raw: string | null): string | null {
+	if (!raw || !URL.canParse(raw)) return null;
+	const url = new URL(raw);
+	const host = url.hostname;
+	const isPrivate =
+		/^(10\.\d+|192\.168|172\.(1[6-9]|2\d|3[01]))\.\d+\.\d+$/.test(host) || /^\[f[cd][0-9a-f:]+\]$/.test(host);
+	return isPrivate && !url.username && !url.password ? url.href : null;
+}
+
+export function parseBackup(form: FormData): Parsed<{ choice: BackupChoice; remember: boolean }> {
+	const choice = form.get('backup');
+	if (!isBackupChoice(choice)) return { ok: false, message: 'Wähle, wie vor dem Update gesichert wird.' };
+	return { ok: true, value: { choice, remember: form.get('remember') === 'on' } };
+}
+
 export function parseServiceSettings(form: FormData): Parsed<ServiceSettings> {
 	const displayName = text(form, 'displayName');
 	if (displayName.length > 60) {
@@ -36,6 +56,13 @@ export function parseServiceSettings(form: FormData): Parsed<ServiceSettings> {
 	if (icon !== '' && !isIconName(icon)) return { ok: false, message: 'Dieses Icon gibt es nicht.' };
 	const link = parseLink(text(form, 'link'));
 	if (!link.ok) return link;
+	const check = parseLink(text(form, 'checkUrl'));
+	if (!check.ok || (check.value && !internalAddress(check.value))) {
+		return {
+			ok: false,
+			message: 'Die Adresse für den Funktionscheck braucht eine IP aus dem Heimnetz, zum Beispiel http://192.168.1.20:8096.'
+		};
+	}
 	return {
 		ok: true,
 		value: {
@@ -43,7 +70,8 @@ export function parseServiceSettings(form: FormData): Parsed<ServiceSettings> {
 			icon: icon || null,
 			link: link.value,
 			favorite: form.get('favorite') === 'on',
-			mayBeOff: form.get('mayBeOff') === 'on'
+			mayBeOff: form.get('mayBeOff') === 'on',
+			checkUrl: check.value
 		}
 	};
 }

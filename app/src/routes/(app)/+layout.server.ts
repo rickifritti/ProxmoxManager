@@ -13,6 +13,7 @@ export const load: LayoutServerLoad = async ({ locals, cookies }) => {
 		csrf: locals.session.csrfToken,
 		theme: theme === 'light' || theme === 'dark' ? theme : ('auto' as const),
 		services: home.ok ? home.value.services : [],
+		hosts: home.ok ? home.value.overview.nodes.map((node) => node.name) : [],
 		runningTasks: home.ok
 			? home.value.tasks.filter((task) => task.state === 'running').length
 			: 0,

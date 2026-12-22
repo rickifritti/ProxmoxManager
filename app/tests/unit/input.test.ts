@@ -32,7 +32,7 @@ describe('Eingaben', () => {
 	it('prüft die Einstellungen eines Dienstes', () => {
 		expect(parseServiceSettings(form({ displayName: ' Filme ', icon: 'film', favorite: 'on' }))).toEqual({
 			ok: true,
-			value: { displayName: 'Filme', icon: 'film', link: null, favorite: true, mayBeOff: false }
+			value: { displayName: 'Filme', icon: 'film', link: null, favorite: true, mayBeOff: false, checkUrl: null }
 		});
 		expect(parseServiceSettings(form({ icon: 'constructor' })).ok).toBe(false);
 		expect(parseServiceSettings(form({ displayName: 'x'.repeat(61) })).ok).toBe(false);
