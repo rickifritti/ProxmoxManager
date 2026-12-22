@@ -60,7 +60,7 @@ describe('Installation auf dem Proxmox-Host', () => {
 case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inactive 9 1 9999 1%'; echo 'klein lvmthin active 9 1 10 1%'; echo 'ssd lvmthin active 9 1 500 1%' ;; vztmpl) echo 'local dir active 9 1 8 1%' ;; esac`);
 		program('pveam', `case "$1" in available) printf 'system debian-12-standard_12.7-1_amd64.tar.zst\\nsystem debian-13-standard_13.1-2_amd64.tar.zst\\nsystem debian-13-standard_13.6-1_amd64.tar.zst\\nsystem debian-13-standard_13.6-1_arm64.tar.zst\\n' ;; esac`);
 		program('pveum', `case "$1 $2 $3" in "user token add") echo '{"full-tokenid":"proxmoxmanager@pve!app-117","value":"${SECRET}"}' ;; "user token list") cat "$D/tokens" ;; "role list --output-format") cat "$D/roles" ;; "user list --output-format") cat "$D/users" ;; esac`);
-		program('pct', `case "$1" in mount) [ ! -f "$D/kaputt" ] || exit 1; echo "mounted CT $2 in '$D/rootfs'" ;; esac`);
+		program('pct', `umask >> "$D/umasks"; case "$1" in mount) [ ! -f "$D/kaputt" ] || exit 1; echo "mounted CT $2 in '$D/rootfs'" ;; esac`);
 		write(at('tokens'), '[]');
 		write(at('roles'), '[{"roleid":"PVEAdmin"}]');
 		write(at('users'), '[{"userid":"root@pam"}]');
@@ -68,7 +68,7 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 	const install = (...args: string[]) => {
 		// The same way as in the instructions
 		const script = readFileSync(join(REPO, 'deploy/install.sh'), 'utf8');
-		return spawnSync('bash', ['-c', script, '--', ...args], {
+		return spawnSync('bash', ['-c', `umask 077\n${script}`, '--', ...args], {
 			encoding: 'utf8',
 			env: { ...process.env, PATH: `${at('bin')}:${process.env.PATH}`, PVE_DIR: at('pve') }
 		});
@@ -91,6 +91,12 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		expect(config.proxmox?.urls.map(String)).toEqual(['https://192.168.1.11:8006/', 'https://192.168.1.12:8006/']);
 		expect(config).toMatchObject({ ownVmid: 117, appCaFile: '/etc/proxmoxmanager/certs/ca.crt' });
 		expect(statSync(at('rootfs/etc/proxmoxmanager/env')).mode & 0o077).toBe(0);
+
+		// With a stricter mask, Proxmox creates folders that the container cannot enter.
+		expect(new Set(readFileSync(at('umasks'), 'utf8').trim().split('\n'))).toEqual(new Set(['0022']));
+		expect(statSync(at('rootfs/etc/proxmoxmanager')).mode & 0o777).toBe(0o700);
+		expect(statSync(at('rootfs/etc/proxmoxmanager/first-login')).mode & 0o777).toBe(0o600);
+		expect(statSync(at('rootfs/etc/systemd/system/container-getty@1.service.d/override.conf')).mode & 0o777).toBe(0o644);
 
 		const password = readFileSync(at('rootfs/etc/proxmoxmanager/first-login'), 'utf8');
 		expect(password).toMatch(/^[0-9a-f]{20}$/);

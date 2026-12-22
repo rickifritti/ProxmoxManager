@@ -102,7 +102,8 @@ main() {
 	[ "$(id -u)" = 0 ] || stop "Bitte als root auf dem Proxmox-Host ausführen"
 	command -v pct > /dev/null || stop "Das ist kein Proxmox-Host"
 	[ -f "$PVE_DIR/pve-root-ca.pem" ] || stop "Die CA des Clusters fehlt: $PVE_DIR/pve-root-ca.pem"
-	umask 077
+	# Proxmox creates folders with this mask, and the container must be able to enter them.
+	umask 022
 	trap clean_up EXIT
 	WORK=$(mktemp -d)
 
@@ -144,11 +145,14 @@ main() {
 	tar -xzf "$WORK/$ASSET" -C "$WORK/app" --strip-components=1 --no-same-owner
 	version=$(cat "$WORK/app/VERSION")
 	[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || stop "Das Paket hat keine gültige Version"
-	mkdir -p "$root/opt/proxmoxmanager/releases" "$root/etc/proxmoxmanager"
+	mkdir -p "$root/opt/proxmoxmanager/releases"
 	mv "$WORK/app" "$root/opt/proxmoxmanager/releases/$version"
 	ln -s "releases/$version" "$root/opt/proxmoxmanager/current"
 	chmod -R u=rwX,go=rX "$root/opt/proxmoxmanager"
 
+	# From here on there are secrets, so only root may read the files.
+	umask 077
+	mkdir -p "$root/etc/proxmoxmanager"
 	cp "$PVE_DIR/pve-root-ca.pem" "$root/etc/proxmoxmanager/pve-root-ca.pem"
 	printf '%s\n' "$REPO" > "$root/etc/proxmoxmanager/repo"
 	login=$(openssl rand -hex 10)
@@ -168,12 +172,12 @@ main() {
 		# HELPERS=
 		# HELPER_TOKEN=
 	EOF
+	umask 022
 	# The console in Proxmox opens without a password. Only Proxmox users with
 	# the right to open it get there.
 	local getty="$root/etc/systemd/system/container-getty@1.service.d"
 	mkdir -p "$getty"
 	printf '%s\n' '[Service]' 'ExecStart=' 'ExecStart=-/sbin/agetty --autologin root --noclear --keep-baud tty%I 115200,38400,9600 $TERM' > "$getty/override.conf"
-	chmod 755 "$getty"; chmod 644 "$getty/override.conf"
 	chown -hR "$owner:$owner" "$root/opt/proxmoxmanager" "$root/etc/proxmoxmanager" "$getty"
 	sh "$root/opt/proxmoxmanager/current/container/apply.sh" "$root" "$owner"
 	pct unmount "$VMID" > /dev/null
