@@ -234,11 +234,15 @@ main() {
 	EOF
 	umask 022
 	set_root_password "$root"
-	# The password is for the console. Over the network, root only gets in with a key.
-	local ssh="$root/etc/ssh/sshd_config.d"
-	mkdir -p "$ssh"
+	# SSH is off by default, because nothing here needs it. The preset keeps
+	# systemd from turning it on again at the first start.
+	local ssh="$root/etc/ssh/sshd_config.d" units="$root/etc/systemd/system" presets="$root/etc/systemd/system-preset"
+	rm -f "$units/multi-user.target.wants/ssh.service" "$units/sockets.target.wants/ssh.socket"
+	mkdir -p "$ssh" "$presets"
+	printf 'disable ssh.service\ndisable ssh.socket\n' > "$presets/00-proxmoxmanager.preset"
+	# If someone turns it on later, root still only gets in with a key.
 	say "PermitRootLogin prohibit-password" > "$ssh/proxmoxmanager.conf"
-	chown -hR "$owner:$owner" "$root/opt/proxmoxmanager" "$root/etc/proxmoxmanager" "$ssh"
+	chown -hR "$owner:$owner" "$root/opt/proxmoxmanager" "$root/etc/proxmoxmanager" "$ssh" "$presets/00-proxmoxmanager.preset"
 	sh "$root/opt/proxmoxmanager/current/container/apply.sh" "$root" "$owner"
 	pct unmount "$VMID" > /dev/null
 	MOUNTED=''

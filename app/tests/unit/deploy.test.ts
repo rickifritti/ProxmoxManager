@@ -53,6 +53,8 @@ describe('Installation auf dem Proxmox-Host', () => {
 		mkdirSync(at('rootfs/etc/systemd/system'), { recursive: true });
 		mkdirSync(at('rootfs/etc/profile.d'));
 		mkdirSync(at('rootfs/opt'));
+		mkdirSync(at('rootfs/etc/systemd/system/multi-user.target.wants'));
+		for (const unit of ['ssh', 'cron']) symlinkSync(`/usr/lib/systemd/system/${unit}.service`, at(`rootfs/etc/systemd/system/multi-user.target.wants/${unit}.service`));
 		write(at('rootfs/etc/shadow'), 'root:*:20000:0:99999:7:::\ndaemon:*:20000:0:99999:7:::\n', 0o640);
 		program('id', 'echo 0');
 		program('stat', `echo ${uid}`);
@@ -148,6 +150,13 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 	it.each([[['--vmid', '1; reboot']], [['https://github.com/a/b/c']], [['https://example.org/a/b']], [['--storage', '$(x)']], [['--loeschen']]])('lehnt %j ab', (args) => {
 		expect(install(...args).status).toBe(1);
 		expect(existsSync(at('calls'))).toBe(false);
+	});
+	it('schaltet den SSH-Server der Vorlage aus, sonst nichts', () => {
+		expect(install().status).toBe(0);
+		const started = readdirSync(at('rootfs/etc/systemd/system/multi-user.target.wants'));
+		expect(started).not.toContain('ssh.service');
+		expect(started).toContain('cron.service');
+		expect(readFileSync(at('rootfs/etc/systemd/system-preset/00-proxmoxmanager.preset'), 'utf8')).toBe('disable ssh.service\ndisable ssh.socket\n');
 	});
 	it('setzt das Root-Passwort nur als Hash und zeigt es nirgends', () => {
 		const result = install();

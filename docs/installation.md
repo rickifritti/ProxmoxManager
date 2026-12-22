@@ -30,7 +30,7 @@ Am Ende stehen Name und Passwort für den ersten Login in der App. **Das Passwor
 
 Der Container muss die Proxmox-Hosts auf Port 8006 erreichen, für den Update-Helfer auch auf Port 8010. Liegt er in einem anderen VLAN, muss die Firewall dazwischen das erlauben. Zum ersten Start braucht er kein Internet, später für `update` und den Versionsvergleich schon.
 
-Die Konsole in Proxmox fragt nach Name (`root`) und dem Passwort aus Schritt 1. Per SSH kommt root damit nicht hinein, nur mit einem Schlüssel. Passwort vergessen: auf dem Host `pct exec <VMID> -- passwd` ausführen.
+Die Konsole in Proxmox fragt nach Name (`root`) und dem Passwort aus Schritt 1. SSH ist standardmäßig aus. Einschalten: `systemctl enable --now ssh`, ausschalten: `systemctl disable --now ssh`. Root meldet sich darüber mit einem Schlüssel an. Passwort vergessen: auf dem Host `pct exec <VMID> -- passwd` ausführen.
 
 **Container, die mit v0.0.5 oder früher angelegt wurden,** öffnen die Konsole weiter ohne Passwort. So stellst du sie um, in der Konsole des Containers:
 

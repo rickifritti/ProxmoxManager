@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.0.7
+
+### Geändert
+
+- Neue Container starten schlanker: SSH ist standardmäßig aus und lässt sich bei Bedarf einschalten, siehe `docs/installation.md`, Schritt 2.
+
 ## v0.0.6
 
 ### Neu
