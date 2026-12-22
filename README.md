@@ -7,10 +7,11 @@ Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und
 - **Updaten:** Container aus den Community Scripts aktualisieren, mit Snapshot oder Backup davor
 - **Zeitpläne:** Updates laufen nachts von selbst, das Ergebnis steht morgens auf der Startseite
 - **Backups im Blick:** Eine Ampel zeigt pro Dienst, ob und wann das letzte Backup geklappt hat
+- **Netzwerk:** Alle Container und VMs nach Netz und VLAN, mit IP-Adresse und Suche
 
 Die App läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac und iPhone öffnest du sie nur im Browser.
 
-> **Stand:** frühe Testversion. Installation, Container-Updates mit Snapshot (einzeln und mehrere nacheinander), Zurückrollen, Zeitpläne und die Backup-Ampel laufen auf einem echten Proxmox. Das automatische Löschen alter Update-Snapshots ist dort noch nicht erprobt. Probiere Updates zuerst an unwichtigen Containern.
+> **Stand:** frühe Testversion. Installation, Container-Updates mit Snapshot (einzeln und mehrere nacheinander), Zurückrollen, Zeitpläne, die Backup-Ampel und die Netzwerk-Seite laufen auf einem echten Proxmox. Das automatische Löschen alter Update-Snapshots ist dort noch nicht erprobt. Probiere Updates zuerst an unwichtigen Containern.
 
 ## So sieht es aus
 
@@ -37,6 +38,10 @@ Alle Bilder stammen aus dem Demo-Modus mit erfundenen Beispieldaten. Die Leiste 
 | Backups | Speicher |
 |---|---|
 | ![Backup-Seite, fehlgeschlagene und zu alte Backups stehen oben](docs/bilder/backups.png) | ![Speicher-Seite mit Füllstand und Prognose](docs/bilder/speicher.png) |
+
+**Netzwerk:** Welcher Dienst hat welche IP, in welchem VLAN und auf welchem Host? Doppelt vergebene IPs fallen sofort auf. Zu finden im Abschnitt „Netzwerk“ jedes Dienstes unter „Alle Netze ansehen“. Die IP von VMs kann die App nicht sehen.
+
+<img src="docs/bilder/netzwerk.png" width="560" alt="Seite Netzwerk mit allen Diensten nach IP sortiert und einem Hinweis auf eine doppelte IP">
 
 **Suche mit Cmd+K oder Strg+K**, auch für Aktionen: „jelly neu“ startet Jellyfin neu.
 

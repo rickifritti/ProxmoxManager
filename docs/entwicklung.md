@@ -65,7 +65,7 @@ Danach dazugekommen: **Zeitpläne** für Updates. Ein geplantes Update mit Snaps
 
 ### Am echten Proxmox noch offen
 
-App, Update-Helfer, Logs, Update mit Snapshot, Zurückrollen, Neustart der App während eines Updates, Lauf mit zwei Containern, Backup-Ampel und Zeitpläne laufen dort (v0.0.8, 22.12.2026). Es fehlt:
+App, Update-Helfer, Logs, Update mit Snapshot, Zurückrollen, Neustart der App während eines Updates, Lauf mit zwei Containern, Backup-Ampel, Zeitpläne und die Seite „Netzwerk“ laufen dort (v0.0.9, 22.12.2026). Es fehlt:
 
 - Automatisches Aufräumen: Nach der eingestellten Zeit (Standard 7 Tage) müssen alte Update-Snapshots verschwinden und eigene bleiben.
 
@@ -79,7 +79,7 @@ App, Update-Helfer, Logs, Update mit Snapshot, Zurückrollen, Neustart der App w
 
 - **Ein Netz ist Bridge plus VLAN.** Bridges mit gleichem Namen gelten auf allen Hosts als dasselbe Netz.
 - **Doppelte IPs** meldet die App nur innerhalb eines Netzes, auch gegen die Adressen der Hosts.
-- **Am echten Proxmox noch nicht geprüft.**
+- **Am echten Proxmox geprüft** am 22.12.2026 (v0.0.9).
 
 ### So arbeiten die Zeitpläne
 
