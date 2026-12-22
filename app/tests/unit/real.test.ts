@@ -9,7 +9,7 @@ import type { ProxmoxConfig } from '../../src/lib/server/config.ts';
 import { createRealSource } from '../../src/lib/server/proxmox/real.ts';
 
 const SECRET = '12345678-1234-1234-1234-123456789abc';
-const dir = mkdtempSync(join(tmpdir(), 'heimnetz-'));
+const dir = mkdtempSync(join(tmpdir(), 'proxmoxmanager-'));
 let server: Server;
 let ca: string;
 let url: URL;

@@ -1,6 +1,6 @@
 {
-	"name": "Heimnetz",
-	"short_name": "Heimnetz",
+	"name": "ProxmoxManager",
+	"short_name": "ProxmoxManager",
 	"lang": "de",
 	"start_url": "/",
 	"scope": "/",

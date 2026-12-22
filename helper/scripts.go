@@ -12,12 +12,12 @@ const (
 	// environment. `clear` fails without a terminal, so it is replaced by nothing.
 	// `timeout` ends the update inside the container, where the host cannot reach it.
 	updateScript = `mkdir -p /tmp/.nc && printf '#!/bin/sh\n:\n' > /tmp/.nc/clear && chmod +x /tmp/.nc/clear
-: > /tmp/.heimnetz-start
+: > /tmp/.proxmoxmanager-start
 export PATH=/tmp/.nc:$PATH TERM=dumb PHS_SILENT=1
 timeout -k 30 3600 /usr/bin/update`
 
 	// The engine of the community scripts notes there what went wrong.
-	reasonScript = `f=$(find /root /tmp -maxdepth 1 -name '*.errinfo' -newer /tmp/.heimnetz-start 2>/dev/null | head -n1)
+	reasonScript = `f=$(find /root /tmp -maxdepth 1 -name '*.errinfo' -newer /tmp/.proxmoxmanager-start 2>/dev/null | head -n1)
 [ -n "$f" ] || exit 0
 m=$(sed -n 's/^MESSAGE=//p' "$f" | head -n1)
 [ -n "$m" ] || m=$(sed -n 's/^COMMAND=//p' "$f" | head -n1)
@@ -31,7 +31,7 @@ timeout 20 journalctl -q -n 200 --no-pager --no-hostname -o short-iso
 elif [ -f /var/log/messages ]; then tail -n 200 /var/log/messages
 else echo 'Kein Journal und kein /var/log/messages' >&2; exit 3; fi`
 
-	versionMarker = "@@heimnetz-versions@@"
+	versionMarker = "@@proxmoxmanager-versions@@"
 	inspectScript = `[ -f /usr/bin/update ] || exit 3
 head -c 65536 /usr/bin/update
 printf '\n%s\n' '` + versionMarker + `'

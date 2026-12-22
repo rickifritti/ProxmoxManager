@@ -21,7 +21,7 @@
 	const load = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 </script>
 
-<svelte:head><title>{data.found ? data.node.name : 'Keine Verbindung'} · Heimnetz</title></svelte:head>
+<svelte:head><title>{data.found ? data.node.name : 'Keine Verbindung'} · ProxmoxManager</title></svelte:head>
 
 <div class="mx-auto max-w-3xl">
 <a href={resolve('/(app)')} class="-ml-2 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-soft hover:bg-sunken">

@@ -10,7 +10,7 @@ import { createRealHelper } from '../../src/lib/server/helper/real.ts';
 import { internalAddress } from '../../src/lib/server/services/input.ts';
 
 const TOKEN = 'ab'.repeat(32);
-const dir = mkdtempSync(join(tmpdir(), 'heimnetz-helper-'));
+const dir = mkdtempSync(join(tmpdir(), 'proxmoxmanager-helper-'));
 let server: Server;
 let ca: string;
 let url: URL;

@@ -37,7 +37,7 @@
 				: null;
 </script>
 
-<svelte:head><title>{home ? home.headline : 'Keine Verbindung'} · Heimnetz</title></svelte:head>
+<svelte:head><title>{home ? home.headline : 'Keine Verbindung'} · ProxmoxManager</title></svelte:head>
 
 {#if !data.home.ok}
 	<ProblemCard problem={data.home.problem} large />

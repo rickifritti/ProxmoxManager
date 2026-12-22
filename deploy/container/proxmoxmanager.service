@@ -1,0 +1,26 @@
+[Unit]
+Description=ProxmoxManager
+After=network-online.target proxmoxmanager-setup.service
+Wants=network-online.target proxmoxmanager-setup.service
+# Created by proxmoxmanager-setup as soon as the container has an address
+ConditionPathExists=/etc/proxmoxmanager/certs/app.crt
+
+[Service]
+User=proxmoxmanager
+WorkingDirectory=/opt/proxmoxmanager/current
+EnvironmentFile=/etc/proxmoxmanager/env
+ExecStart=/opt/proxmoxmanager/current/node/bin/node server.js
+Restart=on-failure
+RestartSec=2
+StateDirectory=proxmoxmanager
+StateDirectoryMode=0700
+UMask=0077
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

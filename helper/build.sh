@@ -3,6 +3,6 @@
 set -eu
 cd "$(dirname "$0")"
 mkdir -p dist
-CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o dist/heimnetz-helper .
-cp deploy/install.sh deploy/firewall.nft deploy/heimnetz-helper.service dist/
+CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags='-s -w' -o dist/proxmoxmanager-helper .
+cp deploy/install.sh deploy/firewall.nft deploy/proxmoxmanager-helper.service dist/
 echo "Fertig: helper/dist"

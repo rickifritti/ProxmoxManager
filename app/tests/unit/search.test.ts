@@ -22,7 +22,7 @@ describe('Suche', () => {
 	it('bietet nur an, was gerade geht', () => {
 		expect(find('jelly starten')).not.toContain('Jellyfin starten');
 		expect(find('test starten')).toEqual(['testcontainer starten']);
-		expect(find('heimnetz')).toEqual(['heimnetz']);
+		expect(find('proxmoxmanager')).toEqual(['proxmoxmanager']);
 	});
 	it('kommt mit Umlauten und Unsinn zurecht', () => {
 		expect(find('übers')).toEqual(['Übersicht']);

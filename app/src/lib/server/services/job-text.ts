@@ -39,7 +39,7 @@ const fallback: Text = ['Im Helfer ist etwas schiefgegangen', 'Die Originalmeldu
 
 const kinds: Record<Exclude<HelperErrorKind, 'refused'>, Text> = {
 	missing: ['Der Update-Helfer fehlt', 'Ohne ihn kann die App keine Container aktualisieren und keine Logs zeigen. Die Anleitung steht in docs/update-helfer.md.'],
-	unreachable: ['Der Update-Helfer antwortet nicht', 'Prüfe auf dem Host: systemctl status heimnetz-helper'],
+	unreachable: ['Der Update-Helfer antwortet nicht', 'Prüfe auf dem Host: systemctl status proxmoxmanager-helper'],
 	certificate: ['Das Zertifikat des Helfers ist nicht vertrauenswürdig', 'Prüfe HELPER_CA_FILE und die Adresse in HELPERS.'],
 	auth: ['Der Update-Helfer lehnt die App ab', 'Token oder Adresse der App stimmen nicht mit seinen Einstellungen überein.'],
 	other: fallback

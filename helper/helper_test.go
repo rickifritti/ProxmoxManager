@@ -37,7 +37,7 @@ const fakePct = `#!/bin/sh
 D='@DIR@'
 echo "pct $1 $2 $3 $4 $5 $6" | head -n1 >> "$D/calls"
 case "$1" in
-list) printf 'VMID Status Lock Name\n101 running app\n102 stopped aus\n150 running heimnetz\n' ;;
+list) printf 'VMID Status Lock Name\n101 running app\n102 stopped aus\n150 running proxmoxmanager\n' ;;
 config) cat "$D/config-$2" 2>/dev/null || { echo "Configuration file 'nodes/a/lxc/$2.conf' does not exist" >&2; exit 2; } ;;
 status) cat "$D/status" ;;
 snapshot) cat "$D/snapshot-out"; [ ! -s "$D/snapshot-out" ] || exit 255; echo "$3" >> "$D/snapshots" ;;
@@ -46,7 +46,7 @@ delsnapshot) [ ! -s "$D/delete-out" ] || { cat "$D/delete-out"; exit 255; }; gre
 rollback) echo rolled; exit "$(cat "$D/rollback-code")" ;;
 exec)
   case "$6" in
-  *heimnetz-versions*) cat "$D/inspect"; exit "$(cat "$D/inspect-code")" ;;
+  *proxmoxmanager-versions*) cat "$D/inspect"; exit "$(cat "$D/inspect-code")" ;;
   *journalctl*) cat "$D/journal"; exit "$(cat "$D/journal-code")" ;;
   *errinfo*) cat "$D/errinfo" ;;
   *reboot-required*) cat "$D/reboot" ;;
@@ -60,7 +60,7 @@ func newFakeHost(t *testing.T) *fakeHost {
 	t.Helper()
 	h := &fakeHost{t: t, dir: t.TempDir()}
 	h.set("config-101", "arch: amd64\nhostname: app\nostype: debian\nrootfs: local-lvm:vm-101-disk-0,size=4G\ntags: community-script;dns\n")
-	h.set("config-150", "hostname: heimnetz\nostype: debian\ntags: community-script\n")
+	h.set("config-150", "hostname: proxmoxmanager\nostype: debian\ntags: community-script\n")
 	h.set("status", "status: running\n")
 	h.set("inspect", "export UPDATE_SCRIPT_NAME=\"app\"\n"+versionMarker+"\napp=v1.0.0\n")
 	h.set("inspect-code", "0")

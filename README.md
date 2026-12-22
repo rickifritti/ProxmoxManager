@@ -1,4 +1,4 @@
-# Heimnetz
+# ProxmoxManager
 
 Web-Oberfläche für einen Proxmox-Cluster im Heimnetz. Stand: Etappe 4, ansehen, steuern und Container einzeln oder zusammen aktualisieren.
 
@@ -15,6 +15,18 @@ npm run demo
 Dann <http://localhost:3000> öffnen. Name `demo`, Passwort `demo`. Oben lässt sich zwischen fünf Beispielfällen wechseln.
 
 `npm run demo:lan` macht die Demo im Heimnetz sichtbar, zum Beispiel für das iPhone. Nur zum Ansehen benutzen: Jeder im Netz kann sich anmelden, und die Verbindung ist nicht verschlüsselt.
+
+## Auf Proxmox installieren
+
+Ein Befehl auf dem Proxmox-Host legt einen fertigen, ausgeschalteten Container an. Danach Netzwerk einstellen und starten. Neue Versionen holt im Container der Befehl `update`. Alles Weitere: [Installation](docs/installation.md).
+
+Dafür muss das GitHub-Projekt öffentlich sein und ein Release haben. Ein Tag wie `v1.0.0` löst das Release aus.
+
+| Teil | Wo |
+|---|---|
+| Installation auf dem Host | `deploy/install.sh` |
+| Erster Start, `update` und Dienste im Container | `deploy/container/` |
+| Paket bauen, auch lokal möglich | `deploy/build-release.sh` |
 
 ## Befehle in `app/`
 
@@ -47,13 +59,13 @@ Stand vom 22.12.2026. Dieser Abschnitt reicht, um in einem neuen Chat direkt wei
 | 4 Bulk-Update | Im Demo-Modus fertig, Test am echten Proxmox steht aus |
 | **5 Überwachung** | **Als Nächstes, noch nichts gebaut** |
 
-Zusätzlich gebaut: „Letzte Logs“ auf der Seite jedes Containers.
+Zusätzlich gebaut: „Letzte Logs“ auf der Seite jedes Containers, Installation mit einem Befehl und `update` im Container. Beides ist mit nachgebauten Proxmox-Befehlen getestet.
 
 ### Noch nie am echten Proxmox getestet
 
 App und Helfer liefen bisher nur auf dem MacBook. Vor dem ersten echten Lauf mit mehreren Containern:
 
-1. App nach [Installation](docs/installation.md) einrichten.
+1. GitHub-Projekt öffentlich machen, ein Release auslösen und die App nach [Installation](docs/installation.md) einrichten. Auch der Installer lief noch nie auf einem echten Host.
 2. Helfer nach [Update-Helfer](docs/update-helfer.md) auf einem Host einrichten.
 3. An einem unwichtigen Container Snapshot, Update und Zurückrollen ausprobieren, und die App während eines Updates neu starten. Erst dann ist Etappe 3 laut CLAUDE.md fertig.
 4. Danach einen Lauf mit zwei unwichtigen Containern starten und prüfen, ob alte Snapshots verschwinden und eigene bleiben.

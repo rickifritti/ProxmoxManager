@@ -17,7 +17,7 @@
 	};
 </script>
 
-<svelte:head><title>Anmelden · Heimnetz</title></svelte:head>
+<svelte:head><title>Anmelden · ProxmoxManager</title></svelte:head>
 <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4 py-10">
 	<div class="mb-6 self-start rounded-2xl bg-ink p-3 text-page"><House size={28} /></div>
 	<h1 class="text-3xl font-semibold tracking-tight">Anmelden</h1>

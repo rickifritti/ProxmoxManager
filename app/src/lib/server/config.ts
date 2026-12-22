@@ -24,6 +24,8 @@ export interface Config {
 	helper: HelperConfig | null;
 	/** VMID of the guest this app runs in. null if it runs outside of the cluster. */
 	ownVmid: number | null;
+	/** Certificate of the own CA, offered for download. null if there is none. */
+	appCaFile: string | null;
 }
 
 export const DEMO_OWN_VMID = 100;
@@ -94,7 +96,7 @@ export function loadConfig(env: Env): Config {
 	const demo = env.DEMO === '1';
 	const dataDir = env.DATA_DIR?.trim() || 'data';
 	const databasePath = resolve(dataDir, demo ? 'demo.db' : 'app.db');
-	if (demo) return { demo, databasePath, proxmox: null, helper: null, ownVmid: DEMO_OWN_VMID };
+	if (demo) return { demo, databasePath, proxmox: null, helper: null, ownVmid: DEMO_OWN_VMID, appCaFile: null };
 
 	const urls = parseUrls(required(env, 'PVE_URLS'));
 	if (urls.length === 0) throw new Error('PVE_URLS ist leer.');
@@ -114,7 +116,8 @@ export function loadConfig(env: Env): Config {
 			tokenSecret: readSecret(env),
 			ca
 		},
-		helper: parseHelper(env, ca)
+		helper: parseHelper(env, ca),
+		appCaFile: env.APP_CA_FILE?.trim() || null
 	};
 }
 

@@ -12,76 +12,65 @@ Der Helfer läuft als root. Deshalb ist er eng begrenzt:
 
 In den Beispielen hat der Host die Adresse `192.168.1.11`, die App `192.168.1.50` und ihr Container die VMID `150`.
 
-## 1. Bauen (MacBook)
+## 1. Auf den ersten Host bringen
+
+Auf dem Proxmox-Host als root:
 
 ```sh
-cd helper
-./build.sh
+mkdir -p /root/proxmoxmanager-helper
+curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper
 ```
 
-Das legt alles nach `helper/dist`. Die Hosts brauchen dafür nichts Zusätzliches.
-
-## 2. Auf den ersten Host bringen
-
-```sh
-# MacBook
-ssh root@192.168.1.11 mkdir -p /root/heimnetz-helper
-scp dist/* root@192.168.1.11:/root/heimnetz-helper/
-```
+Ohne Release geht es auch vom MacBook: `helper/build.sh` legt dieselben Dateien nach `helper/dist`.
 
 ```sh
 # Host: IP dieses Hosts, IP der App, VMID der App
-sh /root/heimnetz-helper/install.sh 192.168.1.11 192.168.1.50 150
+sh /root/proxmoxmanager-helper/install.sh 192.168.1.11 192.168.1.50 150
 ```
 
 Das Skript prüft die Angaben und macht dann Folgendes:
 
 | Was | Wo |
 |---|---|
-| Programm | `/usr/local/sbin/heimnetz-helper` |
-| Einstellungen, Token und Firewall-Regel | `/etc/heimnetz-helper/` |
-| Dienst, der mit dem Host startet | `/etc/systemd/system/heimnetz-helper.service` |
-| Stand und Protokolle der Aufträge | `/var/lib/heimnetz-helper/` |
+| Programm | `/usr/local/sbin/proxmoxmanager-helper` |
+| Einstellungen, Token und Firewall-Regel | `/etc/proxmoxmanager-helper/` |
+| Dienst, der mit dem Host startet | `/etc/systemd/system/proxmoxmanager-helper.service` |
+| Stand und Protokolle der Aufträge | `/var/lib/proxmoxmanager-helper/` |
 
 Die Firewall-Regel betrifft nur Port 8010. Ist auf dem Host zusätzlich die Proxmox-Firewall eingeschaltet, muss sie Port 8010 für die IP der App erlauben.
 
 Als Zertifikat nutzt der Helfer das des Hosts (`/etc/pve/local/pve-ssl.pem`). Die App kennt die passende CA schon.
 
-## 3. Weitere Hosts
+## 2. Weitere Hosts
 
-Alle Hosts brauchen denselben Token. Hole ihn einmal vom ersten Host, dann bringt `scp dist/*` ihn auf die anderen mit:
-
-```sh
-# MacBook, im Ordner helper
-scp root@192.168.1.11:/etc/heimnetz-helper/token dist/token
-```
-
-Danach Schritt 2 für jeden Host mit seiner eigenen IP wiederholen. Zum Schluss den Token vom MacBook und aus den Kopierordnern löschen:
+Alle Hosts brauchen denselben Token. Lade auf jedem weiteren Host zuerst das Paket wie in Schritt 1. Hole dann den Token vom ersten Host dazu, bevor du das Skript mit der IP **dieses** Hosts startest:
 
 ```sh
-rm dist/token                             # MacBook
-rm -f /root/heimnetz-helper/token         # auf jedem weiteren Host
+# Weiterer Host
+scp root@192.168.1.11:/etc/proxmoxmanager-helper/token /root/proxmoxmanager-helper/token
+sh /root/proxmoxmanager-helper/install.sh 192.168.1.12 192.168.1.50 150
+rm /root/proxmoxmanager-helper/token
 ```
 
-## 4. App verbinden
+## 3. App verbinden
 
-Im App-Container in `/etc/heimnetz/env` ergänzen. Die Namen sind die der Hosts in Proxmox:
+Im App-Container in `/etc/proxmoxmanager/env` ergänzen. Die Namen sind die der Hosts in Proxmox:
 
 ```sh
 HELPERS=pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010
-HELPER_TOKEN=<Inhalt von /etc/heimnetz-helper/token>
+HELPER_TOKEN=<Inhalt von /etc/proxmoxmanager-helper/token>
 ```
 
-Dann `systemctl restart heimnetz`. Auf der Seite jedes Hosts steht jetzt „Update-Helfer: Verbunden“.
+Dann `systemctl restart proxmoxmanager`. Auf der Seite jedes Hosts steht jetzt „Update-Helfer: Verbunden“.
 
 Für den Versionsvergleich fragt die App GitHub nach dem neuesten Stand. Der App-Container braucht dafür Internet. Übertragen werden nur die Namen der Projekte.
 
-## 5. Mit einem Testcontainer ausprobieren
+## 4. Mit einem Testcontainer ausprobieren
 
 Nimm einen unwichtigen Container aus den Community Scripts, nicht gleich einen, den du brauchst.
 
 1. Mit „Snapshot“ aktualisieren und das Protokoll ansehen.
-2. Während ein Update läuft, die App neu starten: `systemctl restart heimnetz`. Das Update muss weiterlaufen.
+2. Während ein Update läuft, die App neu starten: `systemctl restart proxmoxmanager`. Das Update muss weiterlaufen.
 3. „Zurückrollen“ und prüfen, ob die alte Version wieder da ist.
 
 ## Gut zu wissen
@@ -89,7 +78,7 @@ Nimm einen unwichtigen Container aus den Community Scripts, nicht gleich einen, 
 - **Alte Snapshots löscht die App von selbst**, nach 7 Tagen (einstellbar) oder sobald es für den Container einen neueren gibt. Wird der Helfer mitten in einer Sicherung beendet, kann ein `vor-update-…` übrig bleiben, den er nicht kennt. Den in Proxmox von Hand löschen.
 - **App und Helfer brauchen denselben Stand.** Nach einem Update der App auch den Helfer auf jedem Host neu installieren.
 - **Backups** legt der Helfer zusätzlich an. Ältere löscht er dabei nicht.
-- **Neu installieren:** Schritt 1 und 2 wiederholen. Läuft gerade ein Update, wartet das Skript nicht, sondern bricht ab.
+- **Neu installieren:** Schritt 1 auf jedem Host wiederholen, der Token bleibt dabei erhalten. Läuft gerade ein Update, wartet das Skript nicht, sondern bricht ab.
 - **Ein Neustart des Helfers** bricht ein laufendes Update ab. Es gilt dann als „unterbrochen“ und startet nicht von selbst neu.
 
 ## „Der Update-Befehl ist veraltet“
@@ -107,7 +96,7 @@ pct exec 101 -- sed -i \
 
 ## Wenn etwas nicht klappt
 
-`journalctl -u heimnetz-helper -n 50` zeigt auf dem Host das Log.
+`journalctl -u proxmoxmanager-helper -n 50` zeigt auf dem Host das Log.
 
 | Meldung in der App | Ursache |
 |---|---|
@@ -119,8 +108,8 @@ pct exec 101 -- sed -i \
 ## Entfernen
 
 ```sh
-systemctl disable --now heimnetz-helper
-nft delete table inet heimnetz_helper
-rm -r /etc/heimnetz-helper /var/lib/heimnetz-helper /etc/systemd/system/heimnetz-helper.service /usr/local/sbin/heimnetz-helper
+systemctl disable --now proxmoxmanager-helper
+nft delete table inet proxmoxmanager_helper
+rm -r /etc/proxmoxmanager-helper /var/lib/proxmoxmanager-helper /etc/systemd/system/proxmoxmanager-helper.service /usr/local/sbin/proxmoxmanager-helper
 systemctl daemon-reload
 ```

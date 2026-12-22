@@ -28,7 +28,7 @@
 	}
 </script>
 
-<svelte:head><title>Einstellungen · Heimnetz</title></svelte:head>
+<svelte:head><title>Einstellungen · ProxmoxManager</title></svelte:head>
 <h1 class="text-3xl font-semibold tracking-tight">Einstellungen</h1>
 
 <div class="mt-6 grid max-w-2xl gap-4">
@@ -83,6 +83,18 @@
 			</p>
 		</form>
 	</section>
+
+	{#if data.hasCertificate}
+		<section class="card p-5 sm:p-6">
+			<h2 class="section-title">Warnung im Browser loswerden</h2>
+			<p class="mt-1 text-soft">Freiwillig und einmal pro Gerät. Danach gilt die Verbindung als sicher.</p>
+			<ul class="mt-3 grid gap-1.5 text-soft">
+				<li><strong class="font-medium text-ink">Mac:</strong> Datei doppelklicken, in der Schlüsselbundverwaltung „ProxmoxManager CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.</li>
+				<li><strong class="font-medium text-ink">iPhone:</strong> In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein, Info, Zertifikatsvertrauenseinstellungen einschalten.</li>
+			</ul>
+			<a class="btn mt-4" href={resolve('/(app)/einstellungen/zertifikat')} data-sveltekit-reload>Zertifikat laden</a>
+		</section>
+	{/if}
 
 	<section class="card flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
 		<div>

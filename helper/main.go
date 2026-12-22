@@ -1,5 +1,5 @@
-// heimnetz-helper runs on every Proxmox host and carries out updates of
-// containers for the Heimnetz app. It accepts fixed job types only.
+// proxmoxmanager-helper runs on every Proxmox host and carries out updates of
+// containers for the ProxmoxManager app. It accepts fixed job types only.
 package main
 
 import (

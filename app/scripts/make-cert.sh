@@ -20,23 +20,32 @@ distinguished_name = dn
 x509_extensions = ext
 prompt = no
 [dn]
-CN = Heimnetz CA
+CN = ProxmoxManager CA
 [ext]
 basicConstraints = critical, CA:TRUE, pathlen:0
 keyUsage = critical, keyCertSign, cRLSign
 subjectKeyIdentifier = hash
+# This CA is only good for addresses at home, never for a name on the internet.
+nameConstraints = critical, @names
+[names]
+permitted;DNS.1 = proxmoxmanager.internal
+permitted;IP.1 = 10.0.0.0/255.0.0.0
+permitted;IP.2 = 172.16.0.0/255.240.0.0
+permitted;IP.3 = 192.168.0.0/255.255.0.0
+permitted;IP.4 = 127.0.0.0/255.0.0.0
 CNF
 cat > "$tmp/app.cnf" <<CNF
 [req]
 distinguished_name = dn
 prompt = no
 [dn]
-CN = $ip
+# No CN: OpenSSL would check it like a DNS name and refuse it because of nameConstraints.
+O = ProxmoxManager
 [ext]
 basicConstraints = critical, CA:FALSE
 keyUsage = critical, digitalSignature
 extendedKeyUsage = serverAuth
-subjectAltName = IP:$ip
+subjectAltName = IP:$ip, IP:127.0.0.1
 authorityKeyIdentifier = keyid
 CNF
 
@@ -56,4 +65,4 @@ openssl x509 -req -in "$tmp/app.csr" -CA "$out/ca.crt" -CAkey "$out/ca.key" \
 echo "Fertig. In $out liegen:"
 echo "  ca.crt            auf Mac und iPhone als vertrauenswürdig einrichten"
 echo "  app.crt, app.key  gehören auf den App-Container"
-echo "  ca.key            bleibt auf dem MacBook, nie weitergeben"
+echo "  ca.key            bleibt hier, nie weitergeben"

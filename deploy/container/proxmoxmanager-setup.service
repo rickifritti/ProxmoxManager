@@ -1,0 +1,14 @@
+[Unit]
+Description=ProxmoxManager: Zertifikat und erster Login
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh /opt/proxmoxmanager/current/container/setup.sh
+# Without a network it tries again until there is one.
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

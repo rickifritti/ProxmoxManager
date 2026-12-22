@@ -3,3 +3,6 @@
 *.key
 *.pem
 helper/dist/
+
+# Packages of a release
+/dist/

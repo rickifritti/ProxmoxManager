@@ -11,7 +11,7 @@
 	const errorFor = (node: string) => home?.overview.poolErrors.find((e) => e.node === node);
 </script>
 
-<svelte:head><title>Speicher · Heimnetz</title></svelte:head>
+<svelte:head><title>Speicher · ProxmoxManager</title></svelte:head>
 
 {#if !data.home.ok}
 	<ProblemCard problem={data.home.problem} large />

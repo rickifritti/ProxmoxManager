@@ -1,0 +1,32 @@
+#!/bin/sh
+# Puts the system files of this release in place. Runs in the container for an
+# update, and on the Proxmox host for a new container that has never started.
+# Usage: apply.sh [root of the container] [owner of its files]
+set -eu
+ROOT=${1:-}
+OWNER=${2:-0}
+HERE=$(cd "$(dirname "$0")" && pwd)
+UNITS=$ROOT/etc/systemd/system
+
+put() { # mode, source, target
+	install -m "$1" -o "$OWNER" -g "$OWNER" "$2" "$3"
+}
+dir() {
+	[ -d "$1" ] || install -d -m 755 -o "$OWNER" -g "$OWNER" "$1"
+}
+activate() { # unit, target
+	dir "$UNITS/$2.wants"
+	ln -sfn "/etc/systemd/system/$1" "$UNITS/$2.wants/$1"
+	chown -h "$OWNER:$OWNER" "$UNITS/$2.wants/$1"
+}
+
+for unit in proxmoxmanager.service proxmoxmanager-setup.service proxmoxmanager-setup.timer; do
+	put 644 "$HERE/$unit" "$UNITS/$unit"
+done
+activate proxmoxmanager.service multi-user.target
+activate proxmoxmanager-setup.service multi-user.target
+activate proxmoxmanager-setup.timer timers.target
+dir "$ROOT/usr/local/bin"
+put 755 "$HERE/update.sh" "$ROOT/usr/local/bin/update"
+put 755 "$HERE/proxmoxmanager-passwort.sh" "$ROOT/usr/local/bin/proxmoxmanager-passwort"
+put 644 "$HERE/profile.sh" "$ROOT/etc/profile.d/proxmoxmanager.sh"

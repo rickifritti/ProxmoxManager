@@ -1,0 +1,40 @@
+#!/bin/sh
+# Builds the packages of a release into dist/. Needs Node.js, Go, curl and tar.
+# Usage: deploy/build-release.sh 1.2.3
+set -eu
+VERSION=${1#v}
+printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Aufruf: deploy/build-release.sh 1.2.3" >&2; exit 1; }
+# The version of Node.js that runs in the container
+NODE=v24.24.0
+cd "$(dirname "$0")/.."
+OUT=$PWD/dist
+WORK=$(mktemp -d)
+trap 'rm -rf "$WORK"' EXIT
+sum() { if command -v sha256sum > /dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
+
+rm -rf "$OUT"
+mkdir -p "$OUT" "$WORK/proxmoxmanager/node/bin"
+(cd app && npm run build)
+./helper/build.sh
+
+file=node-$NODE-linux-x64.tar.gz
+curl -fsSL -o "$WORK/$file" "https://nodejs.org/dist/$NODE/$file"
+curl -fsSL "https://nodejs.org/dist/$NODE/SHASUMS256.txt" | grep " $file\$" > "$WORK/node.sum"
+(cd "$WORK" && sum -c node.sum)
+tar -xzf "$WORK/$file" -C "$WORK/proxmoxmanager/node" --strip-components=1 "node-$NODE-linux-x64/bin/node" "node-$NODE-linux-x64/LICENSE"
+
+cp -R app/build app/src app/scripts app/server.js app/package.json "$WORK/proxmoxmanager/"
+cp -R deploy/container "$WORK/proxmoxmanager/container"
+printf '%s\n' "$VERSION" > "$WORK/proxmoxmanager/VERSION"
+sum helper/dist/proxmoxmanager-helper | cut -d' ' -f1 > "$WORK/proxmoxmanager/helper.sha256"
+
+chmod -R u=rwX,go=rX "$WORK/proxmoxmanager"
+
+# No files with extra attributes of macOS
+export COPYFILE_DISABLE=1
+tar -czf "$OUT/proxmoxmanager-linux-amd64.tar.gz" -C "$WORK" proxmoxmanager
+# Without a token: every host group makes its own.
+tar -czf "$OUT/proxmoxmanager-helper.tar.gz" -C helper/dist proxmoxmanager-helper install.sh firewall.nft proxmoxmanager-helper.service
+cp deploy/install.sh "$OUT/"
+(cd "$OUT" && for name in proxmoxmanager-linux-amd64.tar.gz proxmoxmanager-helper.tar.gz; do sum "$name" > "$name.sha256"; done)
+echo "Fertig: dist/ für Version $VERSION"

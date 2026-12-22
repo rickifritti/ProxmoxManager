@@ -32,7 +32,7 @@
 	const history = $derived(data.found && data.details.history.ok ? data.details.history.value : []);
 </script>
 
-<svelte:head><title>{data.found ? data.service.title : 'Keine Verbindung'} · Heimnetz</title></svelte:head>
+<svelte:head><title>{data.found ? data.service.title : 'Keine Verbindung'} · ProxmoxManager</title></svelte:head>
 
 <div class="mx-auto max-w-3xl">
 <a href={resolve('/(app)')} class="-ml-2 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-soft hover:bg-sunken">

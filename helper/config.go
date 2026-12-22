@@ -36,7 +36,7 @@ func loadConfig(getenv func(string) string) (Config, error) {
 		Listen:   get("LISTEN", ""),
 		CertFile: get("CERT_FILE", "/etc/pve/local/pve-ssl.pem"),
 		KeyFile:  get("KEY_FILE", "/etc/pve/local/pve-ssl.key"),
-		StateDir: get("STATE_DIR", "/var/lib/heimnetz-helper"),
+		StateDir: get("STATE_DIR", "/var/lib/proxmoxmanager-helper"),
 	}
 
 	address, err := netip.ParseAddrPort(config.Listen)
@@ -59,7 +59,7 @@ func loadConfig(getenv func(string) string) (Config, error) {
 			return config, errors.New("OWN_VMID muss eine VMID sein, oder \"keine\"")
 		}
 	}
-	config.Token, err = readToken(get("TOKEN_FILE", "/etc/heimnetz-helper/token"))
+	config.Token, err = readToken(get("TOKEN_FILE", "/etc/proxmoxmanager-helper/token"))
 	return config, err
 }
 

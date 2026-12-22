@@ -73,7 +73,7 @@
 	};
 </script>
 
-<svelte:head><title>Updates · Heimnetz</title></svelte:head>
+<svelte:head><title>Updates · ProxmoxManager</title></svelte:head>
 
 <div class="mx-auto max-w-3xl">
 {#if !data.found}

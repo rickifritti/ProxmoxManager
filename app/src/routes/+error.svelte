@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 </script>
 
-<svelte:head><title>Fehler · Heimnetz</title></svelte:head>
+<svelte:head><title>Fehler · ProxmoxManager</title></svelte:head>
 <main class="mx-auto max-w-lg px-4 py-20">
 	<h1 class="text-3xl font-semibold tracking-tight">
 		{page.status === 404 ? 'Hier ist nichts' : 'Das hat nicht geklappt'}

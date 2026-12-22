@@ -94,7 +94,7 @@ func (j *Jobs) update(ctx context.Context, job Job, log *LogWriter) error {
 		name := "vor-update-" + time.Now().Format("20060102-1504")
 		log.Say("Snapshot " + name)
 		code, err := j.host.run.Stream(ctx, log, "pct", "snapshot", vmid, name,
-			"--description", "Vor dem Update angelegt von Heimnetz")
+			"--description", "Vor dem Update angelegt von ProxmoxManager")
 		if err != nil || code != 0 {
 			return fail("backup_failed", "%s", reason(err, log))
 		}
@@ -104,7 +104,7 @@ func (j *Jobs) update(ctx context.Context, job Job, log *LogWriter) error {
 		// --remove 0: this run must not delete older backups.
 		code, err := j.host.run.Stream(ctx, log, "vzdump", vmid, "--storage", job.Storage,
 			"--mode", "snapshot", "--compress", "zstd", "--remove", "0",
-			"--notes-template", "{{guestname}}, vor dem Update (Heimnetz)")
+			"--notes-template", "{{guestname}}, vor dem Update (ProxmoxManager)")
 		if err != nil || code != 0 {
 			return fail("backup_failed", "%s", reason(err, log))
 		}

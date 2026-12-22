@@ -1,117 +1,115 @@
-# Installation mit echtem Proxmox
+# Installation auf Proxmox
 
-Die App läuft in einem eigenen Container (Debian 13, 1 Kern, 1 GB RAM, 8 GB Platte, feste IP). In den Beispielen hat er die Adresse `192.168.1.50`.
+Die App läuft in einem eigenen kleinen Container (Debian 13, 1 Kern, 1 GB RAM, 8 GB Platte). Ein Befehl legt ihn fertig eingerichtet an und lässt ihn **ausgeschaltet**, damit du zuerst Netzwerk und VLAN einstellen kannst.
 
-## 1. Zugang in Proxmox anlegen
+Voraussetzung: Das GitHub-Projekt ist öffentlich, und es gibt ein Release, siehe [Neue Version veröffentlichen](#neue-version-veröffentlichen).
 
-Auf **einem** Host des Clusters als root ausführen. Es gilt dann für alle Hosts.
+## 1. Container anlegen
 
-```sh
-# Rolle: alles lesen, Dienste starten und stoppen, sonst nichts
-pveum role add Heimnetz --privs "VM.Audit Sys.Audit Datastore.Audit VM.PowerMgmt"
-
-# Eigener Nutzer ohne Passwort und ein Token dazu
-pveum user add heimnetz@pve --comment "Heimnetz-App"
-pveum user token add heimnetz@pve app --privsep 1
-
-# Der Token darf nur, was Nutzer und Token beide dürfen. Deshalb zwei Zeilen.
-pveum acl modify / --users heimnetz@pve --roles Heimnetz
-pveum acl modify / --tokens 'heimnetz@pve!app' --roles Heimnetz
-```
-
-Der dritte Befehl zeigt den geheimen Wert (`value`) **nur einmal**. Er kommt in Schritt 4 in die Konfiguration.
-
-`VM.PowerMgmt` erlaubt Starten, Herunterfahren, Neustart und Stoppen, aber kein Löschen oder Umbauen. Willst du erst nur zusehen, lass es weg. Nachrüsten geht so:
+Auf **einem** Proxmox-Host als root:
 
 ```sh
-pveum role modify Heimnetz --privs "VM.PowerMgmt" --append 1
+bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
 ```
 
-Soll die App auf der Seite eines Hosts auch die Bridges zeigen, braucht sie das Leserecht `SDN.Audit`. Ohne das Recht lässt Proxmox sie weg. Es ist freiwillig:
+Das Skript wählt freie VMID und Speicher selbst. Anders geht es mit `--vmid 150`, `--storage local-lvm` oder `--bridge vmbr1` am Ende.
+
+| Was es anlegt | Einzelheiten |
+|---|---|
+| Container `proxmoxmanager` | Unprivilegiert, startet später mit dem Host, bleibt jetzt aus |
+| Rolle `ProxmoxManager` und Nutzer `proxmoxmanager@pve` | `VM.Audit`, `Sys.Audit`, `Datastore.Audit`, `VM.PowerMgmt`: lesen und Dienste schalten, sonst nichts |
+| API-Token `app-<VMID>` | Liegt nur im Container, für root lesbar |
+
+Am Ende stehen Name und Passwort für den ersten Login. **Das Passwort wird nur dort angezeigt.** Klappt etwas nicht, entfernt das Skript den angefangenen Container und seinen Token wieder.
+
+## 2. Netzwerk einstellen und starten
+
+1. In Proxmox beim Container unter „Netzwerk“ `net0` öffnen und Bridge, VLAN, IP und Gateway einstellen. Voreingestellt ist DHCP auf `vmbr0`. Nimm am besten eine feste IP.
+2. Container starten.
+3. Nach etwa einer Minute `https://<IP des Containers>` öffnen. Die Adresse steht auch in der Konsole des Containers.
+
+Der Container muss die Proxmox-Hosts auf Port 8006 erreichen, für den Update-Helfer auch auf Port 8010. Liegt er in einem anderen VLAN, muss die Firewall dazwischen das erlauben. Zum ersten Start braucht er kein Internet, später für `update` und den Versionsvergleich schon.
+
+Die Konsole in Proxmox öffnet sich ohne Passwort. Dorthin kommt nur, wer sich in Proxmox anmelden und Konsolen öffnen darf.
+
+## 3. Geräte einrichten
+
+Dieser Schritt ist freiwillig, auf Mac und iPhone wird nichts installiert. Der Container erstellt beim ersten Start sein eigenes Zertifikat. Bis ein Gerät es kennt, warnt der Browser.
+
+In der App unter „Einstellungen“ auf „Zertifikat laden“ tippen, dann:
+
+- **Mac:** Datei doppelklicken, in der Schlüsselbundverwaltung „ProxmoxManager CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.
+- **iPhone:** In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein > Info > Zertifikatsvertrauenseinstellungen einschalten. In Safari „Teilen“ und „Zum Home-Bildschirm“ wählen.
+
+Die CA gilt nur für private IP-Adressen, nie für Seiten im Internet. Ihr Schlüssel bleibt im Container. Ändert sich die IP, erstellt der Container beim nächsten Start ein neues Zertifikat, die Geräte musst du nicht neu einrichten. Vor dem Ablauf erneuert er es selbst.
+
+## App aktualisieren
+
+In der Konsole des Containers:
 
 ```sh
-pveum role modify Heimnetz --privs "SDN.Audit" --append 1
+update
 ```
 
-Prüfen, was der Token darf:
+Das holt das neueste Release von GitHub, prüft die Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, kommt die alte samt Datenbank zurück. Laufende Container-Updates stört das nicht. Debian selbst aktualisierst du wie gewohnt mit `apt update && apt upgrade`.
+
+## Passwort ändern
+
+In der Konsole des Containers `proxmoxmanager-passwort` eingeben. Der Name beim ersten Login ist `admin`.
+
+## Neue Version veröffentlichen
+
+Ein Tag wie `v1.0.0` genügt. GitHub testet und baut dann das Paket und legt das Release an. Das dauert einige Minuten.
 
 ```sh
-pveum user token permissions heimnetz@pve app
+# MacBook
+git tag v1.0.0
+git push origin v1.0.0
 ```
 
-## 2. CA des Clusters holen
+`update` nimmt nur höhere Versionen. Das Projekt muss dafür öffentlich bleiben.
 
-Die App prüft das Zertifikat von Proxmox. Dafür braucht sie die öffentliche CA des Clusters: `/etc/pve/pve-root-ca.pem`. Nur diese Datei kopieren, nicht den Schlüssel unter `/etc/pve/priv/`.
+## Einstellungen von Hand
 
-## 3. Zertifikat für die App erstellen
+Sie stehen im Container in `/etc/proxmoxmanager/env`. Nach einer Änderung `systemctl restart proxmoxmanager`.
 
-Auf dem MacBook, mit der IP des App-Containers:
+**Neuer Host im Cluster:** seine Adresse in `PVE_URLS` ergänzen, durch Komma getrennt. Fällt ein Host aus, fragt die App den nächsten.
+
+**Nur zusehen, nichts schalten**, auf einem Proxmox-Host:
 
 ```sh
-cd app
-scripts/make-cert.sh 192.168.1.50
+pveum role modify ProxmoxManager --privs "VM.Audit Sys.Audit Datastore.Audit"
 ```
 
-Im Ordner `app/certs` liegen danach vier Dateien. `ca.key` bleibt auf dem MacBook: Wer sie hat, kann sich deinen Geräten gegenüber als beliebige Webseite ausgeben.
-
-`ca.crt` einmal auf jedem Gerät einrichten:
-
-- **Mac:** Datei doppelklicken, in der Schlüsselbundverwaltung „Heimnetz CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.
-- **iPhone:** Datei per AirDrop senden und das Profil in den Einstellungen installieren. Danach unter Allgemein > Info > Zertifikatsvertrauenseinstellungen einschalten.
-
-Das Zertifikat gilt 820 Tage. Zum Erneuern das Skript noch einmal starten und `app.crt` und `app.key` ersetzen. Die Geräte müssen dafür nicht neu eingerichtet werden.
-
-## 4. App in den Container bringen
-
-Im Container muss Node.js 24 unter `/usr/bin/node` liegen, siehe [nodejs.org](https://nodejs.org/en/download).
+**Bridges auf der Seite eines Hosts anzeigen** braucht zusätzlich das Leserecht `SDN.Audit`:
 
 ```sh
-# Im Container
-adduser --system --group --home /var/lib/heimnetz heimnetz
-install -d /opt/heimnetz
-install -d -m 750 -g heimnetz /etc/heimnetz
+pveum role modify ProxmoxManager --privs "SDN.Audit" --append 1
 ```
+
+**Eigenes Zertifikat:** Nutzt ein Host für die Weboberfläche ein eigenes Zertifikat, zum Beispiel von Let's Encrypt, trage in `PVE_URLS` den Namen aus dem Zertifikat ein. Bei einer öffentlichen CA die Zeile `PVE_CA_FILE` löschen, sonst dort die passende CA angeben. Der Update-Helfer nutzt weiter die CA des Clusters: `HELPER_CA_FILE=/etc/proxmoxmanager/pve-root-ca.pem`.
+
+## Entfernen
+
+Auf dem Proxmox-Host, mit der VMID des Containers. Das löscht auch alle Einstellungen der App.
 
 ```sh
-# Auf dem MacBook, im Ordner app
-npm install
-npm run build
-scp -r build src scripts server.js package.json root@192.168.1.50:/opt/heimnetz/
-scp certs/app.crt certs/app.key pve-root-ca.pem root@192.168.1.50:/etc/heimnetz/
-scp .env.example root@192.168.1.50:/etc/heimnetz/env
-scp ../docs/heimnetz.service root@192.168.1.50:/etc/systemd/system/
+pct stop <VMID>
+pct destroy <VMID>
+pveum user token remove proxmoxmanager@pve app-<VMID>
 ```
-
-Danach im Container `/etc/heimnetz/env` öffnen und Adressen und Token eintragen. In `PVE_URLS` stehen mehrere Hosts, durch Komma getrennt. Fällt einer aus, fragt die App den nächsten. In `OWN_VMID` gehört die VMID dieses Containers. Damit kann sich die App nicht selbst abschalten.
-
-```sh
-# Im Container
-chown root:heimnetz /etc/heimnetz/*
-chmod 640 /etc/heimnetz/*
-systemctl daemon-reload
-systemctl enable heimnetz
-
-# Login anlegen, das Passwort braucht mindestens 12 Zeichen
-install -d -o heimnetz -g heimnetz -m 700 /var/lib/heimnetz
-cd /opt/heimnetz
-runuser -u heimnetz -- env DATA_DIR=/var/lib/heimnetz node scripts/set-password.ts
-
-systemctl start heimnetz
-```
-
-Die App läuft dann unter <https://192.168.1.50>. Auf dem iPhone in Safari „Teilen“ und „Zum Home-Bildschirm“ wählen.
-
-Damit die App Container aktualisieren kann, fehlt noch der [Update-Helfer](update-helfer.md) auf den Hosts.
 
 ## Wenn etwas nicht klappt
 
-`journalctl -u heimnetz -n 50` zeigt das Log.
+Keine Seite nach dem Start? `journalctl -u proxmoxmanager-setup -n 20` zeigt, ob der Container eine IP bekommen hat.
+
+`journalctl -u proxmoxmanager -n 50` zeigt das Log.
 
 | Meldung in der App | Ursache |
 |---|---|
 | Das Zertifikat von Proxmox ist nicht vertrauenswürdig | Falsche CA, oder die Adresse in `PVE_URLS` steht nicht im Zertifikat des Hosts |
 | Proxmox lehnt den API-Token ab | `PVE_TOKEN_ID` oder `PVE_TOKEN_SECRET` stimmt nicht |
-| Dem API-Token fehlen Rechte | Eine der beiden `acl`-Zeilen fehlt |
+| Dem API-Token fehlen Rechte | Nutzer oder Token hat die Rolle `ProxmoxManager` nicht mehr, siehe in Proxmox unter „Berechtigungen“ |
 | Dem API-Token fehlt das Recht zum Steuern | `VM.PowerMgmt` fehlt in der Rolle |
 | Keine Dienste sichtbar | `VM.Audit` fehlt für Nutzer oder Token |
 

@@ -84,7 +84,7 @@
 
 <header class="sticky top-0 z-20 bg-page/85 backdrop-blur-lg {data.demo ? '' : 'pt-[env(safe-area-inset-top)]'}">
 	<div class="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 sm:px-6 sm:py-3">
-		<a href={resolve('/(app)')} class="mr-auto text-lg font-semibold tracking-tight sm:mr-6">Heimnetz</a>
+		<a href={resolve('/(app)')} class="mr-auto text-lg font-semibold tracking-tight sm:mr-6">ProxmoxManager</a>
 		{@render nav('mr-auto hidden gap-1 md:flex', 'flex min-h-11 items-center gap-2 rounded-xl px-3 text-[0.9375rem] font-medium', 18)}
 		<button class="btn min-h-10 px-3 font-normal text-soft" onclick={() => (control.searching = true)} aria-label="Suchen">
 			<Search size={18} aria-hidden="true" />

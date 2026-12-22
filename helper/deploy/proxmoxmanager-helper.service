@@ -1,18 +1,18 @@
 [Unit]
-Description=Heimnetz Update-Helfer
+Description=ProxmoxManager Update-Helfer
 # The certificate lies in /etc/pve, which pve-cluster provides.
 After=network-online.target pve-cluster.service
 Wants=network-online.target
 Requires=pve-cluster.service
 
 [Service]
-EnvironmentFile=/etc/heimnetz-helper/env
+EnvironmentFile=/etc/proxmoxmanager-helper/env
 # Without the firewall rule the helper does not start.
-ExecStartPre=/usr/sbin/nft -f /etc/heimnetz-helper/firewall.nft
-ExecStart=/usr/local/sbin/heimnetz-helper
+ExecStartPre=/usr/sbin/nft -f /etc/proxmoxmanager-helper/firewall.nft
+ExecStart=/usr/local/sbin/proxmoxmanager-helper
 Restart=on-failure
 RestartSec=5
-StateDirectory=heimnetz-helper
+StateDirectory=proxmoxmanager-helper
 StateDirectoryMode=0700
 UMask=0077
 # No sandbox options here: pct and vzdump need root, the LVM devices and the

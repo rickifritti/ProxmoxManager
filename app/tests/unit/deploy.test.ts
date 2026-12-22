@@ -1,0 +1,284 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash, X509Certificate } from 'node:crypto';
+import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer, type Server } from 'node:http';
+import { createServer as createHttps } from 'node:https';
+import type { AddressInfo } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import process from 'node:process';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { isNewer, update } from '../../../deploy/container/update.mjs';
+import { loadConfig } from '../../src/lib/server/config.ts';
+
+const REPO = resolve('..');
+const ASSET = 'proxmoxmanager-linux-amd64.tar.gz';
+const uid = String(process.getuid!());
+let dir: string;
+beforeEach(() => {
+	dir = mkdtempSync(join(tmpdir(), 'proxmoxmanager-deploy-'));
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+const write = (file: string, content: string, mode = 0o644) => {
+	mkdirSync(join(file, '..'), { recursive: true });
+	writeFileSync(file, content);
+	chmodSync(file, mode);
+};
+/** A small package with the real system files, but without the app and Node.js */
+function pack(target: string, version: string, nodeWorks = true) {
+	const root = mkdtempSync(join(dir, 'pack-'));
+	cpSync(join(REPO, 'deploy/container'), join(root, 'proxmoxmanager/container'), { recursive: true });
+	write(join(root, 'proxmoxmanager/VERSION'), `${version}\n`);
+	write(join(root, 'proxmoxmanager/helper.sha256'), `helfer-${version}\n`);
+	write(join(root, 'proxmoxmanager/node/bin/node'), `#!/bin/sh\n${nodeWorks ? 'exit 0' : 'exit 1'}\n`, 0o755);
+	execFileSync('tar', ['-czf', target, '-C', root, 'proxmoxmanager'], { env: { ...process.env, COPYFILE_DISABLE: '1' } });
+	return `${createHash('sha256').update(readFileSync(target)).digest('hex')}  ${ASSET}\n`;
+}
+
+describe('Installation auf dem Proxmox-Host', () => {
+	const SECRET = '12345678-1234-1234-1234-123456789abc';
+	const at = (...parts: string[]) => join(dir, ...parts);
+	const program = (name: string, body: string) => write(at('bin', name), `#!/bin/bash\nD='${dir}'\necho "${name} $*" >> "$D/calls"\n${body}\n`, 0o755);
+	const calls = () => readFileSync(at('calls'), 'utf8');
+
+	beforeEach(() => {
+		mkdirSync(at('files'));
+		write(at('files', `${ASSET}.sha256`), pack(at('files', ASSET), '1.2.3'));
+		write(at('pve/pve-root-ca.pem'), 'CA');
+		mkdirSync(at('rootfs/etc/systemd/system'), { recursive: true });
+		mkdirSync(at('rootfs/etc/profile.d'));
+		mkdirSync(at('rootfs/opt'));
+		program('id', 'echo 0');
+		program('stat', `echo ${uid}`);
+		// macOS and Linux name the group differently, and only root may give files away.
+		program('install', 'args=(); while [ $# -gt 0 ]; do case "$1" in -o|-g) shift ;; *) args+=("$1") ;; esac; shift; done; exec /usr/bin/install "${args[@]}"');
+		program('chown', 'exit 0');
+		program('curl', 'while [ $# -gt 1 ]; do [ "$1" = -o ] && out=$2; shift; done; cp "$D/files/${1##*/}" "$out" 2>/dev/null || exit 22');
+		program('pvesh', `case "$2" in /cluster/nextid) echo '"117"' ;; /cluster/status) echo '[{"type":"cluster","name":"z"},{"type":"node","ip":"192.168.1.12","local":0},{"type":"node","ip":"192.168.1.11","local":1}]' ;; esac`);
+		program('pvesm', `echo 'Name Type Status Total Used Available %'
+case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inactive 9 1 9999 1%'; echo 'klein lvmthin active 9 1 10 1%'; echo 'ssd lvmthin active 9 1 500 1%' ;; vztmpl) echo 'local dir active 9 1 8 1%' ;; esac`);
+		program('pveam', `case "$1" in available) printf 'system debian-12-standard_12.7-1_amd64.tar.zst\\nsystem debian-13-standard_13.1-2_amd64.tar.zst\\nsystem debian-13-standard_13.6-1_amd64.tar.zst\\nsystem debian-13-standard_13.6-1_arm64.tar.zst\\n' ;; esac`);
+		program('pveum', `case "$1 $2 $3" in "user token add") echo '{"full-tokenid":"proxmoxmanager@pve!app-117","value":"${SECRET}"}' ;; "user token list") cat "$D/tokens" ;; "role list --output-format") cat "$D/roles" ;; "user list --output-format") cat "$D/users" ;; esac`);
+		program('pct', `case "$1" in mount) [ ! -f "$D/kaputt" ] || exit 1; echo "mounted CT $2 in '$D/rootfs'" ;; esac`);
+		write(at('tokens'), '[]');
+		write(at('roles'), '[{"roleid":"PVEAdmin"}]');
+		write(at('users'), '[{"userid":"root@pam"}]');
+	});
+	const install = (...args: string[]) => {
+		// The same way as in the instructions
+		const script = readFileSync(join(REPO, 'deploy/install.sh'), 'utf8');
+		return spawnSync('bash', ['-c', script, '--', ...args], {
+			encoding: 'utf8',
+			env: { ...process.env, PATH: `${at('bin')}:${process.env.PATH}`, PVE_DIR: at('pve') }
+		});
+	};
+
+	it('legt den Container fertig eingerichtet an, aber startet ihn nicht', () => {
+		const result = install('https://github.com/jemand/projekt.git');
+		expect(result.stderr).toBe('Debian-Vorlage herunterladen …\n');
+		expect(result.status).toBe(0);
+		expect(result.stdout).toContain('AUSGESCHALTET');
+		expect(calls()).toContain('https://github.com/jemand/projekt/releases/latest/download/proxmoxmanager-linux-amd64.tar.gz');
+		expect(calls()).toMatch(/pct create 117 local:vztmpl\/debian-13-standard_13\.6-1_amd64\.tar\.zst .*--unprivileged 1 .*--rootfs ssd:8 .*--start 0/);
+		expect(calls()).not.toMatch(/pct (start|exec|destroy)/);
+		expect(calls().trim().split('\n').at(-1)).toBe('pct unmount 117');
+
+		const env = readFileSync(at('rootfs/etc/proxmoxmanager/env'), 'utf8');
+		const values = Object.fromEntries(env.split('\n').filter((line) => /^[A-Z]/.test(line)).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
+		expect(values).toMatchObject({ PVE_TOKEN_ID: 'proxmoxmanager@pve!app-117', PVE_TOKEN_SECRET: SECRET, OWN_VMID: '117' });
+		const config = loadConfig({ ...values, PVE_CA_FILE: at('pve/pve-root-ca.pem') });
+		expect(config.proxmox?.urls.map(String)).toEqual(['https://192.168.1.11:8006/', 'https://192.168.1.12:8006/']);
+		expect(config).toMatchObject({ ownVmid: 117, appCaFile: '/etc/proxmoxmanager/certs/ca.crt' });
+		expect(statSync(at('rootfs/etc/proxmoxmanager/env')).mode & 0o077).toBe(0);
+
+		const password = readFileSync(at('rootfs/etc/proxmoxmanager/first-login'), 'utf8');
+		expect(password).toMatch(/^[0-9a-f]{20}$/);
+		expect(result.stdout).toContain(password);
+		expect(result.stdout).not.toContain(SECRET);
+		expect(readFileSync(at('rootfs/etc/proxmoxmanager/repo'), 'utf8')).toBe('jemand/projekt\n');
+		expect(readlinkSync(at('rootfs/opt/proxmoxmanager/current'))).toBe('releases/1.2.3');
+		expect(readlinkSync(at('rootfs/etc/systemd/system/multi-user.target.wants/proxmoxmanager.service'))).toBe('/etc/systemd/system/proxmoxmanager.service');
+		expect(statSync(at('rootfs/usr/local/bin/update')).mode & 0o777).toBe(0o755);
+	});
+	it('gibt dem Token nur die nötigen Rechte und nutzt Vorhandenes weiter', () => {
+		expect(install().status).toBe(0);
+		expect(calls()).toContain('pveum role add ProxmoxManager --privs VM.Audit Sys.Audit Datastore.Audit VM.PowerMgmt\n');
+		expect(calls()).toContain('pveum acl modify / --tokens proxmoxmanager@pve!app-117 --roles ProxmoxManager\n');
+
+		rmSync(at('rootfs/opt/proxmoxmanager'), { recursive: true });
+		write(at('calls'), '');
+		write(at('roles'), '[{"roleid":"ProxmoxManager"}]');
+		write(at('users'), '[{"userid":"proxmoxmanager@pve"}]');
+		write(at('tokens'), '[{"tokenid":"app-117"},{"tokenid":"app"}]');
+		expect(install('--storage', 'nas', '--vmid', '117', '--bridge', 'vmbr1').status).toBe(0);
+		expect(calls()).not.toMatch(/pveum (role|user) add/);
+		expect(calls().match(/pveum user token remove .*/g)).toEqual(['pveum user token remove proxmoxmanager@pve app-117']);
+		expect(calls()).toMatch(/--rootfs nas:8 .*bridge=vmbr1/);
+	});
+	it('räumt nach einem Fehler nur das Eigene weg', () => {
+		write(at('kaputt'), '');
+		expect(install().status).not.toBe(0);
+		expect(calls()).toContain('pct destroy 117');
+		expect(calls()).toContain('pveum user token remove proxmoxmanager@pve app-117');
+	});
+	it('legt bei falscher Prüfsumme oder ohne Release nichts an', () => {
+		write(at('files', `${ASSET}.sha256`), `${'0'.repeat(64)}  ${ASSET}\n`);
+		expect(install().stderr).toContain('Prüfsumme');
+		rmSync(at('files', ASSET));
+		expect(install().stderr).toContain('Ist das Projekt öffentlich');
+		expect(calls()).not.toMatch(/pct|pveum/);
+	});
+	it.each([[['--vmid', '1; reboot']], [['https://github.com/a/b/c']], [['https://example.org/a/b']], [['--storage', '$(x)']], [['--loeschen']]])('lehnt %j ab', (args) => {
+		expect(install(...args).status).toBe(1);
+		expect(existsSync(at('calls'))).toBe(false);
+	});
+});
+
+describe('Zertifikat', () => {
+	it('gilt für die eigene IP, und die CA nur im Heimnetz', () => {
+		const make = (ip: string) => execFileSync('sh', ['scripts/make-cert.sh', ip, dir], { stdio: 'pipe' });
+		make('192.168.7.50');
+		const read = (name: string) => new X509Certificate(readFileSync(join(dir, name)));
+		expect(read('app.crt').checkIP('192.168.7.50')).toBeTruthy();
+		expect(read('app.crt').checkIP('127.0.0.1')).toBeTruthy();
+		const verify = () => spawnSync('openssl', ['verify', '-CAfile', join(dir, 'ca.crt'), join(dir, 'app.crt')]).status;
+		expect(verify()).toBe(0);
+		const before = read('ca.crt').fingerprint256;
+		make('8.8.8.8');
+		expect(read('ca.crt').fingerprint256).toBe(before);
+		expect(verify()).not.toBe(0);
+	});
+});
+
+describe('Befehl „update“', () => {
+	let server: Server;
+	let web: string;
+	let latest: { tag: string; status?: number };
+	let commands: string[];
+	let said: string[];
+	const files = new Map<string, Buffer | string>();
+	const base = () => join(dir, 'opt');
+	const version = () => readFileSync(join(base(), 'current/VERSION'), 'utf8').trim();
+
+	beforeAll(async () => {
+		server = createServer((req, res) => {
+			if (req.url === '/repos/a/b/releases/latest') return void res.writeHead(latest.status ?? 200).end(JSON.stringify({ tag_name: latest.tag }));
+			const file = files.get(req.url ?? '');
+			res.writeHead(file ? 200 : 404).end(file);
+		});
+		await new Promise<void>((done) => server.listen(0, '127.0.0.1', done));
+		web = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+	});
+	afterAll(() => void server.close());
+	beforeEach(() => {
+		commands = [];
+		said = [];
+		files.clear();
+		for (const old of ['1.0.0', '0.9.0']) write(join(base(), 'releases', old, 'VERSION'), old);
+		write(join(base(), 'releases/1.0.0/helper.sha256'), 'alt');
+		symlinkSync('releases/1.0.0', join(base(), 'current'));
+		write(join(dir, 'conf/repo'), 'a/b\n');
+		write(join(dir, 'conf/env'), 'PORT=443\nHELPERS=pve-1=https://192.168.1.11:8010\n');
+		write(join(dir, 'data/app.db'), 'alte Daten');
+		write(join(dir, 'data/app.db-wal'), 'alt');
+	});
+	function publish(tag: string, content = tag, nodeWorks = true) {
+		const archive = join(dir, 'neu.tar.gz');
+		const sum = pack(archive, content.replace(/^v/, ''), nodeWorks);
+		latest = { tag };
+		files.set(`/a/b/releases/download/${tag}/${ASSET}`, readFileSync(archive));
+		files.set(`/a/b/releases/download/${tag}/${ASSET}.sha256`, sum);
+	}
+	const run = (healthy: (() => Promise<void>) | null = () => Promise.resolve()) =>
+		update({
+			base: base(),
+			conf: join(dir, 'conf'),
+			data: join(dir, 'data'),
+			api: web,
+			web,
+			...(healthy && { healthy }),
+			say: (text: string) => said.push(text),
+			run: (command: string, ...args: string[]) => {
+				commands.push([command, ...args].join(' '));
+				return command === 'sh' || command === 'systemctl' ? '' : execFileSync(command, args, { encoding: 'utf8' });
+			}
+		});
+
+	it('holt die neueste Version, sichert die Datenbank und behält eine alte Version', async () => {
+		publish('v1.1.0');
+		expect(await run()).toBe('1.1.0');
+		expect(version()).toBe('1.1.0');
+		expect(lstatSync(join(base(), 'current')).isSymbolicLink()).toBe(true);
+		expect(readdirSync(join(base(), 'releases')).sort()).toEqual(['1.0.0', '1.1.0']);
+		expect(readFileSync(join(dir, 'data/backup/app.db'), 'utf8')).toBe('alte Daten');
+		const order = ['systemctl stop', 'cp -a', 'container/apply.sh', 'systemctl daemon-reload', 'systemctl start'].map((part) => commands.findIndex((entry) => entry.includes(part)));
+		expect(order).toEqual([...order].sort((a, b) => a - b));
+		expect(order[0]).toBeGreaterThan(0);
+		expect(said.join()).toContain('Update-Helfer hat sich auch geändert');
+	});
+	it('erkennt über das eigene Zertifikat, dass die App wieder läuft', async () => {
+		const certs = join(dir, 'conf/certs');
+		execFileSync('sh', ['scripts/make-cert.sh', '192.168.7.50', certs], { stdio: 'pipe' });
+		const asked: (string | undefined)[] = [];
+		const app = createHttps({ cert: readFileSync(join(certs, 'app.crt')), key: readFileSync(join(certs, 'app.key')) }, (req, res) => {
+			asked.push(req.url);
+			res.end();
+		});
+		await new Promise<void>((done) => app.listen(0, '127.0.0.1', done));
+		write(join(dir, 'conf/env'), `PORT=${(app.address() as AddressInfo).port}\n`);
+		publish('v1.1.0');
+		try {
+			expect(await run(null)).toBe('1.1.0');
+			expect(asked).toEqual(['/login']);
+		} finally {
+			app.close();
+		}
+	});
+	it('ändert nichts, wenn es nichts Neueres gibt', async () => {
+		for (const tag of ['v1.0.0', 'v0.9.9']) {
+			latest = { tag };
+			expect(await run()).toBe('1.0.0');
+		}
+		expect(commands).toEqual([]);
+	});
+	it('kehrt bei einem Fehlstart samt Datenbank zurück', async () => {
+		publish('v1.1.0');
+		let first = true;
+		const healthy = () => {
+			if (!first) return Promise.resolve();
+			first = false;
+			writeFileSync(join(dir, 'data/app.db'), 'umgebaut');
+			writeFileSync(join(dir, 'data/app.db-shm'), 'neu');
+			return Promise.reject(new Error('keine Antwort'));
+		};
+		await expect(run(healthy)).rejects.toThrow(/1\.0\.0 läuft wieder.*keine Antwort/);
+		expect(version()).toBe('1.0.0');
+		expect(readFileSync(join(dir, 'data/app.db'), 'utf8')).toBe('alte Daten');
+		expect(existsSync(join(dir, 'data/app.db-shm'))).toBe(false);
+		expect(commands.at(-1)).toBe('systemctl start proxmoxmanager.service');
+	});
+	it.each<[string, () => void, RegExp]>([
+		['falscher Prüfsumme', () => {
+			publish('v1.1.0');
+			files.set(`/a/b/releases/download/v1.1.0/${ASSET}.sha256`, '0'.repeat(64));
+		}, /Prüfsumme/],
+		['falschem Inhalt', () => publish('v1.1.0', 'v1.0.5'), /andere Version/],
+		['kaputtem Node.js', () => publish('v1.1.0', 'v1.1.0', false), /./],
+		['fehlendem Paket', () => void (latest = { tag: 'v1.1.0' }), /kein passendes Release/],
+		['privatem Projekt', () => void (latest = { tag: '', status: 404 }), /nicht öffentlich/],
+		['GitHub-Limit', () => void (latest = { tag: '', status: 403 }), /in einer Stunde/],
+		['seltsamem Tag', () => void (latest = { tag: '../../etc' }), /gültige Version/]
+	])('lässt bei %s alles, wie es ist', async (_name, prepare, message) => {
+		prepare();
+		await expect(run()).rejects.toThrow(message);
+		expect(version()).toBe('1.0.0');
+		expect(commands.some((command) => command.startsWith('systemctl'))).toBe(false);
+		expect(readdirSync(join(base(), 'releases')).sort()).toEqual(['0.9.0', '1.0.0']);
+	});
+	it('vergleicht Versionen als Zahlen', () => {
+		expect(isNewer('1.10.0', '1.9.9')).toBe(true);
+		expect(isNewer('v2.0.0', '2.0.0')).toBe(false);
+		expect(() => isNewer('neu', '1.0.0')).toThrow();
+	});
+});

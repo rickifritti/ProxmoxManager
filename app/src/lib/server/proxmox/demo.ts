@@ -49,7 +49,7 @@ interface DemoGuest {
 }
 
 const guests: DemoGuest[] = [
-	{ vmid: 100, type: 'lxc', name: 'heimnetz', node: 'pve-1', cores: 1, memGb: 1, memUse: 0.24, diskGb: 8, diskUse: 0.18, cpu: 0.02, days: 6 },
+	{ vmid: 100, type: 'lxc', name: 'proxmoxmanager', node: 'pve-1', cores: 1, memGb: 1, memUse: 0.24, diskGb: 8, diskUse: 0.18, cpu: 0.02, days: 6 },
 	{ vmid: 101, type: 'lxc', name: 'adguard', node: 'pve-1', cores: 1, memGb: 0.5, memUse: 0.31, diskGb: 4, diskUse: 0.42, cpu: 0.02, days: 41, community: true },
 	{ vmid: 102, type: 'lxc', name: 'nginxproxymanager', node: 'pve-1', cores: 2, memGb: 1, memUse: 0.44, diskGb: 8, diskUse: 0.37, cpu: 0.03, days: 41, community: true },
 	{ vmid: 103, type: 'lxc', name: 'vaultwarden', node: 'pve-1', cores: 1, memGb: 0.5, memUse: 0.27, diskGb: 6, diskUse: 0.22, cpu: 0.01, days: 12, community: true, snapshot: 'vor-umbau' },
@@ -325,7 +325,7 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 				node,
 				type: kind,
 				vmid,
-				user: 'heimnetz@pve!app',
+				user: 'proxmoxmanager@pve!app',
 				startedAt: Math.floor(now),
 				endsAt: now + (vmid === BACKUP ? 0.5 / speed : seconds),
 				finalResult: error ?? 'OK',
@@ -369,7 +369,7 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 				...(extraSnapshots.get(vmid) ?? []).map(({ name, at }) => ({
 					name,
 					createdAt: at,
-					description: 'Vor dem Update angelegt von Heimnetz'
+					description: 'Vor dem Update angelegt von ProxmoxManager'
 				})),
 				...(snapshot
 					? [{ name: snapshot, createdAt: start - 17 * DAY, description: 'Von Hand angelegt' }]

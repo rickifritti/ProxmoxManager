@@ -1,7 +1,7 @@
 # Only the app may reach the helper. Everything else on this host is left alone.
-add table inet heimnetz_helper
-delete table inet heimnetz_helper
-table inet heimnetz_helper {
+add table inet proxmoxmanager_helper
+delete table inet proxmoxmanager_helper
+table inet proxmoxmanager_helper {
 	chain input {
 		type filter hook input priority filter - 10; policy accept;
 		tcp dport @PORT@ ip saddr != @APP_IP@ drop

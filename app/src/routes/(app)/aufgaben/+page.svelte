@@ -12,7 +12,7 @@
 		task.vmid === null ? null : (data.services.find((s) => s.vmid === task.vmid)?.title ?? `Dienst ${task.vmid}`);
 </script>
 
-<svelte:head><title>Aufgaben · Heimnetz</title></svelte:head>
+<svelte:head><title>Aufgaben · ProxmoxManager</title></svelte:head>
 
 {#if !data.home.ok}
 	<ProblemCard problem={data.home.problem} large />
