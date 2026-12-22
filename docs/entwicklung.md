@@ -55,20 +55,19 @@ Stand vom 22.12.2026. Dieser Abschnitt reicht, um in einem neuen Chat direkt wei
 | Etappe | Stand |
 |---|---|
 | 1 Übersicht, 2 Steuern | Im Demo-Modus fertig |
-| 3 Update für einen Container | Im Demo-Modus fertig, Test am echten Proxmox steht aus |
+| 3 Update für einen Container | Update mit Snapshot läuft am echten Proxmox, Zurückrollen und Neustart der App während eines Updates noch offen |
 | 4 Bulk-Update | Im Demo-Modus fertig, Test am echten Proxmox steht aus |
-| 5 Überwachung | Im Demo-Modus fertig, ohne Konsole. Test am echten Proxmox steht aus |
+| 5 Überwachung | Fertig ohne Konsole, Backup-Ampel am echten Proxmox geprüft |
 
 Zusätzlich gebaut: „Letzte Logs“ auf der Seite jedes Containers, Installation mit einem Befehl und `update` im Container. Die Installation lief am 22.12.2026 auf einem echten Host durch.
 
 ### Am echten Proxmox noch offen
 
-Die App läuft dort, der Update-Helfer noch nicht. Vor dem ersten echten Lauf mit mehreren Containern:
+App, Update-Helfer, Logs, Update mit Snapshot und Backup-Ampel laufen dort (v0.0.5, 22.12.2026). Es fehlen, immer an unwichtigen Containern:
 
-1. In der App prüfen, ob alle Dienste erscheinen und ob die Backup-Ampel zu den Backups in Proxmox passt.
-2. Helfer nach [Update-Helfer](update-helfer.md) auf einem Host einrichten.
-3. An einem unwichtigen Container Snapshot, Update und Zurückrollen ausprobieren, und die App während eines Updates neu starten. Erst dann ist Etappe 3 laut CLAUDE.md fertig.
-4. Danach einen Lauf mit zwei unwichtigen Containern starten und prüfen, ob alte Snapshots verschwinden und eigene bleiben.
+1. Zurückrollen auf den Snapshot eines Updates.
+2. Die App während eines Updates neu starten. Das Update muss weiterlaufen. Danach ist Etappe 3 laut CLAUDE.md fertig.
+3. Ein Lauf mit zwei Containern. Danach prüfen, ob alte Update-Snapshots verschwinden und eigene bleiben.
 
 ### So arbeitet das Bulk-Update
 

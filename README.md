@@ -9,7 +9,7 @@ Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und
 
 Die App läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac und iPhone öffnest du sie nur im Browser.
 
-> **Stand:** frühe Testversion. Die Installation lief schon auf einem echten Proxmox, Container-Updates sind dort noch nicht erprobt. Probiere sie zuerst an einem unwichtigen Container.
+> **Stand:** frühe Testversion. Installation, Container-Updates mit Snapshot und die Backup-Ampel laufen auf einem echten Proxmox. Zurückrollen und Updates für mehrere Container sind dort noch nicht erprobt. Probiere sie zuerst an unwichtigen Containern.
 
 ## So sieht es aus
 
