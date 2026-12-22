@@ -222,7 +222,7 @@
 			{/each}
 			{#if choice !== update.choice}
 				<label class="mt-2 flex min-h-11 items-center gap-3">
-					<input class="size-6 shrink-0 accent-ink" type="checkbox" name="remember" />
+					<input class="size-6 shrink-0 accent-accent" type="checkbox" name="remember" />
 					<span>Für diesen Dienst merken</span>
 				</label>
 			{/if}

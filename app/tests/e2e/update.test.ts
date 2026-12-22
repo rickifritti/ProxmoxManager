@@ -77,8 +77,17 @@ test('Bind-Mount, eigener Container und fehlender Helfer', async ({ page, contex
 	expect(await post('/dienst/100?/update', { csrf, backup: 'none' })).toContain('App selbst');
 	expect(await post('/dienst/203?/rollback', { csrf, job: 'x' })).toContain('Bestätigung');
 	expect(await post('/dienst/203?/update', { backup: 'none' })).toContain('Ungültige Anfrage');
-	await page.goto('/dienst/100');
-	await expect(panel(page)).toHaveCount(0);
+	for (const [vmid, reason] of [[100, 'ProxmoxManager selbst'], [301, 'nicht in VMs'], [305, 'Tag „community-script“ fehlt']] as const) {
+		await page.goto(`/dienst/${vmid}`);
+		await expect(panel(page)).toContainText(reason);
+		await expect(panel(page).getByRole('button')).toHaveCount(0);
+	}
+	expect(await post('/dienst/305?/update', { csrf, backup: 'none' })).toContain('community-script');
+	await page.goto('/updates');
+	await page.getByText('Hier geht der Update-Befehl nicht (4)').click();
+	await expect(page.getByRole('listitem').filter({ hasText: 'testcontainer' })).toContainText('community-script');
+	await page.goto('/host/pve-3');
+	await expect(page.getByRole('link', { name: /testcontainer/ })).toContainText('Update-Befehl geht nicht');
 
 	await page.goto('/');
 	await chooseScenario(page, 'no-helper');

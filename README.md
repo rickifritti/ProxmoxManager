@@ -18,6 +18,10 @@ Alle Bilder stammen aus dem Demo-Modus mit erfundenen Beispieldaten. Die Leiste 
 
 ![Übersicht mit zwei Problemen und den Karten der Dienste](docs/bilder/uebersicht.png)
 
+**Dunkel, mit etwas Proxmox-Orange:** folgt dem Gerät oder lässt sich unter „Einstellungen“ fest wählen.
+
+![Übersicht im dunklen Design](docs/bilder/uebersicht-dunkel.png)
+
 | Ein Dienst im Detail | Mehrere Container updaten |
 |---|---|
 | ![Seite von Jellyfin mit Zustand, Knöpfen und Update](docs/bilder/dienst.png) | ![Update-Seite mit ausgewählten Containern](docs/bilder/updates.png) |
@@ -175,6 +179,7 @@ Alles in der Konsole des Containers:
 | Die Seite öffnet sich nicht | Hat der Container eine IP? `journalctl -u proxmoxmanager-setup -n 20` zeigt es |
 | Die IP hat sich geändert | Container neu starten, dann passt das Zertifikat wieder |
 | Die App erreicht Proxmox nicht | Firewall oder VLAN: Port 8006 vom Container zu den Hosts freigeben |
+| „Der Update-Befehl geht hier nicht“ | Die App aktualisiert nur Container mit dem Tag `community-script`. Stammt der Container aus den Community Scripts, ergänze das Tag in Proxmox. VMs gehen nicht |
 | „Der Update-Helfer fehlt“ | Der Host steht nicht in `HELPERS`, oder der Name stimmt nicht |
 | „Der Update-Helfer lehnt die App ab“ | Der Token ist falsch, oder die App hat eine andere IP als in Schritt 4a |
 

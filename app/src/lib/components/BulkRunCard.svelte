@@ -63,7 +63,7 @@
 		{/if}
 	</div>
 	{#if active}
-		<div class="h-1 bg-sunken" aria-hidden="true"><div class="h-full bg-ink transition-[width]" style:width="{(finished / run.items.length) * 100}%"></div></div>
+		<div class="h-1 bg-sunken" aria-hidden="true"><div class="h-full bg-accent transition-[width]" style:width="{(finished / run.items.length) * 100}%"></div></div>
 	{/if}
 	<ul class="divide-y divide-line border-t border-line">
 		{#each run.items as item (item.vmid)}

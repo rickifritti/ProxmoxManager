@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { isUpdatable } from '../../updates.ts';
+import { isUpdatable, noUpdateReason } from '../../updates.ts';
 import type { AttentionItem, BackupChoice, BackupJob, Guest, Job, Problem, Service, StorageInfo, UpdateInfo } from '../../types.ts';
 import { getPoolLimit, setBackupChoice } from '../db/settings.ts';
 import { HelperError, type HelperOrder, type HelperSource, type LogChunk } from '../helper/source.ts';
@@ -119,7 +119,8 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 
 	function checkTarget(guest: Guest) {
 		if (guest.vmid === ownVmid) throw new Refused('In diesem Container läuft die App selbst. Sie aktualisiert ihn nie.');
-		if (!isUpdatable(guest)) throw new Refused('Diesen Dienst kann die App nicht aktualisieren.');
+		const reason = noUpdateReason({ ...guest, isOwn: false });
+		if (reason) throw new Refused(reason);
 		if (active(guest)) throw new Refused('Für diesen Dienst läuft schon ein Update.');
 	}
 

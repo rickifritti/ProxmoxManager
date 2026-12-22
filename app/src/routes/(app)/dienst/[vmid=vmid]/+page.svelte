@@ -23,6 +23,7 @@
 	import { formatBytes, formatDate, formatDuration, guestKind, share } from '#lib/format.ts';
 	import { iconLabels } from '#lib/icon-names.ts';
 	import { keepValues } from '#lib/forms.ts';
+	import { noUpdateReason } from '#lib/updates.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -124,6 +125,14 @@
 
 		{#if data.update}
 			<UpdatePanel {service} update={data.update} message={form && 'updateMessage' in form ? (form.updateMessage ?? null) : null} csrf={data.csrf} />
+		{:else if noUpdateReason(service)}
+			<section class="card mt-4 p-5 sm:p-6" id="update">
+				<h2 class="section-title">Update</h2>
+				<p class="mt-3">{noUpdateReason(service)}</p>
+				{#if service.type === 'lxc' && !service.isOwn}
+					<p class="mt-1 text-soft">Stammt er aus den Community Scripts, ergänze das Tag in Proxmox. Sonst aktualisierst du ihn in seiner Konsole.</p>
+				{/if}
+			</section>
 		{/if}
 
 		{#if service.type === 'lxc' && !service.isOwn}
@@ -265,7 +274,7 @@
 					<legend class="mb-1.5 font-medium">Icon</legend>
 					<div class="grid grid-cols-[repeat(auto-fill,minmax(2.75rem,1fr))] gap-1">
 						{#each icons as [name, label] (name)}
-							<label class="grid h-11 place-items-center rounded-xl text-soft hover:bg-sunken has-checked:bg-ink has-checked:text-page has-focus-visible:outline-2" title={label}>
+							<label class="grid h-11 place-items-center rounded-xl text-soft hover:bg-sunken has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2" title={label}>
 								<input class="sr-only" type="radio" name="icon" value={name} defaultChecked={service.icon === name} aria-label={label} />
 								<ServiceIcon {name} size={20} />
 							</label>
@@ -273,11 +282,11 @@
 					</div>
 				</fieldset>
 				<label class="flex min-h-11 items-center gap-3">
-					<input class="size-6 shrink-0 accent-ink" type="checkbox" name="favorite" defaultChecked={service.favorite} />
+					<input class="size-6 shrink-0 accent-accent" type="checkbox" name="favorite" defaultChecked={service.favorite} />
 					<span>Favorit, steht auf der Startseite oben</span>
 				</label>
 				<label class="flex min-h-11 items-center gap-3">
-					<input class="size-6 shrink-0 accent-ink" type="checkbox" name="mayBeOff" defaultChecked={service.mayBeOff} />
+					<input class="size-6 shrink-0 accent-accent" type="checkbox" name="mayBeOff" defaultChecked={service.mayBeOff} />
 					<span>Darf aus sein, dann nicht als Problem melden</span>
 				</label>
 				<div class="flex flex-wrap items-center gap-3">

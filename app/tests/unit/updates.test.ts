@@ -63,9 +63,12 @@ describe('Update starten', () => {
 		const own = { ...(await guest(100)), tags: ['community-script'] };
 		await expect(updates.start(own, options('none'))).rejects.toThrow(Refused);
 		await expect(updates.rollback(own, 'x', null)).rejects.toThrow(Refused);
-		await expect(updates.start(await guest(301), options('none'))).rejects.toThrow(/nicht aktualisieren/);
+		await expect(updates.start(await guest(301), options('none'))).rejects.toThrow(/nicht in VMs/);
+		await expect(updates.start(await guest(305), options('none'))).rejects.toThrow(/„community-script“ fehlt/);
 		expect(updates.info(own)).toBeNull();
 		expect(updates.info(await guest(301))).toBeNull();
+		// The tag alone is not enough: the command cannot run inside a VM.
+		await expect(updates.start({ ...(await guest(301)), tags: ['community-script'] }, options('none'))).rejects.toThrow(/nicht in VMs/);
 		expect(spy).not.toHaveBeenCalled();
 	});
 	it('prüft die Wahl der Sicherung', async () => {

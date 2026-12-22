@@ -56,7 +56,7 @@
 			<h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{home.headline}</h1>
 			<p class="text-soft">
 				{#if home.services.length > 0}
-					{running} von {home.services.length} Diensten laufen{off > 0 ? `, ${off} aus` : ''}{#if updates > 0}<span aria-hidden="true"> · </span><a class="underline decoration-line underline-offset-4 hover:decoration-soft" href={resolve('/(app)/updates')}>{updates} {updates === 1 ? 'Update' : 'Updates'} verfügbar</a>{/if}
+					{running} von {home.services.length} Diensten laufen{off > 0 ? `, ${off} aus` : ''}{#if updates > 0}<span class="mx-1.5" aria-hidden="true">·</span><a class="underline decoration-line underline-offset-4 hover:decoration-soft" href={resolve('/(app)/updates')}>{updates} {updates === 1 ? 'Update' : 'Updates'} verfügbar</a>{/if}
 				{:else}
 					Es gibt keine Dienste, oder dem API-Token fehlt das Recht VM.Audit.
 				{/if}

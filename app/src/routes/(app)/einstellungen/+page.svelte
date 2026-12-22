@@ -50,7 +50,7 @@
 				<span class="block font-medium">Technik-Ansicht</span>
 				<span class="block text-sm text-soft">Zeigt mehr Werte, zum Beispiel CPU und RAM auf den Karten.</span>
 			</span>
-			<input class="size-6 shrink-0 accent-ink" type="checkbox" checked={data.tech} onchange={(event) => setTech(event.currentTarget.checked)} />
+			<input class="size-6 shrink-0 accent-accent" type="checkbox" checked={data.tech} onchange={(event) => setTech(event.currentTarget.checked)} />
 		</label>
 	</section>
 

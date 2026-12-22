@@ -55,10 +55,10 @@
 		{#each links as { href, label, icon: Icon } (href)}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
 			<a {href} aria-current={isCurrent(href) ? 'page' : undefined} class="{linkCss} {isCurrent(href) ? 'text-ink' : 'text-soft hover:text-ink'}">
-				<span class="relative">
+				<span class="relative {isCurrent(href) ? 'text-accent' : ''}">
 					<Icon {size} aria-hidden="true" />
 					{#if (label === 'Aufgaben' && data.runningTasks > 0) || (label === 'Updates' && data.bulkActive)}
-						<span class="absolute -top-1 -right-1 size-2 rounded-full bg-ink ring-2 ring-page"></span>
+						<span class="absolute -top-1 -right-1 size-2 rounded-full bg-accent ring-2 ring-page"></span>
 					{/if}
 				</span>
 				{label}{#if label === 'Aufgaben' && data.runningTasks > 0}<span class="sr-only">, {data.runningTasks} laufen</span>{/if}{#if label === 'Updates' && data.bulkActive}<span class="sr-only">, ein Lauf ist aktiv</span>{/if}
@@ -84,7 +84,7 @@
 
 <header class="sticky top-0 z-20 bg-page/85 backdrop-blur-lg {data.demo ? '' : 'pt-[env(safe-area-inset-top)]'}">
 	<div class="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 sm:px-6 sm:py-3">
-		<a href={resolve('/(app)')} class="mr-auto text-lg font-semibold tracking-tight sm:mr-6">ProxmoxManager</a>
+		<a href={resolve('/(app)')} class="mr-auto text-lg font-semibold tracking-tight sm:mr-6">Proxmox<span class="text-accent">Manager</span></a>
 		{@render nav('mr-auto hidden gap-1 md:flex', 'flex min-h-11 items-center gap-2 rounded-xl px-3 text-[0.9375rem] font-medium', 18)}
 		<button class="btn min-h-10 px-3 font-normal text-soft" onclick={() => (control.searching = true)} aria-label="Suchen">
 			<Search size={18} aria-hidden="true" />

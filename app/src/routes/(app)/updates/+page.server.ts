@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import { cancelBulk, dismissBulk, loadBulk, loadHome, startBulk } from '#lib/server/services/index.ts';
+import { noUpdateReason } from '#lib/updates.ts';
 import { parseBulk } from '#lib/server/services/input.ts';
 import { Refused } from '#lib/server/services/power.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -10,6 +11,10 @@ export const load: PageServerLoad = async () => {
 	return {
 		found: true as const,
 		services: home.value.services.filter((service) => service.update),
+		excluded: home.value.services.flatMap((service) => {
+			const reason = noUpdateReason(service);
+			return reason ? [{ vmid: service.vmid, title: service.title, icon: service.icon, reason }] : [];
+		}),
 		...(await loadBulk(home.value))
 	};
 };

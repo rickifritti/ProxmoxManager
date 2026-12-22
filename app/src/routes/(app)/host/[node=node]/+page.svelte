@@ -11,6 +11,7 @@
 	import StatusPill from '#lib/components/StatusPill.svelte';
 	import UsageCharts from '#lib/components/UsageCharts.svelte';
 	import { formatBytes, formatDuration, formatPercent, share } from '#lib/format.ts';
+	import { noUpdateReason } from '#lib/updates.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -145,7 +146,10 @@
 				<li>
 					<a class="flex min-h-14 items-center gap-3 px-5 py-2.5 hover:bg-sunken/50 sm:px-6" href={resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(service.vmid) })}>
 						<span class="text-soft"><ServiceIcon name={service.icon} size={20} /></span>
-						<span class="min-w-0 flex-1 truncate font-medium">{service.title}</span>
+						<span class="min-w-0 flex-1">
+							<span class="block truncate font-medium">{service.title}</span>
+							{#if noUpdateReason(service)}<span class="block text-sm text-soft">{service.isOwn ? 'Diese App, Update in ihrer Konsole' : service.type === 'lxc' ? 'Update-Befehl geht nicht, Tag „community-script“ fehlt' : 'Update-Befehl geht nicht, ist eine VM'}</span>{/if}
+						</span>
 						{#if data.tech && service.status === 'running'}
 							<span class="hidden text-sm text-soft tabular-nums sm:inline">CPU {formatPercent(service.cpu)} · RAM {formatBytes(service.mem)}</span>
 						{/if}

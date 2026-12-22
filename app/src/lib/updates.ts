@@ -35,6 +35,13 @@ const TAGS = ['community-script', 'proxmox-helper-scripts'];
 export const isUpdatable = (guest: { type: string; tags: string[] }) =>
 	guest.type === 'lxc' && guest.tags.some((tag) => TAGS.includes(tag));
 
+/** Why the update command does not work for this service. null if it does. */
+export function noUpdateReason(guest: { type: string; tags: string[]; isOwn: boolean }): string | null {
+	if (guest.isOwn) return 'Hier läuft ProxmoxManager selbst. Neue Versionen holst du mit „update“ in der Konsole dieses Containers.';
+	if (guest.type !== 'lxc') return 'Der Update-Befehl geht nur in Containern, nicht in VMs. Aktualisiere sie direkt in der VM.';
+	return isUpdatable(guest) ? null : 'Der Update-Befehl geht hier nicht, weil dem Container das Tag „community-script“ fehlt.';
+}
+
 /** For example "4 Updates, 2 mit Snapshot, 1 mit Backup, 1 ohne Sicherung" */
 export function planText(choices: BackupChoice[]): string {
 	const count = (choice: BackupChoice) => choices.filter((entry) => entry === choice).length;

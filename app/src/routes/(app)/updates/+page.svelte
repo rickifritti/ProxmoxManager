@@ -86,7 +86,7 @@
 	{#if data.run}<BulkRunCard run={data.run} csrf={data.csrf} />{/if}
 
 	{#if services.length === 0}
-		<p class="mt-3 text-soft">Aktualisieren kann die App nur Container aus den Community Scripts. Hier gibt es keine.</p>
+		<p class="mt-3 text-soft">Aktualisieren kann die App nur Container mit dem Tag „community-script“. Hier gibt es keine.</p>
 	{:else if !active}
 		<form method="POST" action="?/start" class="mt-6" {@attach fromAction(enhance, () => submit)}>
 			<input type="hidden" name="csrf" value={data.csrf} />
@@ -109,8 +109,8 @@
 				<fieldset class="sm:col-span-2">
 					<legend class="text-soft">Bei einem Fehler</legend>
 					<div class="flex flex-wrap gap-x-6">
-						<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-ink" type="radio" name="onError" value="continue" defaultChecked />Weitermachen</label>
-						<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-ink" type="radio" name="onError" value="stop" />Anhalten</label>
+						<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-accent" type="radio" name="onError" value="continue" defaultChecked />Weitermachen</label>
+						<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-accent" type="radio" name="onError" value="stop" />Anhalten</label>
 					</div>
 				</fieldset>
 				<p class="text-sm text-soft sm:col-span-2">Gilt nur für diesen Lauf. Den Standard änderst du auf der Seite des Dienstes.</p>
@@ -125,7 +125,7 @@
 						{const on = $derived(free && ticked.has(service.vmid))}
 						<li class="px-4 py-2 sm:px-5">
 							<label class="flex min-h-14 items-center gap-3 {free ? 'cursor-pointer' : ''}">
-								<input class="size-6 shrink-0 accent-ink" type="checkbox" name="vmid" value={service.vmid} checked={on} disabled={!free} onchange={(event) => toggle(service.vmid, event.currentTarget.checked)} />
+								<input class="size-6 shrink-0 accent-accent" type="checkbox" name="vmid" value={service.vmid} checked={on} disabled={!free} onchange={(event) => toggle(service.vmid, event.currentTarget.checked)} />
 								<span class="text-soft"><ServiceIcon name={service.icon} size={22} /></span>
 								<span class="min-w-0 flex-1">
 									<span class="block font-medium wrap-anywhere">{service.title} <span class="text-sm font-normal text-soft">{service.vmid}</span></span>
@@ -172,6 +172,24 @@
 				{#if form && 'message' in form}<p class="mt-2 text-bad" role="alert">{form.message}</p>{/if}
 			</div>
 		</form>
+	{/if}
+
+	{#if data.excluded.length > 0}
+		<details class="card mt-8 p-5 sm:p-6">
+			<summary class="section-title">Hier geht der Update-Befehl nicht ({data.excluded.length})</summary>
+			<ul class="mt-3 divide-y divide-line">
+				{#each data.excluded as service (service.vmid)}
+					<li class="flex items-center gap-3 py-2.5">
+						<span class="text-soft"><ServiceIcon name={service.icon} size={22} /></span>
+						<span class="min-w-0 flex-1">
+							<a class="font-medium wrap-anywhere" href={resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(service.vmid) })}>{service.title}</a>
+							<span class="text-sm text-soft">{service.vmid}</span>
+							<span class="block text-sm text-soft">{service.reason}</span>
+						</span>
+					</li>
+				{/each}
+			</ul>
+		</details>
 	{/if}
 
 	<section class="card mt-8 p-5 sm:p-6" aria-labelledby="tidy">
