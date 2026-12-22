@@ -1,91 +1,162 @@
 # ProxmoxManager
 
-Web-Oberfläche für einen Proxmox-Cluster im Heimnetz. Stand: Etappe 4, ansehen, steuern und Container einzeln oder zusammen aktualisieren.
+Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und iPhone:
 
-## Demo auf dem MacBook
+- **Sehen**, ob alles läuft und was dich braucht
+- **Steuern:** Container und VMs starten, herunterfahren, neu starten
+- **Updaten:** Container aus den Community Scripts aktualisieren, mit Snapshot oder Backup davor
 
-Braucht Node.js 24, aber keinen Proxmox.
+Die App läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac und iPhone öffnest du sie nur im Browser.
+
+> **Stand:** frühe Testversion, auf echtem Proxmox noch nicht erprobt. Probiere Updates zuerst an einem unwichtigen Container.
+
+## Überblick
+
+| Schritt | Wo | Nötig? |
+|---|---|---|
+| [1. Installieren](#1-installieren) | Proxmox-Host | Ja |
+| [2. Netzwerk einstellen und starten](#2-netzwerk-einstellen-und-starten) | Proxmox-Oberfläche | Ja |
+| [3. Anmelden](#3-anmelden) | Browser | Ja |
+| [4. Update-Helfer einrichten](#4-update-helfer-einrichten) | Proxmox-Hosts und Container | Nur für Container-Updates und Logs |
+
+**Einen API-Key musst du nirgends eintragen.** Den legt die Installation selbst an, siehe [API-Key](#api-key).
+
+Du brauchst Proxmox VE 9 und einen Host mit Internet.
+
+## 1. Installieren
+
+In Proxmox **einen** Host anklicken, „Shell“ öffnen und als root ausführen:
 
 ```sh
-cd app
-npm install
-npm run demo
+bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
 ```
 
-Dann <http://localhost:3000> öffnen. Name `demo`, Passwort `demo`. Oben lässt sich zwischen fünf Beispielfällen wechseln.
+Der Befehl legt den Container `proxmoxmanager` an und lässt ihn **ausgeschaltet**.
 
-`npm run demo:lan` macht die Demo im Heimnetz sichtbar, zum Beispiel für das iPhone. Nur zum Ansehen benutzen: Jeder im Netz kann sich anmelden, und die Verbindung ist nicht verschlüsselt.
+**Notiere dir zwei Dinge aus der Ausgabe:** das Passwort, es wird nur dieses eine Mal angezeigt, und die Nummer des Containers (VMID).
 
-## Auf Proxmox installieren
+VMID, Speicher und Bridge wählt das Skript selbst. Willst du sie vorgeben, hänge zum Beispiel `--vmid 150 --storage local-lvm --bridge vmbr0` an.
 
-Ein Befehl auf dem Proxmox-Host legt einen fertigen, ausgeschalteten Container an. Danach Netzwerk einstellen und starten. Neue Versionen holt im Container der Befehl `update`. Alles Weitere: [Installation](docs/installation.md).
+## 2. Netzwerk einstellen und starten
 
-Dafür muss das GitHub-Projekt öffentlich sein und ein Release haben. Ein Tag wie `v1.0.0` löst das Release aus.
+In Proxmox den neuen Container anklicken, dann „Netzwerk“ > `net0` > „Bearbeiten“:
 
-| Teil | Wo |
+| Feld | Automatische IP | Feste IP (empfohlen) |
+|---|---|---|
+| VLAN-Tag | leer, oder deine VLAN-Nummer | leer, oder deine VLAN-Nummer |
+| IPv4 | DHCP (voreingestellt) | Statisch, z. B. `192.168.1.50/24` |
+| Gateway | leer | z. B. `192.168.1.1` |
+
+Für den Update-Helfer muss die IP immer gleich bleiben. Nimm dafür eine feste IP, oder reserviere sie im Router.
+
+Jetzt den Container **starten**.
+
+Liegt er in einem anderen VLAN als die Proxmox-Hosts, muss deine Firewall ihn zu den Hosts auf Port 8006 lassen, für den Update-Helfer auch auf Port 8010.
+
+## 3. Anmelden
+
+Nach etwa einer Minute im Browser öffnen:
+
+```
+https://<IP des Containers>
+```
+
+Die IP zeigt auch die Konsole des Containers. Name: `admin`, Passwort: das aus Schritt 1.
+
+- **Der Browser warnt vor dem Zertifikat.** Das ist normal, du kannst die Warnung bestätigen. Dauerhaft weg geht sie in der App unter „Einstellungen“ > „Zertifikat laden“.
+- **Als App auf dem iPhone:** in Safari „Teilen“ > „Zum Home-Bildschirm“.
+
+Übersicht und Steuern funktionieren jetzt.
+
+## 4. Update-Helfer einrichten
+
+Nur nötig, wenn du Container aus der App heraus updaten oder ihre Logs sehen willst. Proxmox erlaubt das nicht über den API-Key, deshalb läuft dafür ein kleines Programm auf jedem Host.
+
+Beispiel: Host `pve-1` hat die IP `192.168.1.11`, die App hat `192.168.1.50` und die VMID `150`. **Setze überall deine eigenen Werte ein.**
+
+**a) Auf dem Proxmox-Host** als root:
+
+```sh
+mkdir -p /root/proxmoxmanager-helper
+curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper
+
+# IP dieses Hosts, IP der App, VMID der App
+sh /root/proxmoxmanager-helper/install.sh 192.168.1.11 192.168.1.50 150
+```
+
+**b) Den Token anzeigen und kopieren**, auf demselben Host:
+
+```sh
+cat /etc/proxmoxmanager-helper/token
+```
+
+**c) In der App eintragen.** In der Konsole des **Containers** die Einstellungen öffnen:
+
+```sh
+nano /etc/proxmoxmanager/env
+```
+
+Ganz unten stehen `# HELPERS=` und `# HELPER_TOKEN=`. Bei beiden das `#` am Anfang entfernen und ausfüllen. `pve-1` ist der Name des Hosts in Proxmox:
+
+```sh
+HELPERS=pve-1=https://192.168.1.11:8010
+HELPER_TOKEN=<der kopierte Token>
+```
+
+Speichern mit Strg+O und Enter, schließen mit Strg+X. Dann:
+
+```sh
+systemctl restart proxmoxmanager
+```
+
+**d) Prüfen:** In der App steht auf der Seite des Hosts „Update-Helfer: Verbunden“.
+
+**Mehrere Hosts?** Jeder braucht den Helfer, alle mit demselben Token: [Weitere Hosts](docs/update-helfer.md#2-weitere-hosts).
+
+## API-Key
+
+Es gibt zwei Schlüssel. Beide stehen im Container in `/etc/proxmoxmanager/env` und gelangen nie in den Browser.
+
+| Schlüssel | Wofür | Eintragen? |
+|---|---|---|
+| `PVE_TOKEN_ID` und `PVE_TOKEN_SECRET` | Proxmox-API: lesen, starten und stoppen | Nein, macht die Installation |
+| `HELPER_TOKEN` | Update-Helfer | Ja, einmal in Schritt 4 |
+
+**Den API-Key erneuern**, zum Beispiel wenn er bekannt geworden ist. Auf einem Proxmox-Host, hier für die VMID `150`:
+
+```sh
+pveum user token remove proxmoxmanager@pve app-150
+pveum user token add proxmoxmanager@pve app-150 --privsep 1
+pveum acl modify / --tokens 'proxmoxmanager@pve!app-150' --roles ProxmoxManager
+```
+
+Der zweite Befehl zeigt unter `value` den neuen Schlüssel. Trage ihn im Container in `/etc/proxmoxmanager/env` bei `PVE_TOKEN_SECRET` ein, dann `systemctl restart proxmoxmanager`.
+
+## Im Alltag
+
+Alles in der Konsole des Containers:
+
+| Was | Befehl |
 |---|---|
-| Installation auf dem Host | `deploy/install.sh` |
-| Erster Start, `update` und Dienste im Container | `deploy/container/` |
-| Paket bauen, auch lokal möglich | `deploy/build-release.sh` |
+| Neueste Version der App holen | `update` |
+| Passwort ändern | `proxmoxmanager-passwort` |
+| Einstellungen ändern | `nano /etc/proxmoxmanager/env`, danach `systemctl restart proxmoxmanager` |
+| Log ansehen | `journalctl -u proxmoxmanager -n 50` |
 
-## Befehle in `app/`
+`update` sichert vorher die Datenbank. Startet die neue Version nicht, kommt die alte zurück. Meldet es, dass sich der Update-Helfer geändert hat, wiederhole Schritt 4a auf jedem Host.
 
-| Befehl | Zweck |
+## Wenn etwas nicht klappt
+
+| Problem | Lösung |
 |---|---|
-| `npm run dev` | Entwicklung im Demo-Modus mit sofortiger Aktualisierung |
-| `npm run check` | Typprüfung |
-| `npm run lint` | Linter |
-| `npm test` | Unit-Tests |
-| `npm run build && npm run test:e2e` | Browser-Tests, einmalig vorher `npx playwright install webkit` |
-| `npm start` | Echter Betrieb, siehe [Installation](docs/installation.md) |
+| Die Seite öffnet sich nicht | Hat der Container eine IP? `journalctl -u proxmoxmanager-setup -n 20` zeigt es |
+| Die IP hat sich geändert | Container neu starten, dann passt das Zertifikat wieder |
+| Die App erreicht Proxmox nicht | Firewall oder VLAN: Port 8006 vom Container zu den Hosts freigeben |
+| „Der Update-Helfer fehlt“ | Der Host steht nicht in `HELPERS`, oder der Name stimmt nicht |
+| „Der Update-Helfer lehnt die App ab“ | Der Token ist falsch, oder die App hat eine andere IP als in Schritt 4a |
 
-## Update-Helfer in `helper/`
+## Mehr dazu
 
-Ein kleines Go-Programm, das auf jedem Proxmox-Host läuft und Container aktualisiert. Die Demo braucht es nicht. Einrichten: [Update-Helfer](docs/update-helfer.md).
-
-| Befehl | Zweck |
-|---|---|
-| `go vet ./... && go test -race ./...` | Prüfen und testen, mit nachgebauten `pct`, `vzdump`, `lvs` und `pvesm` |
-| `./build.sh` | Baut alles für die Hosts nach `helper/dist` |
-
-## Stand und nächste Schritte
-
-Stand vom 22.12.2026. Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen. Die Regeln und der volle Umfang jeder Etappe stehen in [CLAUDE.md](CLAUDE.md).
-
-| Etappe | Stand |
-|---|---|
-| 1 Übersicht, 2 Steuern | Im Demo-Modus fertig |
-| 3 Update für einen Container | Im Demo-Modus fertig, Test am echten Proxmox steht aus |
-| 4 Bulk-Update | Im Demo-Modus fertig, Test am echten Proxmox steht aus |
-| **5 Überwachung** | **Als Nächstes, noch nichts gebaut** |
-
-Zusätzlich gebaut: „Letzte Logs“ auf der Seite jedes Containers, Installation mit einem Befehl und `update` im Container. Beides ist mit nachgebauten Proxmox-Befehlen getestet.
-
-### Noch nie am echten Proxmox getestet
-
-App und Helfer liefen bisher nur auf dem MacBook. Vor dem ersten echten Lauf mit mehreren Containern:
-
-1. GitHub-Projekt öffentlich machen, ein Release auslösen und die App nach [Installation](docs/installation.md) einrichten. Auch der Installer lief noch nie auf einem echten Host.
-2. Helfer nach [Update-Helfer](docs/update-helfer.md) auf einem Host einrichten.
-3. An einem unwichtigen Container Snapshot, Update und Zurückrollen ausprobieren, und die App während eines Updates neu starten. Erst dann ist Etappe 3 laut CLAUDE.md fertig.
-4. Danach einen Lauf mit zwei unwichtigen Containern starten und prüfen, ob alte Snapshots verschwinden und eigene bleiben.
-
-### So arbeitet das Bulk-Update
-
-| Teil | Wo |
-|---|---|
-| Warteschlange, ein Container nach dem anderen im ganzen Cluster | `app/src/lib/server/services/bulk.ts` |
-| Auswahl der Snapshots, die weg können | `app/src/lib/server/services/cleanup.ts` |
-| Taktgeber für beides, Prüfung vor dem Start | `app/src/lib/server/services/index.ts` |
-| Seite „Updates“ | `app/src/routes/(app)/updates/`, `app/src/lib/components/BulkRunCard.svelte` |
-| Löschen im Helfer, Auftragstyp `cleanup` | `helper/jobs.go` |
-
-- **Die Warteschlange liegt in der Datenbank der App.** Startet die App neu, läuft das aktuelle Update im Helfer weiter, danach geht es mit dem nächsten Container weiter.
-- **Nichts startet doppelt:** Jeder Auftrag hat eine Kennung (`ref`). Kommt sie zweimal an, liefert der Helfer den ersten Auftrag zurück.
-- **Unklarer Stand hält alles an:** Antwortet der Helfer während eines Updates nicht, startet nichts Neues, bis er wieder da ist oder der Nutzer abbricht.
-- **„Übersprungen“ heißt:** Das Update hat nicht begonnen, am Container hat sich nichts geändert.
-- **Aufgeräumt wird nur, wenn kein Lauf aktiv ist.** Der Helfer vergisst keinen Auftrag, dessen Snapshot noch existiert.
-
-### Neuer Chat
-
-Zum Beispiel so beginnen: „Lies CLAUDE.md und README.md und fang mit Etappe 5 im Demo-Modus an.“
+- [Installation im Detail](docs/installation.md): weitere Einstellungen, eigenes Zertifikat, Entfernen
+- [Update-Helfer im Detail](docs/update-helfer.md): was er darf, weitere Hosts, Fehlermeldungen
+- [Entwicklung](docs/entwicklung.md): Demo ohne Proxmox, Tests, Stand des Projekts
