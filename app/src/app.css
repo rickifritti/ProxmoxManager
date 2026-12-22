@@ -2,12 +2,12 @@
 
 :root {
 	color-scheme: light dark;
-	--page: light-dark(#f7f7f8, #121211);
-	--card: light-dark(#ffffff, #1c1c1a);
-	--sunken: light-dark(#efeff1, #2a2a27);
-	--line: light-dark(#e6e6e9, #30302c);
-	--ink: light-dark(#17171a, #f3f3f0);
-	--ink-soft: light-dark(#62626b, #a8a79f);
+	--page: light-dark(#f7f7f8, #121212);
+	--card: light-dark(#ffffff, #1c1c1c);
+	--sunken: light-dark(#efeff1, #2a2a2a);
+	--line: light-dark(#e6e6e9, #303030);
+	--ink: light-dark(#17171a, #f4f4f4);
+	--ink-soft: light-dark(#62626b, #a6a6a6);
 	/* The orange of Proxmox, only in the dark design and only for what can be used or is selected */
 	--accent: light-dark(#17171a, #e57000);
 	--on-accent: light-dark(#f7f7f8, #1a0e02);
