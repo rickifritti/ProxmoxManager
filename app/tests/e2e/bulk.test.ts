@@ -41,7 +41,6 @@ test('Auswahl, Optionen und Zusammenfassung vor dem Start', async ({ page }) => 
 test('Lauf mit Erfolg, Fehler, Eingabe und Bind-Mount', async ({ page }) => {
 	test.setTimeout(120_000);
 	await open(page);
-	await page.getByText('Unbekannt, ob es ein Update gibt').click();
 	for (const name of [/Mealie/, /Grafana/, /Nginx Proxy Manager/, /Jellyfin/]) await page.getByRole('checkbox', { name }).check();
 	await expect(page.getByText('4 Updates, 3 mit Snapshot, 1 mit Backup')).toBeVisible();
 	await start(page).click();
@@ -84,7 +83,6 @@ test('Abbrechen, Sperren und Einstellung', async ({ page, context, baseURL }) =>
 	await page.getByLabel(/Update-Snapshots löschen nach/).blur();
 	await expect(page.getByText('Gespeichert.')).toBeVisible();
 	await page.goto('/updates');
-	await page.getByText('Snapshots von Updates').click();
 	await expect(page.getByText('löscht ihn nach 3 Tagen')).toBeVisible();
 	// The example snapshot is five days old, so it goes without anyone doing anything.
 	await expect(page.getByRole('region', { name: 'Snapshots von Updates' })).not.toContainText('Uptime Kuma', { timeout: 15_000 });

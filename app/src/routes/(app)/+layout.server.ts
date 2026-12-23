@@ -20,6 +20,7 @@ export const load: LayoutServerLoad = async ({ locals, cookies }) => {
 		operations: listOperations(),
 		bulkActive: isBulkActive(),
 		tech: cookies.get('tech') === '1',
+		expert: cookies.get('expert') === '1',
 		demo: getConfig().demo
 			? {
 					current: getDemoScenario(),

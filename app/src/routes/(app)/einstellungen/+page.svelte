@@ -52,6 +52,11 @@
 		{ id: 'green', label: 'Dunkel, Grün' }
 	];
 
+	const views = $derived([
+		{ name: 'tech', label: 'Technik-Ansicht', hint: 'Zeigt mehr Werte, zum Beispiel CPU und RAM auf den Karten', on: data.tech },
+		{ name: 'expert', label: 'Profi-Ansicht', hint: 'Zeigt bei OS-Updates, welche Sicherheitslücken sie schließen. Dafür gehen Paketnamen und Versionen an OSV.dev.', on: data.expert }
+	]);
+
 	/** Display preferences only. They belong to this device, not to the account. */
 	function remember(name: string, value: string) {
 		document.cookie = `${name}=${value}; path=/; max-age=31536000; samesite=strict`;
@@ -60,8 +65,8 @@
 		remember('theme', theme);
 		document.documentElement.dataset.theme = theme;
 	}
-	async function setTech(on: boolean) {
-		remember('tech', on ? '1' : '0');
+	async function setView(name: string, on: boolean) {
+		remember(name, on ? '1' : '0');
 		await refreshAll();
 	}
 </script>
@@ -71,7 +76,33 @@
 <div class="mx-auto max-w-3xl">
 	<h1 class="text-3xl font-semibold tracking-tight">Einstellungen</h1>
 
-	<section class="mt-6" aria-labelledby="setup">
+	<section class="mt-6" aria-labelledby="look">
+		<h2 id="look" class="group-title">Anzeige auf diesem Gerät</h2>
+		<div class="card divide-y divide-line">
+			<fieldset class="px-5 py-4 sm:px-6">
+				<legend class="float-left mb-2 w-full font-medium">Farben</legend>
+				<div class="clear-both grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1 sm:grid-cols-4">
+					{#each themes as theme (theme.id)}
+						<label class="grid min-h-11 place-items-center rounded-lg text-sm font-medium has-checked:bg-card has-focus-visible:outline-2">
+							<input class="sr-only" type="radio" name="theme" value={theme.id} checked={data.theme === theme.id} onchange={() => setTheme(theme.id)} />
+							{theme.label}
+						</label>
+					{/each}
+				</div>
+			</fieldset>
+			{#each views as { name, label, hint, on } (name)}
+				<label class="flex items-center justify-between gap-4 px-5 py-3 sm:px-6">
+					<span>
+						<span class="block font-medium">{label}</span>
+						<span class="block text-sm text-soft">{hint}</span>
+					</span>
+					<input class="size-6 shrink-0 accent-accent" type="checkbox" checked={on} onchange={(event) => setView(name, event.currentTarget.checked)} />
+				</label>
+			{/each}
+		</div>
+	</section>
+
+	<section class="mt-7" aria-labelledby="setup">
 		<h2 id="setup" class="group-title">Einrichtung</h2>
 		<div class="card divide-y divide-line overflow-hidden">
 			{@render page(resolve('/(app)/einstellungen/benachrichtigungen'), Bell, 'Benachrichtigungen', notifyState, data.notify.enabled && !data.notify.tested)}
@@ -95,30 +126,6 @@
 					<p id="{name}-status" class="text-right text-sm" role="status">{#if error}<span class="text-bad">Nicht gespeichert. {error}</span>{:else if saved}<span class="text-good">Gespeichert.</span>{/if}</p>
 				</form>
 			{/each}
-		</div>
-	</section>
-
-	<section class="mt-7" aria-labelledby="look">
-		<h2 id="look" class="group-title">Anzeige auf diesem Gerät</h2>
-		<div class="card divide-y divide-line">
-			<fieldset class="px-5 py-4 sm:px-6">
-				<legend class="float-left mb-2 w-full font-medium">Farben</legend>
-				<div class="clear-both grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1 sm:grid-cols-4">
-					{#each themes as theme (theme.id)}
-						<label class="grid min-h-11 place-items-center rounded-lg text-sm font-medium has-checked:bg-card has-focus-visible:outline-2">
-							<input class="sr-only" type="radio" name="theme" value={theme.id} checked={data.theme === theme.id} onchange={() => setTheme(theme.id)} />
-							{theme.label}
-						</label>
-					{/each}
-				</div>
-			</fieldset>
-			<label class="flex items-center justify-between gap-4 px-5 py-3 sm:px-6">
-				<span>
-					<span class="block font-medium">Technik-Ansicht</span>
-					<span class="block text-sm text-soft">Zeigt mehr Werte, zum Beispiel CPU und RAM auf den Karten</span>
-				</span>
-				<input class="size-6 shrink-0 accent-accent" type="checkbox" checked={data.tech} onchange={(event) => setTech(event.currentTarget.checked)} />
-			</label>
 		</div>
 	</section>
 

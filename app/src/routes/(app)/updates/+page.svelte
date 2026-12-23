@@ -82,8 +82,6 @@
 		picked.set(vmid, choice);
 		forAll = null;
 	}
-	/** What is ticked stays ticked. */
-	const keepChoice: FormSubmit = () => ({ update }) => update({ reset: false });
 	const submit: FormSubmit = () => {
 		sending = true;
 		return async ({ result, update }) => {
@@ -118,18 +116,6 @@
 	{#if services.length === 0}
 		<p class="mt-3 text-soft">{kind === 'os' ? 'OS-Updates kann die App nur in Containern mit Debian oder Ubuntu. Hier gibt es keine.' : 'Aktualisieren kann die App nur Container mit dem Tag „community-script“. Hier gibt es keine.'}</p>
 	{:else if !active}
-		{#if kind === 'os'}
-			<form method="POST" action="?art=os&/expert" class="card mt-6" {@attach fromAction(enhance, () => keepChoice)}>
-				<input type="hidden" name="csrf" value={data.csrf} />
-				<label class="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 sm:px-5">
-					<span>
-						<span class="block font-medium">Profi-Ansicht</span>
-						<span class="block text-sm text-soft">Zeigt, welche Sicherheitslücken die Updates schließen. Dafür gehen Paketnamen und Versionen an OSV.dev.</span>
-					</span>
-					<input class="size-6 shrink-0 accent-accent" type="checkbox" name="expert" checked={data.security !== null} onchange={(event) => event.currentTarget.form?.requestSubmit()} />
-				</label>
-			</form>
-		{/if}
 		<form method="POST" action={kind === 'os' ? '?art=os&/start' : '?/start'} class="mt-6" {@attach fromAction(enhance, () => submit)}>
 			<input type="hidden" name="csrf" value={data.csrf} />
 			<input type="hidden" name="kind" value={kind} />
@@ -148,12 +134,31 @@
 					</div>
 				</div>
 			{/if}
-			{#if kind === 'os'}<p class="mt-2 px-1 text-sm text-soft">Nach dem Update startet ein Container neu, wenn seine Programme sonst alte Pakete weiter nutzen würden.</p>{/if}
+			{#if kind === 'os' && waiting.length > 0}<p class="mt-2 px-1 text-sm text-soft">Nach dem Update startet ein Container neu, wenn seine Programme sonst alte Pakete weiter nutzen würden.</p>{/if}
 
-			<div class="mt-6 grid gap-3">
-				{#if unclear.length > 0}{@render fold('Unbekannt, ob es ein Update gibt', unclear)}{/if}
-				{#if current.length > 0}{@render fold(kind === 'os' ? 'OS ist aktuell' : 'Aktuell', current)}{/if}
-			</div>
+			{#if unclear.length > 0}
+				<section class="mt-8" aria-labelledby="unclear">
+					<h2 id="unclear" class="section-title mb-3">Unbekannt, ob es ein Update gibt</h2>
+					{@render list(unclear)}
+				</section>
+			{/if}
+			{#if current.length > 0}
+				<section class="mt-8" aria-labelledby="current">
+					<h2 id="current" class="section-title mb-3">{kind === 'os' ? 'OS ist aktuell' : 'Aktuell'}</h2>
+					<ul class="grid gap-2 sm:grid-cols-2">
+						{#each current as service (service.vmid)}
+							<li class="card relative flex items-center gap-3 px-4 py-3 transition-colors hover:border-soft/50">
+								<span class="text-soft"><ServiceIcon name={service.icon} size={22} /></span>
+								<span class="min-w-0 flex-1">
+									<a class="block font-medium wrap-anywhere after:absolute after:inset-0 after:rounded-[1.25rem]" href={resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(service.vmid) })}>{service.title}</a>
+									<span class="block text-sm text-soft wrap-anywhere">{service.updating ? service.stateLabel : versionText(service)}</span>
+								</span>
+								<Check size={18} class="shrink-0 text-good" aria-hidden="true" />
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
 
 			{#if chosen.length > 0 || (form && 'message' in form)}
 				<div class="floating sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mt-6 p-4 sm:p-5 lg:bottom-4">
@@ -196,8 +201,30 @@
 		</form>
 	{/if}
 
+	{#if data.snapshots.length > 0 && !active}
+		<section class="mt-8" aria-labelledby="snapshots">
+			<h2 id="snapshots" class="section-title mb-3">Snapshots von Updates</h2>
+			<ul class="card divide-y divide-line">
+				{#each data.snapshots as snapshot (`${snapshot.vmid}-${snapshot.name}-${snapshot.deleteAt}`)}
+					<li class="px-4 py-3 sm:px-5">
+						<div class="flex flex-wrap items-baseline justify-between gap-x-3">
+							<p class="font-medium wrap-anywhere">{snapshot.title}</p>
+							<p class="text-sm text-soft">Wird ab {formatShortDate(snapshot.deleteAt)} gelöscht</p>
+						</div>
+						<p class="font-mono text-sm text-soft wrap-anywhere">{snapshot.name}</p>
+						{#if snapshot.problem}<p class="mt-0.5 text-sm">{snapshot.problem.title}. {snapshot.problem.hint}</p>{/if}
+					</li>
+				{/each}
+			</ul>
+			<p class="mt-2 px-1 text-sm text-soft">
+				Die App behält höchstens einen pro Container und löscht ihn nach {data.snapshotDays === 1 ? 'einem Tag' : `${data.snapshotDays} Tagen`}. Deine eigenen Snapshots fasst sie nie an.
+				<a class="underline decoration-line underline-offset-4 hover:decoration-soft" href={resolve('/(app)/einstellungen')}>Ändern</a>
+			</p>
+		</section>
+	{/if}
+
 	{#if data.excluded.length > 0 && !active}
-		<details class="card group mt-3">
+		<details class="card group mt-8">
 			{@render foldTitle(kind === 'os' ? 'Hier gehen keine OS-Updates' : 'Hier geht der Update-Befehl nicht', data.excluded.length)}
 			<ul class="divide-y divide-line border-t border-line">
 				{#each data.excluded as service (service.vmid)}
@@ -213,28 +240,6 @@
 			</ul>
 		</details>
 	{/if}
-
-	<section class="mt-3" aria-label="Snapshots von Updates">
-		<details class="card group" open={data.snapshots.some((snapshot) => snapshot.problem)}>
-			{@render foldTitle('Snapshots von Updates', data.snapshots.length)}
-			<ul class="divide-y divide-line border-t border-line">
-				{#each data.snapshots as snapshot (`${snapshot.vmid}-${snapshot.name}-${snapshot.deleteAt}`)}
-					<li class="px-4 py-3 sm:px-5">
-						<div class="flex flex-wrap items-baseline justify-between gap-x-3">
-							<p class="font-medium wrap-anywhere">{snapshot.title}</p>
-							<p class="text-sm text-soft">Wird ab {formatShortDate(snapshot.deleteAt)} gelöscht</p>
-						</div>
-						<p class="font-mono text-sm text-soft wrap-anywhere">{snapshot.name}</p>
-						{#if snapshot.problem}<p class="mt-0.5 text-sm">{snapshot.problem.title}. {snapshot.problem.hint}</p>{/if}
-					</li>
-				{/each}
-				<li class="px-4 py-3 text-sm text-soft sm:px-5">
-					Die App behält höchstens einen pro Container und löscht ihn nach {data.snapshotDays === 1 ? 'einem Tag' : `${data.snapshotDays} Tagen`}. Deine eigenen Snapshots fasst sie nie an.
-					<a class="underline decoration-line underline-offset-4 hover:decoration-soft" href={resolve('/(app)/einstellungen')}>Ändern</a>
-				</li>
-			</ul>
-		</details>
-	</section>
 {/if}
 </div>
 
@@ -243,13 +248,6 @@
 		<span class="font-medium">{title} <span class="font-normal text-soft">({number})</span></span>
 		<ChevronDown size={20} class="shrink-0 text-soft transition-transform group-open:rotate-180" aria-hidden="true" />
 	</summary>
-{/snippet}
-
-{#snippet fold(title: string, entries: Service[])}
-	<details class="card group">
-		{@render foldTitle(title, entries.length)}
-		<div class="border-t border-line">{@render rows(entries)}</div>
-	</details>
 {/snippet}
 
 {#snippet list(entries: Service[])}

@@ -10,7 +10,7 @@ Oben steht sofort, ob alles läuft oder was dich braucht. Darunter hat jeder Die
 
 Dienste, die absichtlich aus sind, stecken eingeklappt unter „Ausgeschaltet“, außer deine Favoriten. Ein ausgefallener Dienst bleibt immer sichtbar.
 
-Unter „Einstellungen“ wählst du helle oder dunkle Farben. Die „Technik-Ansicht“ zeigt zusätzlich Werte wie CPU und RAM auf den Karten.
+Unter „Einstellungen“ wählst du helle oder dunkle Farben. Die „Technik-Ansicht“ zeigt zusätzlich Werte wie CPU und RAM auf den Karten. Die [„Profi-Ansicht“](updates.md#profi-ansicht) zeigt bei OS-Updates die geschlossenen Sicherheitslücken.
 
 <img src="bilder/uebersicht-dunkel.png" width="640" alt="Übersicht im dunklen Design mit Orange">
 

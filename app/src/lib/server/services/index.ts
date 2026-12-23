@@ -31,7 +31,7 @@ import { networkInterfaces } from 'node:os';
 import { cached } from '../cache.ts';
 import { getConfig } from '../config.ts';
 import { getDb, openDatabase } from '../db/index.ts';
-import { getAllServiceSettings, getBackupChoice, getBackupDays, getExpertView, getPoolLimit, getSkippedVersion, getSnapshotDays } from '../db/settings.ts';
+import { getAllServiceSettings, getBackupChoice, getBackupDays, getPoolLimit, getSkippedVersion, getSnapshotDays } from '../db/settings.ts';
 import { createDemoSource, type DemoScenario } from '../proxmox/demo.ts';
 import { createDemoHelper, demoReleases } from '../helper/demo.ts';
 import { createRealHelper } from '../helper/real.ts';
@@ -143,9 +143,8 @@ function getUpdates(): Updates {
 }
 
 let vulnerabilities: Vulnerabilities | undefined;
-/** The security holes that the waiting packages close, by VMID. null: the user has not switched this on. */
-export function loadSecurity(services: Service[]): Record<number, SecurityInfo> | null {
-	if (!getExpertView(getDb())) return null;
+/** The security holes that the waiting packages close, by VMID. This asks OSV.dev, so only call it for someone who has switched it on. */
+export function loadSecurity(services: Service[]): Record<number, SecurityInfo> {
 	getSource();
 	vulnerabilities ??= createVulnerabilities(getDb(), demo ? demoWeb : fetch);
 	return Object.fromEntries(

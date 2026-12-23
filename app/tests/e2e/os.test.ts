@@ -21,7 +21,7 @@ test('Reiter trennen Apps und OS', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Jetzt aktualisieren' })).toHaveCount(0);
 	await expect(page.getByText('Debian 13 · 14 Pakete, davon 3 Sicherheitsupdates')).toBeVisible();
 	await expect(page.getByText('Dabei sind auch Pakete aus anderen Quellen: grafana')).toBeVisible();
-	await page.getByText('Unbekannt, ob es ein Update gibt').click();
+	await expect(page.getByRole('region', { name: 'OS ist aktuell' }).getByRole('link', { name: 'Jellyfin' })).toBeVisible();
 	await expect(page.getByText('Nicht alle Paketquellen des Containers haben geantwortet.')).toBeVisible();
 	await page.getByRole('button', { name: 'Alle auswählen' }).click();
 	await expect(page.getByText('4 OS-Updates, 3 mit Snapshot, 1 mit Backup')).toBeVisible();
@@ -30,16 +30,21 @@ test('Reiter trennen Apps und OS', async ({ page }) => {
 	await expect(page.getByText('Das geht bisher nur mit Debian und Ubuntu.')).toBeVisible();
 });
 
+async function setExpertView(page: Page, on: boolean) {
+	await page.goto('/einstellungen');
+	await page.getByRole('checkbox', { name: /Profi-Ansicht/ }).setChecked(on);
+	await page.reload();
+	await expect(page.getByRole('checkbox', { name: /Profi-Ansicht/ })).toBeChecked({ checked: on });
+	await page.goto('/updates?art=os');
+	await expect(page.getByRole('heading', { name: 'OS-Updates da' })).toBeVisible();
+}
+
 test('Profi-Ansicht zeigt die geschlossenen Lücken', async ({ page }) => {
 	await open(page);
-	const view = page.getByRole('checkbox', { name: /Profi-Ansicht/ });
-	await expect(view).not.toBeChecked();
 	await expect(page.getByText(/Lücken, höchster Score/)).toHaveCount(0);
-	await page.getByRole('checkbox', { name: /Mealie/ }).check();
-	await view.check();
+	await setExpertView(page, true);
 	await expect(page.getByText('Schließt 11 Lücken, höchster Score 9,8. Bei 1 Paket unbekannt')).toBeVisible();
 	await expect(page.getByText('Schließt keine bekannten Lücken')).toBeVisible();
-	await expect(page.getByRole('checkbox', { name: /Mealie/ })).toBeChecked();
 	await page.getByLabel('Grafana: Pakete und Lücken').click();
 	const sudo = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'CVE-2025-32463' }) }).last();
 	await expect(sudo).toContainText('7,8 Hoch');
@@ -50,8 +55,7 @@ test('Profi-Ansicht zeigt die geschlossenen Lücken', async ({ page }) => {
 	await page.goto('/updates?art=os');
 	await expect(page.getByText('Für die Lücken ist der Update-Helfer zu alt.').first()).toBeVisible();
 	await chooseScenario(page, 'healthy');
-	await page.goto('/updates?art=os');
-	await view.uncheck();
+	await setExpertView(page, false);
 	await expect(page.getByText(/Lücken, höchster Score/)).toHaveCount(0);
 });
 

@@ -45,7 +45,7 @@ Das entspricht `apt update` und `apt upgrade`. Bei jedem Container steht, wie vi
 
 <img src="bilder/profi-ansicht.png" width="640" alt="Profi-Ansicht mit Lücken, Scores und Markierung für schon ausgenutzte Lücken">
 
-Der Schalter steht im Reiter „OS“ und ist am Anfang aus. Ist er an, siehst du bei jedem Container, welche bekannten Sicherheitslücken (CVE) das Update schließt. Aufgeklappt steht dort jedes Paket mit alter und neuer Version.
+Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein, für jedes Gerät einzeln. Am Anfang ist sie aus. Ist sie an, siehst du unter „Updates“ > „OS“ bei jedem Container, welche bekannten Sicherheitslücken (CVE) das Update schließt. Aufgeklappt steht dort jedes Paket mit alter und neuer Version.
 
 | Anzeige | Bedeutung |
 |---|---|

@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.6.1
+
+### Geändert
+
+- **Seite „Updates“ offener:** Alle Container sind sofort zu sehen, auch die aktuellen mit ihrer Version. Eingeklappt ist nur noch, wo keine Updates gehen.
+- **Einstellungen:** „Anzeige auf diesem Gerät“ steht jetzt ganz oben. Dort findest du auch die „Profi-Ansicht“. Sie gilt nur noch für das Gerät, auf dem du sie einschaltest. Hattest du sie schon an, schalte sie dort einmal neu ein.
+- Aktuelle Container haben in der Liste kein Kästchen mehr. Ein Tipp darauf öffnet den Dienst, dort geht ein Update weiterhin.
+
 ## v0.6.0
 
 **Wichtig:** Aktualisiere danach auch die Update-Helfer, unter „Einstellungen“ > „Update-Helfer“. Ohne das zeigt die Profi-Ansicht nichts an.
