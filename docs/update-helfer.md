@@ -87,7 +87,7 @@ systemctl restart proxmoxmanager
 
 Auf der Seite des Hosts steht jetzt „Update-Helfer: Verbunden“.
 
-Für den Versionsvergleich fragt die App GitHub nach dem neuesten Stand. Der App-Container braucht dafür Internet. Übertragen werden nur die Namen der Projekte.
+Für den Versionsvergleich fragt die App GitHub nach dem neuesten Stand. Bei n8n, Open WebUI, Apache Tika und OpenProject fragt sie dort, wo auch deren Updates herkommen: npm, PyPI, Apache und die Paketquelle von OpenProject. Der App-Container braucht dafür Internet. Übertragen werden nur die Namen der Projekte.
 
 ## 3. Mit einem Testcontainer ausprobieren
 

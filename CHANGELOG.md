@@ -2,6 +2,16 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.1.1
+
+### Neu
+
+- **Versionsvergleich für n8n, Open WebUI, Apache Tika und OpenProject.** Dafür den Update-Helfer auf jedem Host neu installieren.
+
+### Behoben
+
+- Bei Open WebUI wurde die Version von Ollama geprüft statt die von Open WebUI.
+
 ## v0.1.0
 
 ### Neu

@@ -734,6 +734,24 @@ func TestScriptsInARealShell(t *testing.T) {
 	if got.Script != "app" || len(got.Versions) != 2 || got.Versions["app"] != "1.2.3" || got.Versions["neu"] != "4.5.6" {
 		t.Errorf("%+v", got)
 	}
+	for name, content := range map[string]string{
+		"node/n8n/package.json":       "{\n\t\"name\": \"n8n\",\n\t\"version\": \"2.50.19\",\n\t\"x\": {\"version\": \"9\"}\n}",
+		"opt/Apache-Tika_version.txt": "3.4.0\n",
+		".local/share/uv/tools/open-webui/lib/python3.12/site-packages/open_webui-0.14.3.dist-info/METADATA": "",
+		"dpkg": "#!/bin/sh\nprintf 17.9.12-1797847826.6f773c8.debian12",
+	} {
+		path := filepath.Join(dir, name)
+		os.MkdirAll(filepath.Dir(path), 0o700)
+		if err := os.WriteFile(path, []byte(content), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	elsewhere := parseInspection(run(inspectScript, "/usr/lib/node_modules", dir+"/node", "/opt/", dir+"/opt/", "dpkg-query", dir+"/dpkg")).Versions
+	for name, want := range map[string]string{"n8n": "2.50.19", "apache-tika": "3.4.0", "open-webui": "0.14.3", "openproject": "17.9.12", "app": "1.2.3"} {
+		if elsewhere[name] != want {
+			t.Errorf("%s: %q statt %q", name, elsewhere[name], want)
+		}
+	}
 	os.WriteFile(filepath.Join(dir, "messages"), []byte("alt\nneu\n"), 0o600)
 	if out := run(logScript, "journalctl", "gibt-es-nicht", "/var/log", dir); out != "alt\nneu\n" {
 		t.Errorf("Log ohne Journal: %q", out)

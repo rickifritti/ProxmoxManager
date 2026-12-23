@@ -35,6 +35,49 @@ export function parseScript(script: string): ReleaseSource | null {
 	return value && VERSION.test(value) ? { app: file, repo, pinned: clean(value) } : null;
 }
 
+function highest(body: string, pattern: RegExp): string | null {
+	const versions = [...body.matchAll(pattern)].map((match) => match[1]!);
+	return versions.sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1) ?? null;
+}
+
+interface OtherSource {
+	/** Name of the version the helper reports */
+	app: string;
+	/** Where the update command of the script gets its version from */
+	url: (installed: string) => string;
+	read: (body: string) => unknown;
+}
+
+/** Scripts that do not update from GitHub releases, by the name of the script */
+const otherSources = new Map<string, OtherSource>([
+	['n8n', {
+		app: 'n8n',
+		url: () => 'https://registry.npmjs.org/n8n/latest',
+		read: (body) => (JSON.parse(body) as { version?: unknown }).version
+	}],
+	// Its script also checks GitHub, but only for the Ollama that may come with it.
+	['openwebui', {
+		app: 'open-webui',
+		url: () => 'https://pypi.org/pypi/open-webui/json',
+		read: (body) => (JSON.parse(body) as { info?: { version?: unknown } }).info?.version
+	}],
+	['apache-tika', {
+		app: 'apache-tika',
+		url: () => 'https://dlcdn.apache.org/tika/',
+		read: (body) => highest(body, /href="(\d+\.\d+\.\d+)\/"/g)
+	}],
+	// Every major version has its own package source, and an update never leaves it.
+	['openproject', {
+		app: 'openproject',
+		url: (installed) =>
+			`https://packages.openproject.com/srv/deb/opf/openproject/stable/${parseInt(installed, 10)}/debian/dists/12/main/binary-amd64/Packages`,
+		read: (body) => highest(body, /^Version: (\d+\.\d+\.\d+)-/gm)
+	}]
+]);
+
+const versionJson = (value: unknown) =>
+	JSON.stringify(typeof value === 'string' && VERSION.test(value) ? clean(value) : null);
+
 export interface Releases {
 	compare(container: HelperContainer): Promise<UpdateInfo>;
 }
@@ -68,7 +111,7 @@ export function createReleases(db: DatabaseSync, load: typeof fetch = fetch): Re
 		try {
 			// No cookies, no account, and a name that says nothing about the user.
 			const response = await load(url, {
-				headers: { 'user-agent': 'update-check', accept: 'application/vnd.github+json, text/plain' },
+				headers: { 'user-agent': 'update-check', accept: 'application/vnd.github+json, application/json, text/plain, */*' },
 				signal: AbortSignal.timeout(10_000)
 			});
 			// A script or release that does not exist is an answer too.
@@ -98,6 +141,14 @@ export function createReleases(db: DatabaseSync, load: typeof fetch = fetch): Re
 		async compare(container) {
 			const reason = early(container);
 			if (reason) return reason;
+			const other = otherSources.get(container.script);
+			if (other) {
+				const installed = container.versions[other.app];
+				if (!installed || !/^\d/.test(installed)) return judge(undefined, null);
+				const url = other.url(installed);
+				const latest = await cachedJson(`version:${url}`, RELEASE_TTL, url, (body) => versionJson(other.read(body)));
+				return judge(installed, latest === null ? null : (JSON.parse(latest) as string | null));
+			}
 			const script = await cachedJson(
 				`script:${container.script}`,
 				SCRIPT_TTL,
@@ -113,10 +164,7 @@ export function createReleases(db: DatabaseSync, load: typeof fetch = fetch): Re
 				`release:${source.repo}`,
 				RELEASE_TTL,
 				`https://api.github.com/repos/${source.repo}/releases/latest`,
-				(body) => {
-					const tag = (JSON.parse(body) as { tag_name?: unknown }).tag_name;
-					return JSON.stringify(typeof tag === 'string' && VERSION.test(tag) ? clean(tag) : null);
-				}
+				(body) => versionJson((JSON.parse(body) as { tag_name?: unknown }).tag_name)
 			);
 			return judge(installed, release === null ? null : (JSON.parse(release) as string | null));
 		}

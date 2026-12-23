@@ -38,7 +38,17 @@ printf '\n%s\n' '` + versionMarker + `'
 for f in /root/.[a-zA-Z0-9]*; do
 [ -f "$f" ] && [ "$(wc -c < "$f")" -le 64 ] || continue
 printf '%s=' "${f##*/.}"; head -n1 "$f"; echo
-done`
+done
+# These apps have no version file in /root.
+package() { [ -f "$2" ] && printf '%s=%s\n' "$1" "$(sed -n 's/^[[:space:]]*"version":[[:space:]]*"\([^"]*\)".*/\1/p' "$2" | head -n1)"; }
+package n8n /usr/lib/node_modules/n8n/package.json || package n8n /usr/local/lib/node_modules/n8n/package.json
+package open-webui /opt/open-webui/package.json
+for d in /root/.local/share/uv/tools/open-webui/lib/python3*/site-packages/open_webui-*.dist-info; do
+[ -d "$d" ] && v=${d##*/open_webui-} && printf 'open-webui=%s\n' "${v%.dist-info}"
+done
+[ -f /opt/Apache-Tika_version.txt ] && printf 'apache-tika=%s\n' "$(head -n1 /opt/Apache-Tika_version.txt)"
+v=$(dpkg-query -W -f='${Version}' openproject 2>/dev/null) && printf 'openproject=%s\n' "${v%%-*}"
+exit 0`
 )
 
 // Inspection is what a container tells about its update command.
@@ -48,7 +58,8 @@ type Inspection struct {
 	// Retired is set if the command still points to a server that was switched off.
 	// It would then report success without doing anything.
 	Retired bool `json:"retired"`
-	// Versions holds the version files in /root, for example {"mealie": "2.1.0"}.
+	// Versions holds the version files in /root, for example {"mealie": "2.1.0"},
+	// and the versions of a few apps that keep theirs elsewhere.
 	Versions map[string]string `json:"versions"`
 }
 

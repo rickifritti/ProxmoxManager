@@ -59,6 +59,19 @@ describe('Versionsvergleich', () => {
 		web[RELEASE] = '<html>';
 		expect(await state()).toBe('unknown');
 	});
+	it.each([
+		['n8n', 'n8n', '2.50.18', 'https://registry.npmjs.org/n8n/latest', '{"version":"2.50.19"}', '2.50.19'],
+		['openwebui', 'open-webui', '0.14.2', 'https://pypi.org/pypi/open-webui/json', '{"info":{"version":"0.14.3"}}', '0.14.3'],
+		['apache-tika', 'apache-tika', '3.4.0', 'https://dlcdn.apache.org/tika/', '<a href="4.10.0/">x</a> <a href="4.3.0/">x</a> <a href="KEYS">x</a>', '4.10.0'],
+		['openproject', 'openproject', '17.9.9', 'https://packages.openproject.com/srv/deb/opf/openproject/stable/17/debian/dists/12/main/binary-amd64/Packages', 'Version: 17.9.12-1.a.debian12\nVersion: 17.9.2-1.b.debian12\n', '17.9.12']
+	])('fragt für %s dort, wo auch das Update herkommt', async (name, app, installed, url, body, latest) => {
+		web = { [url]: body };
+		const compare = (versions: Record<string, string>) => createReleases(db, load as typeof fetch).compare(container({ script: name, versions }));
+		expect(await compare({ [app]: installed })).toEqual({ state: 'available', installed, latest });
+		expect(await compare({ [app]: latest })).toEqual({ state: 'current', installed: latest });
+		expect((await compare({ 'ollama-com': '0.1.0' })).state).toBe('unknown');
+		expect(load).toHaveBeenCalledTimes(1);
+	});
 	it('baut keine Adressen aus fremden Namen', async () => {
 		for (const name of ['../../x', 'a/b', '', 'x?y', '..']) {
 			expect((await createReleases(db, load as typeof fetch).compare(container({ script: name }))).state).toBe('unknown');
