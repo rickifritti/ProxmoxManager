@@ -50,6 +50,14 @@ describe('Anbindung des Helfers', () => {
 			{ method: 'POST', url: '/v1/jobs', auth: `Bearer ${TOKEN}`, body: '{"type":"update","vmid":101,"backup":"none","poolLimit":85}' }
 		]);
 	});
+	it('liest den Stand des Helfers, auch wenn ein alter keinen nennt', async () => {
+		answer = { status: 200, body: '{"version":"1","build":"abc"}' };
+		expect(await helper().build('a')).toBe('abc');
+		answer = { status: 200, body: '{"version":"1"}' };
+		expect(await helper().build('a')).toBeNull();
+		expect(helper().address('a')).toBe('127.0.0.1');
+		expect(helper().address('b')).toBeNull();
+	});
 	it('liest das Log eines Containers', async () => {
 		answer = { status: 200, body: '{"text":"bereit\\n"}' };
 		expect(await helper().containerLog('a', 101)).toBe('bereit\n');

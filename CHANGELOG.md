@@ -2,6 +2,15 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.3.0
+
+### Neu
+
+- **Update-Helfer einrichten und aktualisieren:** Unter „Einstellungen“ > „Update-Helfer“ stehen für jeden Host im Cluster die fertigen Befehle zum Kopieren, mit den passenden IPs.
+- Ist ein Update-Helfer veraltet, steht es auf der Startseite.
+
+Den Update-Helfer auf jedem Host einmal aktualisieren. Die Befehle dafür zeigt schon die neue Version.
+
 ## v0.2.1
 
 ### Neu

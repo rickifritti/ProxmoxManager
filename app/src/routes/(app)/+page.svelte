@@ -68,6 +68,13 @@
 		</div>
 	</section>
 
+	{#if home.oldHelpers.length > 0}
+		<a class="card mt-6 block px-5 py-3.5 hover:bg-sunken/50" href={resolve('/(app)/einstellungen/update-helfer')}>
+			<span class="block font-medium">Update-Helfer aktualisieren: {home.oldHelpers.join(', ')}</span>
+			<span class="block text-sm text-soft">Befehl zum Kopieren ansehen</span>
+		</a>
+	{/if}
+
 	{#if home.scheduled}
 		<a class="card mt-6 block px-5 py-3.5 hover:bg-sunken/50" href={home.scheduled.kind === 'os' ? resolve('/(app)/updates?art=os') : resolve('/(app)/updates')}>
 			<span class="block font-medium">Geplante {home.scheduled.kind === 'os' ? 'OS-Updates' : 'Updates'}: {home.scheduled.text}</span>

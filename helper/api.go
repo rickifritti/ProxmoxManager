@@ -4,11 +4,14 @@ import (
 	"context"
 	"crypto/sha256"
 	"crypto/subtle"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"log"
 	"net/http"
 	"net/netip"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
@@ -17,6 +20,25 @@ import (
 )
 
 const version = "1"
+
+// ownBuild is the checksum of this program. The app compares it with the one of its release.
+// It is read at the start, because an installation replaces the file. Empty if that fails.
+var ownBuild = sync.OnceValue(func() string {
+	path, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return ""
+	}
+	defer file.Close()
+	sum := sha256.New()
+	if _, err := io.Copy(sum, file); err != nil {
+		return ""
+	}
+	return hex.EncodeToString(sum.Sum(nil))
+})
 
 var storageName = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.-]{0,98}[A-Za-z0-9]$`)
 
@@ -51,7 +73,7 @@ type ContainerInfo struct {
 func (a *API) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /v1/info", func(w http.ResponseWriter, r *http.Request) {
-		reply(w, 200, map[string]any{"version": version, "ownVmid": a.jobs.ownVMID})
+		reply(w, 200, map[string]any{"version": version, "ownVmid": a.jobs.ownVMID, "build": ownBuild()})
 	})
 	mux.HandleFunc("GET /v1/containers", a.containers)
 	mux.HandleFunc("GET /v1/containers/{vmid}/log", a.containerLog)

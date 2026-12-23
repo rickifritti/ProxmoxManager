@@ -390,6 +390,26 @@ export interface Schedule extends ScheduleSpec {
 	waiting: string | null;
 }
 
+/** The update helper of one Proxmox host, for the page with the commands */
+export interface HelperHost {
+	name: string;
+	/** Named in HELPERS */
+	configured: boolean;
+	ip: string | null;
+	/** "unknown": it answers, but its build cannot be compared */
+	state: 'current' | 'outdated' | 'missing' | 'problem' | 'offline' | 'checking' | 'unknown';
+	problem: Problem | null;
+}
+
+export interface HelpersView {
+	hosts: HelperHost[];
+	/** Address and VMID of the container of this app */
+	appIp: string | null;
+	ownVmid: number | null;
+	/** Release of the app. null if it was not installed from one. */
+	version: string | null;
+}
+
 export interface AttentionItem {
 	id: string;
 	tone: 'warn' | 'bad';

@@ -10,6 +10,8 @@ Der Helfer läuft als root. Deshalb ist er eng begrenzt:
 - Den Container der App fasst er nie an.
 - Er löscht nur Snapshots, die er selbst vor einem Update angelegt hat. Snapshots von Hand und Backups fasst er nie an.
 
+**Der einfachste Weg:** In ProxmoxManager stehen unter „Einstellungen“ > „Update-Helfer“ die fertigen Befehle für jeden Host, mit deinen IPs. Die Schritte hier zeigen denselben Weg von Hand.
+
 Mit einem Host brauchst du nur die Schritte 1 bis 3. Weitere Hosts im Cluster kommen danach in [Schritt 4](#4-optional-weitere-hosts-im-cluster) dazu.
 
 **Schreib dir zuerst diese Werte auf:**
@@ -165,7 +167,9 @@ HELPERS=pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010,pve-3=ht
 
 ## Update-Helfer aktualisieren
 
-Nötig, wenn `update` meldet, dass sich der Update-Helfer geändert hat. Auf **jedem** Host mit Update-Helfer einzeln ausführen.
+Nötig, wenn auf der Startseite „Update-Helfer aktualisieren“ steht. Den fertigen Befehl für jeden Host findest du unter „Einstellungen“ > „Update-Helfer“.
+
+Von Hand geht es so. Auf **jedem** Host mit Update-Helfer einzeln ausführen.
 
 In Proxmox den **Host** anklicken und „Shell“ öffnen. Zuerst deine drei Werte eintragen, jede Zeile mit Enter abschließen:
 
@@ -190,7 +194,7 @@ Der Token bleibt erhalten, und an `/etc/proxmoxmanager/env` änderst du nichts. 
 ## Gut zu wissen
 
 - **Alte Snapshots löscht die App von selbst**, nach 7 Tagen (einstellbar) oder sobald es für den Container einen neueren gibt. Wird der Helfer mitten in einer Sicherung beendet, kann ein `vor-update-…` übrig bleiben, den er nicht kennt. Den in Proxmox von Hand löschen.
-- **App und Helfer brauchen denselben Stand.** Meldet `update` in der App einen neuen Helfer, [aktualisiere ihn](#update-helfer-aktualisieren) auf jedem Host.
+- **App und Helfer brauchen denselben Stand.** Die App vergleicht die Prüfsumme des laufenden Helfers mit der aus ihrem eigenen Release. Weicht sie ab, [aktualisiere ihn](#update-helfer-aktualisieren) auf diesem Host.
 - **OS-Updates:** Damit die App zeigen kann, was wartet, lädt der Helfer in jedem laufenden Container mit Debian oder Ubuntu höchstens alle 6 Stunden die Paketlisten neu (`apt-get update`). Installiert wird dabei nichts. Beim Update selbst bleiben Einstellungen, die du geändert hast, erhalten.
 - **Backups** legt der Helfer zusätzlich an. Ältere löscht er dabei nicht.
 - **Ein Neustart des Helfers** bricht ein laufendes Update ab. Es gilt dann als „unterbrochen“ und startet nicht von selbst neu.

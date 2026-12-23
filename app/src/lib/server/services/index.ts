@@ -8,6 +8,7 @@ import type {
 	Guest,
 	GuestConfig,
 	GuestInterface,
+	HelpersView,
 	HistoryPoint,
 	HistoryRange,
 	Job,
@@ -25,6 +26,7 @@ import type {
 	Task,
 	UpdateKind
 } from '../../types.ts';
+import { networkInterfaces } from 'node:os';
 import { cached } from '../cache.ts';
 import { getConfig } from '../config.ts';
 import { getDb, openDatabase } from '../db/index.ts';
@@ -43,7 +45,8 @@ import { forecast } from './forecast.ts';
 import { assess, byUrgency, headline, toService } from './health.ts';
 import { internalAddress, type BulkRequest } from './input.ts';
 import { explainHelperError } from './job-text.ts';
-import { planNetwork, type NetworkPlan, type ServiceNetwork } from '../../network.ts';
+import { hostAddress, planNetwork, subnetOf, type NetworkPlan, type ServiceNetwork } from '../../network.ts';
+import { isIpv4 } from '../../helper-commands.ts';
 import { resultText } from '../../updates.ts';
 import { createSchedules, scheduledChoice, scheduleAttention, type LaunchResult, type Schedules } from './schedules.ts';
 import { createPower, Refused, type Power } from './power.ts';
@@ -109,13 +112,13 @@ let demoHelper: ReturnType<typeof createDemoHelper> | undefined;
 /** Used until the first helper is installed. */
 const noHelper: HelperSource = (() => {
 	const missing = () => Promise.reject(new HelperError('missing', 'HELPERS ist leer'));
-	return { has: () => false, containers: missing, systems: missing, containerLog: missing, jobs: missing, log: missing, start: missing };
+	return { has: () => false, address: () => null, build: missing, containers: missing, systems: missing, containerLog: missing, jobs: missing, log: missing, start: missing };
 })();
 
 let updates: Updates | undefined;
 function getUpdates(): Updates {
 	if (!updates) {
-		const { helper, ownVmid } = getConfig();
+		const { helper, ownVmid, release } = getConfig();
 		const db = getDb();
 		getSource();
 		if (demo) demoHelper = createDemoHelper(demo, getDemoScenario);
@@ -124,6 +127,7 @@ function getUpdates(): Updates {
 			releases: demo ? createDemoReleases(demoReleases) : createReleases(db),
 			db,
 			ownVmid,
+			helperBuild: release?.helperBuild ?? null,
 			...(demo ? { jobsTtl: 0 } : {})
 		});
 	}
@@ -180,6 +184,8 @@ export interface HomeData {
 	unreadableHosts: string[];
 	/** How the last run of a schedule went, until the user puts it away */
 	scheduled: { at: number; text: string; kind: UpdateKind } | null;
+	/** Hosts whose helper does not belong to this release of the app */
+	oldHelpers: string[];
 }
 
 /** The overview, corrected for guests whose status has just changed. */
@@ -265,7 +271,8 @@ export function loadHome(): Promise<Result<HomeData>> {
 			backupDays,
 			failedJobs,
 			unreadableHosts: getBackups().unreadable(onlineNames),
-			scheduled: scheduledResult()
+			scheduled: scheduledResult(),
+			oldHelpers: onlineNames.filter((name) => getUpdates().helperState(name).state === 'outdated')
 		};
 	});
 }
@@ -788,4 +795,39 @@ export async function loadHost(name: string, range: HistoryRange): Promise<HostV
 		attempt(() => proxmox.nodeHistory(name, range))
 	]);
 	return { details, network, history, helperProblem: getUpdates().problem(name) };
+}
+
+/** The address of this container, as the hosts see it. With several, the one next to the hosts. */
+function ownAddress(hostIps: string[]): string | null {
+	if (demo) return '192.168.1.100';
+	const own = Object.values(networkInterfaces())
+		.flatMap((entries) => entries ?? [])
+		.filter((entry) => entry.family === 'IPv4' && !entry.internal);
+	const near = own.find(({ cidr }) => cidr && hostIps.some((ip) => subnetOf(`${ip}/${cidr.split('/')[1]}`) === subnetOf(cidr)));
+	return (near ?? own[0])?.address ?? null;
+}
+
+let readHostAddress: ((node: string) => Promise<string | null>) | undefined;
+
+/** The helpers of all hosts, with everything their commands need. The token is not part of it. */
+export async function loadHelpers(): Promise<Result<HelpersView>> {
+	const home = await loadHome();
+	if (!home.ok) return home;
+	const proxmox = getSource();
+	readHostAddress ??= cached(60_000, async (node: string) => hostAddress(await proxmox.nodeNetwork(node)));
+	const { ownVmid, release } = getConfig();
+	const hosts = await Promise.all(
+		home.value.overview.nodes.map(async ({ name, online }) => {
+			const known = getUpdates().helperAddress(name);
+			// HELPERS may name the host by its domain, but the installer needs an address.
+			const ip = known && isIpv4(known) ? known : online ? await readHostAddress!(name).catch(() => null) : null;
+			const helper = getUpdates().helperState(name);
+			return { name, ip, configured: helper.state !== 'missing', ...(online ? helper : { state: 'offline' as const, problem: null }) };
+		})
+	);
+	hosts.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+	return {
+		ok: true,
+		value: { hosts, appIp: ownAddress(hosts.flatMap(({ ip }) => ip ?? [])), ownVmid, version: release?.version ?? null }
+	};
 }

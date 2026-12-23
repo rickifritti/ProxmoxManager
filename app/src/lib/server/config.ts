@@ -26,9 +26,29 @@ export interface Config {
 	ownVmid: number | null;
 	/** Certificate of the own CA, offered for download. null if there is none. */
 	appCaFile: string | null;
+	release: Release | null;
+}
+
+/** The release this app was installed from */
+export interface Release {
+	version: string;
+	/** Checksum of the helper that belongs to it */
+	helperBuild: string;
 }
 
 export const DEMO_OWN_VMID = 100;
+export const DEMO_RELEASE: Release = { version: '1.0.0', helperBuild: 'demo' };
+
+/** Both files lie next to the app in every release. null while developing. */
+export function readRelease(dir = process.cwd()): Release | null {
+	try {
+		const version = readFileSync(resolve(dir, 'VERSION'), 'utf8').trim();
+		const helperBuild = readFileSync(resolve(dir, 'helper.sha256'), 'utf8').trim();
+		return /^\d+\.\d+\.\d+$/.test(version) && /^[0-9a-f]{64}$/.test(helperBuild) ? { version, helperBuild } : null;
+	} catch {
+		return null;
+	}
+}
 
 type Env = Record<string, string | undefined>;
 
@@ -96,7 +116,7 @@ export function loadConfig(env: Env): Config {
 	const demo = env.DEMO === '1';
 	const dataDir = env.DATA_DIR?.trim() || 'data';
 	const databasePath = resolve(dataDir, demo ? 'demo.db' : 'app.db');
-	if (demo) return { demo, databasePath, proxmox: null, helper: null, ownVmid: DEMO_OWN_VMID, appCaFile: null };
+	if (demo) return { demo, databasePath, proxmox: null, helper: null, ownVmid: DEMO_OWN_VMID, appCaFile: null, release: DEMO_RELEASE };
 
 	const urls = parseUrls(required(env, 'PVE_URLS'));
 	if (urls.length === 0) throw new Error('PVE_URLS ist leer.');
@@ -117,7 +137,8 @@ export function loadConfig(env: Env): Config {
 			ca
 		},
 		helper: parseHelper(env, ca),
-		appCaFile: env.APP_CA_FILE?.trim() || null
+		appCaFile: env.APP_CA_FILE?.trim() || null,
+		release: readRelease()
 	};
 }
 

@@ -3,7 +3,9 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
@@ -772,5 +774,21 @@ func TestScriptsInARealShell(t *testing.T) {
 	os.Chtimes(filepath.Join(dir, "x.errinfo"), later, later)
 	if out := run(reasonScript); out != "Platte voll" {
 		t.Errorf("Ursache: %q", out)
+	}
+}
+
+func TestInfoNamesTheBuild(t *testing.T) {
+	t.Parallel()
+	path, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	code, answer := newFakeHost(t).send("GET", "/v1/info", "", nil)
+	if want := fmt.Sprintf(`"build":"%x"`, sha256.Sum256(raw)); code != 200 || !strings.Contains(answer, want) {
+		t.Errorf("%d %s, erwartet %s", code, answer, want)
 	}
 }

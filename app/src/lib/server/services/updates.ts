@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { isUpdatable, noUpdateReason } from '../../updates.ts';
-import type { AttentionItem, BackupChoice, BackupJob, Guest, Job, OsInfo, Problem, Service, StorageInfo, UpdateInfo, UpdateKind } from '../../types.ts';
+import type { AttentionItem, BackupChoice, BackupJob, Guest, HelperHost, Job, OsInfo, Problem, Service, StorageInfo, UpdateInfo, UpdateKind } from '../../types.ts';
 import { getPoolLimit, setBackupChoice } from '../db/settings.ts';
 import { HelperError, type HelperOrder, type HelperSource, type HelperSystem, type LogChunk } from '../helper/source.ts';
 import { internalAddress } from './input.ts';
@@ -11,6 +11,7 @@ import type { Releases } from './releases.ts';
 const INFO_TTL = 30 * 60_000;
 /** The helper remembers these itself, so asking often costs nothing. */
 const SYSTEMS_TTL = 20_000;
+const BUILD_TTL = 10_000;
 /** After an error, a host is left alone for a while. */
 const RETRY_AFTER = 15_000;
 /** Pages do not wait longer than this for a slow helper. They show what is known. */
@@ -23,6 +24,8 @@ export interface UpdatesDeps {
 	ownVmid: number | null;
 	/** How long jobs are remembered before the helper is asked again */
 	jobsTtl?: number;
+	/** Checksum of the helper that belongs to this app. Left out: not known. */
+	helperBuild?: string | null;
 }
 
 export interface UpdateOptions {
@@ -76,6 +79,7 @@ interface HostState {
 	jobs: Remembered<Job[]>;
 	infos: Remembered<Map<number, UpdateInfo>>;
 	systems: Remembered<Map<number, OsInfo | null>>;
+	build: Remembered<{ build: string | null }>;
 }
 
 function toOsInfo(system: HelperSystem): OsInfo | null {
@@ -94,7 +98,7 @@ const patiently = (work: Promise<unknown>) => {
 };
 
 /** Updates containers with the helper on their host. The helper keeps the jobs, not the app. */
-export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: UpdatesDeps) {
+export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, helperBuild = null }: UpdatesDeps) {
 	let hosts = new Map<string, HostState>();
 
 	function hostState(node: string): HostState {
@@ -108,7 +112,8 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 					await Promise.all(containers.map(async (c) => [c.vmid, await releases.compare(c)] as const))
 				);
 			}),
-			systems: new Remembered(SYSTEMS_TTL, () => loadSystems(node, false))
+			systems: new Remembered(SYSTEMS_TTL, () => loadSystems(node, false)),
+			build: new Remembered(BUILD_TTL, async () => ({ build: await helper.build(node) }))
 		};
 		hosts.set(node, state);
 		return state;
@@ -192,7 +197,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 				void infos.refresh();
 				void systems.refresh();
 			}
-			await patiently(Promise.all(present.map(({ jobs }) => jobs.refresh())));
+			await patiently(Promise.all(present.flatMap(({ jobs, build }) => [jobs.refresh(), build.refresh()])));
 		},
 		/** Asks the helpers and GitHub now, and waits for the answers. The promise never fails. */
 		async refreshInfo(nodes: string[]): Promise<void> {
@@ -236,6 +241,19 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 		},
 		active,
 		jobsOf,
+		helperAddress: (node: string): string | null => helper.address(node),
+		/** Whether the helper on this host belongs to this release of the app */
+		helperState(node: string): { state: Exclude<HelperHost['state'], 'offline'>; problem: Problem | null } {
+			if (!helper.has(node)) return { state: 'missing', problem: null };
+			const known = hosts.get(node)?.build;
+			if (known?.problem) return { state: 'problem', problem: known.problem };
+			if (!known?.value) return { state: 'checking', problem: null };
+			const { build } = known.value;
+			// Only helpers from before this check have none, so they are old for sure.
+			if (build === null) return { state: 'outdated', problem: null };
+			if (build === '' || helperBuild === null) return { state: 'unknown', problem: null };
+			return { state: build === helperBuild ? 'current' : 'outdated', problem: null };
+		},
 		/** null if the helper on this host works */
 		problem(node: string): Problem | null {
 			if (!helper.has(node)) return explainHelperError(new HelperError('missing', `Kein Eintrag für ${node} in HELPERS`));

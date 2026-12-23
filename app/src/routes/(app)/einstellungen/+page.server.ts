@@ -2,11 +2,12 @@ import { fail } from '@sveltejs/kit';
 import { getConfig } from '#lib/server/config.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { getBackupDays, getPoolLimit, getSnapshotDays, setBackupDays, setPoolLimit, setSnapshotDays } from '#lib/server/db/settings.ts';
-import { tidySoon } from '#lib/server/services/index.ts';
+import { loadHelpers, tidySoon } from '#lib/server/services/index.ts';
 import { parseDays, parsePoolLimit } from '#lib/server/services/input.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = () => ({
+export const load: PageServerLoad = async () => ({
+	helpers: await loadHelpers(),
 	hasCertificate: getConfig().appCaFile !== null,
 	poolLimit: getPoolLimit(getDb()),
 	snapshotDays: getSnapshotDays(getDb()),

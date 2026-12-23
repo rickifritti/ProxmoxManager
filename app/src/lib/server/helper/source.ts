@@ -39,6 +39,10 @@ export interface LogChunk {
 /** The update helper on each Proxmox host. Implemented by real.ts and demo.ts. */
 export interface HelperSource {
 	has(node: string): boolean;
+	/** Address of the helper, without the port. null if there is none. */
+	address(node: string): string | null;
+	/** Checksum of the running helper. null: it is too old to know. Empty: it could not find out. */
+	build(node: string): Promise<string | null>;
 	containers(node: string): Promise<HelperContainer[]>;
 	/** Answers at once with what is known, or with `wait` after looking into all containers. */
 	systems(node: string, wait: boolean): Promise<HelperSystem[]>;

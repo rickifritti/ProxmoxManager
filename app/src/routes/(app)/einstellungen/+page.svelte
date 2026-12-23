@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
@@ -7,6 +8,21 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+
+	/** For example "1 Update nötig, 1 nicht eingerichtet" */
+	const helperText = $derived.by(() => {
+		if (!data.helpers.ok) return 'Befehle zum Einrichten und Aktualisieren';
+		const { hosts } = data.helpers.value;
+		const count = (...states: (typeof hosts)[number]['state'][]) => hosts.filter(({ state }) => states.includes(state)).length;
+		const parts = [
+			[count('outdated'), 'Update nötig'],
+			[count('missing'), 'nicht eingerichtet'],
+			[count('problem'), 'mit Problem'],
+			[count('offline'), 'offline']
+		] as const;
+		const open = parts.filter(([n]) => n > 0).map(([n, text]) => `${n} ${text}`);
+		return open.join(', ') || (count('current') === hosts.length ? 'Auf allen Hosts aktuell' : 'Befehle zum Einrichten und Aktualisieren');
+	});
 
 	const themes = [
 		{ id: 'auto', label: 'Automatisch' },
@@ -54,6 +70,14 @@
 			<input class="size-6 shrink-0 accent-accent" type="checkbox" checked={data.tech} onchange={(event) => setTech(event.currentTarget.checked)} />
 		</label>
 	</section>
+
+	<a class="card flex items-center justify-between gap-3 p-5 hover:bg-sunken/50 sm:px-6" href={resolve('/(app)/einstellungen/update-helfer')}>
+		<span>
+			<span class="section-title block">Update-Helfer</span>
+			<span class="block text-soft">{helperText}</span>
+		</span>
+		<ChevronRight size={20} class="shrink-0 text-soft" aria-hidden="true" />
+	</a>
 
 	<section class="card p-5 sm:p-6">
 		<h2 class="section-title">Warnung beim Speicher</h2>

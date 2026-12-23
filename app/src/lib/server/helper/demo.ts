@@ -99,8 +99,10 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 	}
 	reset();
 
+	const has = (node: string) => getScenario() !== 'no-helper' && !(getScenario() === 'old-helper' && node === 'pve-3');
+
 	function check(node: string) {
-		if (getScenario() === 'no-helper') throw new HelperError('missing', `HELPERS enthält ${node} nicht`);
+		if (!has(node)) throw new HelperError('missing', `HELPERS enthält ${node} nicht`);
 		if (getScenario() === 'node-offline' && node === 'pve-3') {
 			throw new HelperError('unreachable', '192.168.1.13:8010: EHOSTUNREACH');
 		}
@@ -218,7 +220,12 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 
 	return {
 		reset,
-		has: () => getScenario() !== 'no-helper',
+		has,
+		address: (node) => (has(node) ? `192.168.1.${10 + Number(node.at(-1))}` : null),
+		async build(node) {
+			check(node);
+			return getScenario() === 'old-helper' && node === 'pve-2' ? null : 'demo';
+		},
 		async containers(node) {
 			check(node);
 			return Object.entries(apps)

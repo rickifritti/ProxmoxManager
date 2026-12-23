@@ -18,7 +18,8 @@ export const demoScenarios = {
 	healthy: 'Alles läuft',
 	'node-offline': 'Ein Host offline',
 	unreachable: 'Proxmox nicht erreichbar',
-	'no-helper': 'Ohne Update-Helfer'
+	'no-helper': 'Ohne Update-Helfer',
+	'old-helper': 'Update-Helfer veraltet'
 } as const;
 
 export type DemoScenario = keyof typeof demoScenarios;

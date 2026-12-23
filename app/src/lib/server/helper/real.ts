@@ -146,6 +146,12 @@ export function createRealHelper({ urls, token, ca }: HelperConfig): HelperSourc
 
 	return {
 		has: (node) => urls.has(node),
+		address: (node) => urls.get(node)?.hostname ?? null,
+		build: async (node) => {
+			const info = await send(node, '/v1/info');
+			if (!isRaw(info)) throw new HelperError('other', 'Unerwartete Antwort');
+			return typeof info.build === 'string' ? info.build : null;
+		},
 		// Looks into every container, about a second each.
 		containers: async (node) => rows(await send(node, '/v1/containers', undefined, 120_000)).map(parseContainer),
 		systems: async (node, wait) =>

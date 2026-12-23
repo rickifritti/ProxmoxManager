@@ -1,0 +1,93 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { inputProblem, isIpv4, setupSteps, updateCommand } from '../../src/lib/helper-commands.ts';
+import { loadConfig, readRelease } from '../../src/lib/server/config.ts';
+
+const input = { host: 'pve-2', hostIp: '192.168.1.12', appIp: '192.168.1.50', ownVmid: '150', version: '1.2.3' };
+let dir: string;
+beforeEach(() => (dir = mkdtempSync(join(tmpdir(), 'proxmoxmanager-commands-'))));
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+describe('Befehle für den Update-Helfer', () => {
+	it('lädt den Helfer passend zur App', () => {
+		expect(updateCommand(input)).toContain('/releases/download/v1.2.3/proxmoxmanager-helper.tar.gz');
+		expect(updateCommand(input)).toMatch(/install\.sh 192\.168\.1\.12 192\.168\.1\.50 150$/);
+		expect(updateCommand({ ...input, version: null })).toContain('/releases/latest/download/');
+	});
+	it.each([
+		{ hostIp: '' }, { hostIp: '192.168.1.12; ls' }, { hostIp: '192.168.1.999' }, { appIp: '$(ls)' }, { appIp: '192.168.1' },
+		{ ownVmid: '' }, { ownVmid: '15' }, { ownVmid: '150 x' }, { host: "pve'2" }, { host: '' }
+	])('macht aus %o keinen Befehl', (change) => {
+		expect(inputProblem({ ...input, ...change })).not.toBeNull();
+		expect(() => updateCommand({ ...input, ...change })).toThrow();
+		expect(() => setupSteps({ ...input, ...change }, null)).toThrow();
+	});
+	it('erkennt IPv4-Adressen', () => {
+		expect(isIpv4('10.0.0.1')).toBe(true);
+		for (const wrong of ['010.0.0.1', '1.2.3.4\n', 'fe80::1', '1.2.3.4/24']) expect(isIpv4(wrong)).toBe(false);
+	});
+	it('besteht aus gültigen Shell-Befehlen', () => {
+		const commands = [updateCommand(input), ...setupSteps(input, null).map((s) => s.command), ...setupSteps(input, '192.168.1.11').map((s) => s.command)];
+		for (const command of commands) execFileSync('bash', ['-n', '-c', command]);
+	});
+});
+
+/** Runs a step for the console of the app on a copy of its settings. */
+function onApp(command: string, env: string, typed = '') {
+	const file = join(dir, 'env');
+	writeFileSync(file, env);
+	const sed = join(dir, 'sed');
+	// macOS wants an ending after -i.
+	writeFileSync(sed, `#!/bin/bash\nshift\n/usr/bin/sed "$1" "$2" > '${dir}/out' && cat '${dir}/out' > "$2"\n`);
+	const systemctl = join(dir, 'systemctl');
+	writeFileSync(systemctl, `#!/bin/bash\necho "$*" >> '${dir}/calls'\n`);
+	for (const program of [sed, systemctl]) chmodSync(program, 0o755);
+	const { stdout } = spawnSync('bash', ['-c', command.replaceAll('/etc/proxmoxmanager/env', file)], {
+		input: `${typed}\n`, encoding: 'utf8', env: { PATH: `${dir}:/usr/bin:/bin` }
+	});
+	return { env: readFileSync(file, 'utf8'), said: stdout, restarted: spawnSync('test', ['-f', join(dir, 'calls')]).status === 0 };
+}
+const parsed = (env: string) =>
+	loadConfig({
+		PVE_URLS: 'https://192.168.1.11:8006', PVE_TOKEN_ID: 'a@pve!b', PVE_TOKEN_SECRET: '12345678-1234-1234-1234-123456789abc', OWN_VMID: '150',
+		...Object.fromEntries(env.split('\n').filter((line) => /^\w+=/.test(line)).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]))
+	}).helper;
+
+describe('Eintragen in ProxmoxManager', () => {
+	const token = 'ab'.repeat(32);
+	it('trägt den ersten Host mit Token ein', () => {
+		const step = setupSteps(input, null).at(-1)!;
+		const { env, restarted } = onApp(step.command, 'PORT=443\n# HELPERS=\n# HELPER_TOKEN=', token);
+		expect(env).toContain('PORT=443\n');
+		expect(env).not.toContain('#');
+		expect(parsed(env)).toMatchObject({ token });
+		expect(parsed(env)!.urls.get('pve-2')!.href).toBe('https://192.168.1.12:8010/');
+		expect(restarted).toBe(true);
+	});
+	it('ändert mit einem falschen Token nichts', () => {
+		const before = 'PORT=443\n# HELPERS=\n# HELPER_TOKEN=\n';
+		const { env, said, restarted } = onApp(setupSteps(input, null).at(-1)!.command, before, 'falsch');
+		expect(env).toBe(before);
+		expect(said).toContain('nichts geändert');
+		expect(restarted).toBe(false);
+	});
+	it('hängt weitere Hosts an, auch mehrmals', () => {
+		const command = setupSteps(input, '192.168.1.11').at(-1)!.command;
+		const once = onApp(command, `HELPERS=pve-1=https://192.168.1.11:8010\nHELPER_TOKEN=${token}\n`).env;
+		const twice = onApp(command, once).env;
+		for (const env of [once, twice]) expect([...parsed(env)!.urls.keys()]).toEqual(['pve-1', 'pve-2']);
+	});
+});
+
+it('kennt das Release nur, wenn beide Dateien stimmen', () => {
+	expect(readRelease(dir)).toBeNull();
+	writeFileSync(join(dir, 'VERSION'), '1.2.3\n');
+	expect(readRelease(dir)).toBeNull();
+	writeFileSync(join(dir, 'helper.sha256'), 'kaputt\n');
+	expect(readRelease(dir)).toBeNull();
+	writeFileSync(join(dir, 'helper.sha256'), `${'0f'.repeat(32)}\n`);
+	expect(readRelease(dir)).toEqual({ version: '1.2.3', helperBuild: '0f'.repeat(32) });
+});

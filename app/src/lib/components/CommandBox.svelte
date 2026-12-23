@@ -1,0 +1,33 @@
+<script lang="ts">
+	import Check from '@lucide/svelte/icons/check';
+	import Copy from '@lucide/svelte/icons/copy';
+
+	let { command, label }: { command: string; label: string } = $props();
+	let box = $state<HTMLElement>();
+	let message = $state('');
+	let timer: ReturnType<typeof setTimeout> | undefined;
+
+	async function copy() {
+		clearTimeout(timer);
+		try {
+			await navigator.clipboard.writeText(command);
+			message = 'Kopiert';
+			timer = setTimeout(() => (message = ''), 3_000);
+		} catch {
+			// Some browsers do not allow it. The text is then ready to be copied by hand.
+			if (box) getSelection()?.selectAllChildren(box);
+			message = 'Markiert, bitte selbst kopieren';
+		}
+	}
+</script>
+
+<div class="mt-2 overflow-hidden rounded-xl bg-sunken">
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+	<pre class="overflow-x-auto p-3 text-[0.8125rem] leading-relaxed" tabindex="0" role="region" aria-label={label}><code bind:this={box}>{command}</code></pre>
+</div>
+<div class="mt-2 flex items-center gap-3">
+	<button type="button" class="btn" onclick={copy} aria-label="{label}: Kopieren">
+		{#if message === 'Kopiert'}<Check size={18} aria-hidden="true" />{:else}<Copy size={18} aria-hidden="true" />{/if}Kopieren
+	</button>
+	<span class="text-sm text-soft" role="status">{message}</span>
+</div>

@@ -82,12 +82,17 @@ const compareIp = (a: string | null, b: string | null) => {
 
 const isBridge = (entry: NodeInterface) => /bridge/i.test(entry.type);
 
+/** The address under which a host is reached: the one next to its gateway */
+export function hostAddress(interfaces: NodeInterface[]): string | null {
+	const main = interfaces.find((entry) => entry.gateway && entry.addresses.length > 0) ?? interfaces.find((entry) => isBridge(entry) && entry.addresses.length > 0);
+	return main ? bare(main.addresses[0]!) : null;
+}
+
 function describeHost(name: string, interfaces: NodeInterface[]): HostNetwork {
 	const bridges = interfaces.filter(isBridge);
-	const main = interfaces.find((entry) => entry.gateway && entry.addresses.length > 0) ?? bridges.find((entry) => entry.addresses.length > 0);
 	return {
 		name,
-		address: main ? bare(main.addresses[0]!) : null,
+		address: hostAddress(interfaces),
 		bridges: bridges.map((bridge) => ({
 			name: bridge.name,
 			via:

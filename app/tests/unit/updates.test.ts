@@ -185,3 +185,22 @@ describe('Speicher für Backups', () => {
 		expect(backupStorage({ vmid: 101, node: 'a' }, [], [job('nas')])).toBeNull();
 	});
 });
+
+it('vergleicht den Stand der Helfer und rät nie', async () => {
+	const stateWith = async (build: () => Promise<string | null>, helperBuild: string | null = 'neu') => {
+		const some = createUpdates({ helper: { ...helper, build }, releases: createDemoReleases({}), db, ownVmid: 100, helperBuild });
+		expect(some.helperState('pve-1').state).toBe('checking');
+		await some.sync(['pve-1']);
+		return some.helperState('pve-1');
+	};
+	expect((await stateWith(() => Promise.resolve('neu'))).state).toBe('current');
+	expect((await stateWith(() => Promise.resolve('alt'))).state).toBe('outdated');
+	expect((await stateWith(() => Promise.resolve(null))).state).toBe('outdated');
+	expect((await stateWith(() => Promise.resolve(''))).state).toBe('unknown');
+	expect((await stateWith(() => Promise.resolve('neu'), null)).state).toBe('unknown');
+	expect(await stateWith(() => Promise.reject(new HelperError('unreachable', 'weg')))).toMatchObject({
+		state: 'problem', problem: { title: 'Der Update-Helfer antwortet nicht' }
+	});
+	scenario = 'no-helper';
+	expect(updates.helperState('pve-1').state).toBe('missing');
+});

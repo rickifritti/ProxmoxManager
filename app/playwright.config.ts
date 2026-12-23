@@ -14,7 +14,9 @@ const targets = [
 	{ name: 'mac-schedules', device: devices['Desktop Safari'], file: 'schedules.test.ts', port: 4181 },
 	{ name: 'iphone-schedules', device: devices['iPhone 15'], file: 'schedules.test.ts', port: 4182 },
 	{ name: 'mac-os', device: devices['Desktop Safari'], file: 'os.test.ts', port: 4183 },
-	{ name: 'iphone-os', device: devices['iPhone 15'], file: 'os.test.ts', port: 4184 }
+	{ name: 'iphone-os', device: devices['iPhone 15'], file: 'os.test.ts', port: 4184 },
+	{ name: 'mac-helpers', device: devices['Desktop Safari'], file: 'helpers-page.test.ts', port: 4185 },
+	{ name: 'iphone-helpers', device: devices['iPhone 15'], file: 'helpers-page.test.ts', port: 4186 }
 ];
 
 export default defineConfig({

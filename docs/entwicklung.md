@@ -71,6 +71,19 @@ App, Update-Helfer, Logs, Update mit Snapshot, Zurückrollen, Neustart der App w
 
 - Automatisches Aufräumen: Nach der eingestellten Zeit (Standard 7 Tage) müssen alte Update-Snapshots verschwinden und eigene bleiben.
 - OS-Updates: Neustart des Containers, Zurückrollen, ein Zeitplan für das OS.
+- Seite „Update-Helfer“: Erkennt die App ihre eigene IP? Klappt das Einrichten eines weiteren Hosts mit den Befehlen?
+
+### So arbeitet die Seite „Update-Helfer“
+
+| Teil | Wo |
+|---|---|
+| Befehle und Prüfung der Eingaben | `app/src/lib/helper-commands.ts` |
+| Hosts, Adressen und Stand der Helfer (`loadHelpers`) | `app/src/lib/server/services/index.ts` |
+| Seite | `app/src/routes/(app)/einstellungen/update-helfer/` |
+
+- **Hosts** kommen aus dem Proxmox-Cluster, ihre Adresse aus `HELPERS`, sonst aus den Netzwerkeinstellungen des Hosts.
+- **Veraltet?** Der Helfer nennt in `/v1/info` die Prüfsumme seines Programms (`build`). Die App vergleicht sie mit `helper.sha256` aus ihrem Release. Nennt er keine, ist er älter als dieser Vergleich.
+- **Nur geprüfte Werte** kommen in einen Befehl. Der Token steht nie in der App.
 
 ### So arbeiten die OS-Updates
 
