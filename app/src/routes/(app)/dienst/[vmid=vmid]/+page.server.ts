@@ -55,7 +55,7 @@ export const actions: Actions = {
 	update: async ({ request, params }) => {
 		const parsed = parseBackup(await request.formData());
 		if (!parsed.ok) return fail(400, { updateMessage: parsed.message });
-		return answer(() => startUpdate(Number(params.vmid), parsed.value.choice, parsed.value.remember));
+		return answer(() => startUpdate(Number(params.vmid), parsed.value.kind, parsed.value.choice, parsed.value.remember));
 	},
 	rollback: async ({ request, params }) => {
 		const form = await request.formData();

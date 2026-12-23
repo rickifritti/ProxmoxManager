@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { BackupChoice, BulkItem, BulkItemState, BulkRun, Guest, Job, OnError, Problem } from '../../types.ts';
+import type { BackupChoice, BulkItem, BulkItemState, BulkRun, Guest, Job, OnError, Problem, UpdateKind } from '../../types.ts';
 import { HelperError } from '../helper/source.ts';
 import { ProxmoxError, toProblem } from '../proxmox/source.ts';
 import { explainHelperError } from './job-text.ts';
@@ -14,7 +14,7 @@ export interface BulkTarget {
 	guest: Guest;
 	/** A power action is running, so the update has to wait */
 	busy: boolean;
-	options: Omit<UpdateOptions, 'choice'>;
+	options: Omit<UpdateOptions, 'choice' | 'kind'>;
 }
 
 export interface BulkDeps {
@@ -36,6 +36,7 @@ interface RunRow {
 	started_at: number;
 	ended_at: number | null;
 	schedule_id: string | null;
+	kind: UpdateKind;
 }
 interface ItemRow {
 	run_id: string;
@@ -48,7 +49,7 @@ interface ItemRow {
 	state: StoredState;
 	result: string | null;
 }
-type ItemResult = Pick<BulkItem, 'problem' | 'change' | 'rebootRequired'>;
+type ItemResult = Pick<BulkItem, 'problem' | 'change' | 'rebootRequired' | 'packages' | 'restarted'>;
 
 const now = () => Math.floor(Date.now() / 1000);
 
@@ -140,12 +141,13 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 			end(item, resultState(job), {
 				problem: job.problem,
 				change: first ? { from: first.from, to: first.to } : null,
-				rebootRequired: job.rebootRequired
+				rebootRequired: job.rebootRequired,
+				...(run.kind === 'os' ? { packages: job.packages, restarted: job.restarted } : {})
 			});
 		}
 	}
 
-	async function begin(item: ItemRow) {
+	async function begin(run: RunRow, item: ItemRow) {
 		let sent = false;
 		try {
 			const { guest, busy, options } = await lookup(item.vmid);
@@ -155,7 +157,7 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 				note = `Auf ${guest.node} läuft gerade noch etwas anderes. Die Warteschlange wartet.`;
 				return;
 			}
-			const order = updates.prepare(guest, { ...options, choice: item.backup });
+			const order = updates.prepare(guest, { ...options, kind: run.kind, choice: item.backup });
 			// Written down first. After a crash the helper is asked whether the order arrived.
 			const stillWanted = activeRun();
 			if (stillWanted?.id !== item.run_id || stillWanted.cancelled || !change(item, 'sending', guest.node)) return;
@@ -192,6 +194,7 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 		if (!run) return null;
 		return {
 			id: run.id,
+			kind: run.kind,
 			onError: run.on_error,
 			schedule: run.schedule_id,
 			cancelled: run.cancelled === 1,
@@ -210,14 +213,14 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 
 	return {
 		/** Puts a new run into the queue. Everything has to be checked before. Throws Refused. */
-		start(picks: { vmid: number; title: string; choice: BackupChoice }[], onError: OnError, schedule: string | null = null): void {
+		start(picks: { vmid: number; title: string; choice: BackupChoice }[], onError: OnError, schedule: string | null = null, kind: UpdateKind = 'app'): void {
 			if (activeRun()) throw new Refused('Es läuft schon ein Lauf mit mehreren Updates.');
 			const id = randomUUID();
 			db.exec('BEGIN');
 			try {
 				// Only the latest run is ever shown. Logs stay with the helper.
 				db.exec('DELETE FROM bulk_runs');
-				db.prepare('INSERT INTO bulk_runs (id, on_error, started_at, schedule_id) VALUES (?, ?, ?, ?)').run(id, onError, now(), schedule);
+				db.prepare('INSERT INTO bulk_runs (id, on_error, started_at, schedule_id, kind) VALUES (?, ?, ?, ?, ?)').run(id, onError, now(), schedule, kind);
 				const insert = db.prepare('INSERT INTO bulk_items (run_id, position, vmid, title, backup, ref) VALUES (?, ?, ?, ?, ?, ?)');
 				picks.forEach(({ vmid, title, choice }, position) =>
 					insert.run(id, position, vmid, title, choice, randomBytes(8).toString('hex'))
@@ -242,7 +245,7 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 			const failed = items.some((item) => item.state === 'failed' || item.state === 'interrupted');
 			const next = items.find((item) => item.state === 'waiting');
 			if (!next || run.cancelled || (failed && run.on_error === 'stop')) finish(run, items);
-			else await begin(next);
+			else await begin(run, next);
 			return true;
 		},
 		/** The current container is finished first. */

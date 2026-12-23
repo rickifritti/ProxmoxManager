@@ -69,6 +69,20 @@ describe('Warteschlange', () => {
 		expect(resultText(run.items)).toBe('2 aktualisiert, 2 übersprungen, 1 bitte selbst machen, 1 fehlgeschlagen');
 		expect(await bulk.step()).toBe(false);
 	});
+	it('aktualisiert das OS, mit eigenem Snapshot und ohne die App anzufassen', async () => {
+		const spy = vi.spyOn(helper, 'start');
+		bulk.start([105, 304, 203].map((vmid) => ({ vmid, title: `T${vmid}`, choice: 'snapshot' as const })), 'continue', null, 'os');
+		await toEnd();
+		const run = bulk.latest()!;
+		expect(run.kind).toBe('os');
+		expect(states()).toEqual(['done', 'skipped', 'done']);
+		expect(run.items[0]).toMatchObject({ packages: 14, restarted: true, change: null });
+		expect(run.items[2]).toMatchObject({ packages: 6, restarted: false });
+		for (const [, order] of spy.mock.calls) expect(order).toMatchObject({ type: 'update', kind: 'os' });
+		const [job] = (await updates.fetchJobs('pve-1')).filter((entry) => entry.vmid === 105);
+		expect(job).toMatchObject({ kind: 'os', changes: [] });
+		expect(job!.snapshot).toMatch(/^vor-os-update-/);
+	});
 	it('arbeitet im ganzen Cluster immer nur an einem Container', async () => {
 		start([203, 103, 303, 105]);
 		let most = 0;
@@ -184,9 +198,9 @@ describe('Neustart und Ausfälle', () => {
 const NOW = 1_000_000_000;
 const DAY = 86_400;
 const update = (id: string, daysAgo: number, change: Partial<Job> = {}): Job => ({
-	id, node: 'a', type: 'update', ref: null, target: null, vmid: 101, backup: 'snapshot', state: 'done', step: 'verify', error: null,
+	id, node: 'a', type: 'update', kind: 'app', ref: null, target: null, vmid: 101, backup: 'snapshot', state: 'done', step: 'verify', error: null,
 	detail: null, snapshot: `snap-${id}`, snapshotDeleted: false, backedUp: false, rolledBack: false, verified: null, changes: [],
-	rebootRequired: false, startedAt: NOW - daysAgo * DAY, endedAt: NOW - daysAgo * DAY, problem: null, ...change
+	rebootRequired: false, packages: 0, restarted: false, startedAt: NOW - daysAgo * DAY, endedAt: NOW - daysAgo * DAY, problem: null, ...change
 });
 const due = (jobs: Job[], names: string[]) => dueForCleanup(jobs, names.map((name) => ({ name })), 7, NOW).map((job) => job.id);
 
@@ -239,8 +253,8 @@ describe('Eingaben und Texte', () => {
 		return data;
 	};
 	it('liest Auswahl und Sicherung', () => {
-		const ok = parseBulk(form([['vmid', '101'], ['vmid', '101'], ['vmid', '203'], ['backup-101', 'none'], ['backup-203', 'backup'], ['backup-999', 'x'], ['onError', 'stop']]));
-		expect(ok).toEqual({ ok: true, value: { picks: [{ vmid: 101, choice: 'none' }, { vmid: 203, choice: 'backup' }], onError: 'stop' } });
+		const ok = parseBulk(form([['kind', 'app'], ['vmid', '101'], ['vmid', '101'], ['vmid', '203'], ['backup-101', 'none'], ['backup-203', 'backup'], ['backup-999', 'x'], ['onError', 'stop']]));
+		expect(ok).toEqual({ ok: true, value: { kind: 'app', picks: [{ vmid: 101, choice: 'none' }, { vmid: 203, choice: 'backup' }], onError: 'stop' } });
 	});
 	it.each<[string, string][]>([
 		[['onError', 'stop']],
@@ -248,7 +262,13 @@ describe('Eingaben und Texte', () => {
 		[['vmid', '101'], ['backup-101', 'vielleicht'], ['onError', 'stop']],
 		[['vmid', '101'], ['backup-101', 'none']],
 		[['vmid', '1; reboot'], ['backup-1; reboot', 'none'], ['onError', 'stop']]
-	])('lehnt Unvollständiges ab (%#)', (...entries) => expect(parseBulk(form(entries)).ok).toBe(false));
+	])('lehnt Unvollständiges ab (%#)', (...entries) => expect(parseBulk(form([['kind', 'app'], ...entries])).ok).toBe(false));
+	it('verlangt, dass klar ist, was aktualisiert wird', () => {
+		const rest: [string, string][] = [['vmid', '101'], ['backup-101', 'none'], ['onError', 'stop']];
+		expect(parseBulk(form(rest)).ok).toBe(false);
+		expect(parseBulk(form([['kind', 'alles'], ...rest])).ok).toBe(false);
+		expect(parseBulk(form([['kind', 'os'], ...rest]))).toMatchObject({ ok: true, value: { kind: 'os' } });
+	});
 	it.each([['7', true], ['90', true], ['0', false], ['91', false], ['', false], ['-1', false], ['1e1', false]])('Tage „%s“: %s', (raw, ok) =>
 		expect(parseDays(form([['snapshotDays', raw]]), 'snapshotDays').ok).toBe(ok));
 	it('fasst die Auswahl zusammen', () => {

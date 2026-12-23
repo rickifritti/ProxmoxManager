@@ -69,8 +69,8 @@
 	</section>
 
 	{#if home.scheduled}
-		<a class="card mt-6 block px-5 py-3.5 hover:bg-sunken/50" href={resolve('/(app)/updates')}>
-			<span class="block font-medium">Geplante Updates: {home.scheduled.text}</span>
+		<a class="card mt-6 block px-5 py-3.5 hover:bg-sunken/50" href={home.scheduled.kind === 'os' ? resolve('/(app)/updates?art=os') : resolve('/(app)/updates')}>
+			<span class="block font-medium">Geplante {home.scheduled.kind === 'os' ? 'OS-Updates' : 'Updates'}: {home.scheduled.text}</span>
 			<span class="block text-sm text-soft">{formatMoment(home.scheduled.at)} · Ansehen und ausblenden</span>
 		</a>
 	{/if}

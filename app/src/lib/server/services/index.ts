@@ -22,7 +22,8 @@ import type {
 	ScheduleSpec,
 	Service,
 	Snapshot,
-	Task
+	Task,
+	UpdateKind
 } from '../../types.ts';
 import { cached } from '../cache.ts';
 import { getConfig } from '../config.ts';
@@ -108,7 +109,7 @@ let demoHelper: ReturnType<typeof createDemoHelper> | undefined;
 /** Used until the first helper is installed. */
 const noHelper: HelperSource = (() => {
 	const missing = () => Promise.reject(new HelperError('missing', 'HELPERS ist leer'));
-	return { has: () => false, containers: missing, containerLog: missing, jobs: missing, log: missing, start: missing };
+	return { has: () => false, containers: missing, systems: missing, containerLog: missing, jobs: missing, log: missing, start: missing };
 })();
 
 let updates: Updates | undefined;
@@ -178,7 +179,7 @@ export interface HomeData {
 	/** Hosts whose logs cannot be read right now */
 	unreadableHosts: string[];
 	/** How the last run of a schedule went, until the user puts it away */
-	scheduled: { at: number; text: string } | null;
+	scheduled: { at: number; text: string; kind: UpdateKind } | null;
 }
 
 /** The overview, corrected for guests whose status has just changed. */
@@ -233,6 +234,7 @@ export function loadHome(): Promise<Result<HomeData>> {
 					busy: getPower().active(guest.vmid)?.action ?? (other ? powerActionOf(other) : null),
 					turnedOff: turnedOff.has(guest.vmid),
 					update: getUpdates().info(guest),
+					os: getUpdates().os(guest),
 					updating: getUpdates().active(guest)?.type ?? null
 				});
 			})
@@ -270,7 +272,7 @@ export function loadHome(): Promise<Result<HomeData>> {
 
 function scheduledResult(): HomeData['scheduled'] {
 	const run = getBulk().latest();
-	return run?.schedule && run.endedAt !== null ? { at: run.startedAt, text: resultText(run.items) } : null;
+	return run?.schedule && run.endedAt !== null ? { at: run.startedAt, text: resultText(run.items), kind: run.kind } : null;
 }
 
 let readSnapshots: ((vmid: number, node: string, type: Guest['type']) => Promise<Snapshot[]>) | undefined;
@@ -396,7 +398,7 @@ export interface UpdateView {
 
 /** null if the app cannot update this service at all. */
 export async function describeUpdate(service: Service, details: ServiceDetails, storages: Overview['storages']): Promise<UpdateView | null> {
-	if (!service.update) return null;
+	if (!service.update && !service.os) return null;
 	const db = getDb();
 	const jobs = getUpdates().jobsOf(service).filter((job) => job.type !== 'cleanup').slice(0, 10);
 	const bindMounts = details.config.ok ? details.config.value.bindMounts : [];
@@ -433,11 +435,12 @@ async function findService(vmid: number): Promise<{ service: Service; overview: 
 }
 
 /** Throws Refused with a message for the user. */
-export async function startUpdate(vmid: number, choice: BackupChoice, remember: boolean): Promise<void> {
+export async function startUpdate(vmid: number, kind: UpdateKind, choice: BackupChoice, remember: boolean): Promise<void> {
 	const { service, overview } = await findService(vmid);
 	const config = await attempt(() => getSource().config(service));
 	if (!config.ok) throw new Refused(`${config.problem.title}. Es ist nichts passiert.`);
 	await getUpdates().start(service, {
+		kind,
 		choice,
 		remember,
 		bindMounts: config.value.bindMounts,
@@ -469,7 +472,7 @@ async function bulkTarget(vmid: number): Promise<BulkTarget> {
 }
 
 /** Checks all chosen containers and puts them into the queue. Throws Refused, then nothing has started. */
-export async function startBulk({ picks, onError }: BulkRequest): Promise<void> {
+export async function startBulk({ kind, picks, onError }: BulkRequest): Promise<void> {
 	const home = await loadHome();
 	if (!home.ok) throw new Refused(`${home.problem.title}. Es ist nichts passiert.`);
 	const chosen = await Promise.all(
@@ -482,6 +485,7 @@ export async function startBulk({ picks, onError }: BulkRequest): Promise<void> 
 			if (!config.ok) throw new Refused(`${service.title}: ${config.problem.title}.`);
 			try {
 				getUpdates().prepare(service, {
+					kind,
 					choice,
 					bindMounts: config.value.bindMounts,
 					storage: await storageFor(service, home.value.overview.storages),
@@ -493,7 +497,7 @@ export async function startBulk({ picks, onError }: BulkRequest): Promise<void> 
 			return { vmid, title: service.title, choice };
 		})
 	);
-	getBulk().start(chosen, onError);
+	getBulk().start(chosen, onError, null, kind);
 	schedule(0);
 }
 export const cancelBulk = () => getBulk().cancel();
@@ -526,27 +530,30 @@ const isUnderBackup = (tasks: Task[], picks: Service[]) =>
 	);
 
 /** Starts the updates of a schedule, if there are any and nothing is in the way. */
-async function launchSchedule(schedule: Pick<Schedule, 'id' | 'vmids' | 'onError'>): Promise<LaunchResult> {
+async function launchSchedule(schedule: Pick<Schedule, 'id' | 'kind' | 'vmids' | 'onError'>): Promise<LaunchResult> {
 	const wait = (reason: string): LaunchResult => ({ kind: 'wait', reason });
 	if (getBulk().isActive()) return wait('Es liefen schon andere Updates.');
 	forget();
 	const overview = await attempt(currentOverview);
 	if (!overview.ok) return wait(`${overview.problem.title}.`);
 	// Nobody has looked at the app for hours, so what it knows about versions is old.
-	await getUpdates().refreshInfo(overview.value.nodes.filter((node) => node.online).map((node) => node.name));
+	const onlineNames = overview.value.nodes.filter((node) => node.online).map((node) => node.name);
+	const isOs = schedule.kind === 'os';
+	await (isOs ? getUpdates().refreshSystems(onlineNames) : getUpdates().refreshInfo(onlineNames));
+	const infoOf = (service: Service) => (isOs ? service.os : service.update);
 	const home = await loadHome();
 	if (!home.ok) return wait(`${home.problem.title}.`);
 	const { services, overview: current } = home.value;
 
-	const wanted = services.filter((service) => service.update && (schedule.vmids?.includes(service.vmid) ?? true));
+	const wanted = services.filter((service) => infoOf(service) && (schedule.vmids?.includes(service.vmid) ?? true));
 	const online = new Set(current.nodes.filter((node) => node.online).map((node) => node.name));
-	const silent = [...new Set(wanted.map((service) => service.node))].filter((node) => !online.has(node) || getUpdates().problem(node));
+	const silent = [...new Set(wanted.map((service) => service.node))].filter((node) => !online.has(node) || getUpdates().problem(node) || (isOs && getUpdates().systemsProblem(node)));
 	const picks = wanted.filter(
-		(service) => service.update?.state === 'available' && !silent.includes(service.node) && !service.busy && !service.updating
+		(service) => infoOf(service)?.state === 'available' && !silent.includes(service.node) && !service.busy && !service.updating
 	);
 	if (picks.length === 0) {
 		if (silent.length > 0) return wait(`Der Update-Helfer war nicht erreichbar: ${silent.join(', ')}.`);
-		const unknown = wanted.filter((service) => service.update?.state !== 'current').length;
+		const unknown = wanted.filter((service) => infoOf(service)?.state !== 'current').length;
 		return {
 			kind: 'nothing',
 			text: `Nichts zu aktualisieren.${unknown > 0 ? ` Bei ${unknown} ${unknown === 1 ? 'Container' : 'Containern'} ist unbekannt, ob es ein Update gibt.` : ''}`
@@ -566,7 +573,7 @@ async function launchSchedule(schedule: Pick<Schedule, 'id' | 'vmids' | 'onError
 		})
 	);
 	try {
-		getBulk().start(chosen, schedule.onError, schedule.id);
+		getBulk().start(chosen, schedule.onError, schedule.id, schedule.kind);
 	} catch (error) {
 		if (error instanceof Refused) return wait(error.message);
 		throw error;
@@ -584,7 +591,7 @@ export async function saveSchedule(id: string | null, spec: ScheduleSpec): Promi
 	if (spec.vmids) {
 		const home = await loadHome();
 		if (!home.ok) throw new Refused(`Nicht gespeichert. ${home.problem.title}.`);
-		const possible = new Set(home.value.services.filter((service) => service.update).map((service) => service.vmid));
+		const possible = new Set(home.value.services.filter((service) => (spec.kind === 'os' ? service.os : service.update)).map((service) => service.vmid));
 		if (!spec.vmids.every((vmid) => possible.has(vmid))) throw new Refused('Einen der gewählten Container kann die App nicht aktualisieren.');
 	}
 	getSchedules().save(id, spec);
@@ -607,7 +614,7 @@ export async function loadBulk({ services, overview }: HomeData): Promise<BulkVi
 	bindMounts ??= cached(60_000, async (vmid: number, node: string) => (await getSource().config({ vmid, node, type: 'lxc' })).bindMounts);
 	const db = getDb();
 	const days = getSnapshotDays(db);
-	const updatable = services.filter((service) => service.update);
+	const updatable = services.filter((service) => service.update || service.os);
 	const choices = await Promise.all(
 		updatable.map(async (service): Promise<[number, BulkChoice]> => {
 			// If this fails, the check before the start catches it.

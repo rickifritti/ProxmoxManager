@@ -50,7 +50,7 @@ Ein kleines Go-Programm, das auf jedem Proxmox-Host läuft und Container aktuali
 
 ## Stand und nächste Schritte
 
-Stand vom 22.12.2026. Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen. Die Regeln und der volle Umfang jeder Etappe stehen in [CLAUDE.md](../CLAUDE.md).
+Stand vom 23.12.2026. Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen. Die Regeln und der volle Umfang jeder Etappe stehen in [CLAUDE.md](../CLAUDE.md).
 
 | Etappe | Stand |
 |---|---|
@@ -63,11 +63,29 @@ Zusätzlich gebaut: „Letzte Logs“ auf der Seite jedes Containers, Installati
 
 Danach dazugekommen: **Zeitpläne** für Updates. Ein geplantes Update mit Snapshot lief am 22.12.2026 am echten Proxmox pünktlich durch (v0.0.8).
 
+Mit v0.2.0 dazugekommen: **OS-Updates** für Container mit Debian und Ubuntu, einzeln, im Bulk-Lauf und mit eigenen Zeitplänen. Im Demo-Modus fertig.
+
 ### Am echten Proxmox noch offen
 
 App, Update-Helfer, Logs, Update mit Snapshot, Zurückrollen, Neustart der App während eines Updates, Lauf mit zwei Containern, Backup-Ampel, Zeitpläne und die Seite „Netzwerk“ laufen dort (v0.0.9, 22.12.2026). Es fehlt:
 
 - Automatisches Aufräumen: Nach der eingestellten Zeit (Standard 7 Tage) müssen alte Update-Snapshots verschwinden und eigene bleiben.
+- OS-Updates: Paketzahlen, ein Update mit Snapshot, Neustart des Containers, Zurückrollen, ein Zeitplan für das OS.
+
+### So arbeiten die OS-Updates
+
+| Teil | Wo |
+|---|---|
+| Paketlisten prüfen, Update, Neustart | `helper/system.go` |
+| Auftrag `update` mit `kind: "os"` | `helper/jobs.go`, `helper/api.go` |
+| Abfrage beim Helfer (`/v1/systems`) | `app/src/lib/server/services/updates.ts` |
+| Reiter „OS“ | `app/src/routes/(app)/updates/` |
+
+- **Gleicher Weg wie App-Updates:** Sicherung, Warteschlange, Zeitpläne und Zurückrollen sind dieselben, nur der Schritt „Update“ ist ein anderer.
+- **Alter Helfer:** Er lehnt das Feld `kind` ab. So wird aus einem OS-Update nie ein App-Update.
+- **Aktuell nur bei voller Antwort:** Fehlt eine Paketquelle, ist der Stand unbekannt.
+- **Neustart** nur, wenn das System ihn verlangt oder laufende Programme noch ersetzte Bibliotheken nutzen.
+- **Ein echtes `apt`** prüft nur der Test auf GitHub (`TestCheckOnARealSystem`), auf dem Mac läuft er nicht.
 
 ### So arbeitet die Seite „Netzwerk“
 

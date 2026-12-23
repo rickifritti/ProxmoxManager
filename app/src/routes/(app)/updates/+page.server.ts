@@ -1,19 +1,22 @@
 import { fail } from '@sveltejs/kit';
 import { cancelBulk, dismissBulk, listSchedules, loadBulk, loadHome, startBulk } from '#lib/server/services/index.ts';
-import { noUpdateReason } from '#lib/updates.ts';
+import { noOsReason, noUpdateReason } from '#lib/updates.ts';
 import { parseBulk } from '#lib/server/services/input.ts';
 import { Refused } from '#lib/server/services/power.ts';
+import type { UpdateKind } from '#lib/types.ts';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async () => {
+export const load: PageServerLoad = async ({ url }) => {
+	const kind: UpdateKind = url.searchParams.get('art') === 'os' ? 'os' : 'app';
 	const home = await loadHome();
 	if (!home.ok) return { found: false as const, problem: home.problem };
 	return {
 		found: true as const,
+		kind,
 		schedules: listSchedules(),
-		services: home.value.services.filter((service) => service.update),
+		services: home.value.services.filter((service) => service.update || service.os),
 		excluded: home.value.services.flatMap((service) => {
-			const reason = noUpdateReason(service);
+			const reason = kind === 'os' ? noOsReason(service) : noUpdateReason(service);
 			return reason ? [{ vmid: service.vmid, title: service.title, icon: service.icon, reason }] : [];
 		}),
 		...(await loadBulk(home.value))

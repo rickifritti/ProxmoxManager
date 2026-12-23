@@ -1,6 +1,6 @@
 import type { HelperJob, JobState, JobStep } from '../../types.ts';
 import type { DemoHost, DemoScenario } from '../proxmox/demo.ts';
-import { HelperError, type HelperContainer, type HelperOrder, type HelperSource } from './source.ts';
+import { HelperError, type HelperContainer, type HelperOrder, type HelperSource, type HelperSystem } from './source.ts';
 
 interface DemoApp {
 	node: string;
@@ -28,6 +28,16 @@ const apps: Record<number, DemoApp> = {
 	304: { node: 'pve-3', script: 'freshrss', installed: '1.27.1', retired: true }
 };
 
+/** Waiting packages of the system. A container that is missing here is up to date. */
+const systems: Record<number, Partial<HelperSystem>> = {
+	102: { packages: 9, security: 1 },
+	105: { packages: 14, security: 3, other: ['grafana'] },
+	202: { packages: 22, security: 5 },
+	203: { name: 'Debian 12', packages: 6 },
+	303: { name: 'Ubuntu 24.04', error: 'sources' },
+	304: { supported: false }
+};
+
 /** Stands in for GitHub. A missing entry means that it cannot be compared. */
 export const demoReleases: Record<string, string> = {
 	nginxproxymanager: '2.13.5',
@@ -49,23 +59,26 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 	const now = () => Math.floor(Date.now() / 1000);
 	let jobs: DemoJob[] = [];
 	const versions = new Map<number, string>();
+	/** Containers whose system has been updated */
+	const patched = new Set<number>();
 	/** Jobs of an earlier demo case stop when this changes. */
 	let round = 0;
 	let counter = 0;
 
-	const snapshotName = (at: number) => {
+	const snapshotName = (at: number, prefix = 'vor-update') => {
 		const local = new Date(at * 1000 - new Date(at * 1000).getTimezoneOffset() * 60_000);
 		const stamp = local.toISOString().replace(/[-:]/g, '');
-		return `vor-update-${stamp.slice(0, 8)}-${stamp.slice(9, 13)}`;
+		return `${prefix}-${stamp.slice(0, 8)}-${stamp.slice(9, 13)}`;
 	};
 	const newJob = (node: string, vmid: number, type: HelperJob['type']): DemoJob => ({
-		id: (0x1000 + counter++).toString(16).padStart(16, '0'), node, type, ref: null, target: null, vmid, backup: null, state: 'running',
+		id: (0x1000 + counter++).toString(16).padStart(16, '0'), node, type, kind: 'app', ref: null, target: null, vmid, backup: null, state: 'running',
 		step: 'check', error: null, detail: null, snapshot: null, snapshotDeleted: false, backedUp: false, rolledBack: false, verified: null,
-		changes: [], rebootRequired: false, startedAt: now(), endedAt: null, log: ''
+		changes: [], rebootRequired: false, packages: 0, restarted: false, startedAt: now(), endedAt: null, log: ''
 	});
 	function reset() {
 		round++;
 		versions.clear();
+		patched.clear();
 		const old = newJob('pve-1', 103, 'update');
 		const kept = newJob('pve-2', 205, 'update');
 		const keptAt = now() - 5 * 86_400;
@@ -122,11 +135,13 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 			if (share >= order.poolLimit) {
 				return end('failed', 'pool_full', `pve/data: Daten ${share.toFixed(1)} %, Metadaten 24.0 %, Grenze ${order.poolLimit} %`);
 			}
-			if (app?.retired) return end('failed', 'retired_source', 'git.community-scripts.org in /usr/bin/update');
+			const isOs = order.kind === 'os';
+			if (isOs && systems[job.vmid]?.supported === false) return end('failed', 'os_unsupported', 'alpine');
+			if (!isOs && app?.retired) return end('failed', 'retired_source', 'git.community-scripts.org in /usr/bin/update');
 
 			step('backup');
 			if (order.backup === 'snapshot') {
-				const name = snapshotName(now());
+				const name = snapshotName(now(), isOs ? 'vor-os-update' : 'vor-update');
 				await say(`== Snapshot ${name}`);
 				await say(`  Logical volume "snap_vm-${job.vmid}-disk-0_${name}" created.`, 1);
 				host.addSnapshot(job.vmid, name);
@@ -140,6 +155,21 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 			} else await say('== Ohne Sicherung');
 
 			step('update');
+			if (isOs) {
+				const { packages = 0 } = patched.has(job.vmid) ? {} : (systems[job.vmid] ?? {});
+				await say(`== OS-Update von ${app?.script}`);
+				await say('Reading package lists...', 1);
+				await say(`${packages} upgraded, 0 newly installed, 0 to remove and 0 not upgraded.`);
+				for (let i = 1; i <= Math.min(packages, 4); i++) await say(`Setting up paket-${i} ...`);
+				job.packages = packages;
+				patched.add(job.vmid);
+				if (packages > 10) {
+					step('restart');
+					await say('== Neustart, damit alle Programme die neuen Pakete nutzen', 1);
+					job.restarted = true;
+				}
+				return verify();
+			}
 			await say(`== Update von ${app?.script}`);
 			for (const line of ['Checking for update', 'Stopping Service', 'Stopped Service', 'Backing up Configuration', 'Backup completed', 'Deploying new release']) {
 				await say(line, 0.6);
@@ -163,11 +193,15 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 			await say(`== Zurückrollen auf ${job.snapshot}`);
 			await say('  Merging of volume finished.', 1.5);
 			versions.delete(job.vmid);
+			patched.delete(job.vmid);
 			for (const other of jobs) if (other.id === order.job) other.rolledBack = true;
 		}
 
+		return verify();
+
+		async function verify() {
 		step('verify');
-		if (!order.checkUrl) await say('== Kein Funktionscheck, weil keine Adresse eingetragen ist');
+		if (order.type === 'cleanup' || !order.checkUrl) await say('== Kein Funktionscheck, weil keine Adresse eingetragen ist');
 		else {
 			await say(`== Funktionscheck: ${order.checkUrl}`);
 			if (order.type === 'update' && app?.ends === 'silent') {
@@ -179,6 +213,7 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 			job.verified = 'ok';
 		}
 		end('done');
+		}
 	}
 
 	return {
@@ -191,6 +226,17 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 				.map(([vmid, { script, installed, retired }]): HelperContainer => {
 					const version = versions.get(Number(vmid)) ?? installed;
 					return { vmid: Number(vmid), error: null, script, retired: retired ?? false, versions: version ? { [script]: version } : {} };
+				});
+		},
+		async systems(node) {
+			check(node);
+			return Object.entries(apps)
+				.filter(([vmid, app]) => app.node === node && host.isRunning(Number(vmid)))
+				.map(([key]): HelperSystem => {
+					const vmid = Number(key);
+					const standard = { vmid, supported: true, name: 'Debian 13', packages: 0, security: 0, other: [], error: null, checkedAt: now() - 3_600 };
+					const own = systems[vmid];
+					return { ...standard, ...own, ...(patched.has(vmid) ? { packages: 0, security: 0, other: [], error: null } : {}) };
 				});
 		},
 		async containerLog(node, vmid) {
@@ -227,7 +273,7 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 				throw new HelperError('refused', '409 busy', 'busy');
 			}
 			const job = newJob(node, order.vmid, order.type);
-			if (order.type === 'update') Object.assign(job, { backup: order.backup, ref });
+			if (order.type === 'update') Object.assign(job, { kind: order.kind ?? 'app', backup: order.backup, ref });
 			else {
 				const update = jobs.find((entry) => entry.id === order.job && entry.vmid === order.vmid && !entry.snapshotDeleted);
 				if (!update?.snapshot) throw new HelperError('refused', '400 invalid job', 'invalid');

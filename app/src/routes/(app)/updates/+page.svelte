@@ -5,15 +5,16 @@
 	import { fromAction } from 'svelte/attachments';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { enhance } from '$app/forms';
+	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import BulkRunCard from '#lib/components/BulkRunCard.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import ServiceIcon from '#lib/components/ServiceIcon.svelte';
-	import { formatShortDate } from '#lib/format.ts';
+	import { formatMoment, formatShortDate } from '#lib/format.ts';
 	import type { FormSubmit } from '#lib/forms.ts';
-	import type { BackupChoice, Service } from '#lib/types.ts';
+	import type { BackupChoice, Service, UpdateKind } from '#lib/types.ts';
 	import { formatRun } from '#lib/schedules.ts';
-	import { backupText, planText } from '#lib/updates.ts';
+	import { backupText, kindText, osText, planText } from '#lib/updates.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -25,10 +26,18 @@
 
 	const kinds: BackupChoice[] = ['snapshot', 'backup', 'none'];
 	const choices = $derived(data.found ? data.choices : {});
-	const services = $derived(data.found ? data.services : []);
+	const kind = $derived<UpdateKind>(data.found ? data.kind : 'app');
+	const infoOf = (service: Service, of: UpdateKind = kind) => (of === 'os' ? service.os : service.update);
+	const services = $derived(data.found ? data.services.filter((service) => infoOf(service)) : []);
+	const count = (of: UpdateKind) => (data.found ? data.services.filter((service) => infoOf(service, of)?.state === 'available').length : 0);
+	// What was ticked for the apps must not be ticked for the systems.
+	afterNavigate(() => {
+		ticked.clear();
+		picked.clear();
+	});
 	const active = $derived(data.found && data.run?.endedAt === null);
 	const isFree = (service: Service) => choices[service.vmid]?.blocked === null && !service.updating;
-	const hasUpdate = (service: Service) => service.update?.state === 'available';
+	const hasUpdate = (service: Service) => infoOf(service)?.state === 'available';
 	const choiceOf = (vmid: number): BackupChoice => picked.get(vmid) ?? choices[vmid]?.standard ?? 'snapshot';
 	const chosen = $derived(services.filter((service) => ticked.has(service.vmid) && isFree(service)));
 	const missingStorage = $derived(chosen.filter(({ vmid }) => choiceOf(vmid) === 'backup' && !choices[vmid]?.storage));
@@ -36,13 +45,18 @@
 	const available = $derived(services.filter(hasUpdate).length);
 	const groups = $derived(
 		[
-			{ title: 'Update da', list: services.filter(hasUpdate) },
-			{ title: 'Unbekannt, ob es ein Update gibt', list: services.filter((s) => s.update?.state === 'unknown' || s.update?.state === 'checking') },
-			{ title: 'Aktuell', list: services.filter((s) => s.update?.state === 'current') }
+			{ title: kind === 'os' ? 'OS-Updates da' : 'Update da', list: services.filter(hasUpdate) },
+			{ title: 'Unbekannt, ob es ein Update gibt', list: services.filter((s) => infoOf(s)?.state === 'unknown' || infoOf(s)?.state === 'checking') },
+			{ title: kind === 'os' ? 'OS ist aktuell' : 'Aktuell', list: services.filter((s) => infoOf(s)?.state === 'current') }
 		].filter((group) => group.list.length > 0)
 	);
 
-	function versionText({ update }: Service): string {
+	function versionText({ update, os }: Service): string {
+		if (kind === 'os') {
+			if (os?.state === 'available') return osText(os);
+			if (os?.state === 'current') return `${os.name} · geprüft ${formatMoment(os.checkedAt)}`;
+			return os?.state === 'unknown' ? os.reason : 'Es wird nach Paketen gesucht …';
+		}
 		if (update?.state === 'available') return `${update.installed} → ${update.latest}`;
 		if (update?.state === 'current') return `Version ${update.installed}`;
 		return update?.state === 'unknown' ? update.reason : 'Die Version wird geprüft …';
@@ -83,9 +97,15 @@
 {#if !data.found}
 	<ProblemCard problem={data.problem} large />
 {:else}
-	<h1 class="text-3xl font-semibold tracking-tight">
-		{available === 0 ? 'Keine Updates bekannt' : available === 1 ? 'Ein Update ist da' : `${available} Updates sind da`}
-	</h1>
+	<h1 class="text-3xl font-semibold tracking-tight">Updates</h1>
+	<nav class="mt-5 grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1 sm:max-w-sm" aria-label="Art der Updates">
+		{#each ['app', 'os'] as const as tab (tab)}
+			{const number = $derived(count(tab))}
+			<a class="grid min-h-11 place-items-center rounded-lg font-medium {kind === tab ? 'bg-card' : 'text-soft'}" href={tab === 'os' ? resolve('/(app)/updates?art=os') : resolve('/(app)/updates')} aria-current={kind === tab ? 'page' : undefined}>
+				{kindText[tab]}{number > 0 ? ` · ${number}` : ''}
+			</a>
+		{/each}
+	</nav>
 
 	{#if data.run}<BulkRunCard run={data.run} csrf={data.csrf} />{/if}
 
@@ -95,7 +115,7 @@
 			<span class="min-w-0 flex-1">
 				<span class="block font-medium">Zeitpläne</span>
 				<span class="block text-sm text-soft">
-					{#if nextSchedule}{nextSchedule.waiting ? 'Wartet noch' : `Nächster Lauf: ${formatRun(nextSchedule.nextAt!, nextSchedule.zone)}`}{:else if data.schedules.length > 0}Alle pausiert{:else}Updates nachts von selbst laufen lassen{/if}
+					{#if nextSchedule}{nextSchedule.waiting ? 'Wartet noch' : `Nächster Lauf: ${formatRun(nextSchedule.nextAt!, nextSchedule.zone)} · ${kindText[nextSchedule.kind]}`}{:else if data.schedules.length > 0}Alle pausiert{:else}Updates nachts von selbst laufen lassen{/if}
 				</span>
 			</span>
 			<ChevronRight size={18} class="shrink-0 text-soft" aria-hidden="true" />
@@ -103,10 +123,11 @@
 	{/if}
 
 	{#if services.length === 0}
-		<p class="mt-3 text-soft">Aktualisieren kann die App nur Container mit dem Tag „community-script“. Hier gibt es keine.</p>
+		<p class="mt-3 text-soft">{kind === 'os' ? 'OS-Updates kann die App nur in Containern mit Debian oder Ubuntu. Hier gibt es keine.' : 'Aktualisieren kann die App nur Container mit dem Tag „community-script“. Hier gibt es keine.'}</p>
 	{:else if !active}
 		<form method="POST" action="?/start" class="mt-6" {@attach fromAction(enhance, () => submit)}>
 			<input type="hidden" name="csrf" value={data.csrf} />
+			<input type="hidden" name="kind" value={kind} />
 			<div class="card grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
 				<div role="group" aria-labelledby="which">
 					<p id="which" class="mb-2 text-soft">Auswahl</p>
@@ -131,6 +152,7 @@
 					</div>
 				</fieldset>
 				<p class="text-sm text-soft sm:col-span-2">Gilt nur für diesen Lauf. Den Standard änderst du auf der Seite des Dienstes.</p>
+				{#if kind === 'os'}<p class="text-sm text-soft sm:col-span-2">Nach dem Update startet ein Container neu, wenn seine Programme sonst alte Pakete weiter nutzen würden.</p>{/if}
 			</div>
 
 			{#each groups as group (group.title)}
@@ -147,6 +169,9 @@
 								<span class="min-w-0 flex-1">
 									<span class="block font-medium wrap-anywhere">{service.title} <span class="text-sm font-normal text-soft">{service.vmid}</span></span>
 									<span class="block text-sm text-soft wrap-anywhere">{service.updating ? service.stateLabel : (info?.blocked ?? versionText(service))}</span>
+									{#if kind === 'os' && service.os?.state === 'available' && service.os.other.length > 0}
+										<span class="block text-sm text-soft wrap-anywhere">Dabei sind auch Pakete aus anderen Quellen: {service.os.other.join(', ')}</span>
+									{/if}
 								</span>
 							</label>
 							{#if on && info}
@@ -178,7 +203,7 @@
 
 			<div class="floating sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 mt-8 p-4 sm:p-5 md:bottom-4">
 				<div class="flex flex-wrap items-center justify-between gap-3">
-					<p class="font-medium" role="status">{chosen.length === 0 ? 'Noch nichts gewählt' : planText(chosen.map(({ vmid }) => choiceOf(vmid)))}</p>
+					<p class="font-medium" role="status">{chosen.length === 0 ? 'Noch nichts gewählt' : planText(chosen.map(({ vmid }) => choiceOf(vmid)), kind)}</p>
 					<button class="btn btn-main w-full sm:w-auto" disabled={sending || chosen.length === 0 || missingStorage.length > 0}>
 						<Update size={18} aria-hidden="true" />{sending ? 'Startet …' : 'Jetzt aktualisieren'}
 					</button>
@@ -193,7 +218,7 @@
 
 	{#if data.excluded.length > 0}
 		<details class="card mt-8 p-5 sm:p-6">
-			<summary class="section-title">Hier geht der Update-Befehl nicht ({data.excluded.length})</summary>
+			<summary class="section-title">{kind === 'os' ? 'Hier gehen keine OS-Updates' : 'Hier geht der Update-Befehl nicht'} ({data.excluded.length})</summary>
 			<ul class="mt-3 divide-y divide-line">
 				{#each data.excluded as service (service.vmid)}
 					<li class="flex items-center gap-3 py-2.5">

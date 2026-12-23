@@ -1,4 +1,4 @@
-import type { BackupChoice, BulkItem, BulkItemState, JobStep, JobType } from './types.ts';
+import type { BackupChoice, BulkItem, BulkItemState, HelperJob, JobStep, JobType, OsInfo, UpdateKind } from './types.ts';
 
 export const backupText: Record<BackupChoice, { label: string; hint: string }> = {
 	snapshot: { label: 'Snapshot', hint: 'Dauert Sekunden. Danach geht Zurückrollen mit einem Klick.' },
@@ -19,6 +19,7 @@ export const stepText: Record<JobStep, string> = {
 	check: 'Prüfen',
 	backup: 'Sichern',
 	update: 'Update',
+	restart: 'Neustart',
 	rollback: 'Zurückrollen',
 	verify: 'Funktionscheck',
 	cleanup: 'Löschen'
@@ -29,6 +30,26 @@ export const jobSteps: Record<JobType, JobStep[]> = {
 	rollback: ['check', 'rollback', 'verify'],
 	cleanup: ['check', 'cleanup']
 };
+
+type Kinded = Pick<HelperJob, 'type' | 'kind'>;
+export const stepsOf = ({ type, kind }: Kinded): JobStep[] =>
+	type === 'update' && kind === 'os' ? ['check', 'backup', 'update', 'restart', 'verify'] : jobSteps[type];
+export const jobName = ({ type, kind }: Kinded): string => (type === 'update' && kind === 'os' ? 'OS-Update' : jobText[type].name);
+
+export const isUpdateKind = (value: unknown): value is UpdateKind => value === 'app' || value === 'os';
+export const kindText: Record<UpdateKind, string> = { app: 'Apps', os: 'OS' };
+
+const packagesText = (count: number) => (count === 1 ? '1 Paket' : `${count} Pakete`);
+/** For example "Debian 13 · 14 Pakete, davon 3 Sicherheitsupdates" */
+export function osText(info: Extract<OsInfo, { state: 'available' }>): string {
+	const security = info.security === 0 ? '' : info.security === 1 ? ', davon 1 Sicherheitsupdate' : `, davon ${info.security} Sicherheitsupdates`;
+	return `${info.name} · ${packagesText(info.packages)}${security}`;
+}
+/** What an update of the system has changed */
+export function osResult({ packages = 0, restarted = false }: { packages?: number; restarted?: boolean }): string {
+	if (packages === 0) return 'Fertig, es gab nichts zu aktualisieren';
+	return `${packagesText(packages)} aktualisiert${restarted ? ', Container neu gestartet' : ''}`;
+}
 
 const TAGS = ['community-script', 'proxmox-helper-scripts'];
 /** Only containers from the community scripts bring the command that updates them. */
@@ -42,8 +63,16 @@ export function noUpdateReason(guest: { type: string; tags: string[]; isOwn: boo
 	return isUpdatable(guest) ? null : 'Der Update-Befehl geht hier nicht, weil dem Container das Tag „community-script“ fehlt.';
 }
 
+/** Why the app cannot update the system of this service. null if it can. */
+export function noOsReason(guest: { type: string; isOwn: boolean; os: OsInfo | null }): string | null {
+	if (guest.isOwn) return 'Hier läuft ProxmoxManager selbst. Gib in der Konsole dieses Containers „apt update && apt upgrade“ ein.';
+	if (guest.type !== 'lxc') return 'Das geht nur in Containern, nicht in VMs. Aktualisiere das System direkt in der VM.';
+	return guest.os ? null : 'Das geht bisher nur mit Debian und Ubuntu.';
+}
+
 /** For example "4 Updates, 2 mit Snapshot, 1 mit Backup, 1 ohne Sicherung" */
-export function planText(choices: BackupChoice[]): string {
+export function planText(choices: BackupChoice[], kind: UpdateKind = 'app'): string {
+	const word = kind === 'os' ? 'OS-Update' : 'Update';
 	const count = (choice: BackupChoice) => choices.filter((entry) => entry === choice).length;
 	const parts = [
 		[count('snapshot'), 'mit Snapshot'],
@@ -51,7 +80,7 @@ export function planText(choices: BackupChoice[]): string {
 		[count('none'), 'ohne Sicherung']
 	] as const;
 	return [
-		choices.length === 1 ? '1 Update' : `${choices.length} Updates`,
+		choices.length === 1 ? `1 ${word}` : `${choices.length} ${word}s`,
 		...parts.filter(([n]) => n > 0).map(([n, text]) => `${n} ${text}`)
 	].join(', ');
 }

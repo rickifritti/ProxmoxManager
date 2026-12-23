@@ -4,7 +4,7 @@ Die Proxmox-API kann keine Befehle in Containern ausführen. Das übernimmt der 
 
 Der Helfer läuft als root. Deshalb ist er eng begrenzt:
 
-- Er kennt nur drei Aufträge: „Container aktualisieren“, „auf den Snapshot eines eigenen Updates zurückrollen“ und „den Snapshot eines eigenen Updates löschen“. Freie Befehle gibt es nicht.
+- Er kennt nur vier Aufträge: „App im Container aktualisieren“, „Pakete des Systems im Container aktualisieren“ (Debian und Ubuntu), „auf den Snapshot eines eigenen Updates zurückrollen“ und „den Snapshot eines eigenen Updates löschen“. Freie Befehle gibt es nicht.
 - Er liest auf Anfrage die letzten 200 Log-Zeilen eines laufenden Containers, mit einem festen Befehl. In Logs können vertrauliche Angaben stehen. Die App zeigt sie nur nach dem Login und speichert sie nicht.
 - Er antwortet nur der IP der App, nur mit Token und nur über TLS. Eine eigene Firewall-Regel sperrt alle anderen aus.
 - Den Container der App fasst er nie an.
@@ -191,6 +191,7 @@ Der Token bleibt erhalten, und an `/etc/proxmoxmanager/env` änderst du nichts. 
 
 - **Alte Snapshots löscht die App von selbst**, nach 7 Tagen (einstellbar) oder sobald es für den Container einen neueren gibt. Wird der Helfer mitten in einer Sicherung beendet, kann ein `vor-update-…` übrig bleiben, den er nicht kennt. Den in Proxmox von Hand löschen.
 - **App und Helfer brauchen denselben Stand.** Meldet `update` in der App einen neuen Helfer, [aktualisiere ihn](#update-helfer-aktualisieren) auf jedem Host.
+- **OS-Updates:** Damit die App zeigen kann, was wartet, lädt der Helfer in jedem laufenden Container mit Debian oder Ubuntu höchstens alle 6 Stunden die Paketlisten neu (`apt-get update`). Installiert wird dabei nichts. Beim Update selbst bleiben Einstellungen, die du geändert hast, erhalten.
 - **Backups** legt der Helfer zusätzlich an. Ältere löscht er dabei nicht.
 - **Ein Neustart des Helfers** bricht ein laufendes Update ab. Es gilt dann als „unterbrochen“ und startet nicht von selbst neu.
 
@@ -213,6 +214,8 @@ pct exec 101 -- sed -i \
 
 | Meldung in der App | Ursache |
 |---|---|
+| Der Update-Helfer ist zu alt | [Aktualisiere ihn](#update-helfer-aktualisieren) auf diesem Host |
+| Nicht alle Paketquellen haben geantwortet | Eine Quelle im Container ist nicht erreichbar oder veraltet. In seiner Konsole zeigt `apt update`, welche |
 | Der Update-Helfer fehlt | Der Host steht nicht in `HELPERS`, oder der Name stimmt nicht |
 | Der Update-Helfer antwortet nicht | Dienst läuft nicht, falsche IP, oder eine Firewall blockt Port 8010 |
 | Das Zertifikat des Helfers ist nicht vertrauenswürdig | Der Host nutzt eine andere CA. Dann `HELPER_CA_FILE` setzen |

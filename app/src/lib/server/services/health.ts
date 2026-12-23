@@ -3,6 +3,7 @@ import type {
 	AttentionItem,
 	Guest,
 	JobType,
+	OsInfo,
 	Overview,
 	PowerAction,
 	Service,
@@ -42,6 +43,7 @@ export interface ServiceContext {
 	/** The user switched it off in this app */
 	turnedOff: boolean;
 	update?: UpdateInfo | null;
+	os?: OsInfo | null;
 	updating?: JobType | null;
 }
 
@@ -52,7 +54,7 @@ export function toService(
 	settings: ServiceSettings | undefined,
 	context: ServiceContext = quiet
 ): Service {
-	const { isOwn, busy, turnedOff, update = null, updating = null } = context;
+	const { isOwn, busy, turnedOff, update = null, os = null, updating = null } = context;
 	const guess = guessApp(guest.name, guest.type);
 	const mayBeOff = settings?.mayBeOff ?? false;
 	return {
@@ -65,6 +67,7 @@ export function toService(
 		isOwn,
 		busy,
 		update,
+		os,
 		updating,
 		// Stopping a container in the middle of an update could break it.
 		actions: updating ? [] : availableActions({ status: guest.status, ...context }),

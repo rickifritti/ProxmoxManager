@@ -5,13 +5,14 @@ Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und
 - **Sehen**, ob alles läuft und was dich braucht
 - **Steuern:** Container und VMs starten, herunterfahren, neu starten
 - **Updaten:** Container aus den Community Scripts aktualisieren, mit Snapshot oder Backup davor
+- **OS-Updates:** Die Pakete von Debian und Ubuntu in den Containern aktualisieren, getrennt von den Apps
 - **Zeitpläne:** Updates laufen nachts von selbst, das Ergebnis steht morgens auf der Startseite
 - **Backups im Blick:** Eine Ampel zeigt pro Dienst, ob und wann das letzte Backup geklappt hat
 - **Netzwerk:** Alle Container und VMs nach Netz und VLAN, mit IP-Adresse und Suche
 
 ProxmoxManager läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac und iPhone öffnest du nur die Adresse im Browser, installieren musst du dort nichts.
 
-> **Stand:** frühe Testversion. Installation, Container-Updates mit Snapshot (einzeln und mehrere nacheinander), Zurückrollen, Zeitpläne, die Backup-Ampel und die Netzwerk-Seite laufen auf einem echten Proxmox. Das automatische Löschen alter Update-Snapshots ist dort noch nicht erprobt. Probiere Updates zuerst an unwichtigen Containern.
+> **Stand:** frühe Testversion. Installation, Container-Updates mit Snapshot (einzeln und mehrere nacheinander), Zurückrollen, Zeitpläne, die Backup-Ampel und die Netzwerk-Seite laufen auf einem echten Proxmox. Das automatische Löschen alter Update-Snapshots und die OS-Updates sind dort noch nicht erprobt. Probiere Updates zuerst an unwichtigen Containern.
 
 ## So sieht es aus
 
@@ -29,9 +30,13 @@ Alle Bilder stammen aus dem Demo-Modus mit erfundenen Beispieldaten. Die Leiste 
 |---|---|
 | ![Seite von Jellyfin mit Zustand, Knöpfen und Update](docs/bilder/dienst.png) | ![Update-Seite mit ausgewählten Containern](docs/bilder/updates.png) |
 
+**OS-Updates:** Wie viele Pakete warten, und wie viele davon sind Sicherheitsupdates? Siehe [OS-Updates](#os-updates).
+
+<img src="docs/bilder/os-updates.png" width="560" alt="Seite Updates mit dem Reiter OS, bei jedem Container steht die Zahl der Pakete">
+
 **Zeitpläne:** Updates täglich, wöchentlich oder monatlich von selbst laufen lassen, siehe [Updates nach Zeitplan](#updates-nach-zeitplan).
 
-<img src="docs/bilder/zeitplaene.png" width="560" alt="Seite Zeitpläne mit einem täglichen und einem wöchentlichen Plan">
+<img src="docs/bilder/zeitplaene.png" width="560" alt="Seite Zeitpläne mit einem Plan für Apps und einem für das OS">
 
 **Backups und Speicher:** Die Ampel zeigt, was gesichert ist. Die Prognose sagt, wann ein Speicher voll ist.
 
@@ -311,9 +316,19 @@ sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMI
 
 Der Token bleibt erhalten, und an `/etc/proxmoxmanager/env` änderst du nichts. Läuft gerade ein Update, bricht das Skript ab. Starte es dann später noch einmal.
 
+## OS-Updates
+
+Ein App-Update erneuert nur die App im Container, zum Beispiel n8n. Die Pakete von Debian oder Ubuntu darunter aktualisierst du unter „Updates“ > „OS“. Das entspricht `apt update` und `apt upgrade`. Dafür muss der [Update-Helfer](#4-update-helfer-einrichten) laufen.
+
+- **Welche Container:** alle mit Debian oder Ubuntu, auch ohne Community Scripts. Alpine, VMs, die Proxmox-Hosts und den Container `proxmoxmanager` selbst aktualisierst du weiter von Hand.
+- **Neustart:** Der Container startet danach neu, wenn seine Programme sonst alte Pakete weiter nutzen würden. Der Dienst ist dann kurz weg.
+- **Pakete aus anderen Quellen:** Manche Apps sind selbst ein Paket, zum Beispiel OpenProject oder Grafana. Sie werden mit aktualisiert. ProxmoxManager zeigt vorher, welche das sind.
+- **Ein Snapshot pro Container:** Ein OS-Update ersetzt den Snapshot vom letzten App-Update und umgekehrt. Zurückrollen kannst du nur das jeweils letzte Update.
+- **Neue Hauptversion**, zum Beispiel von Debian 12 auf 13: Das macht ProxmoxManager nicht.
+
 ## Updates nach Zeitplan
 
-Dafür muss der [Update-Helfer](#4-update-helfer-einrichten) laufen. In ProxmoxManager „Updates“ > „Zeitpläne“ > „Neuer Zeitplan“ öffnen und wählen, wann und für welche Container er gilt.
+Dafür muss der [Update-Helfer](#4-update-helfer-einrichten) laufen. In ProxmoxManager „Updates“ > „Zeitpläne“ > „Neuer Zeitplan“ öffnen und wählen, ob er Apps oder das OS aktualisiert, wann er läuft und für welche Container er gilt. Für beides legst du zwei Zeitpläne an.
 
 - **Nie ohne Sicherung:** Vor jedem Update gibt es einen Snapshot oder ein Backup, auch wenn beim Dienst „Nichts“ eingestellt ist.
 - **Nur echte Updates:** Container ohne neue oder mit unbekannter Version bleiben unberührt.

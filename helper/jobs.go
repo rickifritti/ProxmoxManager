@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -25,7 +26,10 @@ func fail(code, format string, args ...any) error {
 
 // Jobs carries out updates, rollbacks and cleanups, one at a time.
 type Jobs struct {
-	store   *Store
+	store *Store
+	// guests is held while something works inside a container, so that a look for
+	// new packages and a job never get in each other's way.
+	guests  sync.Mutex
 	host    Host
 	ownVMID int
 	// updateLimit is a safety net above the time limit inside the container.
@@ -48,6 +52,8 @@ func (j *Jobs) Run(ctx context.Context, job Job) {
 	log, err := j.store.OpenLog(job.ID)
 	if err == nil {
 		defer log.Close()
+		j.guests.Lock()
+		defer j.guests.Unlock()
 		// Checked again here, so that no path around the API can touch the app itself.
 		if job.VMID == j.ownVMID {
 			err = fail("own_container", "VMID %d", job.VMID)
@@ -91,7 +97,11 @@ func (j *Jobs) update(ctx context.Context, job Job, log *LogWriter) error {
 	j.step(job.ID, "backup")
 	switch job.Backup {
 	case "snapshot":
-		name := "vor-update-" + time.Now().Format("20060102-1504")
+		name := map[string]string{"os": "vor-os-update-"}[job.Kind]
+		if name == "" {
+			name = "vor-update-"
+		}
+		name += time.Now().Format("20060102-1504")
 		log.Say("Snapshot " + name)
 		code, err := j.host.run.Stream(ctx, log, "pct", "snapshot", vmid, name,
 			"--description", "Vor dem Update angelegt von ProxmoxManager")
@@ -116,10 +126,16 @@ func (j *Jobs) update(ctx context.Context, job Job, log *LogWriter) error {
 	}
 
 	j.step(job.ID, "update")
-	log.Say("Update von " + container.Name)
+	script := updateScript
+	if job.Kind == "os" {
+		script = systemUpdateScript
+		log.Say("OS-Update von " + container.Name)
+	} else {
+		log.Say("Update von " + container.Name)
+	}
 	limit, cancel := context.WithTimeout(ctx, j.updateLimit)
 	defer cancel()
-	code, err := j.host.run.Stream(limit, log, "pct", "exec", vmid, "--", shell, "-c", updateScript)
+	code, err := j.host.run.Stream(limit, log, "pct", "exec", vmid, "--", shell, "-c", script)
 	switch {
 	case errors.Is(err, context.DeadlineExceeded), code == 124, code == 143: // 143 on Alpine
 		return fail("timeout", "%s", log.Last())
@@ -127,6 +143,8 @@ func (j *Jobs) update(ctx context.Context, job Job, log *LogWriter) error {
 		return fail("killed", "Exit-Code 137: %s", log.Last())
 	case err != nil:
 		return fail("update_failed", "%v", err)
+	case job.Kind == "os":
+		return j.finishSystem(ctx, job, log, code)
 	case code == 75:
 		return &Failure{"needs_input", log.Last(), NeedsInput}
 	case code == 113:
@@ -152,7 +170,10 @@ func (j *Jobs) check(ctx context.Context, job Job, log *LogWriter) (Container, s
 	if err != nil {
 		return stop(fail("not_here", "%v", err))
 	}
-	if !container.Community {
+	if job.Kind == "os" && !hasApt(container.OSType) {
+		return stop(fail("os_unsupported", "%s", container.OSType))
+	}
+	if job.Kind != "os" && !container.Community {
 		return stop(fail("not_community", "Tag community-script fehlt"))
 	}
 	if container.Lock != "" {
@@ -188,6 +209,9 @@ func (j *Jobs) check(ctx context.Context, job Job, log *LogWriter) (Container, s
 			return stop(fail("pool_full", "%s: Daten %.1f %%, Metadaten %.1f %%, Grenze %d %%",
 				pool.Name, pool.Data, pool.Metadata, job.PoolLimit))
 		}
+	}
+	if job.Kind == "os" {
+		return container, shell, inspection, nil
 	}
 	inspection, err = j.Inspect(ctx, job.VMID)
 	if err != nil {

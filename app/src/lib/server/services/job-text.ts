@@ -31,6 +31,10 @@ const texts: Record<string, Text> = {
 	log_stopped: ['Der Dienst läuft nicht', 'Sein Log ist erst wieder lesbar, wenn er läuft.'],
 	log_failed: ['Das Log ist nicht lesbar', 'Der Container antwortet nicht, oder er führt kein Log.'],
 	cleanup_failed: ['Der alte Snapshot ließ sich nicht löschen', 'Die App versucht es später noch einmal. Du kannst ihn auch in Proxmox löschen.'],
+	os_unsupported: ['Das geht hier nicht', 'OS-Updates kann die App bisher nur mit Debian und Ubuntu.'],
+	restart_failed: ['Der Neustart hat nicht geklappt', 'Die Pakete sind aktualisiert. Prüfe, ob der Container läuft, und starte ihn sonst von Hand.'],
+	sources_failed: ['Nicht alle Paketquellen haben geantwortet', 'Was ging, ist aktualisiert. Welche Quelle fehlt, steht im Protokoll.'],
+	outdated: ['Der Update-Helfer ist zu alt', 'Aktualisiere ihn auf diesem Host. Die Anleitung steht in docs/update-helfer.md.'],
 	busy: ['Auf diesem Host läuft schon ein Update', 'Warte, bis es fertig ist. Vielleicht löscht die App auch nur kurz einen alten Snapshot.'],
 	unknown_job: ['Diesen Lauf kennt der Helfer nicht mehr', 'Alte Protokolle räumt er irgendwann weg.'],
 	invalid: ['Der Helfer versteht den Auftrag nicht', 'Vermutlich haben App und Helfer verschiedene Stände. Bringe beide auf denselben.']

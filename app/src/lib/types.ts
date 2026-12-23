@@ -242,6 +242,8 @@ export interface Service extends Guest {
 	actions: PowerAction[];
 	/** null when this service cannot be updated by the app */
 	update: UpdateInfo | null;
+	/** Packages of the system. null when the app cannot update them. */
+	os: OsInfo | null;
 	/** An update or rollback that is running right now */
 	updating: JobType | null;
 }
@@ -253,14 +255,34 @@ export type UpdateInfo =
 	| { state: 'current'; installed: string }
 	| { state: 'unknown'; reason: string };
 
+/** An update of the app in the container, or of the packages of its system */
+export type UpdateKind = 'app' | 'os';
+
+/** Waiting packages of the system in a container. Unclear always means unknown, never current. */
+export type OsInfo =
+	| { state: 'checking' }
+	| {
+			state: 'available';
+			name: string;
+			packages: number;
+			security: number;
+			/** Names of packages that do not come from Debian or Ubuntu, often apps */
+			other: string[];
+	  }
+	/** `checkedAt` in Unix time in seconds */
+	| { state: 'current'; name: string; checkedAt: number }
+	| { state: 'unknown'; reason: string };
+
 export type JobType = 'update' | 'rollback' | 'cleanup';
 export type JobState = 'running' | 'done' | 'needs_input' | 'failed' | 'interrupted';
-export type JobStep = 'check' | 'backup' | 'update' | 'rollback' | 'verify' | 'cleanup';
+export type JobStep = 'check' | 'backup' | 'update' | 'restart' | 'rollback' | 'verify' | 'cleanup';
 
 /** A job as the helper on the host keeps it. */
 export interface HelperJob {
 	id: string;
 	type: JobType;
+	/** Only says something about an update */
+	kind: UpdateKind;
 	/** Chosen by the app, so that the same order never runs twice */
 	ref: string | null;
 	/** For a cleanup: the update whose snapshot it deletes */
@@ -279,6 +301,10 @@ export interface HelperJob {
 	verified: 'ok' | 'failed' | null;
 	changes: { name: string; from: string; to: string }[];
 	rebootRequired: boolean;
+	/** How many packages of the system have changed */
+	packages: number;
+	/** The container was restarted after an update of its system */
+	restarted: boolean;
 	/** Unix time in seconds */
 	startedAt: number;
 	endedAt: number | null;
@@ -300,6 +326,9 @@ export interface BulkItem {
 	problem: Problem | null;
 	change: { from: string; to: string } | null;
 	rebootRequired: boolean;
+	/** Only for updates of the system */
+	packages?: number;
+	restarted?: boolean;
 }
 
 export type OnError = 'continue' | 'stop';
@@ -307,6 +336,7 @@ export type OnError = 'continue' | 'stop';
 /** Several updates, one after the other. */
 export interface BulkRun {
 	id: string;
+	kind: UpdateKind;
 	onError: OnError;
 	/** The schedule that started it. null: the user did. */
 	schedule: string | null;
@@ -324,6 +354,7 @@ export type Repeat = 'daily' | 'weekly' | 'monthly';
 
 /** When updates start on their own, and which ones */
 export interface ScheduleSpec {
+	kind: UpdateKind;
 	repeat: Repeat;
 	/** 1 is Monday. Only used if it repeats weekly. */
 	weekday: number;

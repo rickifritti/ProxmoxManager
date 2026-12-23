@@ -117,6 +117,10 @@ const migrations = [
 		seen INTEGER NOT NULL DEFAULT 1
 	) STRICT;
 	ALTER TABLE bulk_runs ADD COLUMN schedule_id TEXT;
+	`,
+	`
+	-- What the run updates: app or os
+	ALTER TABLE bulk_runs ADD COLUMN kind TEXT NOT NULL DEFAULT 'app';
 	`
 ];
 

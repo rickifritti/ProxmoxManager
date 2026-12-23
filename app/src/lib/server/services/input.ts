@@ -1,6 +1,6 @@
 import { isIconName } from '../../icon-names.ts';
-import { isBackupChoice } from '../../updates.ts';
-import type { BackupChoice, OnError, ScheduleSpec, ServiceSettings } from '../../types.ts';
+import { isBackupChoice, isUpdateKind } from '../../updates.ts';
+import type { BackupChoice, OnError, ScheduleSpec, ServiceSettings, UpdateKind } from '../../types.ts';
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -41,19 +41,24 @@ export function internalAddress(raw: string | null): string | null {
 	return isPrivate && !url.username && !url.password ? url.href : null;
 }
 
-export function parseBackup(form: FormData): Parsed<{ choice: BackupChoice; remember: boolean }> {
+export function parseBackup(form: FormData): Parsed<{ kind: UpdateKind; choice: BackupChoice; remember: boolean }> {
+	const kind = form.get('kind');
+	if (!isUpdateKind(kind)) return { ok: false, message: 'Wähle, was aktualisiert werden soll.' };
 	const choice = form.get('backup');
 	if (!isBackupChoice(choice)) return { ok: false, message: 'Wähle, wie vor dem Update gesichert wird.' };
-	return { ok: true, value: { choice, remember: form.get('remember') === 'on' } };
+	return { ok: true, value: { kind, choice, remember: form.get('remember') === 'on' } };
 }
 
 export interface BulkRequest {
+	kind: UpdateKind;
 	picks: { vmid: number; choice: BackupChoice }[];
 	onError: OnError;
 }
 
 /** The ticked containers, each with its own backup choice. */
 export function parseBulk(form: FormData): Parsed<BulkRequest> {
+	const kind = form.get('kind');
+	if (!isUpdateKind(kind)) return { ok: false, message: 'Wähle, was aktualisiert werden soll.' };
 	const picks: BulkRequest['picks'] = [];
 	for (const raw of new Set(form.getAll('vmid').map(String))) {
 		const vmid = parseVmid(raw);
@@ -65,7 +70,7 @@ export function parseBulk(form: FormData): Parsed<BulkRequest> {
 	if (picks.length === 0) return { ok: false, message: 'Wähle zuerst, was aktualisiert werden soll.' };
 	const onError = form.get('onError');
 	if (onError !== 'continue' && onError !== 'stop') return { ok: false, message: 'Wähle, was bei einem Fehler passiert.' };
-	return { ok: true, value: { picks, onError } };
+	return { ok: true, value: { kind, picks, onError } };
 }
 
 const isZone = (zone: string): boolean => {
@@ -78,6 +83,8 @@ const isZone = (zone: string): boolean => {
 
 export function parseSchedule(form: FormData): Parsed<ScheduleSpec> {
 	const no = (message: string) => ({ ok: false, message }) as const;
+	const kind = form.get('kind');
+	if (!isUpdateKind(kind)) return no('Wähle, was aktualisiert werden soll.');
 	const repeat = form.get('repeat');
 	if (repeat !== 'daily' && repeat !== 'weekly' && repeat !== 'monthly') return no('Wähle, wie oft der Zeitplan läuft.');
 	const day = (name: string, max: number): number | null => {
@@ -101,7 +108,7 @@ export function parseSchedule(form: FormData): Parsed<ScheduleSpec> {
 	return {
 		ok: true,
 		value: {
-			repeat, weekday: weekday ?? 7, monthday: monthday ?? 1, time, zone, onError,
+			kind, repeat, weekday: weekday ?? 7, monthday: monthday ?? 1, time, zone, onError,
 			vmids: scope === 'all' ? null : vmids.filter((vmid) => vmid !== undefined)
 		}
 	};

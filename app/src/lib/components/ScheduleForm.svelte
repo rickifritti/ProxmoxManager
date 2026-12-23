@@ -4,6 +4,7 @@
 	import { enhance } from '$app/forms';
 	import type { FormSubmit } from '#lib/forms.ts';
 	import { weekdays } from '#lib/schedules.ts';
+	import { kindText } from '#lib/updates.ts';
 	import type { Schedule, Service } from '#lib/types.ts';
 
 	let {
@@ -15,6 +16,8 @@
 
 	const start = untrack(() => schedule);
 	const uid = $props.id();
+	let kind = $state(start?.kind ?? 'app');
+	const possible = $derived(services.filter((service) => (kind === 'os' ? service.os : service.update)));
 	let repeat = $state(start?.repeat ?? 'weekly');
 	let scope = $state(start?.vmids ? 'some' : 'all');
 	/** The clock of the person who fills this in, not that of the container */
@@ -41,6 +44,16 @@
 	<input type="hidden" name="csrf" value={csrf} />
 	<input type="hidden" name="id" value={start?.id ?? ''} />
 	<input type="hidden" name="zone" value={zone} />
+	<fieldset>
+		<legend class="mb-2 text-soft">Was aktualisieren</legend>
+		<div class="grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1">
+			{#each ['app', 'os'] as const as id (id)}
+				<label class="grid min-h-11 place-items-center rounded-lg text-sm font-medium has-checked:bg-card has-focus-visible:outline-2">
+					<input class="sr-only" type="radio" name="kind" value={id} bind:group={kind} />{kindText[id]}
+				</label>
+			{/each}
+		</div>
+	</fieldset>
 	<fieldset>
 		<legend class="mb-2 text-soft">Wie oft</legend>
 		<div class="grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1">
@@ -70,18 +83,18 @@
 		</label>
 	</div>
 	<fieldset>
-		<legend class="text-soft">Was</legend>
-		<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-accent" type="radio" name="scope" value="all" bind:group={scope} />Alle mit Updates, auch künftige Container</label>
+		<legend class="text-soft">Welche Container</legend>
+		<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-accent" type="radio" name="scope" value="all" bind:group={scope} />{kind === 'os' ? 'Alle mit OS-Updates' : 'Alle mit Updates'}, auch künftige Container</label>
 		<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-accent" type="radio" name="scope" value="some" bind:group={scope} />Nur bestimmte Container</label>
 		{#if scope === 'some'}
 			<ul class="mt-1 divide-y divide-line rounded-xl border border-line">
-				{#each services as service (service.vmid)}
+				{#each possible as service (service.vmid)}
 					<li>
 						<label class="flex min-h-12 items-center gap-3 px-3 py-1.5">
 							<input class="size-5 shrink-0 accent-accent" type="checkbox" name="vmid" value={service.vmid} defaultChecked={start?.vmids?.includes(service.vmid) ?? false} />
 							<span class="min-w-0">
 								<span class="block wrap-anywhere">{service.title} <span class="text-sm text-soft">{service.vmid}</span></span>
-								{#if service.update?.state === 'unknown'}<span class="block text-sm text-soft">Wird ausgelassen, solange die Version unbekannt ist</span>{/if}
+								{#if (kind === 'os' ? service.os : service.update)?.state === 'unknown'}<span class="block text-sm text-soft">Wird ausgelassen, solange unbekannt ist, ob es Updates gibt</span>{/if}
 							</span>
 						</label>
 					</li>

@@ -1,4 +1,4 @@
-import type { BackupChoice, HelperJob } from '../../types.ts';
+import type { BackupChoice, HelperJob, UpdateKind } from '../../types.ts';
 
 /** What a container tells about its update command. All of it is untrusted text. */
 export interface HelperContainer {
@@ -10,8 +10,22 @@ export interface HelperContainer {
 	versions: Record<string, string>;
 }
 
+/** What a container tells about the packages of its system. All of it is untrusted text. */
+export interface HelperSystem {
+	vmid: number;
+	/** false: a system without apt, such as Alpine */
+	supported: boolean;
+	name: string;
+	packages: number;
+	security: number;
+	other: string[];
+	error: string | null;
+	/** Unix time in seconds. null: not looked at yet. */
+	checkedAt: number | null;
+}
+
 export type HelperOrder =
-	| { type: 'update'; vmid: number; backup: BackupChoice; storage?: string; poolLimit: number; checkUrl?: string; ref?: string }
+	| { type: 'update'; kind?: Extract<UpdateKind, 'os'>; vmid: number; backup: BackupChoice; storage?: string; poolLimit: number; checkUrl?: string; ref?: string }
 	| { type: 'rollback'; vmid: number; job: string; checkUrl?: string }
 	/** Deletes the snapshot of one update */
 	| { type: 'cleanup'; vmid: number; job: string };
@@ -26,6 +40,8 @@ export interface LogChunk {
 export interface HelperSource {
 	has(node: string): boolean;
 	containers(node: string): Promise<HelperContainer[]>;
+	/** Answers at once with what is known, or with `wait` after looking into all containers. */
+	systems(node: string, wait: boolean): Promise<HelperSystem[]>;
 	/** The last lines a running container has logged itself. Untrusted text. */
 	containerLog(node: string, vmid: number): Promise<string>;
 	jobs(node: string): Promise<HelperJob[]>;

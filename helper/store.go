@@ -33,15 +33,17 @@ type Job struct {
 	// Ref is chosen by the app. The same order sent twice runs only once.
 	Ref string `json:"ref,omitempty"`
 	// Target is the update whose snapshot a cleanup deletes.
-	Target    string `json:"target,omitempty"`
-	VMID      int    `json:"vmid"`
+	Target string `json:"target,omitempty"`
+	VMID   int    `json:"vmid"`
+	// Kind is "os" for the packages of the system. Empty means the app in the container.
+	Kind      string `json:"kind,omitempty"`
 	Backup    string `json:"backup,omitempty"` // snapshot, backup or none
 	Storage   string `json:"storage,omitempty"`
 	PoolLimit int    `json:"poolLimit,omitempty"`
 	CheckURL  string `json:"checkUrl,omitempty"`
 
 	State State  `json:"state"`
-	Step  string `json:"step"` // check, backup, update, rollback, verify, cleanup
+	Step  string `json:"step"` // check, backup, update, restart, rollback, verify, cleanup
 	// Error is a fixed code that the app explains. Detail is the original message.
 	Error  string `json:"error,omitempty"`
 	Detail string `json:"detail,omitempty"`
@@ -56,8 +58,11 @@ type Job struct {
 	Verified       string          `json:"verified,omitempty"`
 	Changes        []VersionChange `json:"changes,omitempty"`
 	RebootRequired bool            `json:"rebootRequired,omitempty"`
-	StartedAt      int64           `json:"startedAt"`
-	EndedAt        int64           `json:"endedAt,omitempty"`
+	// Packages is how many packages an update of the system has changed.
+	Packages  int   `json:"packages,omitempty"`
+	Restarted bool  `json:"restarted,omitempty"`
+	StartedAt int64 `json:"startedAt"`
+	EndedAt   int64 `json:"endedAt,omitempty"`
 }
 
 type VersionChange struct {

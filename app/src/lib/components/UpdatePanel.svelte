@@ -12,7 +12,7 @@
 	import { getControl } from '#lib/control.svelte.ts';
 	import type { FormSubmit } from '#lib/forms.ts';
 	import { formatShortDate, formatSpan } from '#lib/format.ts';
-	import { backupText, jobSteps, jobText, stepText } from '#lib/updates.ts';
+	import { backupText, jobName, jobText, noUpdateReason, osResult, osText, stepsOf, stepText } from '#lib/updates.ts';
 	import type { BackupChoice, Job, Problem, Service } from '#lib/types.ts';
 	import JobLog from './JobLog.svelte';
 
@@ -89,11 +89,12 @@
 		if (job.state === 'running') return `${jobText[job.type].busy} …`;
 		if (job.problem) return job.problem.title;
 		if (job.type === 'rollback') return 'Zurückgerollt';
+		if (job.kind === 'os') return osResult(job);
 		const change = job.changes[0];
 		return change ? `Aktualisiert von ${change.from} auf ${change.to}` : 'Fertig, die Version hat sich nicht geändert';
 	}
 	function stepState(job: Job, index: number): 'done' | 'now' | 'failed' | 'open' {
-		const current = jobSteps[job.type].indexOf(job.step);
+		const current = stepsOf(job).indexOf(job.step);
 		if (index !== current) return index < current ? 'done' : 'open';
 		return job.state === 'running' ? 'now' : job.state === 'done' ? 'done' : 'failed';
 	}
@@ -125,6 +126,24 @@
 				<span>Ob es ein Update gibt, ist unbekannt. <span class="text-soft">{info.reason}</span></span>
 			{/if}
 		</p>
+	{:else if !running && noUpdateReason(service)}
+		<p class="mt-3 text-soft">{noUpdateReason(service)}</p>
+	{/if}
+
+	{#if service.os && !running}
+		{const os = $derived(service.os)}
+		<p class="mt-3 flex gap-2">
+			{#if os.state === 'available'}
+				<Update size={20} class="mt-0.5 shrink-0" aria-hidden="true" />
+				<span><strong class="font-semibold">OS-Updates sind da.</strong> <span class="text-soft wrap-anywhere">{osText(os)}{os.other.length > 0 ? `. Dabei sind auch Pakete aus anderen Quellen: ${os.other.join(', ')}` : ''}</span></span>
+			{:else if os.state === 'current'}
+				<Check size={20} class="mt-0.5 shrink-0 text-good" aria-hidden="true" />OS aktuell, {os.name}
+			{:else if os.state === 'checking'}
+				<Loader size={20} class="mt-0.5 shrink-0 animate-spin text-soft" aria-hidden="true" />Es wird nach OS-Updates gesucht …
+			{:else}
+				<span>Ob es OS-Updates gibt, ist unbekannt. <span class="text-soft">{os.reason}</span></span>
+			{/if}
+		</p>
 	{/if}
 
 	{#if latest}
@@ -144,14 +163,14 @@
 					{/if}
 					{#if back}<p class="mt-0.5 text-soft wrap-anywhere">{back}</p>{/if}
 					<p class="mt-0.5 text-sm text-soft">
-						{jobText[latest.type].name} · {formatShortDate(latest.startedAt)}{latest.endedAt ? ` · ${formatSpan(latest.endedAt - latest.startedAt)}` : ''}
+						{jobName(latest)} · {formatShortDate(latest.startedAt)}{latest.endedAt ? ` · ${formatSpan(latest.endedAt - latest.startedAt)}` : ''}
 					</p>
 				</div>
 			</div>
 
 			{#if latest.state !== 'done'}
 				<ol class="mt-4 grid grid-cols-2 gap-2 sm:flex sm:gap-6">
-					{#each jobSteps[latest.type] as step, index (step)}
+					{#each stepsOf(latest) as step, index (step)}
 						{const state = $derived(stepState(latest, index))}
 						<li class="flex items-center gap-1.5 text-sm {state === 'open' ? 'text-soft' : 'font-medium'}" aria-current={state === 'now' ? 'step' : undefined}>
 							{#if state === 'done'}<Check size={16} class="text-good" aria-label="Erledigt:" />
@@ -227,9 +246,16 @@
 				</label>
 			{/if}
 			<div class="mt-4 flex flex-wrap items-center gap-3">
-				<button class="btn {service.update?.state === 'available' ? 'btn-main' : ''}" disabled={sending || cannotStart || blocked[choice] !== null}>
-					<Update size={18} aria-hidden="true" />{sending ? 'Startet …' : 'Jetzt aktualisieren'}
-				</button>
+				{#if service.update}
+					<button name="kind" value="app" class="btn {service.update.state === 'available' ? 'btn-main' : ''}" disabled={sending || cannotStart || blocked[choice] !== null}>
+						<Update size={18} aria-hidden="true" />{sending ? 'Startet …' : 'Jetzt aktualisieren'}
+					</button>
+				{/if}
+				{#if service.os}
+					<button name="kind" value="os" class="btn {service.os.state === 'available' && service.update?.state !== 'available' ? 'btn-main' : ''}" disabled={sending || cannotStart || blocked[choice] !== null}>
+						OS aktualisieren
+					</button>
+				{/if}
 				{#if service.status !== 'running'}<span class="text-sm text-soft">Geht nur, wenn der Dienst läuft.</span>{/if}
 			</div>
 		</form>
@@ -250,7 +276,7 @@
 							<look.icon size={20} class="mt-0.5 shrink-0 {look.css}" aria-hidden="true" />
 							<div class="min-w-0 flex-1">
 								<p class="font-medium wrap-anywhere">{summary(job)}</p>
-								<p class="text-sm text-soft">{jobText[job.type].name} · {formatShortDate(job.startedAt)}{job.rolledBack ? ' · zurückgerollt' : ''}</p>
+								<p class="text-sm text-soft">{jobName(job)} · {formatShortDate(job.startedAt)}{job.rolledBack ? ' · zurückgerollt' : ''}</p>
 								{@render log(job)}
 							</div>
 						</div>

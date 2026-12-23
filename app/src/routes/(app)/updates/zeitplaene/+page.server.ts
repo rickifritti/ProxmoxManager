@@ -17,7 +17,7 @@ export const load: PageServerLoad = async () => {
 	return {
 		// Schedules can be paused even if Proxmox does not answer.
 		schedules: listSchedules(),
-		updatable: home.ok ? home.value.services.filter((service) => service.update) : [],
+		updatable: home.ok ? home.value.services.filter((service) => service.update || service.os) : [],
 		problem: home.ok ? null : home.problem,
 		missed: home.ok && home.value.items.some((item) => item.target.kind === 'schedules')
 	};

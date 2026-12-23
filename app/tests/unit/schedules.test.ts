@@ -15,7 +15,7 @@ import { formatRun, nextRun, scheduleTitle } from '../../src/lib/schedules.ts';
 import type { ScheduleSpec } from '../../src/lib/types.ts';
 
 const spec: ScheduleSpec = {
-	repeat: 'daily', weekday: 7, monthday: 1, time: '04:00', zone: 'Europe/Berlin', vmids: null, onError: 'continue'
+	kind: 'app', repeat: 'daily', weekday: 7, monthday: 1, time: '04:00', zone: 'Europe/Berlin', vmids: null, onError: 'continue'
 };
 const unix = (iso: string) => Date.parse(iso) / 1000;
 const next = (change: Partial<ScheduleSpec>, after: string) =>
@@ -112,7 +112,7 @@ describe('Ablauf', () => {
 		for (clock = due; clock <= due + WINDOW + 60; clock += 60) await schedules.tick();
 		expect(only()).toMatchObject({ nextAt: due + 86400, last: { at: due, kind: 'missed', text: 'Es lief gerade ein Backup.' } });
 		expect(scheduleAttention(schedules.unseen())).toMatchObject([
-			{ tone: 'warn', text: 'Jeden Tag, 04:00: Es lief gerade ein Backup.', target: { kind: 'schedules' } }
+			{ tone: 'warn', text: 'Jeden Tag, 04:00 (Apps): Es lief gerade ein Backup.', target: { kind: 'schedules' } }
 		]);
 		schedules.markSeen();
 		expect(schedules.unseen()).toEqual([]);
@@ -175,8 +175,19 @@ it('sichert immer: aus „Nichts“ wird ein Snapshot, mit Bind-Mount ein Backup
 	expect(safeChoice('snapshot', ['/mnt/fotos'])).toBe('backup');
 });
 
+it('hält Zeitpläne aus der Zeit vor den OS-Updates für App-Zeitpläne', () => {
+	const db = openDatabase(':memory:');
+	const old: Partial<ScheduleSpec> = { ...spec };
+	delete old.kind;
+	db.prepare('INSERT INTO schedules (id, spec, next_at) VALUES (?, ?, ?)').run('alt', JSON.stringify(old), 1);
+	const schedules = createSchedules({ db, launch: () => Promise.resolve({ kind: 'nothing', text: '' }) });
+	expect(schedules.list()[0]!.kind).toBe('app');
+	schedules.save('alt', { ...spec, kind: 'os' });
+	expect(schedules.list()[0]!.kind).toBe('os');
+});
+
 describe('Eingaben', () => {
-	const good = { repeat: 'weekly', weekday: '7', time: '04:00', zone: 'Europe/Berlin', scope: 'all', onError: 'stop' };
+	const good = { kind: 'app', repeat: 'weekly', weekday: '7', time: '04:00', zone: 'Europe/Berlin', scope: 'all', onError: 'stop' };
 	const parse = (change: Record<string, string>, vmids: string[] = []) => {
 		const form = new FormData();
 		for (const [key, value] of Object.entries({ ...good, ...change })) form.set(key, value);
@@ -190,7 +201,7 @@ describe('Eingaben', () => {
 		expect(parse({}, ['203'])).toMatchObject({ value: { vmids: null } });
 	});
 	it.each([
-		{ repeat: 'hourly' }, { weekday: '0' }, { weekday: '8' }, { repeat: 'monthly', monthday: '29' }, { repeat: 'monthly' },
+		{ kind: '' }, { repeat: 'hourly' }, { weekday: '0' }, { weekday: '8' }, { repeat: 'monthly', monthday: '29' }, { repeat: 'monthly' },
 		{ time: '24:00' }, { time: '4' }, { time: '' }, { zone: 'Mond/Krater' }, { zone: 'x'.repeat(99) }, { onError: '' }, { scope: '' }, { scope: 'some' }
 	] as Record<string, string>[])('lehnt %o ab', (change) => {
 		expect(parse(change).ok).toBe(false);

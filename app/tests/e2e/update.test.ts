@@ -72,17 +72,20 @@ test('Bind-Mount, eigener Container und fehlender Helfer', async ({ page, contex
 		const response = await context.request.post(path, { headers: { origin: baseURL!, accept: 'application/json', 'x-sveltekit-action': 'true' }, form });
 		return response.text();
 	};
-	expect(await post('/dienst/104?/update', { csrf, backup: 'snapshot' })).toContain('Snapshot geht hier nicht');
-	expect(await post('/dienst/104?/update', { csrf, backup: 'rm -rf' })).toContain('Wähle');
-	expect(await post('/dienst/100?/update', { csrf, backup: 'none' })).toContain('App selbst');
+	expect(await post('/dienst/104?/update', { csrf, kind: 'app', backup: 'snapshot' })).toContain('Snapshot geht hier nicht');
+	expect(await post('/dienst/104?/update', { csrf, kind: 'app', backup: 'rm -rf' })).toContain('Wähle');
+	expect(await post('/dienst/100?/update', { csrf, kind: 'app', backup: 'none' })).toContain('App selbst');
+	expect(await post('/dienst/100?/update', { csrf, kind: 'os', backup: 'none' })).toContain('App selbst');
 	expect(await post('/dienst/203?/rollback', { csrf, job: 'x' })).toContain('Bestätigung');
 	expect(await post('/dienst/203?/update', { backup: 'none' })).toContain('Ungültige Anfrage');
 	for (const [vmid, reason] of [[100, 'ProxmoxManager selbst'], [301, 'nicht in VMs'], [305, 'Tag „community-script“ fehlt']] as const) {
 		await page.goto(`/dienst/${vmid}`);
 		await expect(panel(page)).toContainText(reason);
-		await expect(panel(page).getByRole('button')).toHaveCount(0);
+		await expect(panel(page).getByRole('button', { name: 'Jetzt aktualisieren' })).toHaveCount(0);
+		// The system can be updated without the community scripts.
+		await expect(panel(page).getByRole('button', { name: 'OS aktualisieren' })).toHaveCount(vmid === 305 ? 1 : 0);
 	}
-	expect(await post('/dienst/305?/update', { csrf, backup: 'none' })).toContain('community-script');
+	expect(await post('/dienst/305?/update', { csrf, kind: 'app', backup: 'none' })).toContain('community-script');
 	await page.goto('/updates');
 	await page.getByText('Hier geht der Update-Befehl nicht (4)').click();
 	await expect(page.getByRole('listitem').filter({ hasText: 'testcontainer' })).toContainText('community-script');

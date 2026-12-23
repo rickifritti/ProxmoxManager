@@ -2,6 +2,17 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.2.0
+
+### Neu
+
+- **OS-Updates:** Unter „Updates“ gibt es neben „Apps“ jetzt „OS“. Dort aktualisierst du die Pakete von Debian und Ubuntu in deinen Containern, einzeln oder mehrere nacheinander, mit Snapshot oder Backup davor. Das geht auch bei Containern, die nicht aus den Community Scripts stammen.
+- Bei jedem Container steht, wie viele Pakete warten und wie viele davon Sicherheitsupdates sind.
+- **Zeitpläne** gelten entweder für Apps oder für das OS. Vorhandene Zeitpläne bleiben App-Zeitpläne.
+- Nach einem OS-Update startet der Container neu, wenn das nötig ist.
+
+Dafür den Update-Helfer auf jedem Host aktualisieren.
+
 ## v0.1.2
 
 ### Behoben

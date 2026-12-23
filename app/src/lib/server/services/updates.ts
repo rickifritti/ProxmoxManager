@@ -1,14 +1,16 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { isUpdatable, noUpdateReason } from '../../updates.ts';
-import type { AttentionItem, BackupChoice, BackupJob, Guest, Job, Problem, Service, StorageInfo, UpdateInfo } from '../../types.ts';
+import type { AttentionItem, BackupChoice, BackupJob, Guest, Job, OsInfo, Problem, Service, StorageInfo, UpdateInfo, UpdateKind } from '../../types.ts';
 import { getPoolLimit, setBackupChoice } from '../db/settings.ts';
-import { HelperError, type HelperOrder, type HelperSource, type LogChunk } from '../helper/source.ts';
+import { HelperError, type HelperOrder, type HelperSource, type HelperSystem, type LogChunk } from '../helper/source.ts';
 import { internalAddress } from './input.ts';
 import { explainHelperError, explainJob } from './job-text.ts';
 import { Refused } from './power.ts';
 import type { Releases } from './releases.ts';
 
 const INFO_TTL = 30 * 60_000;
+/** The helper remembers these itself, so asking often costs nothing. */
+const SYSTEMS_TTL = 20_000;
 /** After an error, a host is left alone for a while. */
 const RETRY_AFTER = 15_000;
 /** Pages do not wait longer than this for a slow helper. They show what is known. */
@@ -24,6 +26,8 @@ export interface UpdatesDeps {
 }
 
 export interface UpdateOptions {
+	/** Left out: the app */
+	kind?: UpdateKind;
 	choice: BackupChoice;
 	bindMounts: string[];
 	/** Where a backup goes. null: Proxmox has no storage for it on this host. */
@@ -71,6 +75,16 @@ class Remembered<T> {
 interface HostState {
 	jobs: Remembered<Job[]>;
 	infos: Remembered<Map<number, UpdateInfo>>;
+	systems: Remembered<Map<number, OsInfo | null>>;
+}
+
+function toOsInfo(system: HelperSystem): OsInfo | null {
+	const { name, packages, security, other, checkedAt } = system;
+	if (!system.supported) return null;
+	if (checkedAt === null) return { state: 'checking' };
+	if (system.error === 'sources') return { state: 'unknown', reason: 'Nicht alle Paketquellen des Containers haben geantwortet.' };
+	if (system.error) return { state: 'unknown', reason: 'Der Container ließ sich nicht abfragen.' };
+	return packages > 0 ? { state: 'available', name, packages, security, other } : { state: 'current', name, checkedAt };
 }
 
 const patiently = (work: Promise<unknown>) => {
@@ -93,18 +107,25 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 				return new Map(
 					await Promise.all(containers.map(async (c) => [c.vmid, await releases.compare(c)] as const))
 				);
-			})
+			}),
+			systems: new Remembered(SYSTEMS_TTL, () => loadSystems(node, false))
 		};
 		hosts.set(node, state);
 		return state;
 	}
+
+	const loadSystems = async (node: string, wait: boolean) =>
+		new Map((await helper.systems(node, wait)).map((system) => [system.vmid, toOsInfo(system)] as const));
 
 	async function loadJobs(node: string, state: HostState): Promise<Job[]> {
 		const before = state.jobs.value;
 		const jobs = (await helper.jobs(node)).map((job): Job => ({ ...job, node, problem: explainJob(job) }));
 		// A finished job may have changed the installed version.
 		const ended = before?.some((job) => job.state === 'running' && jobs.find((j) => j.id === job.id)?.state !== 'running');
-		if (ended) void state.infos.refresh(true);
+		if (ended) {
+			void state.infos.refresh(true);
+			void state.systems.refresh(true);
+		}
 		return jobs;
 	}
 
@@ -117,18 +138,21 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 		return db.prepare('SELECT 1 FROM seen_jobs WHERE id = ?').get(id) !== undefined;
 	}
 
-	function checkTarget(guest: Guest) {
+	function checkTarget(guest: Guest, kind: UpdateKind | null) {
 		if (guest.vmid === ownVmid) throw new Refused('In diesem Container läuft die App selbst. Sie aktualisiert ihn nie.');
-		const reason = noUpdateReason({ ...guest, isOwn: false });
+		// The helper knows the system of the container and has the last word.
+		const os = guest.type === 'lxc' && hosts.get(guest.node)?.systems.value?.get(guest.vmid) !== null;
+		if (kind === 'os' && !os) throw new Refused('OS-Updates kann die App bisher nur in Containern mit Debian oder Ubuntu.');
+		const reason = kind === 'app' ? noUpdateReason({ ...guest, isOwn: false }) : null;
 		if (reason) throw new Refused(reason);
 		if (active(guest)) throw new Refused('Für diesen Dienst läuft schon ein Update.');
 	}
 
 	/** Checks everything the app knows before an update. Throws Refused. */
 	function prepare(guest: Guest, options: UpdateOptions): Extract<HelperOrder, { type: 'update' }> {
-		checkTarget(guest);
+		const { choice, kind = 'app' } = options;
+		checkTarget(guest, kind);
 		if (guest.status !== 'running') throw new Refused('Der Dienst läuft nicht. Starte ihn zuerst.');
-		const { choice } = options;
 		if (choice === 'snapshot' && options.bindMounts.length > 0) {
 			throw new Refused('Ein Snapshot geht hier nicht. Wähle stattdessen „Backup“.');
 		}
@@ -139,6 +163,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 		const checkUrl = internalAddress(options.checkUrl);
 		return {
 			type: 'update',
+			...(kind === 'os' ? { kind } : {}),
 			vmid: guest.vmid,
 			backup: choice,
 			poolLimit: getPoolLimit(db),
@@ -163,12 +188,40 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 		/** Brings the jobs of all hosts up to date, but never blocks a page for long. */
 		async sync(nodes: string[]): Promise<void> {
 			const present = nodes.filter((node) => helper.has(node)).map(hostState);
-			for (const { infos } of present) void infos.refresh();
+			for (const { infos, systems } of present) {
+				void infos.refresh();
+				void systems.refresh();
+			}
 			await patiently(Promise.all(present.map(({ jobs }) => jobs.refresh())));
 		},
 		/** Asks the helpers and GitHub now, and waits for the answers. The promise never fails. */
 		async refreshInfo(nodes: string[]): Promise<void> {
 			await Promise.all(nodes.filter((node) => helper.has(node)).map((node) => hostState(node).infos.refresh(true)));
+		},
+		/** Looks for new packages in all containers that have not been checked for hours. Can take minutes. Never fails. */
+		async refreshSystems(nodes: string[]): Promise<void> {
+			await Promise.all(
+				nodes.filter((node) => helper.has(node)).map(async (node) => {
+					const { systems } = hostState(node);
+					try {
+						systems.set(await loadSystems(node, true));
+					} catch (error) {
+						systems.problem = explainHelperError(error);
+					}
+				})
+			);
+		},
+		/** Why nothing is known about the systems on this host */
+		systemsProblem: (node: string): Problem | null => hosts.get(node)?.systems.problem ?? null,
+		os(guest: Guest): OsInfo | null {
+			if (guest.type !== 'lxc' || guest.vmid === ownVmid) return null;
+			if (!helper.has(guest.node)) return { state: 'unknown', reason: 'Dafür fehlt der Update-Helfer auf dem Host.' };
+			const systems = hosts.get(guest.node)?.systems;
+			const found = systems?.value?.get(guest.vmid);
+			if (found === null) return null;
+			if (guest.status !== 'running') return { state: 'unknown', reason: 'Der Dienst läuft nicht.' };
+			if (systems?.problem) return { state: 'unknown', reason: `${systems.problem.title}.` };
+			return found ?? { state: 'checking' };
 		},
 		info(guest: Guest): UpdateInfo | null {
 			if (!isUpdatable(guest) || guest.vmid === ownVmid) return null;
@@ -227,7 +280,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900 }: 
 		},
 		/** Goes back to the snapshot of one update. Throws Refused. */
 		async rollback(guest: Guest, jobId: string, address: string | null): Promise<void> {
-			checkTarget(guest);
+			checkTarget(guest, null);
 			const job = jobsOf(guest).find((entry) => entry.id === jobId);
 			if (!job?.snapshot || job.type !== 'update') throw new Refused('Zu diesem Update gibt es keinen Snapshot.');
 			const checkUrl = internalAddress(address);

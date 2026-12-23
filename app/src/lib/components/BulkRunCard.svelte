@@ -10,7 +10,7 @@
 	import { resolve } from '$app/paths';
 	import { formatShortDate, formatSpan } from '#lib/format.ts';
 	import type { BulkItem, BulkRun } from '#lib/types.ts';
-	import { backupText, resultText } from '#lib/updates.ts';
+	import { backupText, osResult, resultText } from '#lib/updates.ts';
 
 	let { run, csrf }: { run: BulkRun; csrf: string } = $props();
 
@@ -29,6 +29,7 @@
 	};
 	function detail(item: BulkItem): string {
 		if (item.problem) return `${item.problem.title}. ${item.problem.hint}`;
+		if (item.state === 'done' && run.kind === 'os') return osResult(item);
 		if (item.state === 'done') {
 			const text = item.change ? `Von ${item.change.from} auf ${item.change.to}` : 'Fertig, die Version hat sich nicht geändert';
 			return item.rebootRequired ? `${text}. Der Container möchte neu gestartet werden.` : text;
@@ -40,7 +41,7 @@
 <section class="card mt-6 overflow-hidden" aria-label={active ? 'Laufende Updates' : 'Letzter Lauf'}>
 	<div class="flex flex-wrap items-start gap-x-4 gap-y-3 p-5 sm:p-6">
 		<div class="min-w-0 flex-1 basis-60" aria-live="polite">
-			<h2 class="text-xl font-semibold">
+			<h2 class="text-xl font-semibold">{run.kind === 'os' ? 'OS: ' : ''}
 				{#if active}{finished} von {run.items.length} erledigt{:else}{resultText(run.items)}{/if}
 			</h2>
 			<p class="mt-0.5 text-soft">

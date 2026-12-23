@@ -69,7 +69,7 @@ func serve() error {
 func newAPI(ctx context.Context, config Config, store *Store, run Runner) *API {
 	api := &API{
 		token: config.Token, appIP: config.AppIP, background: ctx,
-		inspections: map[int]inspected{},
+		inspections: map[int]inspected{}, systems: map[int]SystemInfo{},
 		jobs: &Jobs{
 			store: store, host: Host{run}, ownVMID: config.OwnVMID,
 			updateLimit: 65 * time.Minute, verifyLimit: 2 * time.Minute, verifyEvery: 3 * time.Second,

@@ -23,7 +23,7 @@ const links: [vmid: number, link: string, favorite: boolean][] = [
 function saveDemoSchedule(db: DatabaseSync) {
 	const never = () => Promise.reject(new Error('Nur zum Speichern'));
 	createSchedules({ db, launch: never }).save(null, {
-		repeat: 'weekly', weekday: 7, monthday: 1, time: '04:00', zone: 'Europe/Berlin', vmids: null, onError: 'continue'
+		kind: 'app', repeat: 'weekly', weekday: 7, monthday: 1, time: '04:00', zone: 'Europe/Berlin', vmids: null, onError: 'continue'
 	});
 }
 

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { nextRun, scheduleTitle } from '../../schedules.ts';
 import type { AttentionItem, BackupChoice, Schedule, ScheduleResult, ScheduleSpec } from '../../types.ts';
+import { kindText } from '../../updates.ts';
 import { Refused } from './power.ts';
 
 /** A run that cannot start in this time is dropped. Nobody wants updates in the middle of the day. */
@@ -42,7 +43,9 @@ export function createSchedules({ db, launch, now = () => Math.floor(Date.now() 
 
 	const rows = (where = '') => db.prepare(`SELECT * FROM schedules ${where}`).all() as unknown as Row[];
 	const toSchedule = (row: Row): Schedule => ({
-		...(JSON.parse(row.spec) as ScheduleSpec),
+		// Schedules from before there were updates of the system have no kind.
+		kind: 'app',
+		...(JSON.parse(row.spec) as Omit<ScheduleSpec, 'kind'>),
 		id: row.id,
 		enabled: row.enabled === 1,
 		nextAt: row.next_at,
@@ -133,6 +136,6 @@ export const scheduleAttention = (missed: Schedule[]): AttentionItem[] =>
 		id: `schedule-${schedule.id}`,
 		tone: 'warn',
 		title: 'Geplante Updates sind ausgefallen',
-		text: `${scheduleTitle(schedule)}: ${schedule.last?.text ?? ''}`,
+		text: `${scheduleTitle(schedule)} (${kindText[schedule.kind]}): ${schedule.last?.text ?? ''}`,
 		target: { kind: 'schedules' }
 	}));

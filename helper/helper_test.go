@@ -43,12 +43,16 @@ status) cat "$D/status" ;;
 snapshot) cat "$D/snapshot-out"; [ ! -s "$D/snapshot-out" ] || exit 255; echo "$3" >> "$D/snapshots" ;;
 listsnapshot) while read -r s; do printf '\140-> %s  2026-12-22 17:03:00  Text\n' "$s"; done < "$D/snapshots"; echo ' \140-> current' ;;
 delsnapshot) [ ! -s "$D/delete-out" ] || { cat "$D/delete-out"; exit 255; }; grep -vx "$3" "$D/snapshots" > "$D/rest"; mv "$D/rest" "$D/snapshots" ;;
+reboot) cat "$D/restart-out"; [ ! -s "$D/restart-out" ] || exit 255 ;;
 rollback) echo rolled; exit "$(cat "$D/rollback-code")" ;;
 exec)
   case "$6" in
   *proxmoxmanager-versions*) cat "$D/inspect"; exit "$(cat "$D/inspect-code")" ;;
   *journalctl*) cat "$D/journal"; exit "$(cat "$D/journal-code")" ;;
   *errinfo*) cat "$D/errinfo" ;;
+  *proxmoxmanager-packages*) cat "$D/system"; exit "$(cat "$D/system-code")" ;;
+  *force-confold*) . "$D/os-update" ;;
+  *deleted*) cat "$D/restart" ;;
   *reboot-required*) cat "$D/reboot" ;;
   *) . "$D/update" ;;
   esac ;;
@@ -68,6 +72,11 @@ func newFakeHost(t *testing.T) *fakeHost {
 	h.set("journal", "2026-12-22T17:03:00+01:00 app[1]: \x1b[32mbereit\x1b[0m\n")
 	h.set("journal-code", "0")
 	h.set("reboot", "no")
+	h.set("system", systemOutput)
+	h.set("system-code", "0")
+	h.set("restart", "no")
+	h.set("restart-out", "")
+	h.set("os-update", "echo '3 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.'")
 	h.set("update", "echo fertig")
 	for _, name := range []string{"calls", "snapshots", "snapshot-out", "delete-out", "errinfo"} {
 		h.set(name, "")

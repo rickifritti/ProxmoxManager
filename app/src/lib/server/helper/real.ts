@@ -2,7 +2,7 @@ import { Agent, request } from 'node:https';
 import type { BackupChoice, HelperJob, JobState, JobStep } from '../../types.ts';
 import type { HelperConfig } from '../config.ts';
 import { isCertificateError } from '../proxmox/client.ts';
-import { HelperError, type HelperContainer, type HelperSource, type LogChunk } from './source.ts';
+import { HelperError, type HelperContainer, type HelperSource, type HelperSystem, type LogChunk } from './source.ts';
 
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
@@ -19,6 +19,7 @@ function parseJob(row: Raw): HelperJob {
 	return {
 		id: String(row.id),
 		type: row.type === 'rollback' || row.type === 'cleanup' ? row.type : 'update',
+		kind: row.kind === 'os' ? 'os' : 'app',
 		ref: text(row.ref),
 		target: text(row.target),
 		vmid: Number(row.vmid),
@@ -36,6 +37,8 @@ function parseJob(row: Raw): HelperJob {
 			? row.changes.filter(isRaw).map((c) => ({ name: String(c.name), from: String(c.from), to: String(c.to) }))
 			: [],
 		rebootRequired: row.rebootRequired === true,
+		packages: Number(row.packages) || 0,
+		restarted: row.restarted === true,
 		startedAt: Number(row.startedAt),
 		endedAt: Number(row.endedAt) || null
 	};
@@ -49,6 +52,19 @@ function parseContainer(row: Raw): HelperContainer {
 		script: text(row.script) ?? '',
 		retired: row.retired === true,
 		versions: Object.fromEntries(Object.entries(versions).map(([name, value]) => [name, String(value)]))
+	};
+}
+
+function parseSystem(row: Raw): HelperSystem {
+	return {
+		vmid: Number(row.vmid),
+		supported: row.supported === true,
+		name: text(row.name) ?? 'Linux',
+		packages: Number(row.packages) || 0,
+		security: Number(row.security) || 0,
+		other: Array.isArray(row.other) ? row.other.map(String) : [],
+		error: text(row.error),
+		checkedAt: Number(row.checkedAt) || null
 	};
 }
 
@@ -90,6 +106,10 @@ export function createRealHelper({ urls, token, ca }: HelperConfig): HelperSourc
 					});
 					res.on('error', (error) => fail('unreachable', error.message));
 					res.on('end', () => {
+						// Only an old helper does not know one of these addresses.
+						if (res.statusCode === 404 && !res.headers['content-type']?.includes('json')) {
+							return fail('refused', '404 Der Helfer kennt diese Anfrage nicht', 'outdated');
+						}
 						let answer: unknown;
 						try {
 							answer = JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -128,6 +148,8 @@ export function createRealHelper({ urls, token, ca }: HelperConfig): HelperSourc
 		has: (node) => urls.has(node),
 		// Looks into every container, about a second each.
 		containers: async (node) => rows(await send(node, '/v1/containers', undefined, 120_000)).map(parseContainer),
+		systems: async (node, wait) =>
+			rows(await send(node, `/v1/systems${wait ? '?wait=1' : ''}`, undefined, wait ? 10 * 60_000 : 30_000)).map(parseSystem),
 		containerLog: async (node, vmid) => {
 			const answer = await send(node, `/v1/containers/${vmid}/log`, undefined, 30_000);
 			if (!isRaw(answer) || typeof answer.text !== 'string') throw new HelperError('other', 'Unerwartete Antwort');

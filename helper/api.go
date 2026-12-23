@@ -31,6 +31,9 @@ type API struct {
 
 	mu          sync.Mutex
 	inspections map[int]inspected
+	systems     map[int]SystemInfo
+	// checking is closed when the round that is looking for packages ends. nil: there is none.
+	checking chan struct{}
 }
 
 type inspected struct {
@@ -52,6 +55,7 @@ func (a *API) Handler() http.Handler {
 	})
 	mux.HandleFunc("GET /v1/containers", a.containers)
 	mux.HandleFunc("GET /v1/containers/{vmid}/log", a.containerLog)
+	mux.HandleFunc("GET /v1/systems", a.listSystems)
 	mux.HandleFunc("GET /v1/jobs", func(w http.ResponseWriter, r *http.Request) { reply(w, 200, a.jobs.store.List()) })
 	mux.HandleFunc("GET /v1/jobs/{id}/log", a.log)
 	mux.HandleFunc("POST /v1/jobs", a.create)
@@ -162,6 +166,7 @@ func (a *API) forget(vmid int) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	delete(a.inspections, vmid)
+	delete(a.systems, vmid)
 }
 
 func (a *API) log(w http.ResponseWriter, r *http.Request) {
@@ -190,6 +195,8 @@ type Request struct {
 	// Job is the update that a rollback undoes, or whose snapshot a cleanup deletes.
 	// The app cannot name a snapshot itself.
 	Job string `json:"job"`
+	// Kind is "os" to update the packages of the system instead of the app.
+	Kind string `json:"kind"`
 }
 
 func (a *API) validate(request Request) (Job, error) {
@@ -205,6 +212,10 @@ func (a *API) validate(request Request) (Job, error) {
 	if request.Ref != "" && !jobID.MatchString(request.Ref) {
 		return job, errors.New("ref")
 	}
+	if request.Kind != "" && (request.Kind != "os" || request.Type != "update") {
+		return job, errors.New("kind")
+	}
+	job.Kind = request.Kind
 	switch request.Type {
 	case "update":
 		if request.Job != "" {
@@ -266,7 +277,7 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) {
 	wanted := job
 	job, err = a.jobs.store.Create(job)
 	if errors.Is(err, errKnown) {
-		if job.Type != wanted.Type || job.VMID != wanted.VMID {
+		if job.Type != wanted.Type || job.Kind != wanted.Kind || job.VMID != wanted.VMID {
 			refuse(w, 400, "invalid", "ref")
 			return
 		}
@@ -281,7 +292,7 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) {
 		refuse(w, 500, "internal", err.Error())
 		return
 	}
-	log.Printf("Auftrag %s: %s für %d (%s)", job.ID, job.Type, job.VMID, strings.TrimSpace(job.Backup+" "+job.Snapshot))
+	log.Printf("Auftrag %s: %s für %d (%s)", job.ID, strings.TrimSpace(job.Type+" "+job.Kind), job.VMID, strings.TrimSpace(job.Backup+" "+job.Snapshot))
 	a.running.Add(1)
 	go func() {
 		defer a.running.Done()
