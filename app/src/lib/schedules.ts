@@ -17,6 +17,12 @@ function wallClock(ms: number, zone: string): number {
 	return Date.UTC(get('year'), get('month') - 1, get('day'), get('hour'), get('minute'), get('second'));
 }
 
+/** Minutes since midnight, on the clock of this time zone. `at` is Unix time in seconds. */
+export function minuteOfDay(at: number, zone: string): number {
+	const clock = new Date(wallClock(at * 1000, zone));
+	return clock.getUTCHours() * 60 + clock.getUTCMinutes();
+}
+
 /** The first time after `after` that fits, both as Unix time in seconds. */
 export function nextRun(spec: Pick<ScheduleSpec, 'repeat' | 'weekday' | 'monthday' | 'time' | 'zone'>, after: number): number {
 	const [hour = 0, minute = 0] = spec.time.split(':').map(Number);

@@ -79,6 +79,14 @@
 		<ChevronRight size={20} class="shrink-0 text-soft" aria-hidden="true" />
 	</a>
 
+	<a class="card flex items-center justify-between gap-3 p-5 hover:bg-sunken/50 sm:px-6" href={resolve('/(app)/einstellungen/benachrichtigungen')}>
+		<span>
+			<span class="section-title block">Benachrichtigungen</span>
+			<span class="block text-soft">{!data.notify.enabled ? 'Aus' : data.notify.tested ? 'An, über ntfy' : 'Noch nicht fertig eingerichtet'}</span>
+		</span>
+		<ChevronRight size={20} class="shrink-0 text-soft" aria-hidden="true" />
+	</a>
+
 	<section class="card p-5 sm:p-6">
 		<h2 class="section-title">Warnung beim Speicher</h2>
 		<form method="POST" action="?/poolLimit" class="mt-3" {@attach fromAction(enhance, () => keepValues)}>

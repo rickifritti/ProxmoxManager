@@ -48,6 +48,8 @@ import { explainHelperError } from './job-text.ts';
 import { hostAddress, planNetwork, subnetOf, type NetworkPlan, type ServiceNetwork } from '../../network.ts';
 import { isIpv4 } from '../../helper-commands.ts';
 import { resultText } from '../../updates.ts';
+import type { NotifyLogEntry, NotifySettings } from '../../notifications.ts';
+import { changeNotifySettings, createNotifier, getNotifySettings, lookAtHome, lookAtProblem, newTopic, scheduleNews, sendToNtfy, type Notifier } from './notify.ts';
 import { createSchedules, scheduledChoice, scheduleAttention, type LaunchResult, type Schedules } from './schedules.ts';
 import { createPower, Refused, type Power } from './power.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
@@ -62,6 +64,9 @@ export function setDemoScenario(scenario: DemoScenario) {
 	getBulk().clear();
 	getBackups().clear();
 	getSchedules().forgetResults();
+	getNotifier().forget();
+	getNotifier().forgetLog();
+	watchSoon();
 	demo?.reset();
 	demoHelper?.reset();
 }
@@ -150,7 +155,12 @@ function getBulk(): Bulk {
 		db: getDb(),
 		updates: getUpdates(),
 		lookup: bulkTarget,
-		onEnd: (run) => run.schedule && getSchedules().record(run.schedule, 'done', resultText(run.items))
+		onEnd: (run) => {
+			if (!run.schedule) return;
+			getSchedules().record(run.schedule, 'done', resultText(run.items));
+			const news = scheduleNews(run, getSchedules().list().find((entry) => entry.id === run.schedule));
+			if (news) getNotifier().event(news);
+		}
 	});
 	return bulk;
 }
@@ -159,6 +169,18 @@ let schedules: Schedules | undefined;
 function getSchedules(): Schedules {
 	schedules ??= createSchedules({ db: getDb(), launch: launchSchedule });
 	return schedules;
+}
+
+let notifier: Notifier | undefined;
+function getNotifier(): Notifier {
+	const { demo: isDemo, sendsMessages } = getConfig();
+	notifier ??= createNotifier({
+		db: getDb(),
+		send: sendsMessages ? sendToNtfy : () => Promise.resolve(),
+		// Nobody wants to wait in the demo.
+		...(isDemo ? { delay: 0 } : {})
+	});
+	return notifier;
 }
 
 async function attempt<T>(load: () => Promise<T>): Promise<Result<T>> {
@@ -709,8 +731,73 @@ async function tidy(): Promise<boolean> {
 	);
 }
 
+const WATCH_MS = 60_000;
+const WATCH_DEMO_MS = 2_000;
+let watchTimer: NodeJS.Timeout | undefined;
+let watching = false;
+
+function watchSoon(ms = 0) {
+	clearTimeout(watchTimer);
+	watchTimer = setTimeout(watch, ms);
+	watchTimer.unref();
+}
+
+/** Has its own rhythm, because a slow ntfy server must not hold up the updates. */
+async function watch() {
+	if (watching) return;
+	watching = true;
+	try {
+		const { enabled, tested } = getNotifySettings(getDb());
+		// Without messages, nobody asks Proxmox in the background.
+		if (enabled && tested) {
+			const home = await loadHome();
+			await getNotifier().check(home.ok ? lookAtHome(home.value, getBulk().latest()) : lookAtProblem(home.problem));
+		}
+	} catch (error) {
+		console.error(error);
+	} finally {
+		watching = false;
+		watchSoon(getConfig().demo ? WATCH_DEMO_MS : WATCH_MS);
+	}
+}
+
+export interface NotifyView {
+	settings: NotifySettings;
+	log: NotifyLogEntry[];
+	/** false in the demo */
+	sends: boolean;
+}
+export const loadNotify = (): NotifyView => ({ settings: getNotifySettings(getDb()), log: getNotifier().log(), sends: getConfig().sendsMessages });
+
+export function switchNotify(enabled: boolean) {
+	// What is wrong right now is reported again after switching it back on.
+	if (!enabled) getNotifier().forget();
+	changeNotifySettings(getDb(), { enabled });
+	watchSoon();
+}
+export function saveNotify(change: Partial<NotifySettings>) {
+	const db = getDb();
+	// Nobody may be listening on another server yet.
+	const moved = change.server !== undefined && change.server !== getNotifySettings(db).server;
+	changeNotifySettings(db, { ...change, ...(moved ? { tested: false } : {}) });
+	getNotifier().retryNow();
+	watchSoon();
+}
+export function renewTopic() {
+	changeNotifySettings(getDb(), { topic: newTopic(), tested: false });
+}
+/** Returns the problem, or null if it was sent. */
+export async function testNotify(): Promise<string | null> {
+	const error = await getNotifier().test();
+	if (error === null) watchSoon();
+	return error;
+}
+
 /** Called once when the app starts. A run that was interrupted by a restart goes on. */
-export const startBackground = () => schedule(1_000);
+export const startBackground = () => {
+	schedule(1_000);
+	watchSoon(5_000);
+};
 
 export async function startRollback(vmid: number, jobId: string): Promise<void> {
 	const { service } = await findService(vmid);

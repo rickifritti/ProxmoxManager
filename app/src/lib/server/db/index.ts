@@ -121,6 +121,22 @@ const migrations = [
 	`
 	-- What the run updates: app or os
 	ALTER TABLE bulk_runs ADD COLUMN kind TEXT NOT NULL DEFAULT 'app';
+	`,
+	`
+	-- What messages have been sent about, or will be
+	CREATE TABLE notify_state (
+		key TEXT PRIMARY KEY,
+		kind TEXT NOT NULL,
+		tone TEXT NOT NULL,
+		title TEXT NOT NULL,
+		text TEXT NOT NULL,
+		path TEXT NOT NULL,
+		first_seen INTEGER NOT NULL,
+		gone_since INTEGER,
+		sent INTEGER NOT NULL DEFAULT 0,
+		-- Happened once, so it is forgotten as soon as it is sent
+		event INTEGER NOT NULL DEFAULT 0
+	) STRICT;
 	`
 ];
 

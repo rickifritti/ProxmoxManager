@@ -1,5 +1,6 @@
 import { isIconName } from '../../icon-names.ts';
 import { isBackupChoice, isUpdateKind } from '../../updates.ts';
+import { isNotifyKind, type NotifySettings } from '../../notifications.ts';
 import type { BackupChoice, OnError, ScheduleSpec, ServiceSettings, UpdateKind } from '../../types.ts';
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
@@ -112,6 +113,33 @@ export function parseSchedule(form: FormData): Parsed<ScheduleSpec> {
 		value: {
 			kind, repeat, weekday: weekday ?? 7, monthday: monthday ?? 1, time, zone, backup, onError,
 			vmids: scope === 'all' ? null : vmids.filter((vmid) => vmid !== undefined)
+		}
+	};
+}
+
+export function parseNotify(form: FormData, origin: string): Parsed<Pick<NotifySettings, 'server' | 'kinds' | 'recovered' | 'neutral' | 'link' | 'quiet' | 'zone'>> {
+	const no = (message: string) => ({ ok: false, message }) as const;
+	const raw = text(form, 'server');
+	const server = raw.length <= 200 && URL.canParse(raw) ? new URL(raw) : null;
+	if (!server || !['http:', 'https:'].includes(server.protocol) || server.username || server.password || server.pathname !== '/' || server.search || server.hash) {
+		return no('Der Server muss so aussehen: https://ntfy.sh');
+	}
+	const zone = text(form, 'zone') || Intl.DateTimeFormat().resolvedOptions().timeZone;
+	if (!isZone(zone)) return no('Die Zeitzone ist unbekannt.');
+	const [from, to] = [text(form, 'from'), text(form, 'to')];
+	const isQuiet = form.get('quiet') === 'on';
+	if (isQuiet && ![from, to].every((time) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time))) return no('Gib für die Ruhezeit zwei Uhrzeiten an, zum Beispiel 22:00 und 07:00.');
+	if (isQuiet && from === to) return no('Anfang und Ende der Ruhezeit sind gleich.');
+	return {
+		ok: true,
+		value: {
+			server: server.origin,
+			kinds: [...new Set(form.getAll('kind').filter(isNotifyKind))],
+			recovered: form.get('recovered') === 'on',
+			neutral: form.get('neutral') === 'on',
+			link: form.get('link') === 'on' ? origin : null,
+			quiet: isQuiet ? { from, to } : null,
+			zone
 		}
 	};
 }

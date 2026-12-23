@@ -43,7 +43,7 @@ export function buildEntries(services: Service[], hosts: string[] = []): SearchE
 		{ kind: 'page', path: 'aufgaben', id: 'p-tasks', label: 'Aufgaben', hint: 'Seite', icon: 'activity', words: 'tasks protokoll log verlauf' },
 		{ kind: 'page', path: 'speicher', id: 'p-storage', label: 'Speicher', hint: 'Seite', icon: 'drive', words: 'platte pool festplatte storage' },
 		{ kind: 'page', path: 'netzwerk', id: 'p-network', label: 'Netzwerk', hint: 'Seite', icon: 'network', words: 'netzplan ip adresse mac vlan bridge lan' },
-		{ kind: 'page', path: 'einstellungen', id: 'p-settings', label: 'Einstellungen', hint: 'Seite', icon: 'box', words: 'dunkel hell technik abmelden settings' }
+		{ kind: 'page', path: 'einstellungen', id: 'p-settings', label: 'Einstellungen', hint: 'Seite', icon: 'box', words: 'dunkel hell technik abmelden settings benachrichtigungen ntfy push handy iphone' }
 	];
 	return [
 		...services.map((s): SearchEntry => ({

@@ -52,7 +52,7 @@ test('Ohne Sicherung gibt es kein Zurück, Eingaben sind kein Fehler', async ({ 
 	await expect(panel(page).getByRole('radio', { name: 'Snapshot' })).toBeChecked();
 
 	await page.goto('/');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Eine Sache braucht dich');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ein Dienst braucht dich');
 	await page.goto('/dienst/102');
 	await panel(page).getByRole('button', { name: 'Nicht mehr melden' }).click();
 	await page.goto('/');

@@ -16,7 +16,9 @@ const targets = [
 	{ name: 'mac-os', device: devices['Desktop Safari'], file: 'os.test.ts', port: 4183 },
 	{ name: 'iphone-os', device: devices['iPhone 15'], file: 'os.test.ts', port: 4184 },
 	{ name: 'mac-helpers', device: devices['Desktop Safari'], file: 'helpers-page.test.ts', port: 4185 },
-	{ name: 'iphone-helpers', device: devices['iPhone 15'], file: 'helpers-page.test.ts', port: 4186 }
+	{ name: 'iphone-helpers', device: devices['iPhone 15'], file: 'helpers-page.test.ts', port: 4186 },
+	{ name: 'mac-notify', device: devices['Desktop Safari'], file: 'notify.test.ts', port: 4187 },
+	{ name: 'iphone-notify', device: devices['iPhone 15'], file: 'notify.test.ts', port: 4188 }
 ];
 
 export default defineConfig({

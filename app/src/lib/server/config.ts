@@ -27,6 +27,8 @@ export interface Config {
 	/** Certificate of the own CA, offered for download. null if there is none. */
 	appCaFile: string | null;
 	release: Release | null;
+	/** Whether messages really leave. The demo only shows them, unless DEMO_NTFY=1. */
+	sendsMessages: boolean;
 }
 
 /** The release this app was installed from */
@@ -118,7 +120,7 @@ export function loadConfig(env: Env): Config {
 	const demo = env.DEMO === '1';
 	const dataDir = env.DATA_DIR?.trim() || 'data';
 	const databasePath = resolve(dataDir, demo ? 'demo.db' : 'app.db');
-	if (demo) return { demo, databasePath, proxmox: null, helper: null, ownVmid: DEMO_OWN_VMID, appCaFile: null, release: DEMO_RELEASE };
+	if (demo) return { demo, databasePath, proxmox: null, helper: null, ownVmid: DEMO_OWN_VMID, appCaFile: null, release: DEMO_RELEASE, sendsMessages: env.DEMO_NTFY === '1' };
 
 	const urls = parseUrls(required(env, 'PVE_URLS'));
 	if (urls.length === 0) throw new Error('PVE_URLS ist leer.');
@@ -140,7 +142,8 @@ export function loadConfig(env: Env): Config {
 		},
 		helper: parseHelper(env, ca),
 		appCaFile: env.APP_CA_FILE?.trim() || null,
-		release: readRelease()
+		release: readRelease(),
+		sendsMessages: true
 	};
 }
 

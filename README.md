@@ -2,7 +2,7 @@
 
 Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und iPhone. Sie zeigt, ob alles läuft, und aktualisiert deine Container, mit Snapshot davor.
 
-![Übersicht: vier Dinge brauchen dich, darunter die Karten der Dienste](docs/bilder/uebersicht.png)
+![Übersicht: vier Probleme gefunden, darunter die Karten der Dienste](docs/bilder/uebersicht.png)
 
 | Updates | Backups | iPhone |
 |---|---|---|
@@ -10,6 +10,7 @@ Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und
 
 - **[Überwachen](docs/ueberwachen.md):** Dienste, Backups, Speicher und Netzwerk auf einen Blick, dazu starten, herunterfahren und neu starten
 - **[Updates](docs/updates.md):** Apps aus den Community Scripts und die Pakete von Debian und Ubuntu, einzeln, gesammelt oder nach Zeitplan
+- **[Benachrichtigungen](docs/benachrichtigungen.md):** Nachricht aufs iPhone, wenn ein Dienst ausfällt oder ein Backup fehlschlägt
 
 ProxmoxManager läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac und iPhone öffnest du nur die Adresse im Browser.
 
@@ -101,6 +102,7 @@ Startet die neue Version nicht, kommt die alte zurück. Ist danach ein Update-He
 |---|---|
 | [Überwachen](docs/ueberwachen.md) | Übersicht, Dienste, Backups, Speicher, Netzwerk, Suche |
 | [Updates](docs/updates.md) | Apps, OS, Zeitpläne, Sichern und Zurückrollen |
+| [Benachrichtigungen](docs/benachrichtigungen.md) | Einrichten auf dem iPhone, Auswahl, Hilfe bei fehlendem Push |
 | [Update-Helfer](docs/update-helfer.md) | Einrichten, aktualisieren, Token, von Hand, Entfernen |
 | [Installation](docs/installation.md) | Zertifikat, Passwörter, API-Key, Fehlermeldungen, Entfernen |
 | [Entwicklung](docs/entwicklung.md) | Demo ohne Proxmox, Tests, Stand des Projekts |

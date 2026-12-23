@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { createDemoSource, type DemoScenario } from '../../src/lib/server/proxmox/demo.ts';
-import { assess, headline, toService } from '../../src/lib/server/services/health.ts';
+import { assess, headline, toService, problemsText } from '../../src/lib/server/services/health.ts';
 import type { Guest, Overview, ServiceSettings } from '../../src/lib/types.ts';
 
 const guest = (change: Partial<Guest> = {}): Guest => ({
@@ -56,7 +56,13 @@ describe('Was braucht dich?', () => {
 		const { items, text } = check(o);
 		expect(items.map((item) => item.id)).toEqual(['node-a']);
 		expect(items[0]?.text).toContain('2 Dienste');
-		expect(text).toBe('Eine Sache braucht dich');
+		expect(text).toBe('Ein Problem gefunden');
+	});
+	it('spricht nur von Diensten, wenn es nur um Dienste geht', () => {
+		expect(problemsText([201])).toBe('Ein Dienst braucht dich');
+		expect(problemsText([201, 201])).toBe('Ein Dienst braucht dich');
+		expect(problemsText([201, 202])).toBe('2 Dienste brauchen dich');
+		expect(problemsText([201, null])).toBe('2 Probleme gefunden');
 	});
 	it('stellt Kaputtes nach oben', () => {
 		const o = overview({ guests: [guest({ disk: 91 }), guest({ vmid: 101, status: 'stopped', autostart: true })] });
@@ -80,8 +86,8 @@ describe('Demo-Fälle', () => {
 	const run = async (scenario: DemoScenario) => check(await createDemoSource(() => scenario).overview()).text;
 	it('zeigen, was ihr Name sagt', async () => {
 		expect(await run('healthy')).toBe('Alles läuft');
-		expect(await run('problems')).toBe('2 Dinge brauchen dich');
-		expect(await run('node-offline')).toBe('Eine Sache braucht dich');
+		expect(await run('problems')).toBe('2 Probleme gefunden');
+		expect(await run('node-offline')).toBe('Ein Problem gefunden');
 		await expect(run('unreachable')).rejects.toThrow(/EHOSTUNREACH/);
 	});
 });

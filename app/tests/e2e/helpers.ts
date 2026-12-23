@@ -23,11 +23,14 @@ export async function expectNoSidewaysScroll(page: Page) {
 	expect(extra).toBeLessThanOrEqual(0);
 }
 
-/** Fails a test when the page reports script errors, blocked content or broken hydration. */
+/** Waits for the scripts of each page. Fails a test when the page reports script errors, blocked content or broken hydration. */
 export function watchConsole() {
 	let consoleErrors: string[];
 	test.beforeEach(({ page }) => {
 		consoleErrors = [];
+		// Clicks before the scripts have loaded get lost, which happens when all tests run at the same time.
+		const goto = page.goto.bind(page);
+		page.goto = (url, options) => goto(url, { waitUntil: 'networkidle', ...options });
 		page.on('pageerror', (error) => consoleErrors.push(error.message));
 		page.on('console', (message) => {
 			if (/Content.Security.Policy|hydration/i.test(message.text())) consoleErrors.push(message.text());

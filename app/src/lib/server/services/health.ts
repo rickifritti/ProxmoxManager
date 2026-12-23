@@ -170,8 +170,14 @@ export function assess(
 export const byUrgency = (items: AttentionItem[]) =>
 	items.sort((a, b) => Number(b.tone === 'bad') - Number(a.tone === 'bad'));
 
+/** One entry per problem: the VMID of the service it is about, or null for a host, a storage and the like. */
+export function problemsText(vmids: (number | null)[]): string {
+	if (vmids.includes(null)) return vmids.length === 1 ? 'Ein Problem gefunden' : `${vmids.length} Probleme gefunden`;
+	const count = new Set(vmids).size;
+	return count === 1 ? 'Ein Dienst braucht dich' : `${count} Dienste brauchen dich`;
+}
+
 export function headline(items: AttentionItem[], serviceCount: number): string {
-	if (items.length === 1) return 'Eine Sache braucht dich';
-	if (items.length > 1) return `${items.length} Dinge brauchen dich`;
+	if (items.length > 0) return problemsText(items.map(({ target }) => (target.kind === 'service' ? target.vmid : null)));
 	return serviceCount === 0 ? 'Keine Dienste sichtbar' : 'Alles läuft';
 }

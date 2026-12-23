@@ -2,6 +2,19 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.4.0
+
+### Neu
+
+- **Benachrichtigungen aufs iPhone:** ProxmoxManager meldet sich bei Ausfällen, Problemen mit Backups, vollem Speicher und fehlgeschlagenen Updates, auch unterwegs. Das läuft über die kostenlose App ntfy.
+- Du wählst, was gemeldet wird, und kannst eine Ruhezeit einstellen. Jedes Problem meldet sich nur einmal.
+
+### Geändert
+
+- Die Startseite sagt jetzt „3 Dienste brauchen dich“ statt „3 Dinge“. Ist auch ein Host oder Speicher betroffen, steht dort „4 Probleme gefunden“.
+
+Voreingestellt sind die Benachrichtigungen aus. Einrichten unter „Einstellungen“ > „Benachrichtigungen“.
+
 ## v0.3.1
 
 ### Neu

@@ -14,6 +14,8 @@ npm run demo
 
 Dann <http://localhost:3000> öffnen. Name `demo`, Passwort `demo`. Oben lässt sich zwischen verschiedenen Beispielfällen wechseln.
 
+Benachrichtigungen verschickt die Demo nicht wirklich. Mit `DEMO_NTFY=1 npm run demo` schon.
+
 `npm run demo:lan` macht die Demo im Heimnetz sichtbar, zum Beispiel für das iPhone. Nur zum Ansehen benutzen: Jeder im Netz kann sich anmelden, und die Verbindung ist nicht verschlüsselt.
 
 ## Aufbau
@@ -73,8 +75,24 @@ Stand vom 23.12.2026 (v0.3.1). Dieser Abschnitt reicht, um in einem neuen Chat d
 | Seite „Update-Helfer“: beide Hosts aktualisieren, Helfer entfernen und neu anlegen | Ja, Cluster mit zwei Hosts |
 | Alte Update-Snapshots automatisch löschen | Offen, erstmals fällig ab etwa 29.12.2026. Eigene Snapshots müssen bleiben |
 | Neustart eines Containers nach einem OS-Update, Zurückrollen eines OS-Updates | Nicht gezielt geprüft |
+| Benachrichtigungen über ntfy (kommt mit v0.4.0) | Nur aus der Demo: Push kam auf dem iPhone an, zuerst mit Problemen. Am echten Cluster offen |
 
 Eine Konsole für Container ist bewusst nicht eingebaut.
+
+### So arbeiten die Benachrichtigungen
+
+| Teil | Wo |
+|---|---|
+| Was gemeldet wird, merken, zusammenfassen, senden | `app/src/lib/server/services/notify.ts` |
+| Taktgeber, jede Minute (`watch`) | `app/src/lib/server/services/index.ts` |
+| Seite | `app/src/routes/(app)/einstellungen/benachrichtigungen/` |
+
+- **Grundlage ist die Startseite.** Backups zählen aber einzeln, damit ein zweiter Fehler nicht untergeht.
+- **Gemerkt wird in der Datenbank** (`notify_state`). Ein Neustart der App meldet nichts doppelt.
+- **Unklar heißt nicht behoben:** Ist ein Host weg oder etwas nicht lesbar, bleibt ein gemeldetes Problem offen.
+- **IPv4-Adressen** werden aus jedem Text entfernt. Die Adresse der App geht nur auf Wunsch mit.
+- **Eigener Takt:** Ein langsamer ntfy-Server hält keine Updates auf. Sind die Nachrichten aus, fragt im Hintergrund niemand Proxmox.
+- **Push auf dem iPhone** ist bei ntfy nicht immer zuverlässig. Bleibt das so, wäre Web-Push direkt aus der App die Alternative. Ob das iPhone das mit der eigenen CA erlaubt, ist ungeprüft.
 
 ### So arbeitet die Seite „Update-Helfer“
 

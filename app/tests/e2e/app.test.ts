@@ -33,7 +33,7 @@ test('Cookie ist geschützt und Änderungen brauchen den CSRF-Wert', async ({ pa
 
 test('Startseite beantwortet, ob alles läuft', async ({ page }) => {
 	await login(page);
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 Dinge brauchen dich');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 Probleme gefunden');
 	await expectNoSidewaysScroll(page);
 	await page.getByRole('link', { name: /Paperless.*Ansehen/ }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paperless');
@@ -54,7 +54,7 @@ test('alle Demo-Fälle sind verständlich', async ({ page }) => {
 	await page.goto('/speicher');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Proxmox ist nicht erreichbar');
 	await chooseScenario(page, 'problems');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 Dinge brauchen dich');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 Probleme gefunden');
 });
 
 test('Dienst lässt sich anpassen, Eingaben überstehen die Aktualisierung', async ({ page }) => {
@@ -148,7 +148,7 @@ test('Backup-Ampel zeigt das Schlimmste zuerst und erklärt es', async ({ page }
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.locator('#backups').getByText('Ohne Backup gewollt')).toBeVisible();
 	await page.goto('/');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('3 Dinge brauchen dich');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('3 Probleme gefunden');
 	await page.goto('/dienst/205');
 	await page.getByText('Dienst anpassen').click();
 	await exempt.uncheck();
