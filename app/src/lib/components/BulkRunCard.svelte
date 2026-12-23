@@ -7,6 +7,7 @@
 	import Warn from '@lucide/svelte/icons/triangle-alert';
 	import X from '@lucide/svelte/icons/circle-x';
 	import { fromAction } from 'svelte/attachments';
+	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { formatShortDate, formatSpan } from '#lib/format.ts';
@@ -61,7 +62,7 @@
 			</p>
 		</div>
 		{#if !active || !run.cancelled}
-			<form method="POST" action={active ? '?/cancel' : '?/dismiss'} {@attach fromAction(enhance)}>
+			<form method="POST" action="?{page.url.searchParams.get('art') === 'os' ? 'art=os&' : ''}/{active ? 'cancel' : 'dismiss'}" {@attach fromAction(enhance)}>
 				<input type="hidden" name="csrf" value={csrf} />
 				<button class="btn">{active ? 'Abbrechen' : 'Ausblenden'}</button>
 			</form>

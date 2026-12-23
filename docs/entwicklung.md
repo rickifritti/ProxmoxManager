@@ -64,7 +64,7 @@ git push origin v1.0.0
 
 ## Stand und nächste Schritte
 
-Stand vom 24.12.2026 (v0.5.1). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 24.12.2026 (v0.6.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -72,6 +72,8 @@ Stand vom 24.12.2026 (v0.5.1). Dieser Abschnitt reicht, um in einem neuen Chat d
 | App-Updates mit Snapshot, einzeln und mehrere nacheinander, Zurückrollen, Neustart der App während eines Updates | Ja |
 | OS-Updates, einzeln und nach Zeitplan | Ja |
 | Zeitpläne für Apps | Ja |
+| Balken und Schritte bei laufenden Updates | Ja |
+| Profi-Ansicht mit Sicherheitslücken | Offen. Mit echten Daten von OSV.dev geprüft, aber noch nicht mit einem echten Container |
 | Automatisch zurückrollen nach einem geplanten Update | Offen, nur in Tests und in der Demo geprüft |
 | Seite „Update-Helfer“: beide Hosts aktualisieren, Helfer entfernen und neu anlegen | Ja, Cluster mit zwei Hosts |
 | Alte Update-Snapshots automatisch löschen | Ja, mit der Einstellung 1 Tag |
@@ -117,11 +119,13 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Auftrag `update` mit `kind: "os"` | `helper/jobs.go`, `helper/api.go` |
 | Abfrage beim Helfer (`/v1/systems`) | `app/src/lib/server/services/updates.ts` |
 | Reiter „OS“ | `app/src/routes/(app)/updates/` |
+| Profi-Ansicht: Lücken nachschlagen | `app/src/lib/server/services/vulnerabilities.ts`, Score in `cvss.ts` |
 
 - **Gleicher Weg wie App-Updates:** Sicherung, Warteschlange, Zeitpläne und Zurückrollen sind dieselben, nur der Schritt „Update“ ist ein anderer.
 - **Alter Helfer:** Er lehnt das Feld `kind` ab. So wird aus einem OS-Update nie ein App-Update.
 - **Aktuell nur bei voller Antwort:** Fehlt eine Paketquelle, ist der Stand unbekannt.
 - **Neustart** nur, wenn das System ihn verlangt oder laufende Programme noch ersetzte Bibliotheken nutzen.
+- **Profi-Ansicht:** Geschlossen ist, was OSV.dev für die alte Version nennt und für die neue nicht mehr. OSV kennt nur Quellpakete, deshalb liefert der Helfer sie mit (`list` in `/v1/systems`). Fehlt etwas, heißt es „unbekannt“, nie „keine Lücke“.
 - **Ein echtes `apt`** prüft nur der Test auf GitHub (`TestCheckOnARealSystem`), auf dem Mac läuft er nicht.
 
 ### So arbeitet die Seite „Netzwerk“

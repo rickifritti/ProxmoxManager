@@ -97,6 +97,10 @@ export const getBackupDays = (db: DatabaseSync) =>
 export const setBackupDays = (db: DatabaseSync, days: number) =>
 	setSetting(db, 'backup_days', String(days));
 
+/** Whether the page with the updates shows security holes. Only then is anything asked about them. */
+export const getExpertView = (db: DatabaseSync) => getSetting(db, 'expert_view') === '1';
+export const setExpertView = (db: DatabaseSync, on: boolean) => setSetting(db, 'expert_view', on ? '1' : '0');
+
 /** The version that schedules leave out, because it had to be undone. */
 export const getSkippedVersion = (db: DatabaseSync, vmid: number): string | null =>
 	(db.prepare('SELECT version FROM skipped_versions WHERE vmid = ?').get(vmid) as { version: string } | undefined)?.version ?? null;

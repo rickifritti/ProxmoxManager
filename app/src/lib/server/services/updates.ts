@@ -84,7 +84,7 @@ class Remembered<T> {
 interface HostState {
 	jobs: Remembered<Job[]>;
 	infos: Remembered<Map<number, UpdateInfo>>;
-	systems: Remembered<Map<number, OsInfo | null>>;
+	systems: Remembered<Map<number, { info: OsInfo | null; raw: HelperSystem }>>;
 	build: Remembered<{ build: string | null }>;
 }
 
@@ -126,7 +126,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 	}
 
 	const loadSystems = async (node: string, wait: boolean) =>
-		new Map((await helper.systems(node, wait)).map((system) => [system.vmid, toOsInfo(system)] as const));
+		new Map((await helper.systems(node, wait)).map((system) => [system.vmid, { info: toOsInfo(system), raw: system }] as const));
 
 	async function loadJobs(node: string, state: HostState): Promise<Job[]> {
 		const before = state.jobs.value;
@@ -152,7 +152,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 	function checkTarget(guest: Guest, kind: UpdateKind | null) {
 		if (guest.vmid === ownVmid) throw new Refused('In diesem Container läuft die App selbst. Sie aktualisiert ihn nie.');
 		// The helper knows the system of the container and has the last word.
-		const os = guest.type === 'lxc' && hosts.get(guest.node)?.systems.value?.get(guest.vmid) !== null;
+		const os = guest.type === 'lxc' && hosts.get(guest.node)?.systems.value?.get(guest.vmid)?.info !== null;
 		if (kind === 'os' && !os) throw new Refused('OS-Updates kann die App bisher nur in Containern mit Debian oder Ubuntu.');
 		const reason = kind === 'app' ? noUpdateReason({ ...guest, isOwn: false }) : null;
 		if (reason) throw new Refused(reason);
@@ -229,12 +229,14 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 			if (guest.type !== 'lxc' || guest.vmid === ownVmid) return null;
 			if (!helper.has(guest.node)) return { state: 'unknown', reason: 'Dafür fehlt der Update-Helfer auf dem Host.' };
 			const systems = hosts.get(guest.node)?.systems;
-			const found = systems?.value?.get(guest.vmid);
+			const found = systems?.value?.get(guest.vmid)?.info;
 			if (found === null) return null;
 			if (guest.status !== 'running') return { state: 'unknown', reason: 'Der Dienst läuft nicht.' };
 			if (systems?.problem) return { state: 'unknown', reason: `${systems.problem.title}.` };
 			return found ?? { state: 'checking' };
 		},
+		/** The waiting packages as the helper reports them. Undefined: nothing is known yet. */
+		system: (guest: Pick<Guest, 'vmid' | 'node'>): HelperSystem | undefined => hosts.get(guest.node)?.systems.value?.get(guest.vmid)?.raw,
 		info(guest: Guest): UpdateInfo | null {
 			if (!isUpdatable(guest) || guest.vmid === ownVmid) return null;
 			if (!helper.has(guest.node)) return { state: 'unknown', reason: 'Dafür fehlt der Update-Helfer auf dem Host.' };

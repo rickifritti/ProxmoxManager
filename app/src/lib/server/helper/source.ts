@@ -10,6 +10,21 @@ export interface HelperContainer {
 	versions: Record<string, string>;
 }
 
+/** One waiting package. All of it is untrusted text. */
+export interface HelperPackage {
+	name: string;
+	/** null: the package is new */
+	from: string | null;
+	to: string;
+	security: boolean;
+	/** Does not come from Debian or Ubuntu */
+	foreign: boolean;
+	/** What it was built from. null: not known. */
+	source: string | null;
+	sourceFrom: string | null;
+	sourceTo: string | null;
+}
+
 /** What a container tells about the packages of its system. All of it is untrusted text. */
 export interface HelperSystem {
 	vmid: number;
@@ -19,6 +34,8 @@ export interface HelperSystem {
 	packages: number;
 	security: number;
 	other: string[];
+	/** null: the helper is too old to list them */
+	list: HelperPackage[] | null;
 	error: string | null;
 	/** Unix time in seconds. null: not looked at yet. */
 	checkedAt: number | null;

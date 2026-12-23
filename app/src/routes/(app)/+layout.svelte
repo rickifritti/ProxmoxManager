@@ -14,6 +14,7 @@
 	import Notices from '#lib/components/Notices.svelte';
 	import SearchDialog from '#lib/components/SearchDialog.svelte';
 	import { Control, setControl } from '#lib/control.svelte.ts';
+	import type { SecurityInfo } from '#lib/types.ts';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -33,8 +34,9 @@
 			: page.url.pathname.startsWith(href);
 
 	// Keeps the page current while someone is looking at it, and faster while something happens.
+	const checking = $derived(Object.values((page.data.security ?? {}) as Record<number, SecurityInfo>).some((info) => info.state === 'checking'));
 	const eager = $derived(
-		data.bulkActive || data.services.some((s) => s.busy || s.updating) || data.operations.some((op) => op.state === 'running')
+		checking || data.bulkActive || data.services.some((s) => s.busy || s.updating) || data.operations.some((op) => op.state === 'running')
 	);
 	$effect(() => {
 		let running = false;

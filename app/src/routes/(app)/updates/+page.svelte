@@ -8,6 +8,7 @@
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import BulkRunCard from '#lib/components/BulkRunCard.svelte';
+	import SecurityDetails from '#lib/components/SecurityDetails.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import ServiceIcon from '#lib/components/ServiceIcon.svelte';
 	import { formatMoment, formatShortDate } from '#lib/format.ts';
@@ -81,6 +82,8 @@
 		picked.set(vmid, choice);
 		forAll = null;
 	}
+	/** What is ticked stays ticked. */
+	const keepChoice: FormSubmit = () => ({ update }) => update({ reset: false });
 	const submit: FormSubmit = () => {
 		sending = true;
 		return async ({ result, update }) => {
@@ -115,7 +118,19 @@
 	{#if services.length === 0}
 		<p class="mt-3 text-soft">{kind === 'os' ? 'OS-Updates kann die App nur in Containern mit Debian oder Ubuntu. Hier gibt es keine.' : 'Aktualisieren kann die App nur Container mit dem Tag „community-script“. Hier gibt es keine.'}</p>
 	{:else if !active}
-		<form method="POST" action="?/start" class="mt-6" {@attach fromAction(enhance, () => submit)}>
+		{#if kind === 'os'}
+			<form method="POST" action="?art=os&/expert" class="card mt-6" {@attach fromAction(enhance, () => keepChoice)}>
+				<input type="hidden" name="csrf" value={data.csrf} />
+				<label class="flex cursor-pointer items-center justify-between gap-4 px-4 py-3 sm:px-5">
+					<span>
+						<span class="block font-medium">Profi-Ansicht</span>
+						<span class="block text-sm text-soft">Zeigt, welche Sicherheitslücken die Updates schließen. Dafür gehen Paketnamen und Versionen an OSV.dev.</span>
+					</span>
+					<input class="size-6 shrink-0 accent-accent" type="checkbox" name="expert" checked={data.security !== null} onchange={(event) => event.currentTarget.form?.requestSubmit()} />
+				</label>
+			</form>
+		{/if}
+		<form method="POST" action={kind === 'os' ? '?art=os&/start' : '?/start'} class="mt-6" {@attach fromAction(enhance, () => submit)}>
 			<input type="hidden" name="csrf" value={data.csrf} />
 			<input type="hidden" name="kind" value={kind} />
 			{#if waiting.length > 0}
@@ -269,6 +284,9 @@
 						</select>
 					{/if}
 				</div>
+				{#if data.security?.[service.vmid]}
+					<SecurityDetails info={data.security[service.vmid]!} title={service.title} />
+				{/if}
 				{#if on && info && (info.bindMounts.length > 0 || choice === 'none')}
 					<div class="pb-2 pl-9 text-sm text-soft">
 						{#if info.bindMounts.length > 0}

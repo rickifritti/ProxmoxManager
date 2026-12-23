@@ -273,6 +273,47 @@ export type OsInfo =
 	| { state: 'current'; name: string; checkedAt: number }
 	| { state: 'unknown'; reason: string };
 
+/** A known security hole that an update closes */
+export interface ClosedHole {
+	/** For example CVE-2025-15467 */
+	id: string;
+	/** CVSS 3, from 0 to 10. null: unknown. */
+	score: number | null;
+	/** On the list of holes that are used for attacks */
+	exploited: boolean;
+	url: string;
+}
+/** Waiting packages that were built from the same source */
+export interface PackageChange {
+	title: string;
+	packages: string[];
+	/** null: the package is new */
+	from: string | null;
+	to: string;
+	/** From the source for security updates */
+	security: boolean;
+	/** Does not come from Debian or Ubuntu */
+	foreign: boolean;
+	/** Belongs to the kernel. A container uses that of its host, so its holes do not count here. */
+	kernel: boolean;
+	/** null: unknown, which is not the same as none */
+	holes: ClosedHole[] | null;
+}
+export type SecurityInfo =
+	| { state: 'checking' }
+	/** The helper is too old to list the packages */
+	| { state: 'outdated' }
+	| { state: 'failed' }
+	| {
+			state: 'ready';
+			changes: PackageChange[];
+			/** Packages that the helper has counted, but not listed */
+			missing: number;
+			exploitedKnown: boolean;
+			/** Not everything could be asked */
+			offline: boolean;
+	  };
+
 export type JobType = 'update' | 'rollback' | 'cleanup';
 export type JobState = 'running' | 'done' | 'needs_input' | 'failed' | 'interrupted';
 export type JobStep = 'check' | 'backup' | 'update' | 'restart' | 'rollback' | 'verify' | 'cleanup';

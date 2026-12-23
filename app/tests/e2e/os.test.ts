@@ -30,12 +30,38 @@ test('Reiter trennen Apps und OS', async ({ page }) => {
 	await expect(page.getByText('Das geht bisher nur mit Debian und Ubuntu.')).toBeVisible();
 });
 
+test('Profi-Ansicht zeigt die geschlossenen Lücken', async ({ page }) => {
+	await open(page);
+	const view = page.getByRole('checkbox', { name: /Profi-Ansicht/ });
+	await expect(view).not.toBeChecked();
+	await expect(page.getByText(/Lücken, höchster Score/)).toHaveCount(0);
+	await page.getByRole('checkbox', { name: /Mealie/ }).check();
+	await view.check();
+	await expect(page.getByText('Schließt 11 Lücken, höchster Score 9,8. Bei 1 Paket unbekannt')).toBeVisible();
+	await expect(page.getByText('Schließt keine bekannten Lücken')).toBeVisible();
+	await expect(page.getByRole('checkbox', { name: /Mealie/ })).toBeChecked();
+	await page.getByLabel('Grafana: Pakete und Lücken').click();
+	const sudo = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'CVE-2025-32463' }) }).last();
+	await expect(sudo).toContainText('7,8 Hoch');
+	await expect(sudo).toContainText('Wird schon ausgenutzt');
+	await expect(page.getByRole('link', { name: 'CVE-2025-32463' })).toHaveAttribute('href', 'https://security-tracker.debian.org/tracker/CVE-2025-32463');
+	await expectNoSidewaysScroll(page);
+	await chooseScenario(page, 'old-helper');
+	await page.goto('/updates?art=os');
+	await expect(page.getByText('Für die Lücken ist der Update-Helfer zu alt.').first()).toBeVisible();
+	await chooseScenario(page, 'healthy');
+	await page.goto('/updates?art=os');
+	await view.uncheck();
+	await expect(page.getByText(/Lücken, höchster Score/)).toHaveCount(0);
+});
+
 test('OS-Update eines Containers, danach zurückrollen', async ({ page }) => {
 	test.setTimeout(90_000);
 	await open(page);
 	await page.getByRole('checkbox', { name: /Grafana/ }).check();
 	await page.getByRole('button', { name: 'Jetzt aktualisieren' }).click();
 	const result = page.getByRole('region', { name: 'Letzter Lauf' });
+	await expect(page).toHaveURL(/art=os/);
 	await expect(result).toContainText('14 Pakete aktualisiert, Container neu gestartet', { timeout: 45_000 });
 	await expect(page.getByRole('region', { name: 'Snapshots von Updates' })).toContainText('vor-os-update-');
 	await expectNoSidewaysScroll(page);

@@ -1,6 +1,6 @@
 import type { HelperJob, JobState, JobStep } from '../../types.ts';
 import type { DemoHost, DemoScenario } from '../proxmox/demo.ts';
-import { HelperError, type HelperContainer, type HelperOrder, type HelperSource, type HelperSystem } from './source.ts';
+import { HelperError, type HelperContainer, type HelperOrder, type HelperPackage, type HelperSource, type HelperSystem } from './source.ts';
 
 interface DemoApp {
 	node: string;
@@ -28,12 +28,44 @@ const apps: Record<number, DemoApp> = {
 	304: { node: 'pve-3', script: 'freshrss', installed: '1.27.1', retired: true }
 };
 
+/** Packages from one source, which all get the same versions */
+const from = (source: string, before: string, after: string, names: string[], security = false): HelperPackage[] =>
+	names.map((name) => ({ name, from: before, to: after, security, foreign: false, source, sourceFrom: before, sourceTo: after }));
+
+const openssl = from('openssl', '3.5.1-1', '3.5.4-1~deb13u2', ['libssl3t64', 'openssl'], true);
+const curl = (...names: string[]) => from('curl', '8.14.1-2', '8.14.1-2+deb13u2', names, true);
+const basics = [
+	...from('systemd', '257.7-1', '257.9-1~deb13u1', ['libpam-systemd', 'libsystemd-shared', 'libsystemd0', 'systemd', 'systemd-sysv', 'udev']),
+	...from('base-files', '13.8', '13.8+deb13u2', ['base-files']),
+	...from('tzdata', '2025b-4', '2025b-4+deb13u1', ['tzdata'])
+];
+const libraries = [
+	...from('gnutls28', '3.8.9-3', '3.8.9-3+deb13u1', ['libgnutls30t64']),
+	...from('sqlite3', '3.46.1-7', '3.46.1-7+deb13u1', ['libsqlite3-0'])
+];
+const grafana: HelperPackage = { name: 'grafana', from: '12.3.0', to: '12.3.1', security: false, foreign: true, source: null, sourceFrom: null, sourceTo: null };
+
 /** Waiting packages of the system. A container that is missing here is up to date. */
 const systems: Record<number, Partial<HelperSystem>> = {
-	102: { packages: 9, security: 1 },
-	105: { packages: 14, security: 3, other: ['grafana'] },
-	202: { packages: 22, security: 5 },
-	203: { name: 'Debian 12', packages: 6 },
+	102: { list: [...basics, ...curl('libcurl4t64')] },
+	105: { list: [...basics, ...libraries, ...openssl, ...from('sudo', '1.9.16p2-2', '1.9.16p2-3+deb13u1', ['sudo'], true), grafana] },
+	202: {
+		list: [
+			...basics, ...libraries, ...openssl, ...curl('curl', 'libcurl4t64'),
+			...from('libpng1.6', '1.6.48-1', '1.6.48-1+deb13u1', ['libpng16-16t64'], true),
+			...from('glibc', '2.41-12', '2.41-12+deb13u1', ['libc-bin', 'libc6', 'locales']),
+			...from('perl', '5.40.1-6', '5.40.1-6+deb13u1', ['perl', 'perl-base', 'perl-modules-5.40']),
+			...from('bash', '5.2.37-2', '5.2.37-2+deb13u1', ['bash'])
+		]
+	},
+	203: {
+		name: 'Debian 12',
+		list: [
+			...from('systemd', '252.38-1~deb12u1', '252.39-1~deb12u1', ['libsystemd0', 'systemd', 'systemd-sysv', 'udev']),
+			...from('base-files', '12.4+deb12u11', '12.4+deb12u12', ['base-files']),
+			...from('tzdata', '2025b-0+deb12u1', '2025b-0+deb12u2', ['tzdata'])
+		]
+	},
 	303: { name: 'Ubuntu 24.04', error: 'sources' },
 	304: { supported: false }
 };
@@ -159,7 +191,7 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 
 			step('update');
 			if (isOs) {
-				const { packages = 0 } = patched.has(job.vmid) ? {} : (systems[job.vmid] ?? {});
+				const packages = patched.has(job.vmid) ? 0 : (systems[job.vmid]?.list?.length ?? 0);
 				await say(`== OS-Update von ${app?.script}`);
 				await say('Reading package lists...', 1);
 				await say(`${packages} upgraded, 0 newly installed, 0 to remove and 0 not upgraded.`);
@@ -259,9 +291,16 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 				.filter(([vmid, app]) => app.node === node && host.isRunning(Number(vmid)))
 				.map(([key]): HelperSystem => {
 					const vmid = Number(key);
-					const standard = { vmid, supported: true, name: 'Debian 13', packages: 0, security: 0, other: [], error: null, checkedAt: now() - 3_600 };
-					const own = systems[vmid];
-					return { ...standard, ...own, ...(patched.has(vmid) ? { packages: 0, security: 0, other: [], error: null } : {}) };
+					const { list = [], ...own } = patched.has(vmid) ? { name: systems[vmid]?.name ?? 'Debian 13' } : (systems[vmid] ?? {});
+					const waiting = list ?? [];
+					return {
+						vmid, supported: true, name: 'Debian 13', error: null, checkedAt: now() - 3_600,
+						packages: waiting.length,
+						security: waiting.filter((entry) => entry.security).length,
+						other: waiting.filter((entry) => entry.foreign).map((entry) => entry.name),
+						list: getScenario() === 'old-helper' && node === 'pve-2' ? null : waiting,
+						...own
+					};
 				});
 		},
 		async containerLog(node, vmid) {

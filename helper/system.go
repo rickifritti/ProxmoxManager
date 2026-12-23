@@ -21,12 +21,20 @@ timeout -k 30 3000 apt-get -y -o DPkg::Lock::Timeout=300 -o Dpkg::Options::=--fo
 [ -z "$incomplete" ] || exit 76`
 
 	systemMarker = "@@proxmoxmanager-packages@@"
+	sourceMarker = "@@proxmoxmanager-sources@@"
 	// Only looks: -s changes nothing. The list of available packages is loaded before.
+	// The last part tells which source each package was built from: security notices name only that.
 	systemCheckScript = aptEnvironment + `. /etc/os-release
 printf 'ID=%s\nVERSION=%s\n' "$ID" "$VERSION_ID"
 timeout 45 apt-get -qq -o APT::Update::Error-Mode=any update >/dev/null 2>&1 || echo INCOMPLETE=1
 echo '` + systemMarker + `'
-apt-get -s --with-new-pkgs upgrade`
+updates=$(apt-get -s --with-new-pkgs upgrade)
+code=$?
+printf '%s\n' "$updates"
+echo '` + sourceMarker + `'
+dpkg-query -W -f 'Installed: ${Package} ${Version} ${source:Package} ${source:Version}\n' 2>/dev/null
+apt-cache show $(printf '%s\n' "$updates" | sed -n 's/^Inst \([a-z0-9][a-z0-9+.-]*\).*/\1/p') 2>/dev/null | grep -E '^(Package|Version|Source): '
+exit $code`
 
 	// A restart is needed if the system says so, or if programs still use a library that has been replaced.
 	restartScript = `if [ -e /var/run/reboot-required ] || grep -qsE ' /(usr/)?lib/.*[.]so[^ ]* [(]deleted[)]$' /proc/[0-9]*/maps; then echo yes; else echo no; fi`
@@ -47,16 +55,82 @@ type SystemInfo struct {
 	Security  int    `json:"security"`
 	// Other holds packages that do not come from Debian or Ubuntu. These are often apps.
 	Other []string `json:"other,omitempty"`
-	Error string   `json:"error,omitempty"`
+	// List holds every waiting package, up to maxPackages.
+	List  []Package `json:"list,omitempty"`
+	Error string    `json:"error,omitempty"`
 	// CheckedAt is 0 until the container has been looked at.
 	CheckedAt int64 `json:"checkedAt"`
 }
 
+// Package is one waiting package. The sources are empty if they are not known.
+type Package struct {
+	Name string `json:"name"`
+	// From is empty for a package that is new.
+	From     string `json:"from,omitempty"`
+	To       string `json:"to"`
+	Security bool   `json:"security,omitempty"`
+	// Foreign packages do not come from Debian or Ubuntu.
+	Foreign    bool   `json:"foreign,omitempty"`
+	Source     string `json:"source,omitempty"`
+	SourceFrom string `json:"sourceFrom,omitempty"`
+	SourceTo   string `json:"sourceTo,omitempty"`
+}
+
+const maxPackages = 1000
+
 var (
-	systemVersion = regexp.MustCompile(`^[0-9][0-9.]{0,9}$`)
-	packageLine   = regexp.MustCompile(`^Inst ([a-z0-9][a-z0-9+.:-]{0,80}) (?:\[[^\]]*\] )?\(\S+ ([^\[)]*)`)
-	packageCount  = regexp.MustCompile(`(?m)^(\d{1,6}) upgraded, (\d{1,6}) newly installed`)
+	systemVersion  = regexp.MustCompile(`^[0-9][0-9.]{0,9}$`)
+	packageLine    = regexp.MustCompile(`^Inst ([a-z0-9][a-z0-9+.:-]{0,80}) (?:\[([^\]]*)\] )?\((\S+) ([^\[)]*)`)
+	packageName    = regexp.MustCompile(`^[a-z0-9][a-z0-9+.-]{0,80}$`)
+	packageVersion = regexp.MustCompile(`^[0-9][A-Za-z0-9.+~:-]{0,100}$`)
+	sourceLine     = regexp.MustCompile(`^(\S+)(?: \((\S+)\))?$`)
+	packageCount   = regexp.MustCompile(`(?m)^(\d{1,6}) upgraded, (\d{1,6}) newly installed`)
 )
+
+// origin is the source package and its version.
+type origin struct{ name, version string }
+
+func (o origin) valid() bool {
+	return packageName.MatchString(o.name) && packageVersion.MatchString(o.version)
+}
+
+// parseSources returns the origin of each package. The keys are "name version".
+func parseSources(output string) map[string]origin {
+	origins := map[string]origin{}
+	var name, number, source string
+	keep := func() {
+		if name == "" || number == "" {
+			return
+		}
+		// Without this line, or without a version in it, the source is called the same.
+		from := origin{name, number}
+		if match := sourceLine.FindStringSubmatch(source); match != nil {
+			from.name = match[1]
+			if match[2] != "" {
+				from.version = match[2]
+			}
+		}
+		origins[name+" "+number] = from
+	}
+	for line := range strings.Lines(output) {
+		key, value, _ := strings.Cut(strings.TrimSpace(line), ": ")
+		switch key {
+		case "Installed":
+			if fields := strings.Fields(value); len(fields) == 4 {
+				origins[fields[0]+" "+fields[1]] = origin{fields[2], fields[3]}
+			}
+		case "Package":
+			keep()
+			name, number, source = value, "", ""
+		case "Version":
+			number = value
+		case "Source":
+			source = value
+		}
+	}
+	keep()
+	return origins
+}
 
 func parseSystem(output string) SystemInfo {
 	info := SystemInfo{Supported: true}
@@ -70,17 +144,35 @@ func parseSystem(output string) SystemInfo {
 	if info.Name != "" && systemVersion.MatchString(fields["VERSION"]) {
 		info.Name += " " + fields["VERSION"]
 	}
+	packages, sources, _ := strings.Cut(packages, "\n"+sourceMarker+"\n")
+	origins := parseSources(sources)
 	for line := range strings.Lines(packages) {
 		match := packageLine.FindStringSubmatch(line)
 		if match == nil {
 			continue
 		}
 		info.Packages++
-		if strings.Contains(strings.ToLower(match[2]), "security") {
+		waiting := Package{Name: match[1], From: match[2], To: match[3]}
+		waiting.Security = strings.Contains(strings.ToLower(match[4]), "security")
+		waiting.Foreign = !strings.HasPrefix(match[4], "Debian") && !strings.HasPrefix(match[4], "Ubuntu")
+		if waiting.Security {
 			info.Security++
 		}
-		if !strings.HasPrefix(match[2], "Debian") && !strings.HasPrefix(match[2], "Ubuntu") && len(info.Other) < 5 {
+		if waiting.Foreign && len(info.Other) < 5 {
 			info.Other = append(info.Other, match[1])
+		}
+		name, _, _ := strings.Cut(waiting.Name, ":")
+		if to := origins[name+" "+waiting.To]; to.valid() {
+			from := origins[name+" "+waiting.From]
+			// Compared is only what comes from the same source.
+			if waiting.From == "" {
+				waiting.Source, waiting.SourceTo = to.name, to.version
+			} else if from.valid() && from.name == to.name {
+				waiting.Source, waiting.SourceFrom, waiting.SourceTo = to.name, from.version, to.version
+			}
+		}
+		if len(info.List) < maxPackages {
+			info.List = append(info.List, waiting)
 		}
 	}
 	// Nothing found, but not everything was asked: that is not the same as "up to date".

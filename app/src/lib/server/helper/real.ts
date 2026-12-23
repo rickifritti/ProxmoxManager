@@ -2,7 +2,7 @@ import { Agent, request } from 'node:https';
 import type { BackupChoice, HelperJob, JobState, JobStep } from '../../types.ts';
 import type { HelperConfig } from '../config.ts';
 import { isCertificateError } from '../proxmox/client.ts';
-import { HelperError, type HelperContainer, type HelperSource, type HelperSystem, type LogChunk } from './source.ts';
+import { HelperError, type HelperContainer, type HelperPackage, type HelperSource, type HelperSystem, type LogChunk } from './source.ts';
 
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
@@ -56,6 +56,17 @@ function parseContainer(row: Raw): HelperContainer {
 	};
 }
 
+const parsePackage = (row: Raw): HelperPackage => ({
+	name: String(row.name),
+	from: text(row.from),
+	to: String(row.to),
+	security: row.security === true,
+	foreign: row.foreign === true,
+	source: text(row.source),
+	sourceFrom: text(row.sourceFrom),
+	sourceTo: text(row.sourceTo)
+});
+
 function parseSystem(row: Raw): HelperSystem {
 	return {
 		vmid: Number(row.vmid),
@@ -64,6 +75,7 @@ function parseSystem(row: Raw): HelperSystem {
 		packages: Number(row.packages) || 0,
 		security: Number(row.security) || 0,
 		other: Array.isArray(row.other) ? row.other.map(String) : [],
+		list: Array.isArray(row.list) ? row.list.filter(isRaw).map(parsePackage) : null,
 		error: text(row.error),
 		checkedAt: Number(row.checkedAt) || null
 	};

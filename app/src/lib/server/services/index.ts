@@ -21,6 +21,7 @@ import type {
 	Result,
 	Schedule,
 	ScheduleSpec,
+	SecurityInfo,
 	Service,
 	Snapshot,
 	Task,
@@ -30,7 +31,7 @@ import { networkInterfaces } from 'node:os';
 import { cached } from '../cache.ts';
 import { getConfig } from '../config.ts';
 import { getDb, openDatabase } from '../db/index.ts';
-import { getAllServiceSettings, getBackupChoice, getBackupDays, getPoolLimit, getSkippedVersion, getSnapshotDays } from '../db/settings.ts';
+import { getAllServiceSettings, getBackupChoice, getBackupDays, getExpertView, getPoolLimit, getSkippedVersion, getSnapshotDays } from '../db/settings.ts';
 import { createDemoSource, type DemoScenario } from '../proxmox/demo.ts';
 import { createDemoHelper, demoReleases } from '../helper/demo.ts';
 import { createRealHelper } from '../helper/real.ts';
@@ -54,6 +55,8 @@ import { createSchedules, scheduledChoice, scheduleAttention, type LaunchResult,
 import { createPower, Refused, type Power } from './power.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
 import { backupStorage, createUpdates, type Updates } from './updates.ts';
+import { demoWeb } from './vulnerabilities-demo.ts';
+import { createVulnerabilities, type Vulnerabilities } from './vulnerabilities.ts';
 
 let demoScenario: DemoScenario = 'problems';
 export const getDemoScenario = () => demoScenario;
@@ -137,6 +140,20 @@ function getUpdates(): Updates {
 		});
 	}
 	return updates;
+}
+
+let vulnerabilities: Vulnerabilities | undefined;
+/** The security holes that the waiting packages close, by VMID. null: the user has not switched this on. */
+export function loadSecurity(services: Service[]): Record<number, SecurityInfo> | null {
+	if (!getExpertView(getDb())) return null;
+	getSource();
+	vulnerabilities ??= createVulnerabilities(getDb(), demo ? demoWeb : fetch);
+	return Object.fromEntries(
+		services.flatMap((service) => {
+			const system = service.os?.state === 'available' ? getUpdates().system(service) : undefined;
+			return system ? [[service.vmid, vulnerabilities!.view(system)]] : [];
+		})
+	);
 }
 
 let backups: Backups | undefined;

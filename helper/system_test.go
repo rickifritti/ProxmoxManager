@@ -16,6 +16,21 @@ Inst base-files [13.8] (13.8+deb13u2 Debian:13.2/stable [amd64]) []
 Inst grafana [12.3.0] (12.3.1 grafana stable:stable [amd64])
 Inst libneu (1.0 Debian:13.2/stable, Debian-Security:13/stable-security [amd64])
 Conf libssl3t64 (3.5.4-1 Debian-Security:13/stable-security [amd64])
+` + sourceMarker + `
+Installed: base-files 13.8 base-files 13.8
+Installed: libssl3t64 3.5.1-1 openssl 3.5.1-1
+Installed: grafana 12.3.0 grafana 12.3.0
+Package: libssl3t64
+Source: openssl
+Version: 3.5.4-1
+Package: libssl3t64
+Source: openssl
+Version: 3.5.1-1
+Package: base-files
+Version: 13.8+deb13u2
+Package: libneu
+Version: 1.0
+Source: neu (1.0~rc1)
 `
 
 func osRequest(backup string) string {
@@ -27,6 +42,15 @@ func TestParseSystem(t *testing.T) {
 	got := parseSystem(systemOutput)
 	if got.Name != "Debian 13" || got.Packages != 4 || got.Security != 2 || !slices.Equal(got.Other, []string{"grafana"}) || got.Error != "" {
 		t.Errorf("%+v", got)
+	}
+	want := []Package{
+		{Name: "libssl3t64", From: "3.5.1-1", To: "3.5.4-1", Security: true, Source: "openssl", SourceFrom: "3.5.1-1", SourceTo: "3.5.4-1"},
+		{Name: "base-files", From: "13.8", To: "13.8+deb13u2", Source: "base-files", SourceFrom: "13.8", SourceTo: "13.8+deb13u2"},
+		{Name: "grafana", From: "12.3.0", To: "12.3.1", Foreign: true},
+		{Name: "libneu", To: "1.0", Security: true, Source: "neu", SourceTo: "1.0~rc1"},
+	}
+	if !slices.Equal(got.List, want) {
+		t.Errorf("%+v", got.List)
 	}
 	ubuntu := parseSystem("ID=ubuntu\nVERSION=24.04\n" + systemMarker + "\nInst bash [5.2] (5.3 Ubuntu:24.04/noble-updates, Ubuntu:24.04/noble-security [amd64])\n")
 	if ubuntu.Name != "Ubuntu 24.04" || ubuntu.Packages != 1 || ubuntu.Security != 1 || ubuntu.Other != nil {
@@ -151,6 +175,14 @@ func TestCheckOnARealSystem(t *testing.T) {
 	got := parseSystem(string(out))
 	if want := strings.Count(string(out), "\nInst "); got.Packages != want || !strings.Contains(got.Name, " ") {
 		t.Errorf("%d Pakete erwartet: %+v", want, got)
+	}
+	for _, waiting := range got.List {
+		if !waiting.Foreign && waiting.Source == "" {
+			t.Errorf("Quellpaket fehlt: %+v", waiting)
+		}
+	}
+	if !strings.Contains(string(out), "\nInstalled: dpkg ") {
+		t.Error("Die Quellen der installierten Pakete fehlen")
 	}
 	if out, err := exec.Command("sh", "-c", restartScript).Output(); err != nil || !slices.Contains([]string{"yes", "no"}, strings.TrimSpace(string(out))) {
 		t.Errorf("%v %q", err, out)

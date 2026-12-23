@@ -41,6 +41,23 @@ Das entspricht `apt update` und `apt upgrade`. Bei jedem Container steht, wie vi
 - **Eigene Einstellungen** in den Dateien des Systems bleiben erhalten.
 - **Neue Hauptversion**, zum Beispiel von Debian 12 auf 13: Das macht ProxmoxManager nicht.
 
+### Profi-Ansicht
+
+<img src="bilder/profi-ansicht.png" width="640" alt="Profi-Ansicht mit Lücken, Scores und Markierung für schon ausgenutzte Lücken">
+
+Der Schalter steht im Reiter „OS“ und ist am Anfang aus. Ist er an, siehst du bei jedem Container, welche bekannten Sicherheitslücken (CVE) das Update schließt. Aufgeklappt steht dort jedes Paket mit alter und neuer Version.
+
+| Anzeige | Bedeutung |
+|---|---|
+| **Score** | Wie schlimm die Lücke sein kann, von 0 bis 10 (CVSS 3). Ab 9 kritisch, ab 7 hoch, ab 4 mittel |
+| **Wird schon ausgenutzt** | Angreifer nutzen die Lücke bereits, laut der [Liste der US-Behörde CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog). Hier zuerst aktualisieren |
+| **Unbekannt** | Es gibt keine Daten, zum Beispiel bei Paketen, die nicht von Debian oder Ubuntu kommen |
+
+- **Der Score ist kein Urteil über deinen Container.** Er sagt nicht, ob die Lücke dich dort wirklich trifft.
+- **Was nach draußen geht:** Namen und Versionen der Pakete an [OSV.dev](https://osv.dev), eine offene Datenbank von Google. Namen und Adressen deiner Container nicht. Ist die Ansicht aus, wird nichts abgefragt.
+- **Lücken im Kernel** zählen nicht mit, weil Container den Kernel vom Host nutzen.
+- **Nur OS:** Für die Apps selbst gibt es keine vergleichbar vollständige Quelle.
+
 ## Vorher sichern und zurückrollen
 
 | Auswahl | Dauer | Zurück geht es |
@@ -101,4 +118,5 @@ Läuft ein Dienst nach einem geplanten Update nicht mehr, holt ProxmoxManager de
 | Bitte selbst machen | Das Update stellt Fragen. Gib in der Konsole des Containers `update` ein |
 | Der Update-Befehl ist veraltet | [So reparierst du ihn](update-helfer.md#der-update-befehl-ist-veraltet) |
 | Nicht alle Paketquellen haben geantwortet | Eine Quelle im Container ist nicht erreichbar oder veraltet. `apt update` in seiner Konsole zeigt, welche |
+| Für die Lücken ist der Update-Helfer zu alt | Aktualisiere ihn unter „Einstellungen“ > „Update-Helfer“ |
 | Meldungen zum Update-Helfer | [Update-Helfer: Wenn etwas nicht klappt](update-helfer.md#wenn-etwas-nicht-klappt) |

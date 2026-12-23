@@ -2,6 +2,19 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.6.0
+
+**Wichtig:** Aktualisiere danach auch die Update-Helfer, unter „Einstellungen“ > „Update-Helfer“. Ohne das zeigt die Profi-Ansicht nichts an.
+
+### Neu
+
+- **Profi-Ansicht für OS-Updates:** Zeigt pro Paket, welche Sicherheitslücken (CVE) ein Update schließt, mit Score und Link. Lücken, die schon ausgenutzt werden, sind markiert.
+- Der Schalter steht unter „Updates“ > „OS“ und ist am Anfang aus. Ist er an, gehen Namen und Versionen der Pakete an OSV.dev.
+
+### Behoben
+
+- Nach dem Start von OS-Updates bleibt die Seite im Reiter „OS“.
+
 ## v0.5.1
 
 ### Geändert

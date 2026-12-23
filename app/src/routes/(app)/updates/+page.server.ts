@@ -1,5 +1,7 @@
 import { fail } from '@sveltejs/kit';
-import { cancelBulk, dismissBulk, loadBulk, loadHome, startBulk } from '#lib/server/services/index.ts';
+import { getDb } from '#lib/server/db/index.ts';
+import { setExpertView } from '#lib/server/db/settings.ts';
+import { cancelBulk, dismissBulk, loadBulk, loadHome, loadSecurity, startBulk } from '#lib/server/services/index.ts';
 import { noOsReason, noUpdateReason } from '#lib/updates.ts';
 import { parseBulk } from '#lib/server/services/input.ts';
 import { Refused } from '#lib/server/services/power.ts';
@@ -18,6 +20,7 @@ export const load: PageServerLoad = async ({ url }) => {
 			const reason = kind === 'os' ? noOsReason(service) : noUpdateReason(service);
 			return reason ? [{ vmid: service.vmid, title: service.title, icon: service.icon, reason }] : [];
 		}),
+		security: kind === 'os' ? loadSecurity(home.value.services) : null,
 		...(await loadBulk(home.value))
 	};
 };
@@ -34,6 +37,7 @@ export const actions: Actions = {
 			throw error;
 		}
 	},
+	expert: async ({ request }) => setExpertView(getDb(), (await request.formData()).get('expert') === 'on'),
 	cancel: () => cancelBulk(),
 	dismiss: () => dismissBulk()
 };
