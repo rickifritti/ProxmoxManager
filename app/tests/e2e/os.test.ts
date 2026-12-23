@@ -18,11 +18,12 @@ test('Reiter trennen Apps und OS', async ({ page }) => {
 	await page.getByRole('checkbox', { name: /Mealie/ }).check();
 	await expect(page.getByText('1 Update, 1 mit Snapshot')).toBeVisible();
 	await page.getByRole('link', { name: 'OS · 4' }).click();
-	await expect(page.getByText('Noch nichts gewählt')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Jetzt aktualisieren' })).toHaveCount(0);
 	await expect(page.getByText('Debian 13 · 14 Pakete, davon 3 Sicherheitsupdates')).toBeVisible();
 	await expect(page.getByText('Dabei sind auch Pakete aus anderen Quellen: grafana')).toBeVisible();
+	await page.getByText('Unbekannt, ob es ein Update gibt').click();
 	await expect(page.getByText('Nicht alle Paketquellen des Containers haben geantwortet.')).toBeVisible();
-	await page.getByRole('button', { name: 'Alle mit Updates' }).click();
+	await page.getByRole('button', { name: 'Alle auswählen' }).click();
 	await expect(page.getByText('4 OS-Updates, 3 mit Snapshot, 1 mit Backup')).toBeVisible();
 	await expectNoSidewaysScroll(page);
 	await page.getByText(/^Hier gehen keine OS-Updates/).click();

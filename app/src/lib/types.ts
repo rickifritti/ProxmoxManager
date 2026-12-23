@@ -324,6 +324,8 @@ export interface BulkItem {
 	title: string;
 	backup: BackupChoice;
 	state: BulkItemState;
+	/** Only while it is running, and once the helper has said so */
+	step?: JobStep;
 	/** Why it did not end well */
 	problem: Problem | null;
 	change: { from: string; to: string } | null;

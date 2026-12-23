@@ -20,9 +20,11 @@ VMs, die Proxmox-Hosts und den Container `proxmoxmanager` selbst aktualisierst d
 
 <img src="bilder/updates.png" width="640" alt="Seite Updates, Reiter Apps mit ausgewählten Containern">
 
-1. Container anhaken, oder „Alle mit Updates“.
-2. Wählen, was vorher passiert: **Snapshot**, **Backup** oder **Nichts**.
+1. Container anhaken, oder „Alle auswählen“.
+2. Rechts daneben wählen, was vorher passiert: **Snapshot**, **Backup** oder **Ohne Sicherung**. Für alle auf einmal geht es unten bei „Optionen für diesen Lauf“.
 3. „Jetzt aktualisieren“. Die Container kommen nacheinander dran, nie zwei gleichzeitig.
+
+Der Balken zeigt, wie weit der Lauf ist, und darunter siehst du den Schritt des aktuellen Containers: Prüfen, Sichern, Update, Funktionscheck. Das gilt auch für Läufe nach Zeitplan.
 
 Einen einzelnen Container aktualisierst du auch auf seiner Seite. Dort siehst du das Protokoll live und legst fest, welche Sicherung für ihn normalerweise gilt.
 

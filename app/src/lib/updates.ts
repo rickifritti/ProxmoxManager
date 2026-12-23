@@ -1,4 +1,4 @@
-import type { BackupChoice, BulkItem, BulkItemState, HelperJob, JobStep, JobType, OsInfo, UpdateKind, ScheduleBackup } from './types.ts';
+import type { BackupChoice, BulkItem, BulkItemState, BulkRun, HelperJob, JobStep, JobType, OsInfo, UpdateKind, ScheduleBackup } from './types.ts';
 
 export const backupText: Record<BackupChoice, { label: string; hint: string }> = {
 	snapshot: { label: 'Snapshot', hint: 'Dauert Sekunden. Danach geht Zurückrollen mit einem Klick.' },
@@ -40,6 +40,28 @@ export const jobSteps: Record<JobType, JobStep[]> = {
 type Kinded = Pick<HelperJob, 'type' | 'kind'>;
 export const stepsOf = ({ type, kind, step }: Kinded & Pick<HelperJob, 'step'>): JobStep[] =>
 	type === 'update' && step === 'rollback' ? [...jobSteps.update, 'rollback'] : type === 'update' && kind === 'os' ? ['check', 'backup', 'update', 'restart', 'verify'] : jobSteps[type];
+export type StepJob = Pick<HelperJob, 'type' | 'kind' | 'step' | 'state' | 'error'>;
+export function stepState(job: StepJob, step: JobStep): 'done' | 'now' | 'failed' | 'open' {
+	const steps = stepsOf(job);
+	const [index, current] = [steps.indexOf(step), steps.indexOf(job.step)];
+	// An update only gets to this step because the check has failed.
+	if (job.type === 'update' && job.step === 'rollback') {
+		if (step === 'verify') return 'failed';
+		if (index === current && job.error === 'rolled_back') return 'done';
+	}
+	if (index !== current) return index < current ? 'done' : 'open';
+	return job.state === 'running' ? 'now' : job.state === 'done' ? 'done' : 'failed';
+}
+/** How much of a run is done, from 0 to 1. The steps of the current container count too. */
+export function runShare({ items, kind }: Pick<BulkRun, 'items' | 'kind'>): number {
+	const done = items.reduce((sum, { state, step }) => {
+		if (state === 'waiting') return sum;
+		if (state !== 'running') return sum + 1;
+		const steps = stepsOf({ type: 'update', kind, step: step ?? 'check' });
+		return sum + Math.max(steps.indexOf(step ?? 'check'), 0) / steps.length;
+	}, 0);
+	return items.length === 0 ? 1 : done / items.length;
+}
 export const jobName = ({ type, kind }: Kinded): string => (type === 'update' && kind === 'os' ? 'OS-Update' : jobText[type].name);
 
 export const isUpdateKind = (value: unknown): value is UpdateKind => value === 'app' || value === 'os';

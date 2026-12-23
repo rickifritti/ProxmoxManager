@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Check from '@lucide/svelte/icons/circle-check';
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
-	import Dot from '@lucide/svelte/icons/circle';
 	import Loader from '@lucide/svelte/icons/loader-circle';
 	import Undo from '@lucide/svelte/icons/undo-2';
 	import Update from '@lucide/svelte/icons/circle-arrow-up';
@@ -12,8 +11,9 @@
 	import { getControl } from '#lib/control.svelte.ts';
 	import type { FormSubmit } from '#lib/forms.ts';
 	import { formatShortDate, formatSpan } from '#lib/format.ts';
-	import { backupText, jobName, jobText, noUpdateReason, osResult, osText, stepsOf, stepText } from '#lib/updates.ts';
+	import { backupText, jobName, jobText, noUpdateReason, osResult, osText } from '#lib/updates.ts';
 	import type { BackupChoice, Job, Problem, Service } from '#lib/types.ts';
+	import JobSteps from './JobSteps.svelte';
 	import JobLog from './JobLog.svelte';
 
 	let {
@@ -94,17 +94,6 @@
 		const change = job.changes[0];
 		return change ? `Aktualisiert von ${change.from} auf ${change.to}` : 'Fertig, die Version hat sich nicht geändert';
 	}
-	function stepState(job: Job, index: number): 'done' | 'now' | 'failed' | 'open' {
-		const steps = stepsOf(job);
-		const current = steps.indexOf(job.step);
-		// It got this far because the check has failed.
-		if (job.type === 'update' && job.step === 'rollback') {
-			if (steps[index] === 'verify') return 'failed';
-			if (index === current && job.error === 'rolled_back') return 'done';
-		}
-		if (index !== current) return index < current ? 'done' : 'open';
-		return job.state === 'running' ? 'now' : job.state === 'done' ? 'done' : 'failed';
-	}
 	/** How this update can be undone. Said plainly, also when it cannot. */
 	function wayBack(job: Job): string {
 		if (job.type === 'rollback') return '';
@@ -179,18 +168,7 @@
 			</div>
 
 			{#if latest.state !== 'done'}
-				<ol class="mt-4 grid grid-cols-2 gap-2 sm:flex sm:gap-6">
-					{#each stepsOf(latest) as step, index (step)}
-						{const state = $derived(stepState(latest, index))}
-						<li class="flex items-center gap-1.5 text-sm {state === 'open' ? 'text-soft' : 'font-medium'}" aria-current={state === 'now' ? 'step' : undefined}>
-							{#if state === 'done'}<Check size={16} class="text-good" aria-label="Erledigt:" />
-							{:else if state === 'now'}<Loader size={16} class="animate-spin" aria-label="Läuft:" />
-							{:else if state === 'failed'}<X size={16} class={latest.state === 'failed' ? 'text-bad' : 'text-warn'} aria-label="Hier war Schluss:" />
-							{:else}<Dot size={16} class="opacity-40" aria-hidden="true" />{/if}
-							{stepText[step]}
-						</li>
-					{/each}
-				</ol>
+				<div class="mt-4"><JobSteps job={latest} /></div>
 			{/if}
 
 			{#if update.rollback || (latest.problem && !running)}

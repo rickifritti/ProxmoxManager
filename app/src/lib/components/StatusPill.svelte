@@ -7,7 +7,8 @@
 	import X from '@lucide/svelte/icons/circle-x';
 	import type { Tone } from '#lib/types.ts';
 
-	let { tone, label, busy = false }: { tone: Tone; label: string; busy?: boolean } = $props();
+	/** quiet: "good" is only a small dot, so that problems stand out in a long list. */
+	let { tone, label, busy = false, quiet = false }: { tone: Tone; label: string; busy?: boolean; quiet?: boolean } = $props();
 
 	// Only what needs attention gets a coloured background.
 	const looks = {
@@ -18,11 +19,14 @@
 		unknown: { icon: Help, css: 'text-soft' }
 	};
 	const look = $derived(looks[tone]);
+	const dot = $derived(quiet && tone === 'good' && !busy);
 </script>
 
-<span class="inline-flex items-center gap-1.5 py-1 text-sm font-medium {busy ? 'text-ink' : look.css}">
+<span class="inline-flex items-center gap-1.5 py-1 text-sm font-medium {busy ? 'text-ink' : dot ? 'text-soft' : look.css}">
 	{#if busy}
 		<Loader size={16} class="animate-spin" aria-hidden="true" />
+	{:else if dot}
+		<span class="mr-0.5 size-2 rounded-full bg-good"></span>
 	{:else}
 		<look.icon size={16} aria-hidden="true" />
 	{/if}

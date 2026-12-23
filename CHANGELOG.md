@@ -2,6 +2,15 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.5.1
+
+### Geändert
+
+- **Seite „Updates“ aufgeräumt:** Die Container mit Updates stehen jetzt ganz oben, alles andere ist eingeklappt.
+- **Fortschritt bei laufenden Updates:** Ein Balken und die Schritte Prüfen, Sichern, Update und Funktionscheck zeigen, wo der Lauf gerade ist.
+- Die Sicherung wählst du direkt rechts neben dem Container. „Für alle“ und „bei einem Fehler“ stehen unter „Optionen für diesen Lauf“.
+- **Übersicht ruhiger:** Meldungen brauchen weniger Platz und lassen sich ganz antippen. Was läuft, hat nur noch einen grünen Punkt, damit Probleme mehr auffallen. Absichtlich ausgeschaltete Dienste sind eingeklappt.
+
 ## v0.5.0
 
 ### Neu

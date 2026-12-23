@@ -10,36 +10,46 @@ async function open(page: Page) {
 	await expect(page.getByRole('checkbox', { name: /Mealie/ })).toBeVisible();
 }
 const start = (page: Page) => page.getByRole('button', { name: 'Jetzt aktualisieren' });
-const backup = (page: Page, title: string, name: string) => page.getByRole('group', { name: `${title} vorher sichern` }).getByRole('radio', { name });
+const backup = (page: Page, title: string) => page.getByRole('combobox', { name: `${title} vorher sichern` });
 
-test('Auswahl, Schnellwahl und Zusammenfassung vor dem Start', async ({ page }) => {
+test('Auswahl, Optionen und Zusammenfassung vor dem Start', async ({ page }) => {
 	await open(page);
-	await expect(start(page)).toBeDisabled();
-	await page.getByRole('button', { name: 'Alle mit Updates' }).click();
-	await expect(page.getByText(/^5 Updates, 4 mit Snapshot, 1 mit Backup$/)).toBeVisible();
-	await expect(backup(page, 'Immich', 'Snapshot')).toBeDisabled();
-	await expect(backup(page, 'Immich', 'Backup')).toBeChecked();
+	await expect(start(page)).toHaveCount(0);
+	await page.getByRole('button', { name: 'Alle auswählen' }).click();
+	const summary = page.getByRole('status').filter({ hasText: 'Updates' });
+	await expect(summary).toHaveText('5 Updates, 4 mit Snapshot, 1 mit Backup');
+	await expect(backup(page, 'Immich')).toHaveValue('backup');
+	await expect(backup(page, 'Immich').locator('option[value=snapshot]')).toBeDisabled();
 	await expect(page.getByText('/mnt/fotos')).toBeVisible();
-	await page.getByRole('button', { name: 'Alle ohne' }).click();
-	await expect(page.getByText('5 Updates, 5 ohne Sicherung')).toBeVisible();
-	await page.getByRole('button', { name: 'Alle mit Snapshot' }).click();
-	await expect(page.getByText('5 Updates, 4 mit Snapshot, 1 mit Backup')).toBeVisible();
-	await page.getByRole('button', { name: 'Alle ohne' }).click();
-	await page.getByRole('button', { name: 'Meine Standards' }).click();
-	await expect(page.getByText('5 Updates, 4 mit Snapshot, 1 mit Backup')).toBeVisible();
+	await page.getByText('Optionen für diesen Lauf').click();
+	const all = page.getByRole('group', { name: 'Alle vorher sichern' });
+	await expect(all.getByRole('radio', { name: 'Wie beim Dienst' })).toBeChecked();
+	await all.getByText('Nichts', { exact: true }).click();
+	await expect(summary).toHaveText('5 Updates, 5 ohne Sicherung');
+	await all.getByText('Snapshot', { exact: true }).click();
+	await expect(summary).toHaveText('5 Updates, 4 mit Snapshot, 1 mit Backup');
 	await expectNoSidewaysScroll(page);
-	await page.getByRole('button', { name: 'Keine' }).click();
-	await expect(start(page)).toBeDisabled();
+	await backup(page, 'Mealie').selectOption('none');
+	await expect(summary).toHaveText('5 Updates, 3 mit Snapshot, 1 mit Backup, 1 ohne Sicherung');
+	await expect(all.getByRole('radio', { name: 'Snapshot' })).not.toBeChecked();
+	await all.getByText('Wie beim Dienst').click();
+	await expect(summary).toHaveText('5 Updates, 4 mit Snapshot, 1 mit Backup');
+	await page.getByRole('button', { name: 'Auswahl aufheben' }).click();
+	await expect(start(page)).toHaveCount(0);
 });
 
 test('Lauf mit Erfolg, Fehler, Eingabe und Bind-Mount', async ({ page }) => {
 	test.setTimeout(120_000);
 	await open(page);
+	await page.getByText('Unbekannt, ob es ein Update gibt').click();
 	for (const name of [/Mealie/, /Grafana/, /Nginx Proxy Manager/, /Jellyfin/]) await page.getByRole('checkbox', { name }).check();
 	await expect(page.getByText('4 Updates, 3 mit Snapshot, 1 mit Backup')).toBeVisible();
 	await start(page).click();
 	const run = page.getByRole('region', { name: 'Laufende Updates' });
 	await expect(run).toContainText('von 4 erledigt');
+	await expect(run.getByRole('listitem').filter({ hasText: 'Funktionscheck' })).not.toHaveCount(0);
+	await expect(run.locator('[aria-current=step]')).toContainText('Update', { timeout: 15_000 });
+	await expect(run.getByRole('progressbar')).not.toHaveAttribute('aria-valuenow', '0');
 	await expect(start(page)).toHaveCount(0);
 	// The run does not depend on the open page.
 	await page.goto('/');
@@ -74,6 +84,7 @@ test('Abbrechen, Sperren und Einstellung', async ({ page, context, baseURL }) =>
 	await page.getByLabel(/Update-Snapshots löschen nach/).blur();
 	await expect(page.getByText('Gespeichert.')).toBeVisible();
 	await page.goto('/updates');
+	await page.getByText('Snapshots von Updates').click();
 	await expect(page.getByText('löscht ihn nach 3 Tagen')).toBeVisible();
 	// The example snapshot is five days old, so it goes without anyone doing anything.
 	await expect(page.getByRole('region', { name: 'Snapshots von Updates' })).not.toContainText('Uptime Kuma', { timeout: 15_000 });

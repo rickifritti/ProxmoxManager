@@ -13,7 +13,7 @@ import { Refused } from '../../src/lib/server/services/power.ts';
 import { createDemoReleases } from '../../src/lib/server/services/releases.ts';
 import { createUpdates, type Updates } from '../../src/lib/server/services/updates.ts';
 import type { BackupChoice, Job, OnError } from '../../src/lib/types.ts';
-import { planText, resultText } from '../../src/lib/updates.ts';
+import { planText, resultText, runShare, stepState } from '../../src/lib/updates.ts';
 
 let scenario: DemoScenario;
 let db: DatabaseSync;
@@ -83,6 +83,32 @@ describe('Warteschlange', () => {
 		const [job] = (await updates.fetchJobs('pve-1')).filter((entry) => entry.vmid === 105);
 		expect(job).toMatchObject({ kind: 'os', changes: [] });
 		expect(job!.snapshot).toMatch(/^vor-os-update-/);
+	});
+	it('nennt den Schritt des laufenden Containers, und nur dort', async () => {
+		start([[203, 'snapshot'], 103]);
+		const seen = new Set<string>();
+		let share = 0;
+		await until(() => {
+			const run = bulk.latest()!;
+			for (const item of run.items) {
+				if (item.step) {
+					expect(item.state).toBe('running');
+					seen.add(item.step);
+				}
+			}
+			// The bar never goes back.
+			expect(runShare(run)).toBeGreaterThanOrEqual(share);
+			share = runShare(run);
+			return run.endedAt !== null;
+		});
+		expect([...seen]).toEqual(expect.arrayContaining(['update']));
+		expect(share).toBe(1);
+	});
+	it('zeigt beim automatischen Zurückrollen, was geklappt hat', () => {
+		const job = { type: 'update', kind: 'app', step: 'rollback', state: 'running', error: null } as const;
+		expect([stepState(job, 'update'), stepState(job, 'verify'), stepState(job, 'rollback')]).toEqual(['done', 'failed', 'now']);
+		expect(stepState({ ...job, state: 'failed', error: 'rolled_back' }, 'rollback')).toBe('done');
+		expect(stepState({ ...job, state: 'failed', error: 'rolled_back_down' }, 'rollback')).toBe('failed');
 	});
 	it('rollt automatisch zurück, merkt sich die Version und sagt, was los ist', async () => {
 		const spy = vi.spyOn(helper, 'start');

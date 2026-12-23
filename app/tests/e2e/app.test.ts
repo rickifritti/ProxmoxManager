@@ -35,7 +35,12 @@ test('Startseite beantwortet, ob alles läuft', async ({ page }) => {
 	await login(page);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 Probleme gefunden');
 	await expectNoSidewaysScroll(page);
-	await page.getByRole('link', { name: /Paperless.*Ansehen/ }).click();
+	const off = page.getByRole('link', { name: 'testcontainer', exact: true });
+	await expect(off).toBeHidden();
+	await page.getByText('Ausgeschaltet (2)').click();
+	await expect(off).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Paperless', exact: true })).toBeVisible();
+	await page.getByRole('link', { name: 'Paperless läuft nicht' }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Paperless');
 	await expect(page.getByText('Ausgefallen')).toBeVisible();
 });

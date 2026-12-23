@@ -11,12 +11,14 @@
 	import { resolve } from '$app/paths';
 	import { formatShortDate, formatSpan } from '#lib/format.ts';
 	import type { BulkItem, BulkRun } from '#lib/types.ts';
-	import { backupText, osResult, resultText } from '#lib/updates.ts';
+	import JobSteps from './JobSteps.svelte';
+	import { backupText, osResult, resultText, runShare } from '#lib/updates.ts';
 
 	let { run, csrf }: { run: BulkRun; csrf: string } = $props();
 
 	const active = $derived(run.endedAt === null);
 	const finished = $derived(run.items.filter((item) => item.state !== 'waiting' && item.state !== 'running').length);
+	const share = $derived(Math.round(runShare(run) * 100));
 	const allGood = $derived(run.items.every((item) => item.state === 'done'));
 
 	const looks = {
@@ -30,7 +32,7 @@
 		skipped: { icon: Skip, css: 'text-soft', label: 'Übersprungen' }
 	};
 	function detail(item: BulkItem): string {
-		if (item.problem) return `${item.problem.title}. ${item.problem.hint}`;
+		if (item.problem) return item.problem.title === looks[item.state].label ? item.problem.hint : `${item.problem.title}. ${item.problem.hint}`;
 		if (item.state === 'done' && run.kind === 'os') return osResult(item);
 		if (item.state === 'done') {
 			const text = item.change ? `Von ${item.change.from} auf ${item.change.to}` : 'Fertig, die Version hat sich nicht geändert';
@@ -42,7 +44,7 @@
 
 <section class="card mt-6 overflow-hidden" aria-label={active ? 'Laufende Updates' : 'Letzter Lauf'}>
 	<div class="flex flex-wrap items-start gap-x-4 gap-y-3 p-5 sm:p-6">
-		<div class="min-w-0 flex-1 basis-60" aria-live="polite">
+		<div class="min-w-0 flex-1 basis-44" aria-live="polite">
 			<h2 class="text-xl font-semibold">{run.kind === 'os' ? 'OS: ' : ''}
 				{#if active}{finished} von {run.items.length} erledigt{:else}{resultText(run.items)}{/if}
 			</h2>
@@ -66,7 +68,11 @@
 		{/if}
 	</div>
 	{#if active}
-		<div class="h-1 bg-sunken" aria-hidden="true"><div class="h-full bg-accent transition-[width]" style:width="{(finished / run.items.length) * 100}%"></div></div>
+		<div class="px-5 pb-5 sm:px-6 sm:pb-6">
+			<div class="h-2 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow={share}>
+				<div class="h-full rounded-full bg-accent transition-[width] duration-700" style:width="{Math.max(share, 2)}%"></div>
+			</div>
+		</div>
 	{/if}
 	<ul class="divide-y divide-line border-t border-line">
 		{#each run.items as item (item.vmid)}
@@ -82,6 +88,9 @@
 						<span class="block text-sm text-soft wrap-anywhere">{detail(item)}</span>
 					</span>
 				</a>
+				{#if item.state === 'running'}
+					<div class="px-5 pb-4 pl-13 sm:px-6 sm:pl-14"><JobSteps job={{ type: 'update', kind: run.kind, step: item.step ?? 'check', state: 'running', error: null }} /></div>
+				{/if}
 			</li>
 		{/each}
 	</ul>

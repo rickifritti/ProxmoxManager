@@ -55,7 +55,7 @@
 				>
 			</h3>
 			<div class="flex flex-wrap items-center gap-x-3">
-				<ServiceState {service} />
+				<ServiceState {service} quiet />
 				{#if service.update?.state === 'available' && !service.updating}
 					<span class="inline-flex items-center gap-1 text-sm text-soft"><Update size={15} aria-hidden="true" />Update</span>
 				{/if}

@@ -6,7 +6,9 @@ Das alles geht ohne Update-Helfer, nur die Logs der Container brauchen ihn. Die 
 
 ![Übersicht mit vier Meldungen und den Karten der Dienste](bilder/uebersicht.png)
 
-Oben steht sofort, ob alles läuft oder was dich braucht. Darunter hat jeder Dienst eine Karte, Favoriten zuerst. Bei den meisten Meldungen führt ein Knopf direkt zur richtigen Stelle.
+Oben steht sofort, ob alles läuft oder was dich braucht. Darunter hat jeder Dienst eine Karte, Favoriten zuerst. Tippst du auf eine Meldung mit Pfeil, landest du direkt an der richtigen Stelle.
+
+Dienste, die absichtlich aus sind, stecken eingeklappt unter „Ausgeschaltet“, außer deine Favoriten. Ein ausgefallener Dienst bleibt immer sichtbar.
 
 Unter „Einstellungen“ wählst du helle oder dunkle Farben. Die „Technik-Ansicht“ zeigt zusätzlich Werte wie CPU und RAM auf den Karten.
 

@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { BackupChoice, BulkItem, BulkItemState, BulkRun, Guest, Job, OnError, Problem, UpdateKind } from '../../types.ts';
+import type { BackupChoice, BulkItem, BulkItemState, BulkRun, Guest, Job, JobStep, OnError, Problem, UpdateKind } from '../../types.ts';
 import { HelperError } from '../helper/source.ts';
 import { ProxmoxError, toProblem } from '../proxmox/source.ts';
 import { skipVersion } from '../db/settings.ts';
@@ -67,6 +67,8 @@ const resultState = (job: Job): BulkItemState =>
  */
 export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEnd }: BulkDeps) {
 	let note: string | null = null;
+	/** Where the current container is. Not stored, because the helper says it again a second later. */
+	let progress: { ref: string; step: JobStep } | null = null;
 	/** Since when the current container cannot be followed or started */
 	let stuckSince: number | null = null;
 
@@ -138,6 +140,7 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 			if (item.state === 'sending') change(item, 'waiting');
 			else end(item, 'interrupted', { problem: explainHelperError(new HelperError('refused', 'Auftrag nicht gefunden', 'unknown_job')) });
 		} else if (job.state === 'running') {
+			progress = { ref: item.ref, step: job.step };
 			if (item.state === 'sending') change(item, 'running');
 		} else {
 			// Otherwise the schedule would break the service again the next night.
@@ -209,11 +212,12 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 			startedAt: run.started_at,
 			endedAt: run.ended_at,
 			note: run.ended_at === null ? note : null,
-			items: itemsOf(run.id).map(({ vmid, title, backup, state, result }) => ({
+			items: itemsOf(run.id).map(({ vmid, title, backup, ref, state, result }) => ({
 				vmid,
 				title,
 				backup,
 				state: state === 'sending' ? 'running' : state,
+				...(state === 'running' && progress?.ref === ref ? { step: progress.step } : {}),
 				...(result ? (JSON.parse(result) as ItemResult) : { problem: null, change: null, rebootRequired: false })
 			}))
 		};
