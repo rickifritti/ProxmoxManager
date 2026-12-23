@@ -1,4 +1,4 @@
-# Update-Helfer einrichten
+# Update-Helfer
 
 Die Proxmox-API kann keine Befehle in Containern ausführen. Das übernimmt der Helfer, ein kleines Programm auf jedem Proxmox-Host. Ohne ihn funktioniert die App weiter, nur Updates und die Logs der Container fehlen.
 
@@ -10,9 +10,32 @@ Der Helfer läuft als root. Deshalb ist er eng begrenzt:
 - Den Container der App fasst er nie an.
 - Er löscht nur Snapshots, die er selbst vor einem Update angelegt hat. Snapshots von Hand und Backups fasst er nie an.
 
-**Der einfachste Weg:** In ProxmoxManager stehen unter „Einstellungen“ > „Update-Helfer“ die fertigen Befehle für jeden Host, mit deinen IPs. Die Schritte hier zeigen denselben Weg von Hand.
+## In der App einrichten
 
-Mit einem Host brauchst du nur die Schritte 1 bis 3. Weitere Hosts im Cluster kommen danach in [Schritt 4](#4-optional-weitere-hosts-im-cluster) dazu.
+Unter „Einstellungen“ > „Update-Helfer“ steht jeder Host deines Clusters mit den fertigen Befehlen. Deine IPs sind schon eingetragen.
+
+<img src="bilder/update-helfer.png" width="640" alt="Seite Update-Helfer mit einem aktuellen Host und dem Befehl für einen veralteten">
+
+| Beim Host steht | Was zu tun ist |
+|---|---|
+| Aktuell | nichts |
+| Update nötig | den Befehl in die Shell dieses Hosts einfügen |
+| Nicht eingerichtet | die Befehle nacheinander einfügen. Darüber steht, ob in die Shell des Hosts oder in die Konsole des Containers |
+| Problem | den Grund lesen. Darunter steht der Befehl zum Neuinstallieren |
+| Host ist offline | den Host einschalten |
+
+- **Erster Host:** drei Befehle. Er erzeugt den Token, den danach alle Hosts nutzen.
+- **Jeder weitere Host:** zwei Befehle. Den Token holt der erste davon selbst von einem Host, dessen Helfer läuft.
+- **Neuer Host im Cluster:** Er erscheint von selbst. Hosts außerhalb des Clusters kennt die App nicht.
+- **Dauer:** Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird. Fertig ist es bei „Der Helfer läuft auf …“.
+
+**Token anzeigen:** Der Knopf auf derselben Seite zeigt ihn nach Eingabe deines Passworts für 30 Sekunden. Du brauchst ihn nur, wenn ein Befehl danach fragt.
+
+Danach am besten [mit einem Testcontainer ausprobieren](#3-mit-einem-testcontainer-ausprobieren).
+
+## Von Hand einrichten
+
+Die Schritte 1 bis 4 zeigen denselben Weg ohne die Seite in der App. Mit einem Host brauchst du nur die Schritte 1 bis 3, weitere Hosts kommen in [Schritt 4](#4-optional-weitere-hosts-im-cluster) dazu.
 
 **Schreib dir zuerst diese Werte auf:**
 
@@ -220,12 +243,14 @@ pct exec 101 -- sed -i \
 |---|---|
 | Der Update-Helfer ist zu alt | [Aktualisiere ihn](#update-helfer-aktualisieren) auf diesem Host |
 | Nicht alle Paketquellen haben geantwortet | Eine Quelle im Container ist nicht erreichbar oder veraltet. In seiner Konsole zeigt `apt update`, welche |
-| Der Update-Helfer fehlt | Der Host steht nicht in `HELPERS`, oder der Name stimmt nicht |
+| Der Update-Helfer fehlt | [Richte ihn ein](#in-der-app-einrichten). Von Hand eingerichtet: Der Host steht nicht in `HELPERS`, oder der Name stimmt nicht |
 | Der Update-Helfer antwortet nicht | Dienst läuft nicht, falsche IP, oder eine Firewall blockt Port 8010 |
 | Das Zertifikat des Helfers ist nicht vertrauenswürdig | Der Host nutzt eine andere CA. Dann `HELPER_CA_FILE` setzen |
 | Der Update-Helfer lehnt die App ab | Token verschieden, zum Beispiel weil der Helfer entfernt und neu installiert wurde. Den passenden Befehl zeigt „Einstellungen“ > „Update-Helfer“. Oder die App hat eine andere IP als `APP_IP` |
 
 ## Entfernen
+
+In der Shell des Hosts:
 
 ```sh
 systemctl disable --now proxmoxmanager-helper
@@ -233,3 +258,5 @@ nft delete table inet proxmoxmanager_helper
 rm -r /etc/proxmoxmanager-helper /var/lib/proxmoxmanager-helper /etc/systemd/system/proxmoxmanager-helper.service /usr/local/sbin/proxmoxmanager-helper
 systemctl daemon-reload
 ```
+
+Willst du den Helfer danach wieder installieren, warte, bis der Host in der App als „Problem“ steht, und kopiere erst dann den Befehl. Er sorgt dafür, dass der Host wieder den richtigen Token bekommt.

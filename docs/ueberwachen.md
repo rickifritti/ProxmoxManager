@@ -1,0 +1,59 @@
+# Überwachen und steuern
+
+Das alles geht ohne Update-Helfer, nur die Logs der Container brauchen ihn. Die Bilder stammen aus der Demo mit erfundenen Daten.
+
+## Übersicht
+
+![Übersicht mit vier Meldungen und den Karten der Dienste](bilder/uebersicht.png)
+
+Oben steht sofort, ob alles läuft oder was dich braucht. Darunter hat jeder Dienst eine Karte, Favoriten zuerst. Bei den meisten Meldungen führt ein Knopf direkt zur richtigen Stelle.
+
+Unter „Einstellungen“ wählst du helle oder dunkle Farben. Die „Technik-Ansicht“ zeigt zusätzlich Werte wie CPU und RAM auf den Karten.
+
+<img src="bilder/uebersicht-dunkel.png" width="640" alt="Übersicht im dunklen Design mit Orange">
+
+## Ein Dienst im Detail
+
+<img src="bilder/dienst.png" width="640" alt="Seite von Jellyfin mit Zustand, Knöpfen und Update">
+
+Hier startest du einen Container oder eine VM, fährst sie herunter oder startest sie neu. Dazu kommen Auslastung, Snapshots, Backups, Netzwerk und bei Containern die letzten Logs. Name, Symbol und Link zur App kannst du selbst festlegen.
+
+Den eigenen Container schaltet ProxmoxManager nie.
+
+## Backups
+
+<img src="bilder/backups.png" width="640" alt="Seite Backups, fehlgeschlagene und zu alte stehen oben">
+
+Die Ampel zeigt pro Dienst, ob und wann das letzte Backup geklappt hat. Was dich braucht, steht oben.
+
+- **Gelb** wird sie nach 7 Tagen ohne erfolgreiches Backup. Die Zahl änderst du unter „Einstellungen“.
+- **Woher sie das weiß:** aus den Protokollen von Proxmox. Löschst du eine Backup-Datei später, merkt ProxmoxManager das nicht.
+
+## Speicher
+
+<img src="bilder/speicher.png" width="640" alt="Seite Speicher mit Füllstand und Prognose">
+
+Zeigt, wie voll jeder Speicher ist, und schätzt aus den letzten 30 Tagen, wann er voll sein wird. Gewarnt wird ab 85 %, auch das ist einstellbar.
+
+## Netzwerk
+
+<img src="bilder/netzwerk.png" width="640" alt="Seite Netzwerk mit allen Diensten nach IP und einem Hinweis auf eine doppelte IP">
+
+Welcher Dienst hat welche IP, in welchem VLAN und auf welchem Host? Doppelt vergebene IPs fallen sofort auf. Du findest die Seite bei jedem Dienst im Abschnitt „Netzwerk“ unter „Alle Netze ansehen“.
+
+Die IP von VMs kann ProxmoxManager nicht sehen.
+
+## Suche
+
+<img src="bilder/suche.png" width="640" alt="Suche mit dem Treffer „Jellyfin neu starten“">
+
+Mit Cmd+K oder Strg+K, auch für Aktionen: „jelly neu“ startet Jellyfin neu.
+
+## Auf dem iPhone
+
+<p>
+  <img src="bilder/iphone-uebersicht.png" width="280" alt="Übersicht auf dem iPhone">
+  <img src="bilder/iphone-dienst.png" width="280" alt="Seite eines Dienstes auf dem iPhone">
+</p>
+
+In Safari „Teilen“ > „Zum Home-Bildschirm“ wählen, dann öffnet sich ProxmoxManager wie eine App.

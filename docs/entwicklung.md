@@ -12,7 +12,7 @@ npm install
 npm run demo
 ```
 
-Dann <http://localhost:3000> öffnen. Name `demo`, Passwort `demo`. Oben lässt sich zwischen fünf Beispielfällen wechseln.
+Dann <http://localhost:3000> öffnen. Name `demo`, Passwort `demo`. Oben lässt sich zwischen verschiedenen Beispielfällen wechseln.
 
 `npm run demo:lan` macht die Demo im Heimnetz sichtbar, zum Beispiel für das iPhone. Nur zum Ansehen benutzen: Jeder im Netz kann sich anmelden, und die Verbindung ist nicht verschlüsselt.
 
@@ -48,30 +48,33 @@ Ein kleines Go-Programm, das auf jedem Proxmox-Host läuft und Container aktuali
 | `go vet ./... && go test -race ./...` | Prüfen und testen, mit nachgebauten `pct`, `vzdump`, `lvs` und `pvesm` |
 | `./build.sh` | Baut alles für die Hosts nach `helper/dist` |
 
+## Neue Version veröffentlichen
+
+Ein Tag wie `v1.0.0` genügt. GitHub testet und baut dann das Paket und legt das Release an. Das dauert einige Minuten.
+
+```sh
+# MacBook
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+`update` nimmt nur höhere Versionen. Das Projekt muss dafür öffentlich bleiben.
+
 ## Stand und nächste Schritte
 
-Stand vom 23.12.2026. Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen. Die Regeln und der volle Umfang jeder Etappe stehen in [CLAUDE.md](../CLAUDE.md).
+Stand vom 23.12.2026 (v0.3.1). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
-| Etappe | Stand |
+| Bereich | Am echten Proxmox geprüft |
 |---|---|
-| 1 Übersicht, 2 Steuern | Im Demo-Modus fertig |
-| 3 Update für einen Container | Fertig, am echten Proxmox geprüft: Update mit Snapshot, Zurückrollen, Neustart der App während eines Updates |
-| 4 Bulk-Update | Lauf mit zwei Containern am echten Proxmox geprüft, automatisches Aufräumen dort noch offen |
-| 5 Überwachung | Fertig ohne Konsole, Backup-Ampel am echten Proxmox geprüft |
+| Installation, `update`, Übersicht, Logs, Netzwerk, Backup-Ampel | Ja |
+| App-Updates mit Snapshot, einzeln und mehrere nacheinander, Zurückrollen, Neustart der App während eines Updates | Ja |
+| OS-Updates, einzeln und nach Zeitplan | Ja |
+| Zeitpläne für Apps | Ja |
+| Seite „Update-Helfer“: beide Hosts aktualisieren, Helfer entfernen und neu anlegen | Ja, Cluster mit zwei Hosts |
+| Alte Update-Snapshots automatisch löschen | Offen, erstmals fällig ab etwa 29.12.2026. Eigene Snapshots müssen bleiben |
+| Neustart eines Containers nach einem OS-Update, Zurückrollen eines OS-Updates | Nicht gezielt geprüft |
 
-Zusätzlich gebaut: „Letzte Logs“ auf der Seite jedes Containers, Installation mit einem Befehl und `update` im Container. Die Installation lief am 22.12.2026 auf einem echten Host durch.
-
-Danach dazugekommen: **Zeitpläne** für Updates. Ein geplantes Update mit Snapshot lief am 22.12.2026 am echten Proxmox pünktlich durch (v0.0.8).
-
-Mit v0.2.0 dazugekommen: **OS-Updates** für Container mit Debian und Ubuntu, einzeln, im Bulk-Lauf und mit eigenen Zeitplänen. Ein OS-Update lief am 23.12.2026 am echten Proxmox durch.
-
-### Am echten Proxmox noch offen
-
-App, Update-Helfer, Logs, Update mit Snapshot, Zurückrollen, Neustart der App während eines Updates, Lauf mit zwei Containern, Backup-Ampel, Zeitpläne und die Seite „Netzwerk“ laufen dort (v0.0.9, 22.12.2026). Es fehlt:
-
-- Automatisches Aufräumen: Nach der eingestellten Zeit (Standard 7 Tage) müssen alte Update-Snapshots verschwinden und eigene bleiben.
-- OS-Updates: Neustart des Containers, Zurückrollen, ein Zeitplan für das OS.
-- Seite „Update-Helfer“: Erkennt die App ihre eigene IP? Klappt das Einrichten eines weiteren Hosts mit den Befehlen?
+Eine Konsole für Container ist bewusst nicht eingebaut.
 
 ### So arbeitet die Seite „Update-Helfer“
 
@@ -83,6 +86,7 @@ App, Update-Helfer, Logs, Update mit Snapshot, Zurückrollen, Neustart der App w
 
 - **Hosts** kommen aus dem Proxmox-Cluster, ihre Adresse aus `HELPERS`, sonst aus den Netzwerkeinstellungen des Hosts.
 - **Veraltet?** Der Helfer nennt in `/v1/info` die Prüfsumme seines Programms (`build`). Die App vergleicht sie mit `helper.sha256` aus ihrem Release. Nennt er keine, ist er älter als dieser Vergleich.
+- **Token beim Neuinstallieren:** Ist ein Helfer nicht erreichbar oder lehnt er die App ab, holt der Befehl den Token von einem Host, dessen Helfer läuft. Gibt es keinen, fragt er danach.
 - **Nur geprüfte Werte** kommen in einen Befehl. Der Token steht nie auf der Seite. „Token anzeigen“ verlangt das Passwort und zeigt ihn 30 Sekunden lang.
 
 ### So arbeiten die OS-Updates
@@ -160,4 +164,4 @@ App, Update-Helfer, Logs, Update mit Snapshot, Zurückrollen, Neustart der App w
 
 ### Neuer Chat
 
-Zum Beispiel so beginnen: „Lies CLAUDE.md und docs/entwicklung.md und sag mir, was als Nächstes ansteht.“
+Zum Beispiel so beginnen: „Lies docs/entwicklung.md und sag mir, was als Nächstes ansteht.“

@@ -1,8 +1,8 @@
-# Installation auf Proxmox
+# Installation im Detail
+
+Die kurze Fassung steht in der [README](../README.md#einrichten). Hier findest du alle Einzelheiten.
 
 Die App läuft in einem eigenen kleinen Container (Debian 13, 1 Kern, 1 GB RAM, 8 GB Platte). Ein Befehl legt ihn fertig eingerichtet an und lässt ihn **ausgeschaltet**, damit du zuerst Netzwerk und VLAN einstellen kannst.
-
-Voraussetzung: Das GitHub-Projekt ist öffentlich, und es gibt ein Release, siehe [Neue Version veröffentlichen](#neue-version-veröffentlichen).
 
 Mit einem Host brauchst du nur die Schritte 1 bis 3. Schritt 4 ist freiwillig, [Schritt 5](#5-optional-weitere-hosts-im-cluster) ist nur für einen Cluster mit mehreren Hosts.
 
@@ -104,7 +104,7 @@ systemctl restart proxmoxmanager
 
 ### 5.3 Container auf diesen Hosts updaten
 
-Dafür braucht jeder Host den Update-Helfer, siehe [Weitere Hosts im Cluster](update-helfer.md#4-optional-weitere-hosts-im-cluster).
+Dafür braucht jeder Host den Update-Helfer, siehe [In der App einrichten](update-helfer.md#in-der-app-einrichten).
 
 **Hosts ohne gemeinsamen Cluster** kann eine App nicht zusammen verwalten. Installiere sie dort auf jedem Host einzeln.
 
@@ -116,23 +116,37 @@ In der Konsole des Containers:
 update
 ```
 
-Das holt das neueste Release von GitHub, prüft die Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, kommt die alte samt Datenbank zurück. Laufende Container-Updates stört das nicht. Meldet `update`, dass sich der Update-Helfer geändert hat, [aktualisiere ihn](update-helfer.md#update-helfer-aktualisieren) auf jedem Host. Debian selbst aktualisierst du wie gewohnt mit `apt update && apt upgrade`.
+Das holt das neueste Release von GitHub, prüft die Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, kommt die alte samt Datenbank zurück. Laufende Container-Updates stört das nicht. Ist danach ein Update-Helfer veraltet, steht es auf der Startseite, siehe [In der App einrichten](update-helfer.md#in-der-app-einrichten). Debian selbst aktualisierst du wie gewohnt mit `apt update && apt upgrade`.
 
-## Passwort ändern
+## Passwörter und Log
 
-In der Konsole des Containers `proxmoxmanager-passwort` eingeben. Der Name beim ersten Login ist `admin`.
+Alles in der Konsole des Containers, angemeldet als `root`:
 
-## Neue Version veröffentlichen
+| Was | Befehl |
+|---|---|
+| Passwort für die Anmeldung im Browser ändern, der Name ist `admin` | `proxmoxmanager-passwort` |
+| Root-Passwort ändern | `passwd` |
+| Einstellungen ändern | `nano /etc/proxmoxmanager/env`, danach `systemctl restart proxmoxmanager` |
+| Log ansehen | `journalctl -u proxmoxmanager -n 50` |
 
-Ein Tag wie `v1.0.0` genügt. GitHub testet und baut dann das Paket und legt das Release an. Das dauert einige Minuten.
+## API-Key
+
+Es gibt zwei Schlüssel. Beide stehen im Container in `/etc/proxmoxmanager/env`.
+
+| Schlüssel | Wofür | Woher |
+|---|---|---|
+| `PVE_TOKEN_ID` und `PVE_TOKEN_SECRET` | Proxmox-API: lesen, starten und stoppen | legt die Installation an, gelangt nie in den Browser |
+| `HELPER_TOKEN` | [Update-Helfer](update-helfer.md) | vom ersten Host. Die App zeigt ihn nur nach Eingabe deines Passworts |
+
+**Den API-Key erneuern**, zum Beispiel wenn er bekannt geworden ist. Auf einem Proxmox-Host, hier für die VMID `150`:
 
 ```sh
-# MacBook
-git tag v1.0.0
-git push origin v1.0.0
+pveum user token remove proxmoxmanager@pve app-150
+pveum user token add proxmoxmanager@pve app-150 --privsep 1
+pveum acl modify / --tokens 'proxmoxmanager@pve!app-150' --roles ProxmoxManager
 ```
 
-`update` nimmt nur höhere Versionen. Das Projekt muss dafür öffentlich bleiben.
+Der zweite Befehl zeigt unter `value` den neuen Schlüssel. Trage ihn im Container in `/etc/proxmoxmanager/env` bei `PVE_TOKEN_SECRET` ein, dann `systemctl restart proxmoxmanager`.
 
 ## Einstellungen von Hand
 
@@ -168,9 +182,12 @@ Hast du den Update-Helfer eingerichtet, entferne ihn auf jedem Host einzeln, sie
 
 ## Wenn etwas nicht klappt
 
-Keine Seite nach dem Start? `journalctl -u proxmoxmanager-setup -n 20` zeigt, ob der Container eine IP bekommen hat.
-
-`journalctl -u proxmoxmanager -n 50` zeigt das Log.
+| Problem | Lösung |
+|---|---|
+| Die Seite öffnet sich nicht | Hat der Container eine IP? `journalctl -u proxmoxmanager-setup -n 20` zeigt es |
+| Die IP hat sich geändert | Container neu starten, dann passt das Zertifikat wieder. Danach den Update-Helfer auf jedem Host neu installieren, er kennt nur die alte IP |
+| Root-Passwort vergessen | Auf dem Host `pct exec <VMID> -- passwd` ausführen, der Container muss laufen |
+| Die App erreicht Proxmox nicht | Firewall oder VLAN: Port 8006 vom Container zu den Hosts freigeben |
 
 | Meldung in der App | Ursache |
 |---|---|
