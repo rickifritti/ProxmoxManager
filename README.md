@@ -67,9 +67,14 @@ Alle Bilder stammen aus dem Demo-Modus mit erfundenen Beispieldaten. Die Leiste 
 
 Du brauchst Proxmox VE 9 und einen Host mit Internet.
 
+**Mehrere Hosts?**
+
+- **Im selben Cluster:** Du installierst ProxmoxManager nur **einmal**, auf einem beliebigen Host. Die anderen Hosts findet er selbst. Nur der Update-Helfer aus Schritt 4 muss auf jeden Host.
+- **Einzelne Hosts ohne Cluster:** Ein ProxmoxManager kann sie nicht gemeinsam verwalten. Installiere ihn dann auf jedem Host einzeln.
+
 ## 1. Installieren
 
-In Proxmox **einen** Host anklicken, „Shell“ öffnen und als root ausführen:
+In Proxmox einen Host anklicken, „Shell“ öffnen und als root ausführen. Im Cluster nur auf **einem** Host, egal auf welchem:
 
 ```sh
 bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
@@ -119,38 +124,90 @@ Die IP zeigt auch die Konsole des Containers, sobald du dich dort als `root` anm
 
 ## 4. Update-Helfer einrichten
 
-Nur nötig, wenn du Container aus ProxmoxManager heraus updaten oder ihre Logs sehen willst. Proxmox erlaubt das nicht über den API-Key, deshalb läuft dafür ein kleines Programm auf jedem Host.
+Nur nötig, wenn du Container aus ProxmoxManager heraus updaten oder ihre Logs sehen willst. Proxmox erlaubt das nicht über den API-Key, deshalb läuft dafür ein kleines Programm auf **jedem** Host, dessen Container du updaten willst.
 
-Beispiel: Host `pve-1` hat die IP `192.168.1.11`, ProxmoxManager hat `192.168.1.50` und die VMID `150`. **Setze überall deine eigenen Werte ein.**
+Die Anleitung zeigt einen Cluster mit zwei Hosts. **Nur ein Host?** Dann lass Schritt 4.2 weg.
 
-**a) Auf dem Proxmox-Host** als root:
+**Schreib dir zuerst diese Werte auf:**
+
+| Wert | Beispiel | Wo du ihn findest |
+|---|---|---|
+| IP von Host 1 | `192.168.1.11` | Host anklicken > „System“ > „Netzwerk“ |
+| IP von Host 2 | `192.168.1.12` | genauso bei Host 2 |
+| IP von ProxmoxManager | `192.168.1.50` | die Adresse, die du im Browser öffnest |
+| VMID von ProxmoxManager | `150` | die Zahl vor `proxmoxmanager` in der Liste links |
+
+### 4.1 Host 1: Helfer installieren
+
+In Proxmox **Host 1** anklicken und „Shell“ öffnen. Zuerst die drei Werte eintragen, jede Zeile mit Enter abschließen:
 
 ```sh
-mkdir -p /root/proxmoxmanager-helper
-curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper
-
-# IP dieses Hosts, IP von ProxmoxManager, VMID von ProxmoxManager
-sh /root/proxmoxmanager-helper/install.sh 192.168.1.11 192.168.1.50 150
+HOST_IP=192.168.1.11      # IP von Host 1
+MANAGER_IP=192.168.1.50   # IP von ProxmoxManager
+MANAGER_VMID=150          # VMID von ProxmoxManager
 ```
 
-**b) Den Token anzeigen und kopieren**, auf demselben Host:
+Dann in derselben Shell unverändert kopieren:
 
 ```sh
-cat /etc/proxmoxmanager-helper/token
+mkdir -p /root/proxmoxmanager-helper &&
+curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper &&
+sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID"
 ```
 
-**c) In ProxmoxManager eintragen.** In der Konsole des **Containers** `proxmoxmanager` die Einstellungen öffnen:
+Es hat geklappt, wenn „Der Helfer läuft auf …“ erscheint.
+
+### 4.2 Host 2: Helfer installieren
+
+Jetzt **Host 2** anklicken und dort „Shell“ öffnen. Hier sind es vier Werte:
+
+```sh
+HOST1_IP=192.168.1.11     # IP von Host 1, von dort kommt der Token
+HOST_IP=192.168.1.12      # IP von Host 2
+MANAGER_IP=192.168.1.50   # IP von ProxmoxManager, wie bei Host 1
+MANAGER_VMID=150          # VMID von ProxmoxManager, wie bei Host 1
+```
+
+Dann in derselben Shell unverändert kopieren:
+
+```sh
+mkdir -p /root/proxmoxmanager-helper &&
+curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper &&
+scp "root@$HOST1_IP:/etc/proxmoxmanager-helper/token" /root/proxmoxmanager-helper/token &&
+sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID" &&
+rm /root/proxmoxmanager-helper/token
+```
+
+Fragt der Befehl „Are you sure you want to continue connecting“, tippe `yes`. Fragt er nach einem Passwort, ist das Root-Passwort von Host 1 gemeint.
+
+**Noch mehr Hosts?** Schritt 4.2 dort wiederholen. Nur `HOST_IP` ändert sich.
+
+### 4.3 Host 1: Token kopieren
+
+Zurück in die Shell von **Host 1**. Den Token anzeigen und kopieren, er gilt für alle Hosts:
+
+```sh
+cat /etc/proxmoxmanager-helper/token; echo
+```
+
+### 4.4 Container `proxmoxmanager`: Hosts und Token eintragen
+
+Jetzt den **Container** `proxmoxmanager` anklicken, „Konsole“ öffnen und als `root` anmelden:
 
 ```sh
 nano /etc/proxmoxmanager/env
 ```
 
-Ganz unten stehen `# HELPERS=` und `# HELPER_TOKEN=`. Bei beiden das `#` am Anfang entfernen und ausfüllen. `pve-1` ist der Name des Hosts in Proxmox:
+Ganz unten die Zeilen `# HELPERS=` und `# HELPER_TOKEN=` durch diese zwei ersetzen, ohne `#` am Anfang:
 
 ```sh
-HELPERS=pve-1=https://192.168.1.11:8010
-HELPER_TOKEN=<der kopierte Token>
+HELPERS=pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010
+HELPER_TOKEN=<Token aus 4.3>
 ```
+
+- `pve-1` und `pve-2`: die Namen der Hosts, genau wie in Proxmox in der Liste links.
+- Die IPs: hinter jedem Namen die IP **dieses** Hosts, nicht die von ProxmoxManager. `:8010` bleibt stehen.
+- Alle Hosts stehen in **einer** Zeile, durch Komma getrennt. Bei nur einem Host endet sie nach dem ersten `:8010`.
 
 Speichern mit Strg+O und Enter, schließen mit Strg+X. Dann:
 
@@ -158,9 +215,11 @@ Speichern mit Strg+O und Enter, schließen mit Strg+X. Dann:
 systemctl restart proxmoxmanager
 ```
 
-**d) Prüfen:** In ProxmoxManager steht auf der Seite des Hosts „Update-Helfer: Verbunden“.
+### 4.5 Prüfen
 
-**Mehrere Hosts?** Jeder braucht den Helfer, alle mit demselben Token: [Weitere Hosts](docs/update-helfer.md#2-weitere-hosts).
+In ProxmoxManager steht auf der Seite **jedes** Hosts „Update-Helfer: Verbunden“. Fertig.
+
+**Kommt später ein Host in den Cluster dazu?** Dort Schritt 4.2 ausführen und ihn in 4.4 bei `HELPERS` ergänzen. Häng seine Adresse in derselben Datei auch an `PVE_URLS` an, zum Beispiel `,https://192.168.1.13:8006`. Dann kann ProxmoxManager auch ihn fragen, wenn ein anderer Host ausfällt.
 
 ## API-Key
 
@@ -193,7 +252,7 @@ Alles in der Konsole des Containers, angemeldet als `root` mit deinem Passwort a
 | Einstellungen ändern | `nano /etc/proxmoxmanager/env`, danach `systemctl restart proxmoxmanager` |
 | Log ansehen | `journalctl -u proxmoxmanager -n 50` |
 
-`update` sichert vorher die Datenbank. Startet die neue Version nicht, kommt die alte zurück. Meldet es, dass sich der Update-Helfer geändert hat, wiederhole Schritt 4a auf jedem Host.
+`update` sichert vorher die Datenbank. Startet die neue Version nicht, kommt die alte zurück. Meldet es, dass sich der Update-Helfer geändert hat, wiederhole Schritt 4.1 auf jedem Host, bei `HOST_IP` jeweils mit dessen eigener IP. Der Token bleibt dabei erhalten.
 
 ## Updates nach Zeitplan
 
@@ -215,7 +274,7 @@ Dafür muss der [Update-Helfer](#4-update-helfer-einrichten) laufen. In ProxmoxM
 | ProxmoxManager erreicht Proxmox nicht | Firewall oder VLAN: Port 8006 vom Container zu den Hosts freigeben |
 | „Der Update-Befehl geht hier nicht“ | ProxmoxManager aktualisiert nur Container mit dem Tag `community-script`. Stammt der Container aus den Community Scripts, ergänze das Tag in Proxmox. VMs gehen nicht |
 | „Der Update-Helfer fehlt“ | Der Host steht nicht in `HELPERS`, oder der Name stimmt nicht |
-| „Der Update-Helfer lehnt die App ab“ | Der Token ist falsch, oder ProxmoxManager hat eine andere IP als in Schritt 4a |
+| „Der Update-Helfer lehnt die App ab“ | Der Token ist falsch, oder ProxmoxManager hat eine andere IP als bei der Installation des Helfers. Bei mehreren Hosts: Alle brauchen denselben Token, siehe Schritt 4.2 |
 
 ## Mehr dazu
 
