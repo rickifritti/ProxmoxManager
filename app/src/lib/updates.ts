@@ -1,9 +1,15 @@
-import type { BackupChoice, BulkItem, BulkItemState, HelperJob, JobStep, JobType, OsInfo, UpdateKind } from './types.ts';
+import type { BackupChoice, BulkItem, BulkItemState, HelperJob, JobStep, JobType, OsInfo, UpdateKind, ScheduleBackup } from './types.ts';
 
 export const backupText: Record<BackupChoice, { label: string; hint: string }> = {
 	snapshot: { label: 'Snapshot', hint: 'Dauert Sekunden. Danach geht Zurückrollen mit einem Klick.' },
 	backup: { label: 'Backup', hint: 'Dauert länger. Wiederherstellen geht nur in Proxmox.' },
 	none: { label: 'Nichts', hint: 'Geht das Update schief, gibt es keinen Weg zurück.' }
+};
+export const scheduleBackupText: Record<ScheduleBackup, { label: string; hint: string; summary: string }> = {
+	service: { label: 'Wie beim Dienst', hint: 'Es gilt, was beim jeweiligen Dienst eingestellt ist. Steht dort „Nichts“, macht die App einen Snapshot.', summary: 'Sicherung wie beim Dienst' },
+	snapshot: { label: 'Snapshot', hint: 'Container, die einen Ordner vom Host nutzen, bekommen stattdessen ein Backup.', summary: 'Mit Snapshot' },
+	backup: { label: 'Backup', hint: 'Dauert länger. Wiederherstellen geht nur in Proxmox.', summary: 'Mit Backup' },
+	none: { label: 'Nichts', hint: backupText.none.hint, summary: 'Ohne Sicherung' }
 };
 
 export const isBackupChoice = (value: unknown): value is BackupChoice =>

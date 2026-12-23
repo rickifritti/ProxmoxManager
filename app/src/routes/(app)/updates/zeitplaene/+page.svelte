@@ -8,7 +8,7 @@
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import ScheduleForm from '#lib/components/ScheduleForm.svelte';
 	import { formatMoment } from '#lib/format.ts';
-	import { kindText } from '#lib/updates.ts';
+	import { kindText, scheduleBackupText } from '#lib/updates.ts';
 	import { formatRun, scheduleTitle } from '#lib/schedules.ts';
 	import type { Schedule } from '#lib/types.ts';
 	import type { PageProps } from './$types';
@@ -38,7 +38,7 @@
 		<ArrowLeft size={18} aria-hidden="true" />Updates
 	</a>
 	<h1 class="text-3xl font-semibold tracking-tight">Zeitpläne</h1>
-	<p class="mt-1 text-soft">Updates, die von selbst laufen. Vorher macht die App immer einen Snapshot oder ein Backup.</p>
+	<p class="mt-1 text-soft">Updates, die von selbst laufen.</p>
 
 	{#if data.problem}<div class="card mt-6 p-5"><ProblemCard problem={data.problem} /></div>{/if}
 	{#if data.missed}
@@ -55,6 +55,7 @@
 				<p class="mb-2 inline-block rounded-lg bg-sunken px-2.5 py-0.5 text-sm font-medium">{kindText[schedule.kind]}</p>
 				<h2 class="text-xl font-semibold {schedule.enabled ? '' : 'text-soft'}">{scheduleTitle(schedule)}</h2>
 				<p class="mt-0.5 wrap-anywhere">{names(schedule)}</p>
+				<p class="text-soft">{scheduleBackupText[schedule.backup].summary}</p>
 				<p class="mt-2 text-soft">
 					{#if !schedule.enabled}Pausiert
 					{:else if schedule.waiting}Wartet noch: {schedule.waiting}
@@ -108,7 +109,6 @@
 	<section class="mt-8 text-sm text-soft">
 		<h2 class="font-medium text-ink">So läuft es ab</h2>
 		<ul class="mt-1 grid list-disc gap-1 pl-5">
-			<li>Es gilt die Sicherung, die beim Dienst eingestellt ist. Steht dort „Nichts“, macht die App trotzdem einen Snapshot.</li>
 			<li>Container ohne neue oder mit unbekannter Version bleiben unberührt.</li>
 			<li>„Apps“ aktualisiert die App im Container, „OS“ die Pakete von Debian oder Ubuntu darunter. Danach startet der Container neu, wenn das nötig ist.</li>
 			<li>Laufen gerade andere Updates oder ein Backup, wartet der Zeitplan bis zu 2 Stunden. Danach fällt der Termin aus, und die Startseite meldet es.</li>

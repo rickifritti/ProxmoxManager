@@ -26,18 +26,22 @@ test('Anlegen, ändern, pausieren und löschen', async ({ page }) => {
 	await form.getByRole('button', { name: 'Speichern' }).click();
 	await expect(form.getByRole('status')).toHaveText('Wähle mindestens einen Container.');
 	await form.getByRole('checkbox', { name: /Mealie/ }).check();
+	await expect(form.getByRole('radio', { name: 'Wie beim Dienst' })).toBeChecked();
+	await form.getByText('Backup', { exact: true }).click();
 	await expectNoSidewaysScroll(page);
 	await form.getByRole('button', { name: 'Speichern' }).click();
 	await expect(form).toHaveCount(0);
 
 	const monthly = entry(page, 'Am 15. jedes Monats, 03:30');
 	await expect(monthly).toContainText('Mealie');
+	await expect(monthly).toContainText('Mit Backup');
 	await monthly.getByRole('button', { name: 'Pausieren' }).click();
 	await expect(monthly).toContainText('Pausiert');
 	await monthly.getByRole('button', { name: 'Fortsetzen' }).click();
 	await expect(monthly).toContainText('Nächster Lauf');
 	await monthly.getByRole('button', { name: 'Bearbeiten' }).click();
 	await expect(monthly.getByRole('checkbox', { name: /Mealie/ })).toBeChecked();
+	await expect(monthly.getByRole('radio', { name: 'Backup' })).toBeChecked();
 	await expect(monthly.getByLabel('Uhrzeit')).toHaveValue('03:30');
 	await monthly.getByText('Täglich').click();
 	await monthly.getByRole('button', { name: 'Speichern' }).click();
@@ -54,7 +58,7 @@ test('Lauf mit Sicherung, Ergebnis auf der Startseite', async ({ page, context, 
 	const csrf = await page.locator('input[name=csrf]').first().inputValue();
 	const post = async (form: Record<string, string>) =>
 		(await context.request.post('/updates/zeitplaene?/save', { headers: { origin: baseURL!, accept: 'application/json', 'x-sveltekit-action': 'true' }, form })).text();
-	const rest = { kind: 'app', repeat: 'daily', time: '03:00', zone: 'Europe/Berlin', scope: 'some', onError: 'stop' };
+	const rest = { kind: 'app', repeat: 'daily', time: '03:00', zone: 'Europe/Berlin', scope: 'some', backup: 'snapshot', onError: 'stop' };
 	// The app itself can never be part of a schedule.
 	expect(await post({ csrf, ...rest, vmid: '100' })).toContain('kann die App nicht aktualisieren');
 	expect(await post({ ...rest, vmid: '203' })).toContain('Ungültige Anfrage');

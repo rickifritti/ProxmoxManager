@@ -63,14 +63,14 @@ Zusätzlich gebaut: „Letzte Logs“ auf der Seite jedes Containers, Installati
 
 Danach dazugekommen: **Zeitpläne** für Updates. Ein geplantes Update mit Snapshot lief am 22.12.2026 am echten Proxmox pünktlich durch (v0.0.8).
 
-Mit v0.2.0 dazugekommen: **OS-Updates** für Container mit Debian und Ubuntu, einzeln, im Bulk-Lauf und mit eigenen Zeitplänen. Im Demo-Modus fertig.
+Mit v0.2.0 dazugekommen: **OS-Updates** für Container mit Debian und Ubuntu, einzeln, im Bulk-Lauf und mit eigenen Zeitplänen. Ein OS-Update lief am 23.12.2026 am echten Proxmox durch.
 
 ### Am echten Proxmox noch offen
 
 App, Update-Helfer, Logs, Update mit Snapshot, Zurückrollen, Neustart der App während eines Updates, Lauf mit zwei Containern, Backup-Ampel, Zeitpläne und die Seite „Netzwerk“ laufen dort (v0.0.9, 22.12.2026). Es fehlt:
 
 - Automatisches Aufräumen: Nach der eingestellten Zeit (Standard 7 Tage) müssen alte Update-Snapshots verschwinden und eigene bleiben.
-- OS-Updates: Paketzahlen, ein Update mit Snapshot, Neustart des Containers, Zurückrollen, ein Zeitplan für das OS.
+- OS-Updates: Neustart des Containers, Zurückrollen, ein Zeitplan für das OS.
 
 ### So arbeiten die OS-Updates
 
@@ -110,7 +110,7 @@ App, Update-Helfer, Logs, Update mit Snapshot, Zurückrollen, Neustart der App w
 
 - **Die Updates laufen über das Bulk-Update.** Ein Zeitplan füllt nur dessen Warteschlange.
 - **Uhrzeit:** Jeder Zeitplan speichert die Zeitzone des Browsers, in dem er zuletzt gespeichert wurde. Die Uhr des Containers spielt keine Rolle.
-- **Nie ohne Sicherung:** Aus „Nichts“ wird ein Snapshot, bei Bind-Mounts ein Backup.
+- **Sicherung:** Steht im Zeitplan (`backup`). Ohne Sicherung läuft er nur, wenn dort „Nichts“ gewählt ist. Bei „Wie beim Dienst“ wird aus „Nichts“ ein Snapshot, bei Bind-Mounts wird aus jedem Snapshot ein Backup.
 - **Warten:** Laufen andere Updates oder ein Backup auf demselben Host, versucht die App es jede Minute neu. Nach 2 Stunden fällt der Termin aus und steht auf der Startseite.
 - **Kein Nachholen:** War die App zur geplanten Zeit länger als 10 Minuten aus, fällt der Termin aus.
 

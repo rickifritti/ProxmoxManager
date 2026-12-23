@@ -352,6 +352,9 @@ export interface BulkRun {
 
 export type Repeat = 'daily' | 'weekly' | 'monthly';
 
+/** What a schedule does before each update. "service" takes the setting of each container. */
+export type ScheduleBackup = BackupChoice | 'service';
+
 /** When updates start on their own, and which ones */
 export interface ScheduleSpec {
 	kind: UpdateKind;
@@ -366,6 +369,7 @@ export interface ScheduleSpec {
 	zone: string;
 	/** null: every container with an update */
 	vmids: number[] | null;
+	backup: ScheduleBackup;
 	onError: OnError;
 }
 

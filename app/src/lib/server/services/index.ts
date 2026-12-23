@@ -45,7 +45,7 @@ import { internalAddress, type BulkRequest } from './input.ts';
 import { explainHelperError } from './job-text.ts';
 import { planNetwork, type NetworkPlan, type ServiceNetwork } from '../../network.ts';
 import { resultText } from '../../updates.ts';
-import { createSchedules, safeChoice, scheduleAttention, type LaunchResult, type Schedules } from './schedules.ts';
+import { createSchedules, scheduledChoice, scheduleAttention, type LaunchResult, type Schedules } from './schedules.ts';
 import { createPower, Refused, type Power } from './power.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
 import { backupStorage, createUpdates, type Updates } from './updates.ts';
@@ -530,7 +530,7 @@ const isUnderBackup = (tasks: Task[], picks: Service[]) =>
 	);
 
 /** Starts the updates of a schedule, if there are any and nothing is in the way. */
-async function launchSchedule(schedule: Pick<Schedule, 'id' | 'kind' | 'vmids' | 'onError'>): Promise<LaunchResult> {
+async function launchSchedule(schedule: Pick<Schedule, 'id' | 'kind' | 'vmids' | 'backup' | 'onError'>): Promise<LaunchResult> {
 	const wait = (reason: string): LaunchResult => ({ kind: 'wait', reason });
 	if (getBulk().isActive()) return wait('Es liefen schon andere Updates.');
 	forget();
@@ -569,7 +569,7 @@ async function launchSchedule(schedule: Pick<Schedule, 'id' | 'kind' | 'vmids' |
 			// If this fails, the check before each update finds out.
 			const config = await attempt(() => getSource().config(service));
 			const mounts = config.ok ? config.value.bindMounts : [];
-			return { vmid: service.vmid, title: service.title, choice: safeChoice(getBackupChoice(db, service.vmid), mounts) };
+			return { vmid: service.vmid, title: service.title, choice: scheduledChoice(schedule.backup, getBackupChoice(db, service.vmid), mounts) };
 		})
 	);
 	try {

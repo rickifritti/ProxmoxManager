@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { nextRun, scheduleTitle } from '../../schedules.ts';
-import type { AttentionItem, BackupChoice, Schedule, ScheduleResult, ScheduleSpec } from '../../types.ts';
+import type { AttentionItem, BackupChoice, Schedule, ScheduleBackup, ScheduleResult, ScheduleSpec } from '../../types.ts';
 import { kindText } from '../../updates.ts';
 import { Refused } from './power.ts';
 
@@ -31,10 +31,14 @@ interface Row {
 	seen: number;
 }
 
-/** Nobody watches a scheduled update, so it never runs without a way back. */
-export function safeChoice(saved: BackupChoice, bindMounts: string[]): BackupChoice {
-	if (bindMounts.length > 0) return 'backup';
-	return saved === 'none' ? 'snapshot' : saved;
+/**
+ * Nobody watches a scheduled update, so it only runs without a way back if the schedule itself says so.
+ * Snapshots do not work with bind mounts, a backup takes their place.
+ */
+export function scheduledChoice(wanted: ScheduleBackup, saved: BackupChoice, bindMounts: string[]): BackupChoice {
+	if (wanted === 'none') return 'none';
+	const choice = wanted === 'service' ? saved : wanted;
+	return choice === 'backup' || bindMounts.length > 0 ? 'backup' : 'snapshot';
 }
 
 /** Keeps the schedules and starts them when they are due. */
@@ -45,7 +49,9 @@ export function createSchedules({ db, launch, now = () => Math.floor(Date.now() 
 	const toSchedule = (row: Row): Schedule => ({
 		// Schedules from before there were updates of the system have no kind.
 		kind: 'app',
-		...(JSON.parse(row.spec) as Omit<ScheduleSpec, 'kind'>),
+		// Older ones always took the setting of the container.
+		backup: 'service',
+		...(JSON.parse(row.spec) as Omit<ScheduleSpec, 'kind' | 'backup'>),
 		id: row.id,
 		enabled: row.enabled === 1,
 		nextAt: row.next_at,

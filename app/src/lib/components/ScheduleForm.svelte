@@ -4,7 +4,7 @@
 	import { enhance } from '$app/forms';
 	import type { FormSubmit } from '#lib/forms.ts';
 	import { weekdays } from '#lib/schedules.ts';
-	import { kindText } from '#lib/updates.ts';
+	import { kindText, scheduleBackupText } from '#lib/updates.ts';
 	import type { Schedule, Service } from '#lib/types.ts';
 
 	let {
@@ -19,6 +19,7 @@
 	let kind = $state(start?.kind ?? 'app');
 	const possible = $derived(services.filter((service) => (kind === 'os' ? service.os : service.update)));
 	let repeat = $state(start?.repeat ?? 'weekly');
+	let backup = $state(start?.backup ?? 'service');
 	let scope = $state(start?.vmids ? 'some' : 'all');
 	/** The clock of the person who fills this in, not that of the container */
 	let zone = $state('');
@@ -101,6 +102,17 @@
 				{/each}
 			</ul>
 		{/if}
+	</fieldset>
+	<fieldset aria-describedby="{uid}-backup">
+		<legend class="mb-2 text-soft">Vorher sichern</legend>
+		<div class="grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1 sm:grid-cols-4">
+			{#each ['service', 'snapshot', 'backup', 'none'] as const as id (id)}
+				<label class="grid min-h-11 place-items-center rounded-lg text-sm font-medium has-checked:bg-card has-focus-visible:outline-2">
+					<input class="sr-only" type="radio" name="backup" value={id} bind:group={backup} />{scheduleBackupText[id].label}
+				</label>
+			{/each}
+		</div>
+		<p id="{uid}-backup" class="mt-2 text-sm text-soft">{scheduleBackupText[backup].hint}</p>
 	</fieldset>
 	<fieldset>
 		<legend class="text-soft">Bei einem Fehler</legend>

@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.2.1
+
+### Neu
+
+- **Zeitpläne:** Du wählst jetzt pro Zeitplan, ob vorher ein Snapshot, ein Backup oder nichts gemacht wird. Vorhandene Zeitpläne nehmen weiter die Einstellung des jeweiligen Dienstes.
+
 ## v0.2.0
 
 ### Neu

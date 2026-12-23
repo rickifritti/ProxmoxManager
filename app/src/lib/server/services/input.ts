@@ -101,6 +101,8 @@ export function parseSchedule(form: FormData): Parsed<ScheduleSpec> {
 	if (!isZone(zone)) return no('Die Zeitzone ist unbekannt.');
 	const onError = form.get('onError');
 	if (onError !== 'continue' && onError !== 'stop') return no('Wähle, was bei einem Fehler passiert.');
+	const backup = form.get('backup');
+	if (backup !== 'service' && backup !== 'snapshot' && backup !== 'backup' && backup !== 'none') return no('Wähle, wie vorher gesichert wird.');
 	const scope = form.get('scope');
 	if (scope !== 'all' && scope !== 'some') return no('Wähle, was aktualisiert werden soll.');
 	const vmids = [...new Set(form.getAll('vmid').map(String))].map(parseVmid);
@@ -108,7 +110,7 @@ export function parseSchedule(form: FormData): Parsed<ScheduleSpec> {
 	return {
 		ok: true,
 		value: {
-			kind, repeat, weekday: weekday ?? 7, monthday: monthday ?? 1, time, zone, onError,
+			kind, repeat, weekday: weekday ?? 7, monthday: monthday ?? 1, time, zone, backup, onError,
 			vmids: scope === 'all' ? null : vmids.filter((vmid) => vmid !== undefined)
 		}
 	};

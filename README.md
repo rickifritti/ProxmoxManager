@@ -12,7 +12,7 @@ Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und
 
 ProxmoxManager läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac und iPhone öffnest du nur die Adresse im Browser, installieren musst du dort nichts.
 
-> **Stand:** frühe Testversion. Installation, Container-Updates mit Snapshot (einzeln und mehrere nacheinander), Zurückrollen, Zeitpläne, die Backup-Ampel und die Netzwerk-Seite laufen auf einem echten Proxmox. Das automatische Löschen alter Update-Snapshots und die OS-Updates sind dort noch nicht erprobt. Probiere Updates zuerst an unwichtigen Containern.
+> **Stand:** frühe Testversion. Installation, Container-Updates mit Snapshot (einzeln und mehrere nacheinander), Zurückrollen, Zeitpläne, die Backup-Ampel und die Netzwerk-Seite laufen auf einem echten Proxmox. OS-Updates sind dort erst mit einem Container erprobt, das automatische Löschen alter Update-Snapshots noch nicht. Probiere Updates zuerst an unwichtigen Containern.
 
 ## So sieht es aus
 
@@ -330,7 +330,7 @@ Ein App-Update erneuert nur die App im Container, zum Beispiel n8n. Die Pakete v
 
 Dafür muss der [Update-Helfer](#4-update-helfer-einrichten) laufen. In ProxmoxManager „Updates“ > „Zeitpläne“ > „Neuer Zeitplan“ öffnen und wählen, ob er Apps oder das OS aktualisiert, wann er läuft und für welche Container er gilt. Für beides legst du zwei Zeitpläne an.
 
-- **Nie ohne Sicherung:** Vor jedem Update gibt es einen Snapshot oder ein Backup, auch wenn beim Dienst „Nichts“ eingestellt ist.
+- **Vorher sichern:** Du wählst pro Zeitplan Snapshot, Backup, Nichts oder „Wie beim Dienst“. „Wie beim Dienst“ nimmt die Einstellung jedes Containers und macht einen Snapshot, wenn dort „Nichts“ steht. Container, die einen Ordner vom Host nutzen, bekommen statt eines Snapshots ein Backup.
 - **Nur echte Updates:** Container ohne neue oder mit unbekannter Version bleiben unberührt.
 - **Etwas anderes läuft gerade?** Bei anderen Updates oder einem Backup wartet der Zeitplan bis zu 2 Stunden. Danach fällt der Termin aus, und die Startseite nennt den Grund.
 - **ProxmoxManager war aus?** Verpasste Termine werden nicht nachgeholt.

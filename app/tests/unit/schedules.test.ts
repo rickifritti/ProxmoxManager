@@ -5,8 +5,8 @@ import { parseSchedule } from '../../src/lib/server/services/input.ts';
 import {
 	createSchedules,
 	GRACE,
-	safeChoice,
 	scheduleAttention,
+	scheduledChoice,
 	WINDOW,
 	type LaunchResult,
 	type Schedules
@@ -15,7 +15,7 @@ import { formatRun, nextRun, scheduleTitle } from '../../src/lib/schedules.ts';
 import type { ScheduleSpec } from '../../src/lib/types.ts';
 
 const spec: ScheduleSpec = {
-	kind: 'app', repeat: 'daily', weekday: 7, monthday: 1, time: '04:00', zone: 'Europe/Berlin', vmids: null, onError: 'continue'
+	kind: 'app', repeat: 'daily', weekday: 7, monthday: 1, time: '04:00', zone: 'Europe/Berlin', vmids: null, backup: 'service', onError: 'continue'
 };
 const unix = (iso: string) => Date.parse(iso) / 1000;
 const next = (change: Partial<ScheduleSpec>, after: string) =>
@@ -167,27 +167,34 @@ describe('Ablauf', () => {
 	});
 });
 
-it('sichert immer: aus „Nichts“ wird ein Snapshot, mit Bind-Mount ein Backup', () => {
-	expect(safeChoice('none', [])).toBe('snapshot');
-	expect(safeChoice('snapshot', [])).toBe('snapshot');
-	expect(safeChoice('backup', [])).toBe('backup');
-	expect(safeChoice('none', ['/mnt/fotos'])).toBe('backup');
-	expect(safeChoice('snapshot', ['/mnt/fotos'])).toBe('backup');
+it('sichert wie gewählt, bei Bind-Mounts mit Backup statt Snapshot', () => {
+	const mounts = ['/mnt/fotos'];
+	// Taken from the container, "nothing" was meant for updates that someone watches.
+	expect(scheduledChoice('service', 'none', [])).toBe('snapshot');
+	expect(scheduledChoice('service', 'snapshot', [])).toBe('snapshot');
+	expect(scheduledChoice('service', 'backup', [])).toBe('backup');
+	expect(scheduledChoice('service', 'none', mounts)).toBe('backup');
+	// The choice of the schedule wins.
+	expect(scheduledChoice('snapshot', 'backup', [])).toBe('snapshot');
+	expect(scheduledChoice('snapshot', 'none', mounts)).toBe('backup');
+	expect(scheduledChoice('backup', 'none', [])).toBe('backup');
+	expect(scheduledChoice('none', 'backup', mounts)).toBe('none');
 });
 
 it('hält Zeitpläne aus der Zeit vor den OS-Updates für App-Zeitpläne', () => {
 	const db = openDatabase(':memory:');
 	const old: Partial<ScheduleSpec> = { ...spec };
 	delete old.kind;
+	delete old.backup;
 	db.prepare('INSERT INTO schedules (id, spec, next_at) VALUES (?, ?, ?)').run('alt', JSON.stringify(old), 1);
 	const schedules = createSchedules({ db, launch: () => Promise.resolve({ kind: 'nothing', text: '' }) });
-	expect(schedules.list()[0]!.kind).toBe('app');
+	expect(schedules.list()[0]).toMatchObject({ kind: 'app', backup: 'service' });
 	schedules.save('alt', { ...spec, kind: 'os' });
 	expect(schedules.list()[0]!.kind).toBe('os');
 });
 
 describe('Eingaben', () => {
-	const good = { kind: 'app', repeat: 'weekly', weekday: '7', time: '04:00', zone: 'Europe/Berlin', scope: 'all', onError: 'stop' };
+	const good = { kind: 'app', repeat: 'weekly', weekday: '7', time: '04:00', zone: 'Europe/Berlin', scope: 'all', backup: 'service', onError: 'stop' };
 	const parse = (change: Record<string, string>, vmids: string[] = []) => {
 		const form = new FormData();
 		for (const [key, value] of Object.entries({ ...good, ...change })) form.set(key, value);
@@ -202,7 +209,7 @@ describe('Eingaben', () => {
 	});
 	it.each([
 		{ kind: '' }, { repeat: 'hourly' }, { weekday: '0' }, { weekday: '8' }, { repeat: 'monthly', monthday: '29' }, { repeat: 'monthly' },
-		{ time: '24:00' }, { time: '4' }, { time: '' }, { zone: 'Mond/Krater' }, { zone: 'x'.repeat(99) }, { onError: '' }, { scope: '' }, { scope: 'some' }
+		{ time: '24:00' }, { time: '4' }, { time: '' }, { zone: 'Mond/Krater' }, { zone: 'x'.repeat(99) }, { onError: '' }, { backup: '' }, { backup: 'rm -rf' }, { scope: '' }, { scope: 'some' }
 	] as Record<string, string>[])('lehnt %o ab', (change) => {
 		expect(parse(change).ok).toBe(false);
 	});
