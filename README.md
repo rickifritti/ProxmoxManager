@@ -13,6 +13,11 @@ Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und
 
 ProxmoxManager läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac und iPhone öffnest du nur die Adresse im Browser.
 
+> [!IMPORTANT]
+> **Updates gehen nur in Containern (LXC), nicht in VMs.**
+> - **App-Updates:** nur bei Containern aus den [Proxmox VE Community Scripts](https://community-scripts.org)
+> - **OS-Updates:** bei allen Containern mit Debian oder Ubuntu, auch ohne Community Scripts
+
 > **Stand:** frühe Testversion, im Einsatz auf einem echten Cluster mit zwei Hosts. Probiere Updates zuerst an einem unwichtigen Container.
 
 ## Einrichten

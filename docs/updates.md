@@ -2,6 +2,11 @@
 
 Dafür muss der [Update-Helfer](update-helfer.md) laufen. Die Bilder stammen aus der Demo mit erfundenen Daten.
 
+> [!IMPORTANT]
+> **Updates gehen nur in Containern (LXC), nicht in VMs.**
+> - **App-Updates:** nur bei Containern aus den [Proxmox VE Community Scripts](https://community-scripts.org)
+> - **OS-Updates:** bei allen Containern mit Debian oder Ubuntu, auch ohne Community Scripts
+
 Es gibt zwei Arten von Updates, jede mit eigenem Reiter unter „Updates“:
 
 | Reiter | Was aktualisiert wird | Welche Container |
