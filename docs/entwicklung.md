@@ -73,10 +73,10 @@ Stand vom 23.12.2026 (v0.4.1). Dieser Abschnitt reicht, um in einem neuen Chat d
 | OS-Updates, einzeln und nach Zeitplan | Ja |
 | Zeitpläne für Apps | Ja |
 | Seite „Update-Helfer“: beide Hosts aktualisieren, Helfer entfernen und neu anlegen | Ja, Cluster mit zwei Hosts |
-| Alte Update-Snapshots automatisch löschen | Offen, erstmals fällig ab etwa 29.12.2026. Eigene Snapshots müssen bleiben |
+| Alte Update-Snapshots automatisch löschen | Ja, mit der Einstellung 1 Tag |
 | Neustart eines Containers nach einem OS-Update, Zurückrollen eines OS-Updates | Nicht gezielt geprüft |
 | Benachrichtigungen über ntfy: Einrichten, Testnachricht, Meldung bei einem echten Ausfall | Ja |
-| Zuverlässiger Push über längere Zeit | Offen |
+| Zuverlässiger Push über längere Zeit | Bisher ja, mehrere Meldungen angekommen (Stand 23.12.2026) |
 
 Eine Konsole für Container ist bewusst nicht eingebaut.
 
