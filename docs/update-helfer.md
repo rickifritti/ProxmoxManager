@@ -163,12 +163,35 @@ HELPERS=pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010,pve-3=ht
 
 **Kam der Host erst nach der Installation von ProxmoxManager in den Cluster?** Dann häng seine Adresse in derselben Datei auch an `PVE_URLS` an, zum Beispiel `,https://192.168.1.13:8006`. So kann ProxmoxManager auch ihn fragen, wenn ein anderer Host ausfällt.
 
+## Update-Helfer aktualisieren
+
+Nötig, wenn `update` meldet, dass sich der Update-Helfer geändert hat. Auf **jedem** Host mit Update-Helfer einzeln ausführen.
+
+In Proxmox den **Host** anklicken und „Shell“ öffnen. Zuerst deine drei Werte eintragen, jede Zeile mit Enter abschließen:
+
+```sh
+HOST_IP=192.168.1.11      # IP DIESES Hosts, auf jedem Host anders
+MANAGER_IP=192.168.1.50   # IP von ProxmoxManager, überall gleich
+MANAGER_VMID=150          # VMID von ProxmoxManager, überall gleich
+```
+
+Dann in derselben Shell unverändert kopieren:
+
+```sh
+mkdir -p /root/proxmoxmanager-helper &&
+curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper &&
+sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID"
+```
+
+**Das kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird.** Nicht abbrechen. Fertig ist es, wenn „Der Helfer läuft auf …“ erscheint.
+
+Der Token bleibt erhalten, und an `/etc/proxmoxmanager/env` änderst du nichts. Läuft gerade ein Update, bricht das Skript ab. Starte es dann später noch einmal.
+
 ## Gut zu wissen
 
 - **Alte Snapshots löscht die App von selbst**, nach 7 Tagen (einstellbar) oder sobald es für den Container einen neueren gibt. Wird der Helfer mitten in einer Sicherung beendet, kann ein `vor-update-…` übrig bleiben, den er nicht kennt. Den in Proxmox von Hand löschen.
-- **App und Helfer brauchen denselben Stand.** Nach einem Update der App auch den Helfer auf jedem Host neu installieren.
+- **App und Helfer brauchen denselben Stand.** Meldet `update` in der App einen neuen Helfer, [aktualisiere ihn](#update-helfer-aktualisieren) auf jedem Host.
 - **Backups** legt der Helfer zusätzlich an. Ältere löscht er dabei nicht.
-- **Neu installieren:** Schritt 1 auf jedem Host wiederholen, bei `HOST_IP` jeweils mit dessen eigener IP. Der Token bleibt dabei erhalten. Läuft gerade ein Update, wartet das Skript nicht, sondern bricht ab.
 - **Ein Neustart des Helfers** bricht ein laufendes Update ab. Es gilt dann als „unterbrochen“ und startet nicht von selbst neu.
 
 ## „Der Update-Befehl ist veraltet“

@@ -2,6 +2,12 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.1.2
+
+### Behoben
+
+- Die Neuinstallation des Update-Helfers blieb etwa zwei Minuten ohne Meldung stehen.
+
 ## v0.1.1
 
 ### Neu

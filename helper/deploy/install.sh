@@ -21,7 +21,8 @@ printf '%s' "$OWN_VMID" | grep -Eq '^([1-9][0-9]{2,8}|keine)$' || stop "$OWN_VMI
 ip -o addr show | grep -qF " $HOST_IP/" || stop "$HOST_IP gehört nicht zu diesem Host"
 [ -f "$HERE/proxmoxmanager-helper" ] || stop "Die Datei proxmoxmanager-helper fehlt neben diesem Skript"
 
-if curl -s -o /dev/null "http://$HOST_IP:$PORT" && ! systemctl is-active -q proxmoxmanager-helper; then
+# The firewall rule of a running helper drops this request, so it is only sent without one, and never waits long.
+if ! systemctl is-active -q proxmoxmanager-helper && curl -s -o /dev/null --connect-timeout 3 --max-time 5 "http://$HOST_IP:$PORT"; then
 	stop "Port $PORT ist schon belegt"
 fi
 

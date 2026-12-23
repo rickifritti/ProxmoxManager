@@ -285,7 +285,31 @@ Alles in der Konsole des Containers, angemeldet als `root` mit deinem Passwort a
 | Einstellungen ändern | `nano /etc/proxmoxmanager/env`, danach `systemctl restart proxmoxmanager` |
 | Log ansehen | `journalctl -u proxmoxmanager -n 50` |
 
-`update` sichert vorher die Datenbank. Startet die neue Version nicht, kommt die alte zurück. Meldet es, dass sich der Update-Helfer geändert hat, wiederhole Schritt 4.1 auf jedem Host, bei `HOST_IP` jeweils mit dessen eigener IP. Der Token bleibt dabei erhalten.
+`update` sichert vorher die Datenbank. Startet die neue Version nicht, kommt die alte zurück. Meldet es, dass sich der Update-Helfer geändert hat, mach danach auf jedem Host weiter mit [Update-Helfer aktualisieren](#update-helfer-aktualisieren).
+
+## Update-Helfer aktualisieren
+
+Nötig, wenn `update` meldet, dass sich der Update-Helfer geändert hat. Auf **jedem** Host mit Update-Helfer einzeln ausführen.
+
+In Proxmox den **Host** anklicken und „Shell“ öffnen. Zuerst deine drei Werte eintragen, jede Zeile mit Enter abschließen:
+
+```sh
+HOST_IP=192.168.1.11      # IP DIESES Hosts, auf jedem Host anders
+MANAGER_IP=192.168.1.50   # IP von ProxmoxManager, überall gleich
+MANAGER_VMID=150          # VMID von ProxmoxManager, überall gleich
+```
+
+Dann in derselben Shell unverändert kopieren:
+
+```sh
+mkdir -p /root/proxmoxmanager-helper &&
+curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper &&
+sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID"
+```
+
+**Das kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird.** Nicht abbrechen. Fertig ist es, wenn „Der Helfer läuft auf …“ erscheint.
+
+Der Token bleibt erhalten, und an `/etc/proxmoxmanager/env` änderst du nichts. Läuft gerade ein Update, bricht das Skript ab. Starte es dann später noch einmal.
 
 ## Updates nach Zeitplan
 

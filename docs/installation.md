@@ -116,7 +116,7 @@ In der Konsole des Containers:
 update
 ```
 
-Das holt das neueste Release von GitHub, prüft die Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, kommt die alte samt Datenbank zurück. Laufende Container-Updates stört das nicht. Debian selbst aktualisierst du wie gewohnt mit `apt update && apt upgrade`.
+Das holt das neueste Release von GitHub, prüft die Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, kommt die alte samt Datenbank zurück. Laufende Container-Updates stört das nicht. Meldet `update`, dass sich der Update-Helfer geändert hat, [aktualisiere ihn](update-helfer.md#update-helfer-aktualisieren) auf jedem Host. Debian selbst aktualisierst du wie gewohnt mit `apt update && apt upgrade`.
 
 ## Passwort ändern
 
