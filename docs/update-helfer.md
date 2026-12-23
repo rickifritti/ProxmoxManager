@@ -10,23 +10,38 @@ Der Helfer läuft als root. Deshalb ist er eng begrenzt:
 - Den Container der App fasst er nie an.
 - Er löscht nur Snapshots, die er selbst vor einem Update angelegt hat. Snapshots von Hand und Backups fasst er nie an.
 
-In den Beispielen hat der Host die Adresse `192.168.1.11`, die App `192.168.1.50` und ihr Container die VMID `150`.
+Mit einem Host brauchst du nur die Schritte 1 bis 3. Weitere Hosts im Cluster kommen danach in [Schritt 4](#4-optional-weitere-hosts-im-cluster) dazu.
 
-## 1. Auf den ersten Host bringen
+**Schreib dir zuerst diese Werte auf:**
 
-Auf dem Proxmox-Host als root:
+| Wert | Beispiel | Wo du ihn findest |
+|---|---|---|
+| Name des Hosts | `pve-1` | in Proxmox in der Liste links |
+| IP des Hosts | `192.168.1.11` | Host anklicken > „System“ > „Netzwerk“ |
+| IP von ProxmoxManager | `192.168.1.50` | die Adresse, die du im Browser öffnest |
+| VMID von ProxmoxManager | `150` | die Zahl bei `proxmoxmanager` in der Liste links |
+
+## 1. Host: Helfer installieren
+
+In Proxmox den **Host** anklicken und „Shell“ öffnen. Zuerst deine drei Werte eintragen, jede Zeile mit Enter abschließen:
 
 ```sh
-mkdir -p /root/proxmoxmanager-helper
-curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper
+HOST_IP=192.168.1.11      # IP des Hosts
+MANAGER_IP=192.168.1.50   # IP von ProxmoxManager
+MANAGER_VMID=150          # VMID von ProxmoxManager
 ```
 
-Ohne Release geht es auch vom MacBook: `helper/build.sh` legt dieselben Dateien nach `helper/dist`.
+Dann in derselben Shell unverändert kopieren:
 
 ```sh
-# Host: IP dieses Hosts, IP der App, VMID der App
-sh /root/proxmoxmanager-helper/install.sh 192.168.1.11 192.168.1.50 150
+mkdir -p /root/proxmoxmanager-helper &&
+curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper &&
+sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID"
 ```
+
+Es hat geklappt, wenn „Der Helfer läuft auf …“ erscheint.
+
+Ohne Release geht es auch vom MacBook: `helper/build.sh` legt dieselben Dateien nach `helper/dist`. Kopiere sie auf den Host nach `/root/proxmoxmanager-helper` und starte dort nur `install.sh`.
 
 Das Skript prüft die Angaben und macht dann Folgendes:
 
@@ -41,31 +56,40 @@ Die Firewall-Regel betrifft nur Port 8010. Ist auf dem Host zusätzlich die Prox
 
 Als Zertifikat nutzt der Helfer das des Hosts (`/etc/pve/local/pve-ssl.pem`). Die App kennt die passende CA schon.
 
-## 2. Weitere Hosts
+## 2. App verbinden
 
-Alle Hosts brauchen denselben Token. Lade auf jedem weiteren Host zuerst das Paket wie in Schritt 1. Hole dann den Token vom ersten Host dazu, bevor du das Skript mit der IP **dieses** Hosts startest:
-
-```sh
-# Weiterer Host
-scp root@192.168.1.11:/etc/proxmoxmanager-helper/token /root/proxmoxmanager-helper/token
-sh /root/proxmoxmanager-helper/install.sh 192.168.1.12 192.168.1.50 150
-rm /root/proxmoxmanager-helper/token
-```
-
-## 3. App verbinden
-
-Im App-Container in `/etc/proxmoxmanager/env` ergänzen. Die Namen sind die der Hosts in Proxmox:
+In der Shell des **Hosts** den Token anzeigen und kopieren:
 
 ```sh
-HELPERS=pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010
-HELPER_TOKEN=<Inhalt von /etc/proxmoxmanager-helper/token>
+cat /etc/proxmoxmanager-helper/token; echo
 ```
 
-Dann `systemctl restart proxmoxmanager`. Auf der Seite jedes Hosts steht jetzt „Update-Helfer: Verbunden“.
+Jetzt den **Container** `proxmoxmanager` anklicken, „Konsole“ öffnen und als `root` anmelden:
+
+```sh
+nano /etc/proxmoxmanager/env
+```
+
+Ganz unten die Zeilen `# HELPERS=` und `# HELPER_TOKEN=` durch diese zwei ersetzen, ohne `#` am Anfang:
+
+```sh
+HELPERS=pve-1=https://192.168.1.11:8010
+HELPER_TOKEN=<der kopierte Token>
+```
+
+`pve-1` ist der Name des Hosts, dahinter steht die IP **des Hosts**, nicht die von ProxmoxManager. `:8010` bleibt stehen.
+
+Speichern mit Strg+O und Enter, schließen mit Strg+X. Dann:
+
+```sh
+systemctl restart proxmoxmanager
+```
+
+Auf der Seite des Hosts steht jetzt „Update-Helfer: Verbunden“.
 
 Für den Versionsvergleich fragt die App GitHub nach dem neuesten Stand. Der App-Container braucht dafür Internet. Übertragen werden nur die Namen der Projekte.
 
-## 4. Mit einem Testcontainer ausprobieren
+## 3. Mit einem Testcontainer ausprobieren
 
 Nimm einen unwichtigen Container aus den Community Scripts, nicht gleich einen, den du brauchst.
 
@@ -73,12 +97,78 @@ Nimm einen unwichtigen Container aus den Community Scripts, nicht gleich einen, 
 2. Während ein Update läuft, die App neu starten: `systemctl restart proxmoxmanager`. Das Update muss weiterlaufen.
 3. „Zurückrollen“ und prüfen, ob die alte Version wieder da ist.
 
+## 4. Optional: Weitere Hosts im Cluster
+
+Nur nötig, wenn dein Cluster mehrere Hosts hat und du auch deren Container updaten oder ihre Logs sehen willst. Die App selbst installierst du **nicht** noch einmal.
+
+„Host 1“ ist der Host aus Schritt 1. Das Beispiel richtet Host 2 ein, `pve-2` mit der IP `192.168.1.12`.
+
+### 4.1 Host 2: Helfer installieren
+
+In Proxmox **Host 2** anklicken und „Shell“ öffnen. Zuerst deine vier Werte eintragen, jede Zeile mit Enter abschließen:
+
+```sh
+HOST1_IP=192.168.1.11     # IP von Host 1, von dort kommt der Token
+HOST_IP=192.168.1.12      # IP von Host 2
+MANAGER_IP=192.168.1.50   # IP von ProxmoxManager, wie in Schritt 1
+MANAGER_VMID=150          # VMID von ProxmoxManager, wie in Schritt 1
+```
+
+Dann in derselben Shell unverändert kopieren:
+
+```sh
+mkdir -p /root/proxmoxmanager-helper &&
+curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper &&
+scp "root@$HOST1_IP:/etc/proxmoxmanager-helper/token" /root/proxmoxmanager-helper/token &&
+sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID" &&
+rm /root/proxmoxmanager-helper/token
+```
+
+Fragt der Befehl „Are you sure you want to continue connecting“, tippe `yes`. Fragt er nach einem Passwort, ist das Root-Passwort von Host 1 gemeint.
+
+### 4.2 Container `proxmoxmanager`: Host 2 ergänzen
+
+In der Konsole des **Containers** `proxmoxmanager`:
+
+```sh
+nano /etc/proxmoxmanager/env
+```
+
+In der Zeile `HELPERS` Host 2 hinten anhängen, mit Komma und ohne Leerzeichen. `HELPER_TOKEN` bleibt unverändert, alle Hosts nutzen denselben Token.
+
+```sh
+HELPERS=pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010
+```
+
+Speichern mit Strg+O und Enter, schließen mit Strg+X. Dann:
+
+```sh
+systemctl restart proxmoxmanager
+```
+
+### 4.3 Prüfen
+
+In ProxmoxManager steht auch auf der Seite von Host 2 „Update-Helfer: Verbunden“.
+
+### 4.4 Host 3, 4 und so weiter
+
+Für jeden weiteren Host 4.1 bis 4.3 wiederholen:
+
+- **In 4.1** ändert sich nur `HOST_IP`. `HOST1_IP` bleibt immer die IP von Host 1.
+- **In 4.2** hängst du den Host wieder hinten an dieselbe Zeile an:
+
+```sh
+HELPERS=pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010,pve-3=https://192.168.1.13:8010
+```
+
+**Kam der Host erst nach der Installation von ProxmoxManager in den Cluster?** Dann häng seine Adresse in derselben Datei auch an `PVE_URLS` an, zum Beispiel `,https://192.168.1.13:8006`. So kann ProxmoxManager auch ihn fragen, wenn ein anderer Host ausfällt.
+
 ## Gut zu wissen
 
 - **Alte Snapshots löscht die App von selbst**, nach 7 Tagen (einstellbar) oder sobald es für den Container einen neueren gibt. Wird der Helfer mitten in einer Sicherung beendet, kann ein `vor-update-…` übrig bleiben, den er nicht kennt. Den in Proxmox von Hand löschen.
 - **App und Helfer brauchen denselben Stand.** Nach einem Update der App auch den Helfer auf jedem Host neu installieren.
 - **Backups** legt der Helfer zusätzlich an. Ältere löscht er dabei nicht.
-- **Neu installieren:** Schritt 1 auf jedem Host wiederholen, der Token bleibt dabei erhalten. Läuft gerade ein Update, wartet das Skript nicht, sondern bricht ab.
+- **Neu installieren:** Schritt 1 auf jedem Host wiederholen, bei `HOST_IP` jeweils mit dessen eigener IP. Der Token bleibt dabei erhalten. Läuft gerade ein Update, wartet das Skript nicht, sondern bricht ab.
 - **Ein Neustart des Helfers** bricht ein laufendes Update ab. Es gilt dann als „unterbrochen“ und startet nicht von selbst neu.
 
 ## „Der Update-Befehl ist veraltet“
@@ -100,10 +190,10 @@ pct exec 101 -- sed -i \
 
 | Meldung in der App | Ursache |
 |---|---|
-| Der Update-Helfer fehlt | Der Host steht nicht in `HELPERS` |
+| Der Update-Helfer fehlt | Der Host steht nicht in `HELPERS`, oder der Name stimmt nicht |
 | Der Update-Helfer antwortet nicht | Dienst läuft nicht, falsche IP, oder eine Firewall blockt Port 8010 |
 | Das Zertifikat des Helfers ist nicht vertrauenswürdig | Der Host nutzt eine andere CA. Dann `HELPER_CA_FILE` setzen |
-| Der Update-Helfer lehnt die App ab | Token verschieden, oder die App hat eine andere IP als `APP_IP` |
+| Der Update-Helfer lehnt die App ab | Token verschieden (auf weiteren Hosts Schritt 4.1 wiederholen), oder die App hat eine andere IP als `APP_IP` |
 
 ## Entfernen
 
