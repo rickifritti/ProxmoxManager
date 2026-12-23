@@ -4,9 +4,11 @@ Die App läuft in einem eigenen kleinen Container (Debian 13, 1 Kern, 1 GB RAM, 
 
 Voraussetzung: Das GitHub-Projekt ist öffentlich, und es gibt ein Release, siehe [Neue Version veröffentlichen](#neue-version-veröffentlichen).
 
-## 1. Container anlegen
+Mit einem Host brauchst du nur die Schritte 1 bis 3. Schritt 4 ist freiwillig, [Schritt 5](#5-optional-weitere-hosts-im-cluster) ist nur für einen Cluster mit mehreren Hosts.
 
-Auf **einem** Proxmox-Host als root:
+## 1. Host: Container anlegen
+
+In Proxmox den **Host** anklicken, „Shell“ öffnen und als root ausführen. Im Cluster ist egal, welchen du nimmst:
 
 ```sh
 bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
@@ -24,9 +26,18 @@ Am Ende stehen Name und Passwort für den ersten Login in der App. **Das Passwor
 
 ## 2. Netzwerk einstellen und starten
 
-1. In Proxmox beim Container unter „Netzwerk“ `net0` öffnen und Bridge, VLAN, IP und Gateway einstellen. Voreingestellt ist DHCP auf `vmbr0`. Nimm am besten eine feste IP.
-2. Container starten.
-3. Nach etwa einer Minute `https://<IP des Containers>` öffnen. Die Adresse steht auch in der Konsole des Containers, sobald du dich dort anmeldest.
+In Proxmox den neuen **Container** `proxmoxmanager` anklicken, dann „Netzwerk“ > `net0` > „Bearbeiten“:
+
+| Feld | Automatische IP | Feste IP (empfohlen) |
+|---|---|---|
+| Bridge | `vmbr0` (voreingestellt) | `vmbr0` (voreingestellt) |
+| VLAN-Tag | leer, oder deine VLAN-Nummer | leer, oder deine VLAN-Nummer |
+| IPv4 | DHCP (voreingestellt) | Statisch, z. B. `192.168.1.50/24` |
+| Gateway | leer | IP deines Routers, z. B. `192.168.1.1` |
+
+Hier kommt die IP hin, unter der du **ProxmoxManager** öffnen willst, nicht die des Hosts. Sie muss im Netz noch frei sein.
+
+Dann den Container **starten**.
 
 Der Container muss die Proxmox-Hosts auf Port 8006 erreichen, für den Update-Helfer auch auf Port 8010. Liegt er in einem anderen VLAN, muss die Firewall dazwischen das erlauben. Zum ersten Start braucht er kein Internet, später für `update` und den Versionsvergleich schon.
 
@@ -40,9 +51,21 @@ passwd && rm /etc/systemd/system/container-getty@1.service.d/override.conf && sy
 
 Der erste Teil setzt das Passwort, der Rest schaltet die automatische Anmeldung ab dem nächsten Abmelden ab.
 
-## 3. Geräte einrichten
+## 3. Anmelden
 
-Dieser Schritt ist freiwillig, auf Mac und iPhone wird nichts installiert. Der Container erstellt beim ersten Start sein eigenes Zertifikat. Bis ein Gerät es kennt, warnt der Browser.
+Nach etwa einer Minute im Browser öffnen, im Beispiel `https://192.168.1.50`:
+
+```
+https://<IP des Containers>
+```
+
+Die IP steht auch in der Konsole des Containers, sobald du dich dort anmeldest. Der Name ist `admin`, das Passwort steht in der Ausgabe von Schritt 1. Die Warnung vor dem Zertifikat ist normal, du kannst sie bestätigen.
+
+**Mit nur einem Host bist du jetzt fertig.** Willst du Container aus der App heraus updaten oder ihre Logs sehen, richte noch den [Update-Helfer](update-helfer.md) ein.
+
+## 4. Optional: Geräte einrichten
+
+Auf Mac und iPhone wird nichts installiert. Der Container erstellt beim ersten Start sein eigenes Zertifikat. Bis ein Gerät es kennt, warnt der Browser.
 
 In der App unter „Einstellungen“ auf „Zertifikat laden“ tippen, dann:
 
@@ -50,6 +73,40 @@ In der App unter „Einstellungen“ auf „Zertifikat laden“ tippen, dann:
 - **iPhone:** In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein > Info > Zertifikatsvertrauenseinstellungen einschalten. In Safari „Teilen“ und „Zum Home-Bildschirm“ wählen.
 
 Die CA gilt nur für private IP-Adressen, nie für Seiten im Internet. Ihr Schlüssel bleibt im Container. Ändert sich die IP, erstellt der Container beim nächsten Start ein neues Zertifikat, die Geräte musst du nicht neu einrichten. Vor dem Ablauf erneuert er es selbst.
+
+## 5. Optional: Weitere Hosts im Cluster
+
+Die App installierst du **nicht** noch einmal. Welche Schritte nötig sind, hängt davon ab, seit wann der Host im Cluster ist.
+
+### 5.1 Der Host war bei der Installation schon im Cluster
+
+Dann ist nichts zu tun. Das Skript hat die Adressen aller Hosts eingetragen, und die App zeigt sie alle an.
+
+### 5.2 Der Host kam erst später in den Cluster
+
+Die App zeigt ihn von selbst an. Trage trotzdem seine Adresse ein, damit die App auch ihn fragen kann, wenn ein anderer Host ausfällt. In der Konsole des **Containers** `proxmoxmanager`:
+
+```sh
+nano /etc/proxmoxmanager/env
+```
+
+In der Zeile `PVE_URLS` die IP **des neuen Hosts** hinten anhängen, mit Komma und ohne Leerzeichen. Im Beispiel kommt Host 3 mit der IP `192.168.1.13` dazu:
+
+```sh
+PVE_URLS=https://192.168.1.11:8006,https://192.168.1.12:8006,https://192.168.1.13:8006
+```
+
+Speichern mit Strg+O und Enter, schließen mit Strg+X. Dann:
+
+```sh
+systemctl restart proxmoxmanager
+```
+
+### 5.3 Container auf diesen Hosts updaten
+
+Dafür braucht jeder Host den Update-Helfer, siehe [Weitere Hosts im Cluster](update-helfer.md#4-optional-weitere-hosts-im-cluster).
+
+**Hosts ohne gemeinsamen Cluster** kann eine App nicht zusammen verwalten. Installiere sie dort auf jedem Host einzeln.
 
 ## App aktualisieren
 
@@ -81,7 +138,7 @@ git push origin v1.0.0
 
 Sie stehen im Container in `/etc/proxmoxmanager/env`. Nach einer Änderung `systemctl restart proxmoxmanager`.
 
-**Neuer Host im Cluster:** seine Adresse in `PVE_URLS` ergänzen, durch Komma getrennt. Fällt ein Host aus, fragt die App den nächsten.
+**Neuer Host im Cluster:** siehe [Schritt 5](#5-optional-weitere-hosts-im-cluster).
 
 **Nur zusehen, nichts schalten**, auf einem Proxmox-Host:
 
@@ -99,13 +156,15 @@ pveum role modify ProxmoxManager --privs "SDN.Audit" --append 1
 
 ## Entfernen
 
-Auf dem Proxmox-Host, mit der VMID des Containers. Das löscht auch alle Einstellungen der App.
+Auf dem Host, auf dem der Container liegt, mit der VMID des Containers. Das löscht auch alle Einstellungen der App.
 
 ```sh
 pct stop <VMID>
 pct destroy <VMID>
 pveum user token remove proxmoxmanager@pve app-<VMID>
 ```
+
+Hast du den Update-Helfer eingerichtet, entferne ihn auf jedem Host einzeln, siehe [Update-Helfer entfernen](update-helfer.md#entfernen).
 
 ## Wenn etwas nicht klappt
 
