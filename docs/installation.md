@@ -67,7 +67,7 @@ Die IP steht auch in der Konsole des Containers, sobald du dich dort anmeldest. 
 
 Auf Mac und iPhone wird nichts installiert. Der Container erstellt beim ersten Start sein eigenes Zertifikat. Bis ein Gerät es kennt, warnt der Browser.
 
-In der App unter „Einstellungen“ auf „Zertifikat laden“ tippen, dann:
+In der App unter „Einstellungen“ > „Warnung im Browser loswerden“ auf „Zertifikat laden“ tippen, dann:
 
 - **Mac:** Datei doppelklicken, in der Schlüsselbundverwaltung „ProxmoxManager CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.
 - **iPhone:** In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein > Info > Zertifikatsvertrauenseinstellungen einschalten. In Safari „Teilen“ und „Zum Home-Bildschirm“ wählen.

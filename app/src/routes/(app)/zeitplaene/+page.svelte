@@ -1,10 +1,8 @@
 <script lang="ts">
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Play from '@lucide/svelte/icons/play';
 	import Warn from '@lucide/svelte/icons/triangle-alert';
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
-	import { resolve } from '$app/paths';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import ScheduleForm from '#lib/components/ScheduleForm.svelte';
 	import { formatMoment } from '#lib/format.ts';
@@ -34,9 +32,6 @@
 <svelte:head><title>Zeitpläne · ProxmoxManager</title></svelte:head>
 
 <div class="mx-auto max-w-3xl">
-	<a href={resolve('/(app)/updates')} class="-ml-2 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-soft hover:bg-sunken">
-		<ArrowLeft size={18} aria-hidden="true" />Updates
-	</a>
 	<h1 class="text-3xl font-semibold tracking-tight">Zeitpläne</h1>
 	<p class="mt-1 text-soft">Updates, die von selbst laufen.</p>
 

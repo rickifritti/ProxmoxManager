@@ -64,7 +64,7 @@ git push origin v1.0.0
 
 ## Stand und nächste Schritte
 
-Stand vom 23.12.2026 (v0.4.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 23.12.2026 (v0.4.1). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -142,7 +142,7 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Nächster Termin mit Zeitzone und Zeitumstellung | `app/src/lib/schedules.ts` |
 | Speichern, warten, ausfallen lassen | `app/src/lib/server/services/schedules.ts` |
 | Auswahl der Container und Start (`launchSchedule`) | `app/src/lib/server/services/index.ts` |
-| Seite „Zeitpläne“ | `app/src/routes/(app)/updates/zeitplaene/` |
+| Seite „Zeitpläne“ | `app/src/routes/(app)/zeitplaene/` |
 
 - **Die Updates laufen über das Bulk-Update.** Ein Zeitplan füllt nur dessen Warteschlange.
 - **Uhrzeit:** Jeder Zeitplan speichert die Zeitzone des Browsers, in dem er zuletzt gespeichert wurde. Die Uhr des Containers spielt keine Rolle.

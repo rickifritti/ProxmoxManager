@@ -295,7 +295,7 @@ const pathOf = (target: AttentionItem['target']): string =>
 	target.kind === 'service' ? `/dienst/${target.vmid}`
 	: target.kind === 'storage' ? '/speicher'
 	: target.kind === 'backups' ? '/backups'
-	: target.kind === 'schedules' ? '/updates/zeitplaene'
+	: target.kind === 'schedules' ? '/zeitplaene'
 	: '/';
 
 const PROXMOX = 'proxmox';

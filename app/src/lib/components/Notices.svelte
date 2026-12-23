@@ -25,7 +25,7 @@
 </script>
 
 <div
-	class="pointer-events-none fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 grid justify-items-end gap-2 sm:right-6 sm:bottom-6 sm:left-auto sm:w-96"
+	class="pointer-events-none fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 grid justify-items-end gap-2 sm:right-6 lg:bottom-6 sm:left-auto sm:w-96"
 	aria-live="polite"
 >
 	{#if control.error}

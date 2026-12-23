@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Activity from '@lucide/svelte/icons/activity';
+	import CalendarClock from '@lucide/svelte/icons/calendar-clock';
 	import Update from '@lucide/svelte/icons/circle-arrow-up';
 	import Drive from '@lucide/svelte/icons/hard-drive';
 	import Grid from '@lucide/svelte/icons/layout-grid';
@@ -21,6 +22,7 @@
 	const links = [
 		{ href: resolve('/(app)'), label: 'Übersicht', icon: Grid },
 		{ href: resolve('/(app)/updates'), label: 'Updates', icon: Update },
+		{ href: resolve('/(app)/zeitplaene'), label: 'Zeitpläne', icon: CalendarClock },
 		{ href: resolve('/(app)/backups'), label: 'Backups', icon: Shield },
 		{ href: resolve('/(app)/aufgaben'), label: 'Aufgaben', icon: Activity },
 		{ href: resolve('/(app)/speicher'), label: 'Speicher', icon: Drive }
@@ -86,10 +88,10 @@
 <header class="sticky top-0 z-20 bg-page/85 backdrop-blur-lg {data.demo ? '' : 'pt-[env(safe-area-inset-top)]'}">
 	<div class="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 sm:px-6 sm:py-3">
 		<a href={resolve('/(app)')} class="mr-auto text-lg font-semibold tracking-tight sm:mr-6">Proxmox<span class="text-accent">Manager</span></a>
-		{@render nav('mr-auto hidden gap-1 md:flex', 'flex min-h-11 items-center gap-2 rounded-xl px-3 text-[0.9375rem] font-medium', 18)}
+		{@render nav('mr-auto hidden lg:flex xl:gap-1', 'flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-[0.9375rem] xl:px-3 font-medium', 18)}
 		<button class="btn min-h-10 px-3 font-normal text-soft" onclick={() => (control.searching = true)} aria-label="Suchen">
 			<Search size={18} aria-hidden="true" />
-			<span class="hidden sm:inline">Suchen</span>
+			<span class="hidden sm:inline lg:hidden xl:inline">Suchen</span>
 			<kbd class="hidden font-sans text-xs sm:inline" aria-hidden="true">⌘K</kbd>
 		</button>
 		<a class="icon-btn {isCurrent(resolve('/(app)/einstellungen')) ? 'text-accent' : ''}" href={resolve('/(app)/einstellungen')} aria-label="Einstellungen" title="Einstellungen" aria-current={isCurrent(resolve('/(app)/einstellungen')) ? 'page' : undefined}>
@@ -98,13 +100,13 @@
 	</div>
 </header>
 
-<main class="mx-auto max-w-6xl px-4 pt-6 pb-32 sm:px-6 sm:pt-8 md:pb-20">
+<main class="mx-auto max-w-6xl px-4 pt-6 pb-32 sm:px-6 sm:pt-8 lg:pb-20">
 	{@render children()}
 </main>
 
 {@render nav(
-	'fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden',
-	'flex min-h-14 flex-auto px-1 flex-col items-center justify-center gap-0.5 text-xs font-medium',
+	'fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden',
+	'flex min-h-14 flex-auto px-0.5 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium min-[375px]:text-xs',
 	22
 )}
 

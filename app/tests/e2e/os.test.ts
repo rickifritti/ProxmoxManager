@@ -51,7 +51,7 @@ test('OS-Update eines Containers, danach zurückrollen', async ({ page }) => {
 test('Eigener Zeitplan für das OS', async ({ page }) => {
 	test.setTimeout(90_000);
 	await open(page);
-	await page.goto('/updates/zeitplaene');
+	await page.goto('/zeitplaene');
 	await page.getByRole('button', { name: 'Neuer Zeitplan' }).click();
 	const form = page.getByRole('region', { name: 'Neuer Zeitplan' });
 	await form.getByText('OS', { exact: true }).click();

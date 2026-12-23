@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Bell from '@lucide/svelte/icons/bell';
+	import Update from '@lucide/svelte/icons/circle-arrow-up';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
@@ -24,6 +26,25 @@
 		return open.join(', ') || (count('current') === hosts.length ? 'Auf allen Hosts aktuell' : 'Befehle zum Einrichten und Aktualisieren');
 	});
 
+	const helperWarns = $derived(data.helpers.ok && data.helpers.value.hosts.some(({ state }) => state === 'outdated' || state === 'problem'));
+	const notifyState = $derived(!data.notify.enabled ? 'Aus' : data.notify.tested ? 'An' : 'Noch nicht fertig eingerichtet');
+
+	/** Each number is saved on its own, as soon as it has changed. */
+	const limits = $derived([
+		{
+			name: 'poolLimit', label: 'Speicher ist knapp ab', hint: 'Dann warnt die App und startet keine Updates', unit: '%', value: data.poolLimit,
+			error: form && 'message' in form ? form.message : null, saved: Boolean(form && 'saved' in form)
+		},
+		{
+			name: 'backupDays', label: 'Backup ist zu alt nach', hint: 'Dann wird die Ampel gelb', unit: 'Tagen', value: data.backupDays,
+			error: form && 'backupMessage' in form ? form.backupMessage : null, saved: Boolean(form && 'backupSaved' in form)
+		},
+		{
+			name: 'snapshotDays', label: 'Update-Snapshots löschen nach', hint: 'Deine eigenen Snapshots bleiben immer', unit: 'Tagen', value: data.snapshotDays,
+			error: form && 'daysMessage' in form ? form.daysMessage : null, saved: Boolean(form && 'daysSaved' in form)
+		}
+	]);
+
 	const themes = [
 		{ id: 'auto', label: 'Automatisch' },
 		{ id: 'light', label: 'Hell' },
@@ -46,112 +67,96 @@
 </script>
 
 <svelte:head><title>Einstellungen · ProxmoxManager</title></svelte:head>
-<h1 class="text-3xl font-semibold tracking-tight">Einstellungen</h1>
 
-<div class="mt-6 grid max-w-2xl gap-4">
-	<section class="card p-5 sm:p-6">
-		<h2 class="section-title">Anzeige auf diesem Gerät</h2>
-		<fieldset class="mt-4">
-			<legend class="mb-2 text-soft">Farben</legend>
-			<div class="grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1 sm:grid-cols-4">
-				{#each themes as theme (theme.id)}
-					<label class="grid min-h-11 place-items-center rounded-lg text-sm font-medium has-checked:bg-card has-focus-visible:outline-2">
-						<input class="sr-only" type="radio" name="theme" value={theme.id} checked={data.theme === theme.id} onchange={() => setTheme(theme.id)} />
-						{theme.label}
-					</label>
-				{/each}
-			</div>
-		</fieldset>
-		<label class="mt-5 flex min-h-11 items-center justify-between gap-4">
-			<span>
-				<span class="block font-medium">Technik-Ansicht</span>
-				<span class="block text-sm text-soft">Zeigt mehr Werte, zum Beispiel CPU und RAM auf den Karten.</span>
-			</span>
-			<input class="size-6 shrink-0 accent-accent" type="checkbox" checked={data.tech} onchange={(event) => setTech(event.currentTarget.checked)} />
-		</label>
-	</section>
+<div class="mx-auto max-w-3xl">
+	<h1 class="text-3xl font-semibold tracking-tight">Einstellungen</h1>
 
-	<a class="card flex items-center justify-between gap-3 p-5 hover:bg-sunken/50 sm:px-6" href={resolve('/(app)/einstellungen/update-helfer')}>
-		<span>
-			<span class="section-title block">Update-Helfer</span>
-			<span class="block text-soft">{helperText}</span>
-		</span>
-		<ChevronRight size={20} class="shrink-0 text-soft" aria-hidden="true" />
-	</a>
-
-	<a class="card flex items-center justify-between gap-3 p-5 hover:bg-sunken/50 sm:px-6" href={resolve('/(app)/einstellungen/benachrichtigungen')}>
-		<span>
-			<span class="section-title block">Benachrichtigungen</span>
-			<span class="block text-soft">{!data.notify.enabled ? 'Aus' : data.notify.tested ? 'An, über ntfy' : 'Noch nicht fertig eingerichtet'}</span>
-		</span>
-		<ChevronRight size={20} class="shrink-0 text-soft" aria-hidden="true" />
-	</a>
-
-	<section class="card p-5 sm:p-6">
-		<h2 class="section-title">Warnung beim Speicher</h2>
-		<form method="POST" action="?/poolLimit" class="mt-3" {@attach fromAction(enhance, () => keepValues)}>
-			<input type="hidden" name="csrf" value={data.csrf} />
-			<label for="poolLimit" class="text-soft">Ab diesem Füllstand warnt die App und startet keine Updates (50 bis 95 %)</label>
-			<div class="mt-2 flex gap-2">
-				<input id="poolLimit" class="field max-w-28" type="number" inputmode="numeric" name="poolLimit" min="50" max="95" required defaultValue={data.poolLimit} />
-				<button class="btn btn-main">Speichern</button>
-			</div>
-			<p class="mt-2 min-h-6" role="status">
-				{#if form && 'message' in form}<span class="text-bad">{form.message}</span>{:else if form && 'saved' in form}Gespeichert.{/if}
-			</p>
-		</form>
-	</section>
-
-	<section class="card p-5 sm:p-6">
-		<h2 class="section-title">Warnung bei Backups</h2>
-		<form method="POST" action="?/backupDays" class="mt-3" {@attach fromAction(enhance, () => keepValues)}>
-			<input type="hidden" name="csrf" value={data.csrf} />
-			<label for="backupDays" class="text-soft">Nach so vielen Tagen ohne erfolgreiches Backup wird die Ampel gelb (1 bis 90)</label>
-			<div class="mt-2 flex gap-2">
-				<input id="backupDays" class="field max-w-28" type="number" inputmode="numeric" name="backupDays" min="1" max="90" required defaultValue={data.backupDays} />
-				<button class="btn btn-main">Speichern</button>
-			</div>
-			<p class="mt-2 min-h-6" role="status">
-				{#if form && 'backupMessage' in form}<span class="text-bad">{form.backupMessage}</span>{:else if form && 'backupSaved' in form}Gespeichert.{/if}
-			</p>
-		</form>
-	</section>
-
-	<section class="card p-5 sm:p-6">
-		<h2 class="section-title">Snapshots nach einem Update</h2>
-		<form method="POST" action="?/snapshotDays" class="mt-3" {@attach fromAction(enhance, () => keepValues)}>
-			<input type="hidden" name="csrf" value={data.csrf} />
-			<label for="snapshotDays" class="text-soft">Nach so vielen Tagen löscht die App sie (1 bis 90). Deine eigenen Snapshots bleiben immer.</label>
-			<div class="mt-2 flex gap-2">
-				<input id="snapshotDays" class="field max-w-28" type="number" inputmode="numeric" name="snapshotDays" min="1" max="90" required defaultValue={data.snapshotDays} />
-				<button class="btn btn-main">Speichern</button>
-			</div>
-			<p class="mt-2 min-h-6" role="status">
-				{#if form && 'daysMessage' in form}<span class="text-bad">{form.daysMessage}</span>{:else if form && 'daysSaved' in form}Gespeichert.{/if}
-			</p>
-		</form>
-	</section>
-
-	{#if data.hasCertificate}
-		<section class="card p-5 sm:p-6">
-			<h2 class="section-title">Warnung im Browser loswerden</h2>
-			<p class="mt-1 text-soft">Freiwillig und einmal pro Gerät. Danach gilt die Verbindung als sicher.</p>
-			<ul class="mt-3 grid gap-1.5 text-soft">
-				<li><strong class="font-medium text-ink">Mac:</strong> Datei doppelklicken, in der Schlüsselbundverwaltung „ProxmoxManager CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.</li>
-				<li><strong class="font-medium text-ink">iPhone:</strong> In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein, Info, Zertifikatsvertrauenseinstellungen einschalten.</li>
-			</ul>
-			<a class="btn mt-4" href={resolve('/(app)/einstellungen/zertifikat')} data-sveltekit-reload>Zertifikat laden</a>
-		</section>
-	{/if}
-
-	<section class="card flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
-		<div>
-			<h2 class="section-title">Konto</h2>
-			<p class="text-soft">Angemeldet als {data.userName}</p>
+	<section class="mt-6" aria-labelledby="setup">
+		<h2 id="setup" class="group-title">Einrichtung</h2>
+		<div class="card divide-y divide-line overflow-hidden">
+			{@render page(resolve('/(app)/einstellungen/benachrichtigungen'), Bell, 'Benachrichtigungen', notifyState, data.notify.enabled && !data.notify.tested)}
+			{@render page(resolve('/(app)/einstellungen/update-helfer'), Update, 'Update-Helfer', helperText, helperWarns)}
 		</div>
-		<form method="POST" action={resolve('/(app)/abmelden')}>
-			<input type="hidden" name="csrf" value={data.csrf} />
-			<button class="btn">Abmelden</button>
-		</form>
+	</section>
+
+	<section class="mt-7" aria-labelledby="limits">
+		<h2 id="limits" class="group-title">Grenzwerte</h2>
+		<div class="card divide-y divide-line">
+			{#each limits as { name, label, hint, unit, value, error, saved } (name)}
+				<form method="POST" action="?/{name}" class="px-5 py-3 sm:px-6" {@attach fromAction(enhance, () => keepValues)}>
+					<input type="hidden" name="csrf" value={data.csrf} />
+					<div class="flex items-center justify-between gap-4">
+						<label for={name} class="min-w-0"><span class="block font-medium">{label}</span><span class="block text-sm text-soft">{hint}</span></label>
+						<span class="flex shrink-0 items-center gap-2">
+							<input id={name} class="field w-16 px-2 text-center" inputmode="numeric" autocomplete="off" maxlength="2" {name} required defaultValue={value} aria-describedby="{name}-status" aria-invalid={error ? 'true' : undefined} onchange={(event) => event.currentTarget.form?.requestSubmit()} />
+							<span class="w-12 text-soft">{unit}</span>
+						</span>
+					</div>
+					<p id="{name}-status" class="text-right text-sm" role="status">{#if error}<span class="text-bad">Nicht gespeichert. {error}</span>{:else if saved}<span class="text-good">Gespeichert.</span>{/if}</p>
+				</form>
+			{/each}
+		</div>
+	</section>
+
+	<section class="mt-7" aria-labelledby="look">
+		<h2 id="look" class="group-title">Anzeige auf diesem Gerät</h2>
+		<div class="card divide-y divide-line">
+			<fieldset class="px-5 py-4 sm:px-6">
+				<legend class="float-left mb-2 w-full font-medium">Farben</legend>
+				<div class="clear-both grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1 sm:grid-cols-4">
+					{#each themes as theme (theme.id)}
+						<label class="grid min-h-11 place-items-center rounded-lg text-sm font-medium has-checked:bg-card has-focus-visible:outline-2">
+							<input class="sr-only" type="radio" name="theme" value={theme.id} checked={data.theme === theme.id} onchange={() => setTheme(theme.id)} />
+							{theme.label}
+						</label>
+					{/each}
+				</div>
+			</fieldset>
+			<label class="flex items-center justify-between gap-4 px-5 py-3 sm:px-6">
+				<span>
+					<span class="block font-medium">Technik-Ansicht</span>
+					<span class="block text-sm text-soft">Zeigt mehr Werte, zum Beispiel CPU und RAM auf den Karten</span>
+				</span>
+				<input class="size-6 shrink-0 accent-accent" type="checkbox" checked={data.tech} onchange={(event) => setTech(event.currentTarget.checked)} />
+			</label>
+		</div>
+	</section>
+
+	<section class="mt-7" aria-labelledby="access">
+		<h2 id="access" class="group-title">Zugang</h2>
+		<div class="card divide-y divide-line">
+			{#if data.hasCertificate}
+				<details class="px-5 sm:px-6">
+					<summary class="py-4 font-medium">Warnung im Browser loswerden</summary>
+					<div class="pb-5">
+						<p class="text-soft">Freiwillig und einmal pro Gerät. Danach gilt die Verbindung als sicher.</p>
+						<ul class="mt-3 grid gap-1.5 text-soft">
+							<li><strong class="font-medium text-ink">Mac:</strong> Datei doppelklicken, in der Schlüsselbundverwaltung „ProxmoxManager CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.</li>
+							<li><strong class="font-medium text-ink">iPhone:</strong> In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein, Info, Zertifikatsvertrauenseinstellungen einschalten.</li>
+						</ul>
+						<a class="btn mt-4" href={resolve('/(app)/einstellungen/zertifikat')} data-sveltekit-reload>Zertifikat laden</a>
+					</div>
+				</details>
+			{/if}
+			<div class="flex items-center justify-between gap-4 px-5 py-3 sm:px-6">
+				<p class="min-w-0 wrap-anywhere"><span class="text-soft">Angemeldet als</span> <span class="font-medium">{data.userName}</span></p>
+				<form method="POST" action={resolve('/(app)/abmelden')}>
+					<input type="hidden" name="csrf" value={data.csrf} />
+					<button class="btn">Abmelden</button>
+				</form>
+			</div>
+		</div>
 	</section>
 </div>
+
+{#snippet page(href: string, Icon: typeof Bell, title: string, state: string, warns: boolean)}
+	<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved by the caller -->
+	<a class="flex min-h-16 items-center gap-3 px-5 py-3 hover:bg-sunken/50 sm:px-6" {href}>
+		<Icon size={20} class="shrink-0 text-soft" aria-hidden="true" />
+		<span class="min-w-0 flex-1 items-center justify-between gap-4 sm:flex">
+			<span class="block font-medium">{title}</span>
+			<span class="block text-sm {warns ? 'text-warn' : 'text-soft'}">{state}</span>
+		</span>
+		<ChevronRight size={20} class="shrink-0 text-soft" aria-hidden="true" />
+	</a>
+{/snippet}

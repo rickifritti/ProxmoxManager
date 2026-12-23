@@ -2,6 +2,15 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.4.1
+
+### Geändert
+
+- **Zeitpläne** sind jetzt ein eigener Punkt im Hauptmenü. Die Seite „Updates“ ist dadurch aufgeräumter.
+- **Einstellungen übersichtlicher:** vier Gruppen statt vieler einzelner Kästen, der Zustand steht direkt daneben.
+- Grenzwerte speichern sich von selbst, sobald du das Feld verlässt.
+- Die Anleitung gegen die Warnung im Browser klappt erst beim Antippen auf.
+
 ## v0.4.0
 
 ### Neu

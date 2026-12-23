@@ -161,17 +161,20 @@ test('Prognose und Tage ohne Backup', async ({ page }) => {
 	await page.goto('/speicher');
 	await expect(page.getByText(/In etwa \d+ Wochen voll/)).toBeVisible();
 	await page.getByRole('link', { name: 'Einstellungen' }).click();
-	const days = page.getByLabel(/ohne erfolgreiches Backup/);
+	const days = page.getByLabel(/Backup ist zu alt nach/);
 	await expect(days).toHaveValue('7');
 	const form = page.locator('form', { has: days });
+	await days.fill('95');
+	await days.blur();
+	await expect(form.getByText('Nicht gespeichert. Wähle zwischen 1 und 90 Tagen.')).toBeVisible();
 	await days.fill('20');
-	await form.getByRole('button', { name: 'Speichern' }).click();
+	await days.blur();
 	await expect(form.getByText('Gespeichert.')).toBeVisible();
 	await page.goto('/backups');
 	await expect(page.getByText('Zu alt')).toBeHidden();
 	await page.goto('/einstellungen');
 	await days.fill('7');
-	await form.getByRole('button', { name: 'Speichern' }).click();
+	await days.blur();
 	await expect(form.getByText('Gespeichert.')).toBeVisible();
 });
 

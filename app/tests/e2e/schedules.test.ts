@@ -9,6 +9,7 @@ async function open(page: Page) {
 	await page.goto('/updates');
 	await page.getByRole('link', { name: /Zeitpläne/ }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Zeitpläne' })).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Zeitpläne' })).toHaveAttribute('aria-current', 'page');
 }
 const entry = (page: Page, title: string) =>
 	page.getByRole('list', { name: 'Zeitpläne' }).getByRole('listitem').filter({ has: page.getByRole('heading', { name: title }) });
@@ -57,7 +58,7 @@ test('Lauf mit Sicherung, Ergebnis auf der Startseite', async ({ page, context, 
 	await open(page);
 	const csrf = await page.locator('input[name=csrf]').first().inputValue();
 	const post = async (form: Record<string, string>) =>
-		(await context.request.post('/updates/zeitplaene?/save', { headers: { origin: baseURL!, accept: 'application/json', 'x-sveltekit-action': 'true' }, form })).text();
+		(await context.request.post('/zeitplaene?/save', { headers: { origin: baseURL!, accept: 'application/json', 'x-sveltekit-action': 'true' }, form })).text();
 	const rest = { kind: 'app', repeat: 'daily', time: '03:00', zone: 'Europe/Berlin', scope: 'some', backup: 'snapshot', onError: 'stop' };
 	// The app itself can never be part of a schedule.
 	expect(await post({ csrf, ...rest, vmid: '100' })).toContain('kann die App nicht aktualisieren');
@@ -78,7 +79,9 @@ test('Lauf mit Sicherung, Ergebnis auf der Startseite', async ({ page, context, 
 	await expect(result).toHaveCount(0);
 
 	// A second run finds nothing left to do.
+	// The old address still works.
 	await page.goto('/updates/zeitplaene');
+	await expect(page).toHaveURL(/\/zeitplaene$/);
 	await daily.getByRole('button', { name: 'Jetzt ausführen' }).click();
 	await expect(daily).toContainText('Nichts zu aktualisieren.', { timeout: 20_000 });
 	await page.goto('/');

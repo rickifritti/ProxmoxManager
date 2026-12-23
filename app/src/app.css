@@ -177,6 +177,13 @@
 		background-size: 0.3rem 0.3rem;
 		background-repeat: no-repeat;
 	}
+	/* Above a card that holds several rows */
+	.group-title {
+		margin: 0 0 0.5rem 0.25rem;
+		font-size: 0.9375rem;
+		font-weight: 600;
+		color: var(--ink-soft);
+	}
 	.section-title {
 		font-size: 1.0625rem;
 		font-weight: 600;

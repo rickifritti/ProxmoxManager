@@ -57,7 +57,7 @@ Das entspricht `apt update` und `apt upgrade`. Bei jedem Container steht, wie vi
 
 <img src="bilder/zeitplaene.png" width="640" alt="Seite Zeitpläne mit einem Plan für Apps und einem für das OS">
 
-„Updates“ > „Zeitpläne“ > „Neuer Zeitplan“ öffnen und wählen:
+Im Hauptmenü „Zeitpläne“ öffnen, dann „Neuer Zeitplan“:
 
 | Feld | Auswahl |
 |---|---|

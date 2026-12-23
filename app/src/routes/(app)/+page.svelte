@@ -37,7 +37,7 @@
 				: item.target.kind === 'backups'
 					? { href: resolve('/(app)/backups'), label: 'Backups ansehen' }
 					: item.target.kind === 'schedules'
-						? { href: resolve('/(app)/updates/zeitplaene'), label: 'Zeitpläne ansehen' }
+						? { href: resolve('/(app)/zeitplaene'), label: 'Zeitpläne ansehen' }
 						: null;
 </script>
 
