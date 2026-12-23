@@ -64,7 +64,7 @@ git push origin v1.0.0
 
 ## Stand und nächste Schritte
 
-Stand vom 23.12.2026 (v0.3.1). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 23.12.2026 (v0.4.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -75,7 +75,8 @@ Stand vom 23.12.2026 (v0.3.1). Dieser Abschnitt reicht, um in einem neuen Chat d
 | Seite „Update-Helfer“: beide Hosts aktualisieren, Helfer entfernen und neu anlegen | Ja, Cluster mit zwei Hosts |
 | Alte Update-Snapshots automatisch löschen | Offen, erstmals fällig ab etwa 29.12.2026. Eigene Snapshots müssen bleiben |
 | Neustart eines Containers nach einem OS-Update, Zurückrollen eines OS-Updates | Nicht gezielt geprüft |
-| Benachrichtigungen über ntfy (kommt mit v0.4.0) | Nur aus der Demo: Push kam auf dem iPhone an, zuerst mit Problemen. Am echten Cluster offen |
+| Benachrichtigungen über ntfy: Einrichten und Testnachricht | Ja |
+| Meldung bei einem echten Ausfall, Push über längere Zeit | Offen |
 
 Eine Konsole für Container ist bewusst nicht eingebaut.
 
