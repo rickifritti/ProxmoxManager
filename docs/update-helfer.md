@@ -223,7 +223,7 @@ pct exec 101 -- sed -i \
 | Der Update-Helfer fehlt | Der Host steht nicht in `HELPERS`, oder der Name stimmt nicht |
 | Der Update-Helfer antwortet nicht | Dienst läuft nicht, falsche IP, oder eine Firewall blockt Port 8010 |
 | Das Zertifikat des Helfers ist nicht vertrauenswürdig | Der Host nutzt eine andere CA. Dann `HELPER_CA_FILE` setzen |
-| Der Update-Helfer lehnt die App ab | Token verschieden (auf weiteren Hosts Schritt 4.1 wiederholen), oder die App hat eine andere IP als `APP_IP` |
+| Der Update-Helfer lehnt die App ab | Token verschieden, zum Beispiel weil der Helfer entfernt und neu installiert wurde. Den passenden Befehl zeigt „Einstellungen“ > „Update-Helfer“. Oder die App hat eine andere IP als `APP_IP` |
 
 ## Entfernen
 

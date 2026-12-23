@@ -399,6 +399,8 @@ export interface HelperHost {
 	/** "unknown": it answers, but its build cannot be compared */
 	state: 'current' | 'outdated' | 'missing' | 'problem' | 'offline' | 'checking' | 'unknown';
 	problem: Problem | null;
+	/** It refuses the token or the address of the app */
+	rejected?: boolean;
 }
 
 export interface HelpersView {

@@ -83,7 +83,7 @@ App, Update-Helfer, Logs, Update mit Snapshot, Zurückrollen, Neustart der App w
 
 - **Hosts** kommen aus dem Proxmox-Cluster, ihre Adresse aus `HELPERS`, sonst aus den Netzwerkeinstellungen des Hosts.
 - **Veraltet?** Der Helfer nennt in `/v1/info` die Prüfsumme seines Programms (`build`). Die App vergleicht sie mit `helper.sha256` aus ihrem Release. Nennt er keine, ist er älter als dieser Vergleich.
-- **Nur geprüfte Werte** kommen in einen Befehl. Der Token steht nie in der App.
+- **Nur geprüfte Werte** kommen in einen Befehl. Der Token steht nie auf der Seite. „Token anzeigen“ verlangt das Passwort und zeigt ihn 30 Sekunden lang.
 
 ### So arbeiten die OS-Updates
 

@@ -201,6 +201,7 @@ it('vergleicht den Stand der Helfer und rät nie', async () => {
 	expect(await stateWith(() => Promise.reject(new HelperError('unreachable', 'weg')))).toMatchObject({
 		state: 'problem', problem: { title: 'Der Update-Helfer antwortet nicht' }
 	});
+	expect(await stateWith(() => Promise.reject(new HelperError('auth', '401')))).toMatchObject({ state: 'problem', rejected: true });
 	scenario = 'no-helper';
 	expect(updates.helperState('pve-1').state).toBe('missing');
 });

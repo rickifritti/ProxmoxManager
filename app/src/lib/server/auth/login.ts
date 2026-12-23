@@ -6,10 +6,10 @@ import { createSession } from './sessions.ts';
 export const MAX_ATTEMPTS = 5;
 export const LOCK_MS = 15 * 60 * 1000;
 
-export type LoginResult =
-	| { ok: true; token: string }
+type Refusal =
 	| { ok: false; reason: 'wrong' }
 	| { ok: false; reason: 'locked'; minutes: number };
+export type LoginResult = { ok: true; token: string } | Refusal;
 
 /** One IPv6 device can use a whole /64, so the limit applies to that prefix. */
 export function attemptKey(address: string): string {
@@ -48,11 +48,12 @@ function registerAttempt(db: DatabaseSync, key: string, now: number): number {
 	return 0;
 }
 
-export async function login(
+/** Checks name and password. Failed attempts count for the same lock as at the login. */
+export async function confirmPassword(
 	db: DatabaseSync,
 	input: { name: string; password: string; address: string },
 	now = Date.now()
-): Promise<LoginResult> {
+): Promise<{ ok: true; userId: number } | Refusal> {
 	const key = attemptKey(input.address);
 	const lockedUntil = registerAttempt(db, key, now);
 	if (lockedUntil > 0) {
@@ -65,5 +66,14 @@ export async function login(
 	if (!user || !valid) return { ok: false, reason: 'wrong' };
 
 	db.prepare('DELETE FROM login_attempts WHERE key = ?').run(key);
-	return { ok: true, token: createSession(db, user.id, now) };
+	return { ok: true, userId: user.id };
+}
+
+export async function login(
+	db: DatabaseSync,
+	input: { name: string; password: string; address: string },
+	now = Date.now()
+): Promise<LoginResult> {
+	const result = await confirmPassword(db, input, now);
+	return result.ok ? { ok: true, token: createSession(db, result.userId, now) } : result;
 }

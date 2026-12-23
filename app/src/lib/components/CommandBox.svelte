@@ -2,7 +2,7 @@
 	import Check from '@lucide/svelte/icons/check';
 	import Copy from '@lucide/svelte/icons/copy';
 
-	let { command, label }: { command: string; label: string } = $props();
+	let { command, label, wrap = false }: { command: string; label: string; wrap?: boolean } = $props();
 	let box = $state<HTMLElement>();
 	let message = $state('');
 	let timer: ReturnType<typeof setTimeout> | undefined;
@@ -23,7 +23,7 @@
 
 <div class="mt-2 overflow-hidden rounded-xl bg-sunken">
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-	<pre class="overflow-x-auto p-3 text-[0.8125rem] leading-relaxed" tabindex="0" role="region" aria-label={label}><code bind:this={box}>{command}</code></pre>
+	<pre class="overflow-x-auto p-3 text-[0.8125rem] leading-relaxed {wrap ? 'break-all whitespace-pre-wrap' : ''}" tabindex="0" role="region" aria-label={label}><code bind:this={box}>{command}</code></pre>
 </div>
 <div class="mt-2 flex items-center gap-3">
 	<button type="button" class="btn" onclick={copy} aria-label="{label}: Kopieren">

@@ -37,6 +37,8 @@ export interface Release {
 }
 
 export const DEMO_OWN_VMID = 100;
+/** Made up, so the demo has something to show */
+export const DEMO_HELPER_TOKEN = 'de'.repeat(32);
 export const DEMO_RELEASE: Release = { version: '1.0.0', helperBuild: 'demo' };
 
 /** Both files lie next to the app in every release. null while developing. */

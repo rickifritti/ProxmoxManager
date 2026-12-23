@@ -29,6 +29,8 @@ export interface CommandStep {
 	title: string;
 	hint: string | null;
 	command: string;
+	/** Another way to do the same, if this one does not work */
+	other?: CommandStep;
 }
 
 /**
@@ -55,19 +57,44 @@ export function updateCommand(input: CommandInput): string {
 	return download(input.version) + install(input);
 }
 
-/** All steps for a host without a helper. `tokenFrom` is the address of a host that already has one. */
-export function setupSteps(input: CommandInput, tokenFrom: string | null): CommandStep[] {
+const isToken = `printf '%s' "$TOKEN" | grep -Eqx '[0-9a-f]{64}'`;
+const wrongToken = "echo 'Das ist nicht der Token. Es wurde nichts geändert.'";
+
+/** Installs the helper and asks for the token that the app uses. */
+export function installWithPastedToken(input: CommandInput): CommandStep {
+	check(input);
+	return {
+		where: 'host',
+		title: 'Helfer installieren',
+		hint: 'Der Befehl fragt nach dem Token. Den zeigt dir oben „Token anzeigen“.',
+		command: `${download(input.version)}read -rp 'Token: ' TOKEN &&\nif ${isToken}; then\n(umask 077; printf '%s' "$TOKEN" > ${DIR}/token) &&\n${install(input)}\nrm -f ${DIR}/token\nelse ${wrongToken}; fi`
+	};
+}
+
+/**
+ * Installs the helper with the token that the app already uses, also if the host has lost it or made a new one.
+ * `tokenFrom` is the address of a host whose helper works.
+ */
+export function installWithToken(input: CommandInput, tokenFrom: string | null): CommandStep {
+	check(input);
+	if (!tokenFrom) return installWithPastedToken(input);
+	if (!isIpv4(tokenFrom)) throw new Error('Ungültige Adresse');
+	return {
+		where: 'host',
+		title: 'Helfer installieren',
+		hint: `Den Token holt der Befehl von ${tokenFrom}. Bei „Are you sure you want to continue connecting“ tippe „yes“. Fragt er nach einem Passwort, ist das Root-Passwort von ${tokenFrom} gemeint.`,
+		command: `${download(input.version)}scp root@${tokenFrom}:${TOKEN} ${DIR}/token &&\n${install(input)} &&\nrm ${DIR}/token`,
+		other: installWithPastedToken(input)
+	};
+}
+
+/** All steps for a host without a helper. `first`: no host has one yet, so this one makes the token. */
+export function setupSteps(input: CommandInput, tokenFrom: string | null, first: boolean): CommandStep[] {
 	check(input);
 	const entry = `${input.host}=https://${input.hostIp}:${PORT}`;
-	if (tokenFrom) {
-		if (!isIpv4(tokenFrom)) throw new Error('Ungültige Adresse');
+	if (!first) {
 		return [
-			{
-				where: 'host',
-				title: 'Helfer installieren',
-				hint: `Den Token holt der Befehl von ${tokenFrom}. Bei „Are you sure you want to continue connecting“ tippe „yes“. Fragt er nach einem Passwort, ist das Root-Passwort von ${tokenFrom} gemeint.`,
-				command: `${download(input.version)}scp root@${tokenFrom}:${TOKEN} ${DIR}/token &&\n${install(input)} &&\nrm ${DIR}/token`
-			},
+			installWithToken(input, tokenFrom),
 			{
 				where: 'app',
 				title: 'Host in ProxmoxManager eintragen',
@@ -77,14 +104,14 @@ export function setupSteps(input: CommandInput, tokenFrom: string | null): Comma
 		];
 	}
 	return [
-		{ where: 'host', title: 'Helfer installieren', hint: null, command: download(input.version) + install(input) },
+		{ where: 'host', title: 'Helfer installieren', hint: null, command: updateCommand(input) },
 		{ where: 'host', title: 'Token anzeigen und kopieren', hint: 'Er ist geheim. Du brauchst ihn nur für den nächsten Schritt.', command: `cat ${TOKEN}; echo` },
 		{
 			where: 'app',
 			title: 'Host in ProxmoxManager eintragen',
 			hint: 'Der Befehl fragt nach dem Token. Füge ihn dort ein und drücke Enter.',
 			// The token is checked first, because the app does not start with a wrong one.
-			command: `read -rp 'Token: ' TOKEN &&\nif printf '%s' "$TOKEN" | grep -Eqx '[0-9a-f]{64}'; then\nsed -i '/^#* *HELPERS=/d; /^#* *HELPER_TOKEN=/d' ${ENV} &&\nprintf '\\nHELPERS=%s\\nHELPER_TOKEN=%s\\n' '${entry}' "$TOKEN" >> ${ENV} &&\nsystemctl restart proxmoxmanager\nelse echo 'Das ist nicht der Token. Es wurde nichts geändert.'; fi`
+			command: `read -rp 'Token: ' TOKEN &&\nif ${isToken}; then\nsed -i '/^#* *HELPERS=/d; /^#* *HELPER_TOKEN=/d' ${ENV} &&\nprintf '\\nHELPERS=%s\\nHELPER_TOKEN=%s\\n' '${entry}' "$TOKEN" >> ${ENV} &&\nsystemctl restart proxmoxmanager\nelse ${wrongToken}; fi`
 		}
 	];
 }

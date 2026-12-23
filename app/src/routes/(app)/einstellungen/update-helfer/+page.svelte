@@ -8,8 +8,9 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import CommandBox from '#lib/components/CommandBox.svelte';
+	import TokenDialog from '#lib/components/TokenDialog.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
-	import { helperStateText, inputProblem, isIpv4, setupSteps, updateCommand } from '#lib/helper-commands.ts';
+	import { helperStateText, inputProblem, installWithToken, isIpv4, setupSteps, updateCommand, type CommandStep } from '#lib/helper-commands.ts';
 	import type { HelperHost } from '#lib/types.ts';
 	import type { PageProps } from './$types';
 
@@ -27,8 +28,10 @@
 	const inputOf = (host: HelperHost) => ({
 		host: host.name, hostIp: (hostIps[host.name] ?? host.ip ?? '').trim(), appIp, ownVmid, version: view?.version ?? null
 	});
-	/** A host that already has the token */
-	const tokenFrom = $derived(view?.hosts.find((host) => host.configured && host.ip && isIpv4(host.ip))?.ip ?? null);
+	/** A host whose helper answers, so it has the right token */
+	const tokenFrom = $derived(
+		view?.hosts.find((host) => ['current', 'outdated', 'unknown'].includes(host.state) && host.ip && isIpv4(host.ip))?.ip ?? null
+	);
 	const anyConfigured = $derived(view?.hosts.some((host) => host.configured) ?? false);
 	/** Without any helper, one host has to make the token before the others can use it. */
 	const first = $derived(view?.hosts.find((host) => host.state === 'missing')?.name);
@@ -66,6 +69,7 @@
 					<input class="field" autocomplete="off" spellcheck="false" placeholder="150" value={ownVmid} oninput={(event) => (typedVmid = event.currentTarget.value)} />
 				</label>
 			</div>
+			{#if anyConfigured}<div class="mt-4"><TokenDialog csrf={data.csrf} /></div>{/if}
 		</section>
 
 		<ul class="mt-4 grid grid-cols-1 gap-4" aria-label="Hosts">
@@ -87,21 +91,18 @@
 
 					{#if host.state === 'missing' && !anyConfigured && host.name !== first}
 						<p class="mt-3 text-soft">Richte zuerst {first} ein. Danach stehen hier die Befehle.</p>
-					{:else if host.state === 'missing' && anyConfigured && !tokenFrom}
-						<p class="mt-3 text-soft">Die IP eines eingerichteten Hosts ist gerade unbekannt. Von dort kommt der Token, deshalb fehlen hier die Befehle.</p>
 					{:else if host.state === 'missing'}
 						{@render address(host)}
 						{#if wrong}{@render hint(wrong)}
 						{:else}
-							<ol class="mt-4 grid grid-cols-1 gap-6">
-								{#each setupSteps(input, tokenFrom) as step, index (step.title)}
-									<li>
-										<p class="font-medium">{index + 1}. {step.title}</p>
-										<p class="text-sm text-soft">{step.where === 'host' ? `In Proxmox „${host.name}“ anklicken und „Shell“ öffnen.` : 'In Proxmox den Container von ProxmoxManager anklicken und „Konsole“ öffnen.'}{step.hint ? ` ${step.hint}` : ''}</p>
-										<CommandBox command={step.command} label="{host.name}, Schritt {index + 1}" />
-									</li>
-								{/each}
-							</ol>
+							{@render steps(host, setupSteps(input, tokenFrom, !anyConfigured))}
+						{/if}
+					{:else if host.state === 'problem'}
+						{@render address(host)}
+						{#if wrong}{@render hint(wrong)}
+						{:else}
+							<p class="mt-3 text-soft">{host.rejected ? 'So passt der Token wieder:' : 'Hilft das nicht, installiere den Helfer neu:'}</p>
+							{@render steps(host, [installWithToken(input, tokenFrom)])}
 						{/if}
 					{:else if host.state === 'outdated'}
 						{@render reinstall(host, wrong)}
@@ -127,6 +128,25 @@
 </div>
 
 {#snippet hint(text: string)}<p class="mt-4 rounded-xl bg-sunken p-3">{text}</p>{/snippet}
+
+{#snippet steps(host: HelperHost, list: CommandStep[])}
+	<ol class="mt-4 grid grid-cols-1 gap-6">
+		{#each list as step, index (step.title)}
+			<li>
+				<p class="font-medium">{list.length > 1 ? `${index + 1}. ` : ''}{step.title}</p>
+				<p class="text-sm text-soft">{step.where === 'host' ? `In Proxmox „${host.name}“ anklicken und „Shell“ öffnen.` : 'In Proxmox den Container von ProxmoxManager anklicken und „Konsole“ öffnen.'}{step.hint ? ` ${step.hint}` : ''}</p>
+				<CommandBox command={step.command} label="{host.name}, Schritt {index + 1}" />
+				{#if step.other}
+					<details class="mt-2">
+						<summary class="py-2.5 text-sm text-soft">Klappt das nicht? Token selbst einfügen</summary>
+						<p class="text-sm text-soft">{step.other.hint}</p>
+						<CommandBox command={step.other.command} label="{host.name}, Schritt {index + 1} mit eigenem Token" />
+					</details>
+				{/if}
+			</li>
+		{/each}
+	</ol>
+{/snippet}
 
 {#snippet address(host: HelperHost)}
 	{#if !host.ip || host.state === 'missing'}

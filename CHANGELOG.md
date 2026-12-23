@@ -2,6 +2,17 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.3.1
+
+### Neu
+
+- **Token anzeigen:** Unter „Einstellungen“ > „Update-Helfer“ siehst du den Token nach Eingabe deines Passworts, für 30 Sekunden.
+
+### Behoben
+
+- **Update-Helfer neu installiert und danach „lehnt die App ab“:** Der Befehl holt den Token jetzt von einem Host, dessen Helfer läuft. Gibt es keinen, fragt er nach dem Token.
+- Bei dieser Meldung steht nicht mehr, dass ein Auftrag vielleicht angekommen ist.
+
 ## v0.3.0
 
 ### Neu

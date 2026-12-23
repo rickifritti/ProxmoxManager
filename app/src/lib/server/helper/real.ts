@@ -81,7 +81,7 @@ export function createRealHelper({ urls, token, ca }: HelperConfig): HelperSourc
 			const fail = (kind: ConstructorParameters<typeof HelperError>[0], detail: string, code: string | null = null) => {
 				clearTimeout(connectTimer);
 				clearTimeout(answerTimer);
-				reject(new HelperError(kind, `${base.host}: ${detail}`, code, connected && kind !== 'refused'));
+				reject(new HelperError(kind, `${base.host}: ${detail}`, code, payload !== null && connected && kind !== 'refused' && kind !== 'auth'));
 				req.destroy();
 			};
 			const req = request(

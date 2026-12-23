@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
-import { attemptKey, LOCK_MS, login, MAX_ATTEMPTS } from '../../src/lib/server/auth/login.ts';
+import { attemptKey, confirmPassword, LOCK_MS, login, MAX_ATTEMPTS } from '../../src/lib/server/auth/login.ts';
 import { hashPassword, verifyPassword } from '../../src/lib/server/auth/password.ts';
 import {
 	createSession,
@@ -92,4 +92,13 @@ describe('Anmeldung', () => {
 		expect(attemptKey('fd00:1:2:3::1')).not.toBe(attemptKey('fd00:1:2:4::1'));
 		expect(attemptKey('fe80::1%en0')).toBe('fe80:0:0:0');
 	});
+});
+
+it('fragt das Passwort noch einmal ab, mit derselben Sperre und ohne neue Session', async () => {
+	await setPassword(db, good.name, good.password);
+	expect((await confirmPassword(db, good)).ok).toBe(true);
+	expect(db.prepare('SELECT count(*) AS n FROM sessions').get()).toEqual({ n: 0 });
+	for (let i = 0; i < MAX_ATTEMPTS; i++) await confirmPassword(db, bad);
+	expect(await confirmPassword(db, good)).toMatchObject({ ok: false, reason: 'locked' });
+	expect(await login(db, good)).toMatchObject({ ok: false, reason: 'locked' });
 });

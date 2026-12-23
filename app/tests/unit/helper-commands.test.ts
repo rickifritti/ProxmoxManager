@@ -1,9 +1,9 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { inputProblem, isIpv4, setupSteps, updateCommand } from '../../src/lib/helper-commands.ts';
+import { inputProblem, installWithPastedToken, installWithToken, isIpv4, setupSteps, updateCommand } from '../../src/lib/helper-commands.ts';
 import { loadConfig, readRelease } from '../../src/lib/server/config.ts';
 
 const input = { host: 'pve-2', hostIp: '192.168.1.12', appIp: '192.168.1.50', ownVmid: '150', version: '1.2.3' };
@@ -23,14 +23,14 @@ describe('Befehle für den Update-Helfer', () => {
 	])('macht aus %o keinen Befehl', (change) => {
 		expect(inputProblem({ ...input, ...change })).not.toBeNull();
 		expect(() => updateCommand({ ...input, ...change })).toThrow();
-		expect(() => setupSteps({ ...input, ...change }, null)).toThrow();
+		expect(() => setupSteps({ ...input, ...change }, null, true)).toThrow();
 	});
 	it('erkennt IPv4-Adressen', () => {
 		expect(isIpv4('10.0.0.1')).toBe(true);
 		for (const wrong of ['010.0.0.1', '1.2.3.4\n', 'fe80::1', '1.2.3.4/24']) expect(isIpv4(wrong)).toBe(false);
 	});
 	it('besteht aus gültigen Shell-Befehlen', () => {
-		const commands = [updateCommand(input), ...setupSteps(input, null).map((s) => s.command), ...setupSteps(input, '192.168.1.11').map((s) => s.command)];
+		const commands = [updateCommand(input), ...setupSteps(input, null, true).map((s) => s.command), ...setupSteps(input, '192.168.1.11', false).map((s) => s.command), installWithPastedToken(input).command];
 		for (const command of commands) execFileSync('bash', ['-n', '-c', command]);
 	});
 });
@@ -59,7 +59,7 @@ const parsed = (env: string) =>
 describe('Eintragen in ProxmoxManager', () => {
 	const token = 'ab'.repeat(32);
 	it('trägt den ersten Host mit Token ein', () => {
-		const step = setupSteps(input, null).at(-1)!;
+		const step = setupSteps(input, null, true).at(-1)!;
 		const { env, restarted } = onApp(step.command, 'PORT=443\n# HELPERS=\n# HELPER_TOKEN=', token);
 		expect(env).toContain('PORT=443\n');
 		expect(env).not.toContain('#');
@@ -69,13 +69,29 @@ describe('Eintragen in ProxmoxManager', () => {
 	});
 	it('ändert mit einem falschen Token nichts', () => {
 		const before = 'PORT=443\n# HELPERS=\n# HELPER_TOKEN=\n';
-		const { env, said, restarted } = onApp(setupSteps(input, null).at(-1)!.command, before, 'falsch');
+		const { env, said, restarted } = onApp(setupSteps(input, null, true).at(-1)!.command, before, 'falsch');
 		expect(env).toBe(before);
 		expect(said).toContain('nichts geändert');
 		expect(restarted).toBe(false);
 	});
+	it('holt den Token von einem Host, der läuft', () => {
+		// The installer takes the file next to it instead of making a new token.
+		expect(installWithToken(input, '192.168.1.11').command).toMatch(/scp root@192\.168\.1\.11:\S+ \S+\/token &&\nsh \S+install\.sh/);
+		expect(() => installWithToken(input, 'x; ls')).toThrow();
+	});
+	it.each([['ab'.repeat(32), true], ['falsch', false]])('installiert mit eingefügtem Token %s: %s', (typed, works) => {
+		writeFileSync(join(dir, 'install.sh'), `cat '${dir}/token' > '${dir}/used'\necho "$@" >> '${dir}/used'\n`);
+		const { command } = installWithToken(input, null);
+		const local = command.slice(command.indexOf('read -rp')).replaceAll('/root/proxmoxmanager-helper', dir);
+		const { stdout } = spawnSync('bash', ['-c', local], { input: `${typed}\n`, encoding: 'utf8' });
+		expect(existsSync(join(dir, 'used'))).toBe(works);
+		if (works) expect(readFileSync(join(dir, 'used'), 'utf8')).toBe(`${typed}192.168.1.12 192.168.1.50 150\n`);
+		else expect(stdout).toContain('nichts geändert');
+		// It does not stay behind.
+		expect(existsSync(join(dir, 'token'))).toBe(false);
+	});
 	it('hängt weitere Hosts an, auch mehrmals', () => {
-		const command = setupSteps(input, '192.168.1.11').at(-1)!.command;
+		const command = setupSteps(input, '192.168.1.11', false).at(-1)!.command;
 		const once = onApp(command, `HELPERS=pve-1=https://192.168.1.11:8010\nHELPER_TOKEN=${token}\n`).env;
 		const twice = onApp(command, once).env;
 		for (const env of [once, twice]) expect([...parsed(env)!.urls.keys()]).toEqual(['pve-1', 'pve-2']);

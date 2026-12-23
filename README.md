@@ -151,7 +151,7 @@ Schritt 4 muss fertig sein. Dann stehen unter „Einstellungen“ > „Update-He
 
 ## API-Key
 
-Es gibt zwei Schlüssel. Beide stehen im Container in `/etc/proxmoxmanager/env` und gelangen nie in den Browser.
+Es gibt zwei Schlüssel. Beide stehen im Container in `/etc/proxmoxmanager/env` und gelangen nicht in den Browser. Einzige Ausnahme: Den `HELPER_TOKEN` zeigt dir „Einstellungen“ > „Update-Helfer“ nach Eingabe deines Passworts für 30 Sekunden.
 
 | Schlüssel | Wofür | Eintragen? |
 |---|---|---|
@@ -220,7 +220,7 @@ Dafür muss der [Update-Helfer](#4-update-helfer-einrichten) laufen. In ProxmoxM
 | ProxmoxManager erreicht Proxmox nicht | Firewall oder VLAN: Port 8006 vom Container zu den Hosts freigeben |
 | „Der Update-Befehl geht hier nicht“ | ProxmoxManager aktualisiert nur Container mit dem Tag `community-script`. Stammt der Container aus den Community Scripts, ergänze das Tag in Proxmox. VMs gehen nicht |
 | „Der Update-Helfer fehlt“ | Richte ihn unter „Einstellungen“ > „Update-Helfer“ ein |
-| „Der Update-Helfer lehnt die App ab“ | Der Token ist falsch, oder ProxmoxManager hat eine andere IP als bei der Installation des Helfers. Bei mehreren Hosts: Alle brauchen denselben Token, siehe [Schritt 4.1](docs/update-helfer.md#41-host-2-helfer-installieren) |
+| „Der Update-Helfer lehnt die App ab“ | Der Token ist falsch, zum Beispiel weil du den Helfer entfernt und neu installiert hast. Oder ProxmoxManager hat eine andere IP als bei der Installation des Helfers. Die Befehle zur Reparatur stehen unter „Einstellungen“ > „Update-Helfer“ |
 
 ## Mehr dazu
 

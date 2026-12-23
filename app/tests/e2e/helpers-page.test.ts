@@ -48,3 +48,35 @@ test('Ohne Helfer kommt erst ein Host dran, danach ist Ruhe', async ({ page }) =
 	await page.goto('/');
 	await expect(page.getByText('Update-Helfer aktualisieren')).toHaveCount(0);
 });
+
+test('Falscher Token: Der Befehl holt den richtigen von einem anderen Host', async ({ page }) => {
+	await login(page, 'wrong-token');
+	await page.goto('/einstellungen/update-helfer');
+	const broken = card(page, 'pve-2');
+	await expect(broken).toContainText('Der Update-Helfer lehnt die App ab');
+	await expect(broken).not.toContainText('Der Auftrag kam vielleicht trotzdem an');
+	await expect(broken).toContainText('scp root@192.168.1.11:');
+	await expectNoSidewaysScroll(page);
+});
+
+test('Token erst nach dem Passwort, danach ist er wieder weg', async ({ page }) => {
+	const token = 'de'.repeat(32);
+	await login(page, 'wrong-token');
+	await page.goto('/einstellungen/update-helfer');
+	expect(await page.content()).not.toContain(token);
+	const open = page.getByRole('button', { name: /Token anzeigen/ });
+	const dialog = page.getByRole('dialog');
+	await open.click();
+	await dialog.getByLabel('Passwort').fill('falsch');
+	await dialog.getByRole('button', { name: 'Anzeigen' }).click();
+	await expect(dialog.getByRole('alert')).toHaveText('Das Passwort stimmt nicht.');
+	await dialog.getByLabel('Passwort').fill('demo');
+	await dialog.getByRole('button', { name: 'Anzeigen' }).click();
+	await expect(dialog).toContainText(token);
+	await expect(dialog).toContainText(/schließt sich in \d+ s/);
+	await expectNoSidewaysScroll(page);
+	await dialog.getByRole('button', { name: 'Schließen' }).click();
+	expect(await page.content()).not.toContain(token);
+	await open.click();
+	await expect(dialog.getByLabel('Passwort')).toHaveValue('');
+});

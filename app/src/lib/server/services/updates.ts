@@ -42,6 +42,8 @@ export interface UpdateOptions {
 class Remembered<T> {
 	value: T | null = null;
 	problem: Problem | null = null;
+	/** The helper is there, but refuses the token or the address of the app */
+	rejected = false;
 	#loading: Promise<void> | null = null;
 	#nextAt = 0;
 	readonly #load: () => Promise<T>;
@@ -64,10 +66,12 @@ class Remembered<T> {
 			.then((value) => {
 				this.value = value;
 				this.problem = null;
+				this.rejected = false;
 				this.#nextAt = Date.now() + this.#ttl;
 			})
 			.catch((error: unknown) => {
 				this.problem = explainHelperError(error);
+				this.rejected = error instanceof HelperError && error.kind === 'auth';
 				this.#nextAt = Date.now() + RETRY_AFTER;
 			})
 			.finally(() => (this.#loading = null));
@@ -243,10 +247,10 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		jobsOf,
 		helperAddress: (node: string): string | null => helper.address(node),
 		/** Whether the helper on this host belongs to this release of the app */
-		helperState(node: string): { state: Exclude<HelperHost['state'], 'offline'>; problem: Problem | null } {
+		helperState(node: string): { state: Exclude<HelperHost['state'], 'offline'>; problem: Problem | null; rejected?: boolean } {
 			if (!helper.has(node)) return { state: 'missing', problem: null };
 			const known = hosts.get(node)?.build;
-			if (known?.problem) return { state: 'problem', problem: known.problem };
+			if (known?.problem) return { state: 'problem', problem: known.problem, rejected: known.rejected };
 			if (!known?.value) return { state: 'checking', problem: null };
 			const { build } = known.value;
 			// Only helpers from before this check have none, so they are old for sure.
