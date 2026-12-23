@@ -64,7 +64,7 @@ git push origin v1.0.0
 
 ## Stand und nächste Schritte
 
-Stand vom 23.12.2026 (v0.4.1). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 23.12.2026 (v0.5.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -72,6 +72,7 @@ Stand vom 23.12.2026 (v0.4.1). Dieser Abschnitt reicht, um in einem neuen Chat d
 | App-Updates mit Snapshot, einzeln und mehrere nacheinander, Zurückrollen, Neustart der App während eines Updates | Ja |
 | OS-Updates, einzeln und nach Zeitplan | Ja |
 | Zeitpläne für Apps | Ja |
+| Automatisch zurückrollen nach einem geplanten Update | Offen, nur in Tests und in der Demo geprüft |
 | Seite „Update-Helfer“: beide Hosts aktualisieren, Helfer entfernen und neu anlegen | Ja, Cluster mit zwei Hosts |
 | Alte Update-Snapshots automatisch löschen | Ja, mit der Einstellung 1 Tag |
 | Neustart eines Containers nach einem OS-Update, Zurückrollen eines OS-Updates | Nicht gezielt geprüft |
@@ -145,8 +146,9 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Seite „Zeitpläne“ | `app/src/routes/(app)/zeitplaene/` |
 
 - **Die Updates laufen über das Bulk-Update.** Ein Zeitplan füllt nur dessen Warteschlange.
+- **Automatisch zurückrollen** macht der Helfer im selben Auftrag (`undo` in `helper/jobs.go`), damit ein Neustart der App nichts ändert. Er tut es nur, wenn der Dienst vorher lief, die Adresse dem Container gehört und dort sicher nichts antwortet. Übersprungene Versionen stehen in `skipped_versions`.
 - **Uhrzeit:** Jeder Zeitplan speichert die Zeitzone des Browsers, in dem er zuletzt gespeichert wurde. Die Uhr des Containers spielt keine Rolle.
-- **Sicherung:** Steht im Zeitplan (`backup`). Ohne Sicherung läuft er nur, wenn dort „Nichts“ gewählt ist. Bei „Wie beim Dienst“ wird aus „Nichts“ ein Snapshot, bei Bind-Mounts wird aus jedem Snapshot ein Backup.
+- **Sicherung:** Steht im Zeitplan (`backup`). Ohne Sicherung läuft er nur, wenn dort oder beim Container „Nichts“ gewählt ist. Bei „Wie beim Dienst“ gilt die Einstellung des Containers, auch „Nichts“. Bei Bind-Mounts wird aus jedem Snapshot ein Backup.
 - **Warten:** Laufen andere Updates oder ein Backup auf demselben Host, versucht die App es jede Minute neu. Nach 2 Stunden fällt der Termin aus und steht auf der Startseite.
 - **Kein Nachholen:** War die App zur geplanten Zeit länger als 10 Minuten aus, fällt der Termin aus.
 

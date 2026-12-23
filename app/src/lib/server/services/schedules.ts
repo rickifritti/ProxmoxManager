@@ -32,12 +32,12 @@ interface Row {
 }
 
 /**
- * Nobody watches a scheduled update, so it only runs without a way back if the schedule itself says so.
+ * An update only runs without a way back if the schedule or the container says so.
  * Snapshots do not work with bind mounts, a backup takes their place.
  */
 export function scheduledChoice(wanted: ScheduleBackup, saved: BackupChoice, bindMounts: string[]): BackupChoice {
-	if (wanted === 'none') return 'none';
 	const choice = wanted === 'service' ? saved : wanted;
+	if (choice === 'none') return 'none';
 	return choice === 'backup' || bindMounts.length > 0 ? 'backup' : 'snapshot';
 }
 
@@ -51,7 +51,8 @@ export function createSchedules({ db, launch, now = () => Math.floor(Date.now() 
 		kind: 'app',
 		// Older ones always took the setting of the container.
 		backup: 'service',
-		...(JSON.parse(row.spec) as Omit<ScheduleSpec, 'kind' | 'backup'>),
+		autoRollback: false,
+		...(JSON.parse(row.spec) as Omit<ScheduleSpec, 'kind' | 'backup' | 'autoRollback'>),
 		id: row.id,
 		enabled: row.enabled === 1,
 		nextAt: row.next_at,

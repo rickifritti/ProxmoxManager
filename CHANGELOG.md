@@ -2,6 +2,20 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.5.0
+
+### Neu
+
+- **Automatisch zurückrollen:** Läuft ein Dienst nach einem geplanten Update nicht mehr, holt ProxmoxManager den Snapshot zurück und meldet es dir. Das schaltest du im Zeitplan ein, für Apps mit Snapshot.
+- Eine Version, die zurückgerollt werden musste, überspringen die Zeitpläne. Die nächste probieren sie wieder.
+
+### Geändert
+
+- Zeitpläne mit „Wie beim Dienst“: Steht ein Dienst auf „Nichts“, läuft sein Update jetzt wirklich ohne Sicherung. Bisher gab es trotzdem einen Snapshot. Willst du einen, stell den Dienst auf „Snapshot“.
+- Der Funktionscheck nach einem Update ist strenger: Der Dienst muss fünfmal hintereinander antworten und hat dafür 5 statt 2 Minuten Zeit.
+
+**Wichtig:** Aktualisiere danach den Update-Helfer auf jedem Host. Die Befehle stehen unter „Einstellungen“ > „Update-Helfer“. Mit einem alten Helfer überspringt ein Zeitplan mit automatischem Zurückrollen die Container.
+
 ## v0.4.1
 
 ### Geändert

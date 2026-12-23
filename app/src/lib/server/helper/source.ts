@@ -25,7 +25,7 @@ export interface HelperSystem {
 }
 
 export type HelperOrder =
-	| { type: 'update'; kind?: Extract<UpdateKind, 'os'>; vmid: number; backup: BackupChoice; storage?: string; poolLimit: number; checkUrl?: string; ref?: string }
+	| { type: 'update'; kind?: Extract<UpdateKind, 'os'>; vmid: number; backup: BackupChoice; storage?: string; poolLimit: number; checkUrl?: string; autoRollback?: true; ref?: string }
 	| { type: 'rollback'; vmid: number; job: string; checkUrl?: string }
 	/** Deletes the snapshot of one update */
 	| { type: 'cleanup'; vmid: number; job: string };

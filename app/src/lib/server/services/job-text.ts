@@ -28,6 +28,9 @@ const texts: Record<string, Text> = {
 	not_answering: ['Der Dienst antwortet nicht', 'Das Update lief durch, aber unter der Adresse für den Funktionscheck kommt nichts Brauchbares.'],
 	snapshot_missing: ['Den Snapshot gibt es nicht mehr', 'Er wurde inzwischen gelöscht. Zurückrollen geht damit nicht.'],
 	rollback_failed: ['Das Zurückrollen hat nicht geklappt', 'Prüfe in Proxmox, ob der Dienst läuft und der Snapshot noch da ist.'],
+	rolled_back: ['Update hat nicht geklappt, alte Version läuft wieder', 'Der Dienst hat danach nicht mehr geantwortet. Die App ist deshalb automatisch auf den Snapshot zurückgegangen.'],
+	rolled_back_down: ['Läuft auch nach dem Zurückrollen nicht', 'Nach dem Update hat er nicht mehr geantwortet, und mit der alten Version auch nicht. Sieh bitte selbst nach.'],
+	auto_rollback_failed: ['Läuft nicht, und das Zurückrollen hat nicht geklappt', 'Nach dem Update antwortet der Dienst nicht mehr. Prüfe in Proxmox, ob der Container läuft und der Snapshot noch da ist.'],
 	log_stopped: ['Der Dienst läuft nicht', 'Sein Log ist erst wieder lesbar, wenn er läuft.'],
 	log_failed: ['Das Log ist nicht lesbar', 'Der Container antwortet nicht, oder er führt kein Log.'],
 	cleanup_failed: ['Der alte Snapshot ließ sich nicht löschen', 'Die App versucht es später noch einmal. Du kannst ihn auch in Proxmox löschen.'],
@@ -39,6 +42,18 @@ const texts: Record<string, Text> = {
 	unknown_job: ['Diesen Lauf kennt der Helfer nicht mehr', 'Alte Protokolle räumt er irgendwann weg.'],
 	invalid: ['Der Helfer versteht den Auftrag nicht', 'Vermutlich haben App und Helfer verschiedene Stände. Bringe beide auf denselben.']
 };
+/** Why an update was not undone, although the schedule asks for it */
+const noRollbackTexts: Record<string, string> = {
+	down_before: 'Automatisch zurückgerollt wurde nicht, weil der Dienst schon vor dem Update nicht geantwortet hat.',
+	other_address: 'Automatisch zurückgerollt wurde nicht, weil die Adresse für den Funktionscheck nicht direkt zu diesem Container gehört.',
+	still_running: 'Der Dienst läuft trotzdem, deshalb wurde nicht zurückgerollt.',
+	unclear: 'Automatisch zurückgerollt wurde nicht, weil unklar war, ob es am Update liegt.'
+};
+/** The helper tried to repair it, but the service still does not work. */
+export const leavesServiceDown = (job: Pick<HelperJob, 'error'>): boolean =>
+	job.error === 'rolled_back_down' || job.error === 'auto_rollback_failed';
+export const wasUndone = (job: Pick<HelperJob, 'error'>): boolean => job.error === 'rolled_back' || leavesServiceDown(job);
+
 const fallback: Text = ['Im Helfer ist etwas schiefgegangen', 'Die Originalmeldung hilft bei der Suche nach der Ursache.'];
 
 const kinds: Record<Exclude<HelperErrorKind, 'refused'>, Text> = {
@@ -62,7 +77,8 @@ export function explainJob(job: HelperJob): Problem | null {
 	if (job.type === 'cleanup' && job.error === 'interrupted') {
 		text = ['Das Aufräumen wurde unterbrochen', 'Die App versucht es später noch einmal.'];
 	}
-	return problem(text, job.detail ?? job.error);
+	const why = noRollbackTexts[job.noRollback ?? ''];
+	return problem(why ? [text[0], `${text[1]} ${why}`] : text, job.detail ?? job.error);
 }
 
 export function explainHelperError(error: unknown): Problem {

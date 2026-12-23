@@ -298,6 +298,8 @@ export interface HelperJob {
 	snapshotDeleted: boolean;
 	backedUp: boolean;
 	rolledBack: boolean;
+	/** Why the helper did not undo the update by itself, although it should have */
+	noRollback: string | null;
 	verified: 'ok' | 'failed' | null;
 	changes: { name: string; from: string; to: string }[];
 	rebootRequired: boolean;
@@ -315,7 +317,7 @@ export interface Job extends HelperJob {
 	problem: Problem | null;
 }
 
-export type BulkItemState = 'waiting' | 'running' | 'done' | 'needs_input' | 'failed' | 'interrupted' | 'skipped';
+export type BulkItemState = 'waiting' | 'running' | 'done' | 'needs_input' | 'failed' | 'interrupted' | 'skipped' | 'rolled_back';
 
 export interface BulkItem {
 	vmid: number;
@@ -371,6 +373,8 @@ export interface ScheduleSpec {
 	vmids: number[] | null;
 	backup: ScheduleBackup;
 	onError: OnError;
+	/** Undo an update of an app if the service does not answer afterwards. Only those with a snapshot. */
+	autoRollback: boolean;
 }
 
 export interface ScheduleResult {

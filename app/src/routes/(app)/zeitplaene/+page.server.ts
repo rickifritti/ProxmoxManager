@@ -6,7 +6,8 @@ import {
 	removeSchedule,
 	runScheduleNow,
 	saveSchedule,
-	toggleSchedule
+	toggleSchedule,
+	withoutCheck
 } from '#lib/server/services/index.ts';
 import { parseSchedule } from '#lib/server/services/input.ts';
 import { Refused } from '#lib/server/services/power.ts';
@@ -18,6 +19,7 @@ export const load: PageServerLoad = async () => {
 		// Schedules can be paused even if Proxmox does not answer.
 		schedules: listSchedules(),
 		updatable: home.ok ? home.value.services.filter((service) => service.update || service.os) : [],
+		withoutCheck: home.ok ? withoutCheck(home.value.services) : [],
 		problem: home.ok ? null : home.problem,
 		missed: home.ok && home.value.items.some((item) => item.target.kind === 'schedules')
 	};

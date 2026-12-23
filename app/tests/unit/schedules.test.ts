@@ -15,7 +15,7 @@ import { formatRun, nextRun, scheduleTitle } from '../../src/lib/schedules.ts';
 import type { ScheduleSpec } from '../../src/lib/types.ts';
 
 const spec: ScheduleSpec = {
-	kind: 'app', repeat: 'daily', weekday: 7, monthday: 1, time: '04:00', zone: 'Europe/Berlin', vmids: null, backup: 'service', onError: 'continue'
+	kind: 'app', repeat: 'daily', weekday: 7, monthday: 1, time: '04:00', zone: 'Europe/Berlin', vmids: null, backup: 'service', onError: 'continue', autoRollback: false
 };
 const unix = (iso: string) => Date.parse(iso) / 1000;
 const next = (change: Partial<ScheduleSpec>, after: string) =>
@@ -169,11 +169,11 @@ describe('Ablauf', () => {
 
 it('sichert wie gewählt, bei Bind-Mounts mit Backup statt Snapshot', () => {
 	const mounts = ['/mnt/fotos'];
-	// Taken from the container, "nothing" was meant for updates that someone watches.
-	expect(scheduledChoice('service', 'none', [])).toBe('snapshot');
+	expect(scheduledChoice('service', 'none', [])).toBe('none');
 	expect(scheduledChoice('service', 'snapshot', [])).toBe('snapshot');
 	expect(scheduledChoice('service', 'backup', [])).toBe('backup');
-	expect(scheduledChoice('service', 'none', mounts)).toBe('backup');
+	expect(scheduledChoice('service', 'none', mounts)).toBe('none');
+	expect(scheduledChoice('service', 'snapshot', mounts)).toBe('backup');
 	// The choice of the schedule wins.
 	expect(scheduledChoice('snapshot', 'backup', [])).toBe('snapshot');
 	expect(scheduledChoice('snapshot', 'none', mounts)).toBe('backup');
@@ -186,9 +186,10 @@ it('hält Zeitpläne aus der Zeit vor den OS-Updates für App-Zeitpläne', () =>
 	const old: Partial<ScheduleSpec> = { ...spec };
 	delete old.kind;
 	delete old.backup;
+	delete old.autoRollback;
 	db.prepare('INSERT INTO schedules (id, spec, next_at) VALUES (?, ?, ?)').run('alt', JSON.stringify(old), 1);
 	const schedules = createSchedules({ db, launch: () => Promise.resolve({ kind: 'nothing', text: '' }) });
-	expect(schedules.list()[0]).toMatchObject({ kind: 'app', backup: 'service' });
+	expect(schedules.list()[0]).toMatchObject({ kind: 'app', backup: 'service', autoRollback: false });
 	schedules.save('alt', { ...spec, kind: 'os' });
 	expect(schedules.list()[0]!.kind).toBe('os');
 });
@@ -203,6 +204,11 @@ describe('Eingaben', () => {
 	};
 	it('nimmt gültige Zeitpläne an', () => {
 		expect(parse({})).toEqual({ ok: true, value: { ...spec, repeat: 'weekly', onError: 'stop' } });
+		const undo = { autoRollback: 'on' };
+		expect(parse({ ...undo, backup: 'snapshot' })).toMatchObject({ value: { autoRollback: true } });
+		expect(parse({ ...undo, backup: 'service' })).toMatchObject({ value: { autoRollback: true } });
+		for (const backup of ['backup', 'none']) expect(parse({ ...undo, backup })).toMatchObject({ value: { autoRollback: false } });
+		expect(parse({ ...undo, backup: 'snapshot', kind: 'os' })).toMatchObject({ value: { autoRollback: false } });
 		expect(parse({ scope: 'some' }, ['203', '203', '105'])).toMatchObject({ value: { vmids: [203, 105] } });
 		// Boxes that are no longer visible do not count.
 		expect(parse({}, ['203'])).toMatchObject({ value: { vmids: null } });

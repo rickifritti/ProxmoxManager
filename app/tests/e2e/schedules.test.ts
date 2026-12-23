@@ -87,3 +87,46 @@ test('Lauf mit Sicherung, Ergebnis auf der Startseite', async ({ page, context, 
 	await page.goto('/');
 	await expect(page.getByText('Geplante Updates')).toHaveCount(0);
 });
+
+test('Automatisch zurückrollen und die Version danach überspringen', async ({ page }) => {
+	test.setTimeout(90_000);
+	await open(page);
+	await page.getByRole('button', { name: 'Neuer Zeitplan' }).click();
+	const form = page.getByRole('region', { name: 'Neuer Zeitplan' });
+	const undo = form.getByRole('checkbox', { name: 'Bei Fehler automatisch zurückrollen' });
+	// Each container decides for itself here.
+	await undo.check();
+	await expect(form).toContainText('Das gilt für jeden Container, der einen Snapshot bekommt.');
+	await form.getByText('Backup', { exact: true }).click();
+	await expect(undo).toBeDisabled();
+	await expect(undo).not.toBeChecked();
+	await expect(form).toContainText('Ein Backup stellst du in Proxmox selbst wieder her.');
+	await form.getByText('Snapshot', { exact: true }).click();
+	await expect(undo).toBeChecked();
+	await expect(form).toContainText('Geht nicht bei: ');
+	await expectNoSidewaysScroll(page);
+	await form.getByText('Täglich').click();
+	await form.getByLabel('Uhrzeit').fill('02:00');
+	await form.getByLabel('Nur bestimmte Container').check();
+	await form.getByRole('checkbox', { name: /Grafana/ }).check();
+	await form.getByRole('button', { name: 'Speichern' }).click();
+
+	const daily = entry(page, 'Jeden Tag, 02:00');
+	await expect(daily).toContainText('Mit Snapshot, bei Fehler automatisch zurückrollen');
+	await daily.getByRole('button', { name: 'Jetzt ausführen' }).click();
+	await expect(daily).toContainText('1 zurückgerollt', { timeout: 60_000 });
+	await page.goto('/');
+	await expect(page.getByText('Grafana: Update hat nicht geklappt, alte Version läuft wieder')).toBeVisible();
+	await page.goto('/dienst/105');
+	await expect(page.locator('#update')).toContainText('Zeitpläne überspringen Version 12.3.1');
+	await expect(page.locator('#update')).toContainText('Dieses Update wurde zurückgerollt.');
+	await expectNoSidewaysScroll(page);
+
+	await page.goto('/zeitplaene');
+	await daily.getByRole('button', { name: 'Jetzt ausführen' }).click();
+	await expect(daily).toContainText('zuletzt nicht geklappt hat: Grafana', { timeout: 20_000 });
+	await daily.getByRole('button', { name: 'Bearbeiten' }).click();
+	await expect(daily.getByRole('checkbox', { name: 'Bei Fehler automatisch zurückrollen' })).toBeChecked();
+	await daily.getByRole('button', { name: 'Zeitplan löschen' }).click();
+	await expect(daily).toHaveCount(0);
+});

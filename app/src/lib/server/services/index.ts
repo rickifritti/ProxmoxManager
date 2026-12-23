@@ -30,7 +30,7 @@ import { networkInterfaces } from 'node:os';
 import { cached } from '../cache.ts';
 import { getConfig } from '../config.ts';
 import { getDb, openDatabase } from '../db/index.ts';
-import { getAllServiceSettings, getBackupChoice, getBackupDays, getPoolLimit, getSnapshotDays } from '../db/settings.ts';
+import { getAllServiceSettings, getBackupChoice, getBackupDays, getPoolLimit, getSkippedVersion, getSnapshotDays } from '../db/settings.ts';
 import { createDemoSource, type DemoScenario } from '../proxmox/demo.ts';
 import { createDemoHelper, demoReleases } from '../helper/demo.ts';
 import { createRealHelper } from '../helper/real.ts';
@@ -423,6 +423,8 @@ export interface UpdateView {
 	checkUrl: string | null;
 	/** Update whose snapshot can be restored */
 	rollback: { job: string; snapshot: string } | null;
+	/** Waiting version that schedules leave out, because it had to be undone */
+	skipped: string | null;
 }
 
 /** null if the app cannot update this service at all. */
@@ -445,9 +447,17 @@ export async function describeUpdate(service: Service, details: ServiceDetails, 
 		bindMounts,
 		storage,
 		checkUrl: checkAddress(service),
-		rollback: last?.snapshot && exists && !last.rolledBack ? { job: last.id, snapshot: last.snapshot } : null
+		rollback: last?.snapshot && exists && !last.rolledBack ? { job: last.id, snapshot: last.snapshot } : null,
+		skipped: isSkipped(service) ? getSkippedVersion(db, service.vmid) : null
 	};
 }
+
+const isSkipped = ({ vmid, update }: Pick<Service, 'vmid' | 'update'>): boolean =>
+	update?.state === 'available' && getSkippedVersion(getDb(), vmid) === update.latest;
+
+/** Services without an address that tells whether they work. Their updates are never undone automatically. */
+export const withoutCheck = (services: Service[]): number[] =>
+	services.filter((service) => checkAddress(service) === null).map((service) => service.vmid);
 
 /** The address that tells whether a service works: its own setting, or else the link. */
 const checkAddress = (service: Pick<Service, 'vmid' | 'link'>): string | null =>
@@ -559,7 +569,7 @@ const isUnderBackup = (tasks: Task[], picks: Service[]) =>
 	);
 
 /** Starts the updates of a schedule, if there are any and nothing is in the way. */
-async function launchSchedule(schedule: Pick<Schedule, 'id' | 'kind' | 'vmids' | 'backup' | 'onError'>): Promise<LaunchResult> {
+async function launchSchedule(schedule: Pick<Schedule, 'id' | 'kind' | 'vmids' | 'backup' | 'onError' | 'autoRollback'>): Promise<LaunchResult> {
 	const wait = (reason: string): LaunchResult => ({ kind: 'wait', reason });
 	if (getBulk().isActive()) return wait('Es liefen schon andere Updates.');
 	forget();
@@ -577,15 +587,16 @@ async function launchSchedule(schedule: Pick<Schedule, 'id' | 'kind' | 'vmids' |
 	const wanted = services.filter((service) => infoOf(service) && (schedule.vmids?.includes(service.vmid) ?? true));
 	const online = new Set(current.nodes.filter((node) => node.online).map((node) => node.name));
 	const silent = [...new Set(wanted.map((service) => service.node))].filter((node) => !online.has(node) || getUpdates().problem(node) || (isOs && getUpdates().systemsProblem(node)));
+	const skipped = isOs ? [] : wanted.filter(isSkipped);
 	const picks = wanted.filter(
-		(service) => infoOf(service)?.state === 'available' && !silent.includes(service.node) && !service.busy && !service.updating
+		(service) => !skipped.includes(service) && infoOf(service)?.state === 'available' && !silent.includes(service.node) && !service.busy && !service.updating
 	);
 	if (picks.length === 0) {
 		if (silent.length > 0) return wait(`Der Update-Helfer war nicht erreichbar: ${silent.join(', ')}.`);
-		const unknown = wanted.filter((service) => infoOf(service)?.state !== 'current').length;
+		const unknown = wanted.filter((service) => infoOf(service)?.state !== 'current' && !skipped.includes(service)).length;
 		return {
 			kind: 'nothing',
-			text: `Nichts zu aktualisieren.${unknown > 0 ? ` Bei ${unknown} ${unknown === 1 ? 'Container' : 'Containern'} ist unbekannt, ob es ein Update gibt.` : ''}`
+			text: `${skipped.length > 0 ? `Nichts Neues. Übersprungen, weil das Update zuletzt nicht geklappt hat: ${skipped.map((service) => service.title).join(', ')}.` : 'Nichts zu aktualisieren.'}${unknown > 0 ? ` Bei ${unknown} ${unknown === 1 ? 'Container' : 'Containern'} ist unbekannt, ob es ein Update gibt.` : ''}`
 		};
 	}
 	const tasks = await attempt(() => getSource().tasks());
@@ -598,11 +609,16 @@ async function launchSchedule(schedule: Pick<Schedule, 'id' | 'kind' | 'vmids' |
 			// If this fails, the check before each update finds out.
 			const config = await attempt(() => getSource().config(service));
 			const mounts = config.ok ? config.value.bindMounts : [];
-			return { vmid: service.vmid, title: service.title, choice: scheduledChoice(schedule.backup, getBackupChoice(db, service.vmid), mounts) };
+			return {
+				vmid: service.vmid,
+				title: service.title,
+				choice: scheduledChoice(schedule.backup, getBackupChoice(db, service.vmid), mounts),
+				target: !isOs && service.update?.state === 'available' ? service.update.latest : null
+			};
 		})
 	);
 	try {
-		getBulk().start(chosen, schedule.onError, schedule.id, schedule.kind);
+		getBulk().start(chosen, schedule.onError, schedule.id, schedule.kind, schedule.autoRollback);
 	} catch (error) {
 		if (error instanceof Refused) return wait(error.message);
 		throw error;

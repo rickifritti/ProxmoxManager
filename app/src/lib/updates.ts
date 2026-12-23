@@ -6,7 +6,7 @@ export const backupText: Record<BackupChoice, { label: string; hint: string }> =
 	none: { label: 'Nichts', hint: 'Geht das Update schief, gibt es keinen Weg zurück.' }
 };
 export const scheduleBackupText: Record<ScheduleBackup, { label: string; hint: string; summary: string }> = {
-	service: { label: 'Wie beim Dienst', hint: 'Es gilt, was beim jeweiligen Dienst eingestellt ist. Steht dort „Nichts“, macht die App einen Snapshot.', summary: 'Sicherung wie beim Dienst' },
+	service: { label: 'Wie beim Dienst', hint: 'Es gilt, was beim jeweiligen Dienst eingestellt ist. Steht dort „Nichts“, läuft das Update ohne Sicherung.', summary: 'Sicherung wie beim Dienst' },
 	snapshot: { label: 'Snapshot', hint: 'Container, die einen Ordner vom Host nutzen, bekommen stattdessen ein Backup.', summary: 'Mit Snapshot' },
 	backup: { label: 'Backup', hint: 'Dauert länger. Wiederherstellen geht nur in Proxmox.', summary: 'Mit Backup' },
 	none: { label: 'Nichts', hint: backupText.none.hint, summary: 'Ohne Sicherung' }
@@ -38,8 +38,8 @@ export const jobSteps: Record<JobType, JobStep[]> = {
 };
 
 type Kinded = Pick<HelperJob, 'type' | 'kind'>;
-export const stepsOf = ({ type, kind }: Kinded): JobStep[] =>
-	type === 'update' && kind === 'os' ? ['check', 'backup', 'update', 'restart', 'verify'] : jobSteps[type];
+export const stepsOf = ({ type, kind, step }: Kinded & Pick<HelperJob, 'step'>): JobStep[] =>
+	type === 'update' && step === 'rollback' ? [...jobSteps.update, 'rollback'] : type === 'update' && kind === 'os' ? ['check', 'backup', 'update', 'restart', 'verify'] : jobSteps[type];
 export const jobName = ({ type, kind }: Kinded): string => (type === 'update' && kind === 'os' ? 'OS-Update' : jobText[type].name);
 
 export const isUpdateKind = (value: unknown): value is UpdateKind => value === 'app' || value === 'os';
@@ -97,6 +97,7 @@ export function resultText(items: Pick<BulkItem, 'state'>[]): string {
 		['done', 'aktualisiert'],
 		['skipped', 'übersprungen'],
 		['needs_input', 'bitte selbst machen'],
+		['rolled_back', 'zurückgerollt'],
 		['failed', 'fehlgeschlagen'],
 		['interrupted', 'unterbrochen']
 	];

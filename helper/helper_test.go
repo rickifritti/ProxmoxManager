@@ -5,9 +5,11 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
@@ -16,6 +18,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -46,11 +49,12 @@ snapshot) cat "$D/snapshot-out"; [ ! -s "$D/snapshot-out" ] || exit 255; echo "$
 listsnapshot) while read -r s; do printf '\140-> %s  2026-12-22 17:03:00  Text\n' "$s"; done < "$D/snapshots"; echo ' \140-> current' ;;
 delsnapshot) [ ! -s "$D/delete-out" ] || { cat "$D/delete-out"; exit 255; }; grep -vx "$3" "$D/snapshots" > "$D/rest"; mv "$D/rest" "$D/snapshots" ;;
 reboot) cat "$D/restart-out"; [ ! -s "$D/restart-out" ] || exit 255 ;;
-rollback) echo rolled; exit "$(cat "$D/rollback-code")" ;;
+rollback) echo rolled; rm -f "$D/broken"; exit "$(cat "$D/rollback-code")" ;;
 exec)
   case "$6" in
   *proxmoxmanager-versions*) cat "$D/inspect"; exit "$(cat "$D/inspect-code")" ;;
   *journalctl*) cat "$D/journal"; exit "$(cat "$D/journal-code")" ;;
+  *'ip -o addr'*) cat "$D/addresses" ;;
   *errinfo*) cat "$D/errinfo" ;;
   *proxmoxmanager-packages*) cat "$D/system"; exit "$(cat "$D/system-code")" ;;
   *force-confold*) . "$D/os-update" ;;
@@ -74,6 +78,7 @@ func newFakeHost(t *testing.T) *fakeHost {
 	h.set("journal", "2026-12-22T17:03:00+01:00 app[1]: \x1b[32mbereit\x1b[0m\n")
 	h.set("journal-code", "0")
 	h.set("reboot", "no")
+	h.set("addresses", "1: lo    inet 127.0.0.1/8 scope host lo\n2: eth0    inet 192.168.1.20/24 brd 192.168.1.255 scope global eth0\n")
 	h.set("system", systemOutput)
 	h.set("system-code", "0")
 	h.set("restart", "no")
@@ -638,6 +643,117 @@ func TestVerify(t *testing.T) {
 	h.expect(job, Failed, "not_answering")
 	if job.Verified != "failed" || job.Snapshot == "" {
 		t.Errorf("%+v", job)
+	}
+}
+
+// A service that crashes a moment after its start does not work.
+func TestVerifyNeedsSteadyAnswers(t *testing.T) {
+	t.Parallel()
+	count := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if count++; count%steadyAnswers == 0 {
+			w.WriteHeader(502)
+		}
+	}))
+	defer server.Close()
+	if _, err := waitForService(t.Context(), server.URL, 100*time.Millisecond, time.Millisecond); err == nil {
+		t.Error("Einzelne Antworten dürfen nicht reichen")
+	}
+}
+
+func TestAutoRollback(t *testing.T) {
+	t.Parallel()
+	type result struct {
+		state      State
+		code       string
+		noRollback string
+		rolledBack bool
+	}
+	const breaks = `touch "$D/broken"`
+	for name, test := range map[string]struct {
+		update  string
+		prepare func(h *fakeHost)
+		off     bool
+		want    result
+	}{
+		"Update gut":               {update: "echo ok", want: result{Done, "", "", false}},
+		"Dienst kaputt":            {update: breaks, want: result{Failed, "rolled_back", "", true}},
+		"Befehl und Dienst kaputt": {update: breaks + "; exit 1", want: result{Failed, "rolled_back", "", true}},
+		"Nur der Befehl scheitert": {update: "exit 1", want: result{Failed, "update_failed", "still_running", false}},
+		"Nicht gewünscht":          {update: breaks, off: true, want: result{Failed, "not_answering", "", false}},
+		"Schon vorher kaputt":      {update: breaks, prepare: func(h *fakeHost) { h.set("broken", "") }, want: result{Failed, "not_answering", "down_before", false}},
+		"Fremde Adresse":           {update: breaks, prepare: func(h *fakeHost) { h.set("addresses", "2: eth0 inet 192.168.1.20/24 brd 127.0.0.1") }, want: result{Failed, "not_answering", "other_address", false}},
+		"Adresse unbekannt":        {update: breaks, prepare: func(h *fakeHost) { h.set("addresses", "") }, want: result{Failed, "not_answering", "other_address", false}},
+		"Zustand unlesbar":         {update: breaks + `; echo kaputt > "$D/status"`, want: result{Failed, "not_answering", "unclear", false}},
+		"Zurückrollen scheitert":   {update: breaks, prepare: func(h *fakeHost) { h.set("rollback-code", "1") }, want: result{Failed, "auto_rollback_failed", "", false}},
+		"Snapshot verschwunden":    {update: breaks + `; : > "$D/snapshots"`, want: result{Failed, "auto_rollback_failed", "", false}},
+		"Auch danach ohne Antwort": {update: breaks + `; touch "$D/forever"`, want: result{Failed, "rolled_back_down", "", true}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			h := newFakeHost(t)
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				for _, file := range []string{"broken", "forever"} {
+					if _, err := os.Stat(filepath.Join(h.dir, file)); err == nil {
+						w.WriteHeader(502)
+						return
+					}
+				}
+			}))
+			defer server.Close()
+			h.set("update", test.update)
+			if test.prepare != nil {
+				test.prepare(h)
+			}
+			job, err := h.api.jobs.store.Create(Job{Type: "update", VMID: 101, Backup: "snapshot", PoolLimit: 85, CheckURL: server.URL, AutoRollback: !test.off})
+			if err != nil {
+				t.Fatal(err)
+			}
+			h.api.jobs.Run(t.Context(), job)
+			job, _ = h.api.jobs.store.Get(job.ID)
+			if got := (result{job.State, job.Error, job.NoRollback, job.RolledBack}); got != test.want {
+				t.Errorf("erwartet %+v, bekommen %+v (%s)", test.want, got, job.Detail)
+			}
+			wantCall := test.want.rolledBack || name == "Zurückrollen scheitert"
+			if called := strings.Contains(h.calls(), "pct rollback 101 "+job.Snapshot); called != wantCall {
+				t.Errorf("Zurückrollen aufgerufen: %v\n%s", called, h.calls())
+			}
+		})
+	}
+}
+
+func TestClearlyDown(t *testing.T) {
+	t.Parallel()
+	dial := func(cause error) error { return &net.OpError{Op: "dial", Err: cause} }
+	for name, test := range map[string]struct {
+		err  error
+		want bool
+	}{
+		"antwortet":        {nil, false},
+		"abgelehnt":        {dial(syscall.ECONNREFUSED), true},
+		"nicht erreichbar": {dial(syscall.EHOSTUNREACH), false},
+		"kein Netz":        {dial(syscall.ENETUNREACH), false},
+		"niemand da":       {dial(os.ErrDeadlineExceeded), false},
+		"Fehlerseite":      {errors.New("antwortet mit 502"), true},
+	} {
+		if got := clearlyDown(test.err); got != test.want {
+			t.Errorf("%s: %v", name, got)
+		}
+	}
+}
+
+func TestAutoRollbackRequest(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	for _, body := range []string{
+		`{"type":"update","vmid":101,"backup":"none","poolLimit":85,"checkUrl":"http://192.168.1.20/","autoRollback":true}`,
+		`{"type":"update","vmid":101,"backup":"snapshot","poolLimit":85,"autoRollback":true}`,
+		`{"type":"update","kind":"os","vmid":101,"backup":"snapshot","poolLimit":85,"checkUrl":"http://192.168.1.20/","autoRollback":true}`,
+		`{"type":"rollback","vmid":101,"job":"0000000000000000","checkUrl":"http://192.168.1.20/","autoRollback":true}`,
+	} {
+		if code, answer := h.send("POST", "/v1/jobs", body, nil); code != 400 || !strings.Contains(answer, "autoRollback") {
+			t.Errorf("%d %s\n%s", code, answer, body)
+		}
 	}
 }
 

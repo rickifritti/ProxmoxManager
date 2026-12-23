@@ -323,8 +323,8 @@ export function lookAtHome({ items, services, overview, backups, unreadableHosts
 			else add('down', `${id}-${status === 'stopped' ? 'down' : 'unknown'}`);
 		} else if (id.startsWith('pool-')) add('storage');
 		else if (id.startsWith('backup-job-')) add('backup');
-		// The message at the end of the schedule names these.
-		else if (id.startsWith('job-')) add('update', id, { covered: target.kind === 'service' && covered.has(target.vmid) });
+		// The message at the end of the schedule names these. But a service that is down cannot wait for that.
+		else if (id.startsWith('job-')) add('update', id, { covered: tone !== 'bad' && target.kind === 'service' && covered.has(target.vmid) });
 		else if (id.startsWith('schedule-')) add('update');
 	}
 	for (const { vmid, title, node, update, os } of services) {
@@ -387,9 +387,12 @@ export function lookAtHome({ items, services, overview, backups, unreadableHosts
 /** What to say about a schedule that has just ended. null if the user stopped it. */
 export function scheduleNews(run: BulkRun, schedule: Schedule | undefined): Omit<Finding, 'key'> | null {
 	if (!run.schedule || run.cancelled) return null;
-	const missed = run.items.filter((item) => item.state !== 'done').map((item) => item.title);
+	const failed = run.items.filter((item) => item.state !== 'done');
+	const missed = failed.map((item) => (item.state === 'rolled_back' ? `${item.title} (alte Version läuft wieder)` : item.title));
 	const name = `${schedule ? `${scheduleTitle(schedule)} ` : ''}(${kindText[run.kind]})`;
 	const base = { text: `${name}: ${resultText(run.items)}.`, path: '/updates' };
 	if (missed.length === 0) return { ...base, kind: 'scheduleOk', tone: 'info', title: 'Geplante Updates sind fertig' };
-	return { ...base, kind: 'update', tone: 'warn', title: 'Geplante Updates: nicht alles hat geklappt', text: `${base.text} Nicht geklappt: ${missed.join(', ')}.` };
+	const [only] = failed;
+	const title = failed.length === 1 && only?.state === 'rolled_back' ? `${only.title}: Update hat nicht geklappt, alte Version läuft wieder` : 'Geplante Updates: nicht alles hat geklappt';
+	return { ...base, kind: 'update', tone: 'warn', title, text: `${base.text} Nicht geklappt: ${missed.join(', ')}.` };
 }

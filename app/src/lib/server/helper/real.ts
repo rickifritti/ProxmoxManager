@@ -32,6 +32,7 @@ function parseJob(row: Raw): HelperJob {
 		snapshotDeleted: row.snapshotDeleted === true,
 		backedUp: row.backedUp === true,
 		rolledBack: row.rolledBack === true,
+		noRollback: text(row.noRollback),
 		verified: row.verified === 'ok' || row.verified === 'failed' ? row.verified : null,
 		changes: Array.isArray(row.changes)
 			? row.changes.filter(isRaw).map((c) => ({ name: String(c.name), from: String(c.from), to: String(c.to) }))

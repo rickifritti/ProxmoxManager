@@ -238,9 +238,13 @@ describe('Was die Startseite weiß', () => {
 			({ schedule: 's', kind: 'app', cancelled: false, items: states.map((state, i) => ({ vmid: 201 + i, title: `D${i}`, state })) }) as unknown as BulkRun;
 		expect(scheduleNews(run('done', 'done'), undefined)).toMatchObject({ kind: 'scheduleOk', tone: 'info' });
 		expect(scheduleNews(run('done', 'failed'), undefined)).toMatchObject({ kind: 'update', text: '(Apps): 1 aktualisiert, 1 fehlgeschlagen. Nicht geklappt: D1.' });
+		expect(scheduleNews(run('done', 'rolled_back'), undefined)).toMatchObject({ tone: 'warn', title: 'D1: Update hat nicht geklappt, alte Version läuft wieder' });
+		expect(scheduleNews(run('failed', 'rolled_back'), undefined)?.text).toContain('Nicht geklappt: D0, D1 (alte Version läuft wieder).');
 		expect(scheduleNews({ ...run('done'), cancelled: true }, undefined)).toBeNull();
 		const item = { id: 'job-7', tone: 'warn', title: 'x', text: 'y', target: { kind: 'service', vmid: 201 } };
 		expect(lookAtHome(home({ items: [item] }), run('failed')).findings[0]).toMatchObject({ covered: true });
+		// A service that is down does not wait for the end of the run.
+		expect(lookAtHome(home({ items: [{ ...item, tone: 'bad' }] }), run('failed')).findings[0]).toMatchObject({ covered: false });
 		expect(lookAtHome(home({ items: [item] }), null).findings[0]).toMatchObject({ covered: false });
 	});
 });

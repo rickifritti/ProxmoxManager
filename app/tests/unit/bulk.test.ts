@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
+import { getSkippedVersion } from '../../src/lib/server/db/settings.ts';
 import { createDemoHelper, demoReleases } from '../../src/lib/server/helper/demo.ts';
 import { HelperError, type HelperSource } from '../../src/lib/server/helper/source.ts';
 import { createDemoSource, type DemoHost, type DemoScenario } from '../../src/lib/server/proxmox/demo.ts';
@@ -82,6 +83,32 @@ describe('Warteschlange', () => {
 		const [job] = (await updates.fetchJobs('pve-1')).filter((entry) => entry.vmid === 105);
 		expect(job).toMatchObject({ kind: 'os', changes: [] });
 		expect(job!.snapshot).toMatch(/^vor-os-update-/);
+	});
+	it('rollt automatisch zurück, merkt sich die Version und sagt, was los ist', async () => {
+		const spy = vi.spyOn(helper, 'start');
+		const picks = [[105, 'snapshot', '12.3.1'], [102, 'snapshot', '2.13.5'], [203, 'backup', '3.8.0']] as const;
+		bulk.start(picks.map(([vmid, choice, target]) => ({ vmid, title: `T${vmid}`, choice, target })), 'continue', 'plan', 'app', true);
+		await toEnd();
+		const run = bulk.latest()!;
+		expect(states()).toEqual(['rolled_back', 'needs_input', 'done']);
+		expect(run.items[0]).toMatchObject({ change: null, problem: { title: 'Update hat nicht geklappt, alte Version läuft wieder' } });
+		expect(run.items[1]?.problem?.hint).toContain('Der Dienst läuft trotzdem');
+		expect(resultText(run.items)).toBe('1 aktualisiert, 1 bitte selbst machen, 1 zurückgerollt');
+		expect(getSkippedVersion(db, 105)).toBe('12.3.1');
+		expect(getSkippedVersion(db, 102)).toBeNull();
+		// Without a snapshot there is nothing to go back to.
+		expect(spy.mock.calls.map(([, order]) => 'autoRollback' in order)).toEqual([true, true, false]);
+	});
+	it('hält nach dem Zurückrollen an, wenn der Zeitplan das bei Fehlern will', async () => {
+		bulk.start([105, 203].map((vmid) => ({ vmid, title: `T${vmid}`, choice: 'snapshot' as const })), 'stop', 'plan', 'app', true);
+		await toEnd();
+		expect(states()).toEqual(['rolled_back', 'skipped']);
+	});
+	it('aktualisiert mit einem zu alten Helfer nicht ohne das Zurückrollen', async () => {
+		vi.spyOn(helper, 'start').mockRejectedValue(new HelperError('refused', '400 invalid json', 'invalid'));
+		bulk.start([{ vmid: 203, title: 'T203', choice: 'snapshot' }], 'continue', 'plan', 'app', true);
+		await toEnd();
+		expect(bulk.latest()!.items[0]).toMatchObject({ state: 'skipped', problem: { title: 'Der Update-Helfer ist zu alt' } });
 	});
 	it('arbeitet im ganzen Cluster immer nur an einem Container', async () => {
 		start([203, 103, 303, 105]);
@@ -199,7 +226,7 @@ const NOW = 1_000_000_000;
 const DAY = 86_400;
 const update = (id: string, daysAgo: number, change: Partial<Job> = {}): Job => ({
 	id, node: 'a', type: 'update', kind: 'app', ref: null, target: null, vmid: 101, backup: 'snapshot', state: 'done', step: 'verify', error: null,
-	detail: null, snapshot: `snap-${id}`, snapshotDeleted: false, backedUp: false, rolledBack: false, verified: null, changes: [],
+	detail: null, snapshot: `snap-${id}`, snapshotDeleted: false, backedUp: false, rolledBack: false, noRollback: null, verified: null, changes: [],
 	rebootRequired: false, packages: 0, restarted: false, startedAt: NOW - daysAgo * DAY, endedAt: NOW - daysAgo * DAY, problem: null, ...change
 });
 const due = (jobs: Job[], names: string[]) => dueForCleanup(jobs, names.map((name) => ({ name })), 7, NOW).map((job) => job.id);

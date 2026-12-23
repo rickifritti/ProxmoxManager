@@ -47,7 +47,7 @@ Das entspricht `apt update` und `apt upgrade`. Bei jedem Container steht, wie vi
 | **Backup** | länger, je nach Größe | nur in Proxmox, von Hand |
 | **Nichts** | keine | gar nicht |
 
-- **Zurückrollen löscht**, was seit dem Update dazugekommen ist. ProxmoxManager macht das nie von selbst.
+- **Zurückrollen löscht**, was seit dem Update dazugekommen ist. ProxmoxManager macht das nur von selbst, wenn du es [im Zeitplan einschaltest](#automatisch-zurückrollen).
 - **Ein Snapshot pro Container:** Ein OS-Update ersetzt den Snapshot vom letzten App-Update und umgekehrt. Zurückrollen kannst du nur das letzte Update.
 - **Alte Update-Snapshots** löscht ProxmoxManager nach 7 Tagen, einstellbar unter „Einstellungen“. Deine eigenen Snapshots fasst er nie an.
 - **Container mit einem Ordner vom Host** können keinen Snapshot. Nimm dort „Backup“. Der Ordner selbst ist nicht im Backup.
@@ -65,15 +65,31 @@ Im Hauptmenü „Zeitpläne“ öffnen, dann „Neuer Zeitplan“:
 | Wie oft | täglich, wöchentlich oder monatlich, mit Uhrzeit |
 | Welche Container | alle mit Updates, auch künftige, oder nur bestimmte |
 | Vorher sichern | Snapshot, Backup, Nichts oder „Wie beim Dienst“ |
-| Bei einem Fehler | mit dem nächsten Container weitermachen oder anhalten |
+| Bei Fehler automatisch zurückrollen | ein oder aus, nur bei Apps mit Snapshot |
+| Übrige Container nach einem Fehler | mit dem nächsten Container weitermachen oder anhalten |
 
 Mit „Jetzt ausführen“ probierst du einen Zeitplan sofort aus. Das Ergebnis steht auf der Startseite.
 
-- **„Wie beim Dienst“** nimmt die Einstellung jedes Containers. Steht dort „Nichts“, macht der Zeitplan trotzdem einen Snapshot.
+- **„Wie beim Dienst“** nimmt die Einstellung jedes Containers. Steht dort „Nichts“, läuft das Update ohne Sicherung, und es gibt keinen Weg zurück.
 - **Container mit einem Ordner vom Host** bekommen statt eines Snapshots ein Backup.
 - **Nur echte Updates:** Container ohne neue oder mit unbekannter Version bleiben unberührt.
 - **Etwas anderes läuft gerade?** Bei anderen Updates oder einem Backup wartet der Zeitplan bis zu 2 Stunden. Danach fällt der Termin aus, und die Startseite nennt den Grund.
 - **ProxmoxManager war aus?** Verpasste Termine werden nicht nachgeholt.
+
+### Automatisch zurückrollen
+
+Läuft ein Dienst nach einem geplanten Update nicht mehr, holt ProxmoxManager den Snapshot zurück und meldet es dir. Der Schalter steht im Zeitplan und ist am Anfang aus.
+
+1. **Vor dem Update** ruft der Update-Helfer die Adresse des Dienstes auf, so wie dein Browser.
+2. **Nach dem Update** hat der Dienst bis zu 5 Minuten Zeit. Er muss fünfmal hintereinander antworten.
+3. **Antwortet er nicht**, geht es zurück auf den Snapshot. Danach prüft der Helfer noch einmal.
+
+- **Welche Container:** alle, die im Zeitplan einen Snapshot bekommen. Bei „Wie beim Dienst“ entscheidet das jeder Container für sich. Container mit „Backup“ oder „Nichts“ rollt die App nie zurück.
+- **Was verloren geht:** alles, was seit dem Snapshot dazukam, also meist ein paar Minuten.
+- **Adresse:** Es zählt der Link des Dienstes oder die „Adresse für den Funktionscheck“ in seinen Einstellungen. Sie braucht die IP des Containers selbst, zum Beispiel `http://192.168.1.20:5678`. Mit einem Namen oder der Adresse eines Reverse Proxys geht es nicht.
+- **Im Zweifel nicht:** War der Dienst schon vorher weg oder ist er gar nicht erreichbar, etwa weil das Netzwerk ausfällt, bleibt alles, wie es ist. Der Grund steht beim Dienst.
+- **Die Version wird übersprungen:** Kein Zeitplan versucht sie noch einmal, die nächste schon. Von Hand geht es jederzeit.
+- **Was die Prüfung nicht merkt:** ob in der App alles stimmt. Es zählt nur, ob sie antwortet.
 
 ## Wenn etwas nicht klappt
 

@@ -3,6 +3,7 @@
 	import Clock from '@lucide/svelte/icons/clock';
 	import Loader from '@lucide/svelte/icons/loader-circle';
 	import Skip from '@lucide/svelte/icons/circle-minus';
+	import Undo from '@lucide/svelte/icons/undo-2';
 	import Warn from '@lucide/svelte/icons/triangle-alert';
 	import X from '@lucide/svelte/icons/circle-x';
 	import { fromAction } from 'svelte/attachments';
@@ -23,6 +24,7 @@
 		running: { icon: Loader, css: 'animate-spin', label: 'Läuft' },
 		done: { icon: Check, css: 'text-good', label: 'Aktualisiert' },
 		needs_input: { icon: Warn, css: 'text-warn', label: 'Bitte selbst machen' },
+		rolled_back: { icon: Undo, css: 'text-warn', label: 'Zurückgerollt' },
 		failed: { icon: X, css: 'text-bad', label: 'Fehlgeschlagen' },
 		interrupted: { icon: Warn, css: 'text-warn', label: 'Unterbrochen' },
 		skipped: { icon: Skip, css: 'text-soft', label: 'Übersprungen' }

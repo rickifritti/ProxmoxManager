@@ -137,6 +137,16 @@ const migrations = [
 		-- Happened once, so it is forgotten as soon as it is sent
 		event INTEGER NOT NULL DEFAULT 0
 	) STRICT;
+	`,
+	`
+	ALTER TABLE bulk_runs ADD COLUMN auto_rollback INTEGER NOT NULL DEFAULT 0;
+	-- The version a scheduled update is supposed to bring
+	ALTER TABLE bulk_items ADD COLUMN target TEXT;
+	-- Versions that had to be undone. Schedules leave them out.
+	CREATE TABLE skipped_versions (
+		vmid INTEGER PRIMARY KEY,
+		version TEXT NOT NULL
+	) STRICT;
 	`
 ];
 

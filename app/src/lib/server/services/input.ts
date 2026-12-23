@@ -112,6 +112,8 @@ export function parseSchedule(form: FormData): Parsed<ScheduleSpec> {
 		ok: true,
 		value: {
 			kind, repeat, weekday: weekday ?? 7, monthday: monthday ?? 1, time, zone, backup, onError,
+			// The form only offers it then.
+			autoRollback: form.get('autoRollback') === 'on' && kind === 'app' && (backup === 'snapshot' || backup === 'service'),
 			vmids: scope === 'all' ? null : vmids.filter((vmid) => vmid !== undefined)
 		}
 	};

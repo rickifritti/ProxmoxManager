@@ -5,9 +5,12 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"net/netip"
 	"net/url"
+	"strings"
+	"syscall"
 	"time"
 )
 
@@ -28,20 +31,61 @@ func parseCheckURL(raw string) (*url.URL, error) {
 	return address, nil
 }
 
-// waitForService asks until the service answers or the time is over.
-func waitForService(ctx context.Context, address string, limit, every time.Duration) (string, error) {
-	client := &http.Client{
+// ownsAddress looks for the address of a URL in the output of addressScript.
+func ownsAddress(output, raw string) bool {
+	address, err := url.Parse(raw)
+	if err != nil {
+		return false
+	}
+	want, err := netip.ParseAddr(address.Hostname())
+	if err != nil {
+		return false
+	}
+	words := strings.Fields(output)
+	for i := range len(words) - 1 {
+		if words[i] != "inet" && words[i] != "inet6" {
+			continue
+		}
+		ip, _, _ := strings.Cut(words[i+1], "/")
+		if own, err := netip.ParseAddr(ip); err == nil && own == want {
+			return true
+		}
+	}
+	return false
+}
+
+// steadyAnswers is how often a service has to answer in a row. One that starts
+// and crashes a moment later does not count as working.
+const steadyAnswers = 5
+
+func checkClient() *http.Client {
+	return &http.Client{
 		Timeout:       5 * time.Second,
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
-		Transport:     &http.Transport{DisableKeepAlives: true, Proxy: nil},
+		Transport: &http.Transport{
+			DisableKeepAlives: true,
+			Proxy:             nil,
+			// Shorter than the timeout above, so that "nobody there" and "too slow" can be told apart.
+			DialContext: (&net.Dialer{Timeout: 3 * time.Second}).DialContext,
+		},
 	}
+}
+
+// waitForService asks until the service answers steadily or the time is over.
+func waitForService(ctx context.Context, address string, limit, every time.Duration) (string, error) {
+	client := checkClient()
+	streak := 0
 	deadline := time.Now().Add(limit)
 	for {
 		answer, err := askService(ctx, client, address)
 		if err == nil {
-			return answer, nil
+			if streak++; streak >= steadyAnswers {
+				return answer, nil
+			}
+		} else {
+			streak = 0
 		}
-		if time.Now().After(deadline) {
+		if err != nil && time.Now().After(deadline) {
 			return "", err
 		}
 		select {
@@ -50,6 +94,16 @@ func waitForService(ctx context.Context, address string, limit, every time.Durat
 		case <-time.After(every):
 		}
 	}
+}
+
+// clearlyDown is true if somebody was reached, but not a working service. If the
+// container cannot be reached at all, the network may be to blame.
+func clearlyDown(err error) bool {
+	var op *net.OpError
+	if errors.As(err, &op) && op.Op == "dial" {
+		return errors.Is(err, syscall.ECONNREFUSED)
+	}
+	return err != nil
 }
 
 func askService(ctx context.Context, client *http.Client, address string) (string, error) {

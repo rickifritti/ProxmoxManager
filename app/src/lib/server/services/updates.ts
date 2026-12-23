@@ -4,7 +4,7 @@ import type { AttentionItem, BackupChoice, BackupJob, Guest, HelperHost, Job, Os
 import { getPoolLimit, setBackupChoice } from '../db/settings.ts';
 import { HelperError, type HelperOrder, type HelperSource, type HelperSystem, type LogChunk } from '../helper/source.ts';
 import { internalAddress } from './input.ts';
-import { explainHelperError, explainJob } from './job-text.ts';
+import { explainHelperError, explainJob, leavesServiceDown } from './job-text.ts';
 import { Refused } from './power.ts';
 import type { Releases } from './releases.ts';
 
@@ -36,6 +36,8 @@ export interface UpdateOptions {
 	/** Where a backup goes. null: Proxmox has no storage for it on this host. */
 	storage: string | null;
 	checkUrl: string | null;
+	/** Only has an effect with a snapshot and an address to check */
+	autoRollback?: boolean;
 }
 
 /** Something that is loaded in the background and keeps its last good value. */
@@ -177,7 +179,8 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 			backup: choice,
 			poolLimit: getPoolLimit(db),
 			...(storage ? { storage } : {}),
-			...(checkUrl ? { checkUrl } : {})
+			...(checkUrl ? { checkUrl } : {}),
+			...(options.autoRollback && kind === 'app' && choice === 'snapshot' && checkUrl ? { autoRollback: true } : {})
 		};
 	}
 
@@ -270,7 +273,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 				return [
 					{
 						id: `job-${latest.id}`,
-						tone: 'warn',
+						tone: leavesServiceDown(latest) ? 'bad' : 'warn',
 						title: `${service.title}: ${latest.problem.title}`,
 						text: latest.problem.hint,
 						target: { kind: 'service', vmid: service.vmid }
@@ -314,7 +317,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		containerLog: (guest: Pick<Guest, 'vmid' | 'node'>): Promise<string> => helper.containerLog(guest.node, guest.vmid),
 		clear() {
 			hosts = new Map();
-			db.exec('DELETE FROM seen_jobs');
+			db.exec('DELETE FROM seen_jobs; DELETE FROM skipped_versions');
 		}
 	};
 }

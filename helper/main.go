@@ -73,7 +73,7 @@ func newAPI(ctx context.Context, config Config, store *Store, run Runner) *API {
 		inspections: map[int]inspected{}, systems: map[int]SystemInfo{},
 		jobs: &Jobs{
 			store: store, host: Host{run}, ownVMID: config.OwnVMID,
-			updateLimit: 65 * time.Minute, verifyLimit: 2 * time.Minute, verifyEvery: 3 * time.Second,
+			updateLimit: 65 * time.Minute, verifyLimit: 5 * time.Minute, verifyEvery: 3 * time.Second,
 		},
 	}
 	api.jobs.onFinish = api.forget

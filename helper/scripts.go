@@ -25,6 +25,8 @@ printf '%s' "$m" | head -c 300`
 
 	rebootScript = `[ -e /var/run/reboot-required ] && echo yes || echo no`
 
+	addressScript = `ip -o addr show`
+
 	// Alpine has no journal and writes to a file instead.
 	logScript = `if command -v journalctl >/dev/null 2>&1; then
 timeout 20 journalctl -q -n 200 --no-pager --no-hostname -o short-iso

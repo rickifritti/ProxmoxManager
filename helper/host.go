@@ -67,7 +67,11 @@ func (h Host) Container(ctx context.Context, vmid int) (Container, error) {
 
 func (h Host) Running(ctx context.Context, vmid int) (bool, error) {
 	out, err := h.run.Output(ctx, "pct", "status", strconv.Itoa(vmid))
-	return strings.TrimSpace(out) == "status: running", err
+	state := strings.TrimSpace(out)
+	if err == nil && state != "status: running" && state != "status: stopped" {
+		err = fmt.Errorf("unklarer Zustand: %q", state)
+	}
+	return state == "status: running", err
 }
 
 // RunningContainers lists the VMIDs of all running containers on this host.

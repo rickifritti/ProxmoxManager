@@ -9,7 +9,7 @@ interface DemoApp {
 	installed: string | null;
 	retired?: boolean;
 	/** How an update ends. Without it, everything goes well. */
-	ends?: { code: number; line: string } | 'silent';
+	ends?: { code: number; line: string; breaks?: true } | 'silent';
 }
 
 /** Together these containers show every way an update can end. */
@@ -18,7 +18,7 @@ const apps: Record<number, DemoApp> = {
 	102: { node: 'pve-1', script: 'nginxproxymanager', installed: '2.13.4', ends: { code: 75, line: 'This update changes the Node.js major version. Run it interactively.' } },
 	103: { node: 'pve-1', script: 'vaultwarden', installed: '1.35.1' },
 	104: { node: 'pve-1', script: 'jellyfin', installed: null },
-	105: { node: 'pve-1', script: 'grafana', installed: '12.3.0', ends: { code: 100, line: 'E: Unable to fetch some archives, maybe run apt-get update?' } },
+	105: { node: 'pve-1', script: 'grafana', installed: '12.3.0', ends: { code: 100, line: 'E: Unable to fetch some archives, maybe run apt-get update?', breaks: true } },
 	201: { node: 'pve-2', script: 'paperless-ngx', installed: '2.20.1' },
 	202: { node: 'pve-2', script: 'immich', installed: '2.3.1' },
 	203: { node: 'pve-2', script: 'mealie', installed: '3.6.1' },
@@ -72,7 +72,7 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 	};
 	const newJob = (node: string, vmid: number, type: HelperJob['type']): DemoJob => ({
 		id: (0x1000 + counter++).toString(16).padStart(16, '0'), node, type, kind: 'app', ref: null, target: null, vmid, backup: null, state: 'running',
-		step: 'check', error: null, detail: null, snapshot: null, snapshotDeleted: false, backedUp: false, rolledBack: false, verified: null,
+		step: 'check', error: null, detail: null, snapshot: null, snapshotDeleted: false, backedUp: false, rolledBack: false, noRollback: null, verified: null,
 		changes: [], rebootRequired: false, packages: 0, restarted: false, startedAt: now(), endedAt: null, log: ''
 	});
 	function reset() {
@@ -179,6 +179,13 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 			}
 			if (typeof app?.ends === 'object') {
 				await say(app.ends.line);
+				if (order.autoRollback && order.checkUrl) {
+					step('verify');
+					await say(`== Funktionscheck: ${order.checkUrl}`);
+					if (app.ends.breaks) return undo(order.checkUrl);
+					await say('== Nicht zurückgerollt: Der Dienst läuft trotzdem', 1);
+					job.noRollback = 'still_running';
+				}
 				return app.ends.code === 75
 					? end('needs_input', 'needs_input', app.ends.line)
 					: end('failed', 'update_failed', `Exit-Code ${app.ends.code}: ${app.ends.line}`);
@@ -202,6 +209,16 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 
 		return verify();
 
+		async function undo(checkUrl: string) {
+			job.verified = 'failed';
+			await say('', 2);
+			step('rollback');
+			await say(`== Der Dienst läuft nicht. Automatisch zurück auf ${job.snapshot}`);
+			await say('  Merging of volume finished.', 1.5);
+			job.rolledBack = true;
+			await say('== Der Dienst antwortet mit 200 OK', 1);
+			end('failed', 'rolled_back', `not_answering: Get "${checkUrl}": connect: connection refused`);
+		}
 		async function verify() {
 		step('verify');
 		if (order.type === 'cleanup' || !order.checkUrl) await say('== Kein Funktionscheck, weil keine Adresse eingetragen ist');

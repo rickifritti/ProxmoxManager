@@ -93,6 +93,11 @@ func (j *Jobs) update(ctx context.Context, job Job, log *LogWriter) error {
 	if err != nil {
 		return err
 	}
+	if job.AutoRollback {
+		if reason := j.cannotJudge(ctx, job, log); reason != "" {
+			job = j.store.Update(job.ID, func(job *Job) { job.AutoRollback, job.NoRollback = false, reason })
+		}
+	}
 
 	j.step(job.ID, "backup")
 	switch job.Backup {
@@ -125,6 +130,17 @@ func (j *Jobs) update(ctx context.Context, job Job, log *LogWriter) error {
 		return fail("internal", "Sicherung %q", job.Backup)
 	}
 
+	err = j.install(ctx, job, container, shell, before, log)
+	if err == nil || !job.AutoRollback || ctx.Err() != nil {
+		return err
+	}
+	job, _ = j.store.Get(job.ID) // The snapshot has been noted there in the meantime.
+	return j.undo(ctx, job, log, err)
+}
+
+// install runs the update command and looks whether the service works afterwards.
+func (j *Jobs) install(ctx context.Context, job Job, container Container, shell string, before Inspection, log *LogWriter) error {
+	vmid := strconv.Itoa(job.VMID)
 	j.step(job.ID, "update")
 	script := updateScript
 	if job.Kind == "os" {
@@ -160,6 +176,99 @@ func (j *Jobs) update(ctx context.Context, job Job, log *LogWriter) error {
 	}
 	j.notice(ctx, job, before)
 	return j.verify(ctx, job, log)
+}
+
+// cannotJudge says why a failed check after the update would prove nothing. Empty if it would.
+func (j *Jobs) cannotJudge(ctx context.Context, job Job, log *LogWriter) string {
+	// Behind another address, for example that of a proxy, something else may have failed.
+	out, _ := j.host.run.Output(ctx, "pct", "exec", strconv.Itoa(job.VMID), "--", "sh", "-c", addressScript)
+	if !ownsAddress(out, job.CheckURL) {
+		log.Say("Kein automatisches Zurückrollen: Die Adresse für den Funktionscheck gehört nicht zu diesem Container")
+		return "other_address"
+	}
+	client := checkClient()
+	for range 3 {
+		if _, err := askService(ctx, client, job.CheckURL); err == nil {
+			return ""
+		}
+		select {
+		case <-ctx.Done():
+			return "unclear"
+		case <-time.After(j.verifyEvery):
+		}
+	}
+	log.Say("Kein automatisches Zurückrollen: Der Dienst antwortet schon vor dem Update nicht")
+	return "down_before"
+}
+
+// undo goes back to the snapshot of a failed update, but only if the service is
+// clearly down. Otherwise the update stays as it is and the cause is returned.
+func (j *Jobs) undo(ctx context.Context, job Job, log *LogWriter, cause error) error {
+	keep := func(reason, text string) error {
+		log.Say("Nicht zurückgerollt: " + text)
+		j.store.Update(job.ID, func(job *Job) { job.NoRollback = reason })
+		return cause
+	}
+	var failure *Failure
+	if !errors.As(cause, &failure) || failure.Code != "not_answering" {
+		// The update command has failed, but the service may have survived that.
+		if j.verify(ctx, job, log) == nil {
+			return keep("still_running", "Der Dienst läuft trotzdem")
+		}
+	}
+	// Asked once more right before data is thrown away.
+	_, down := askService(ctx, checkClient(), job.CheckURL)
+	running, err := j.host.Running(ctx, job.VMID)
+	if ctx.Err() != nil {
+		return cause
+	}
+	if err != nil || running && !clearlyDown(down) {
+		return keep("unclear", "Es ist unklar, ob es am Update liegt")
+	}
+
+	j.step(job.ID, "rollback")
+	log.Say("Der Dienst läuft nicht. Automatisch zurück auf " + job.Snapshot)
+	err = j.canRestore(ctx, job.VMID, job.Snapshot)
+	if err == nil {
+		err = j.restore(ctx, job.VMID, job.Snapshot, log)
+	}
+	if err != nil {
+		return fail("auto_rollback_failed", "%v", err)
+	}
+	answer, err := waitForService(ctx, job.CheckURL, j.verifyLimit, j.verifyEvery)
+	if err != nil {
+		return fail("rolled_back_down", "%v", err)
+	}
+	log.Say(answer)
+	return fail("rolled_back", "%v", cause)
+}
+
+func (j *Jobs) canRestore(ctx context.Context, vmid int, snapshot string) error {
+	container, err := j.host.Container(ctx, vmid)
+	if err != nil {
+		return fail("not_here", "%v", err)
+	}
+	if container.Lock != "" {
+		return fail("locked", "%s", container.Lock)
+	}
+	if exists, err := j.host.HasSnapshot(ctx, vmid, snapshot); err != nil || !exists {
+		return fail("snapshot_missing", "%s", snapshot)
+	}
+	return nil
+}
+
+// restore goes back to a snapshot and starts the container.
+func (j *Jobs) restore(ctx context.Context, vmid int, snapshot string, log *LogWriter) error {
+	code, err := j.host.run.Stream(ctx, log, "pct", "rollback", strconv.Itoa(vmid), snapshot, "--start", "1")
+	if err != nil || code != 0 {
+		return fail("rollback_failed", "%s", reason(err, log))
+	}
+	for _, other := range j.store.List() {
+		if other.Type == "update" && other.VMID == vmid && other.Snapshot == snapshot {
+			j.store.Update(other.ID, func(job *Job) { job.RolledBack = true })
+		}
+	}
+	return nil
 }
 
 // check makes sure that an update can start. Whatever is unclear stops it.
@@ -246,30 +355,15 @@ func (j *Jobs) notice(ctx context.Context, job Job, before Inspection) {
 }
 
 func (j *Jobs) rollback(ctx context.Context, job Job, log *LogWriter) error {
-	vmid := strconv.Itoa(job.VMID)
 	j.step(job.ID, "check")
 	log.Say("Prüfen")
-	container, err := j.host.Container(ctx, job.VMID)
-	if err != nil {
-		return fail("not_here", "%v", err)
+	if err := j.canRestore(ctx, job.VMID, job.Snapshot); err != nil {
+		return err
 	}
-	if container.Lock != "" {
-		return fail("locked", "%s", container.Lock)
-	}
-	if exists, err := j.host.HasSnapshot(ctx, job.VMID, job.Snapshot); err != nil || !exists {
-		return fail("snapshot_missing", "%s", job.Snapshot)
-	}
-
 	j.step(job.ID, "rollback")
 	log.Say("Zurückrollen auf " + job.Snapshot)
-	code, err := j.host.run.Stream(ctx, log, "pct", "rollback", vmid, job.Snapshot, "--start", "1")
-	if err != nil || code != 0 {
-		return fail("rollback_failed", "%s", reason(err, log))
-	}
-	for _, other := range j.store.List() {
-		if other.Type == "update" && other.VMID == job.VMID && other.Snapshot == job.Snapshot {
-			j.store.Update(other.ID, func(job *Job) { job.RolledBack = true })
-		}
+	if err := j.restore(ctx, job.VMID, job.Snapshot, log); err != nil {
+		return err
 	}
 	return j.verify(ctx, job, log)
 }

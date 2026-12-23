@@ -31,6 +31,7 @@
 			storage: string | null;
 			checkUrl: string | null;
 			rollback: { job: string; snapshot: string } | null;
+			skipped: string | null;
 		};
 		/** Why the last click was refused */
 		message: string | null;
@@ -94,7 +95,13 @@
 		return change ? `Aktualisiert von ${change.from} auf ${change.to}` : 'Fertig, die Version hat sich nicht geändert';
 	}
 	function stepState(job: Job, index: number): 'done' | 'now' | 'failed' | 'open' {
-		const current = stepsOf(job).indexOf(job.step);
+		const steps = stepsOf(job);
+		const current = steps.indexOf(job.step);
+		// It got this far because the check has failed.
+		if (job.type === 'update' && job.step === 'rollback') {
+			if (steps[index] === 'verify') return 'failed';
+			if (index === current && job.error === 'rolled_back') return 'done';
+		}
 		if (index !== current) return index < current ? 'done' : 'open';
 		return job.state === 'running' ? 'now' : job.state === 'done' ? 'done' : 'failed';
 	}
@@ -126,6 +133,9 @@
 				<span>Ob es ein Update gibt, ist unbekannt. <span class="text-soft">{info.reason}</span></span>
 			{/if}
 		</p>
+		{#if update.skipped}
+			<p class="mt-2 text-soft">Zeitpläne überspringen Version {update.skipped}, weil der Dienst danach nicht mehr lief. Die nächste Version probieren sie wieder. Von Hand kannst du jederzeit aktualisieren.</p>
+		{/if}
 	{:else if !running && noUpdateReason(service)}
 		<p class="mt-3 text-soft">{noUpdateReason(service)}</p>
 	{/if}

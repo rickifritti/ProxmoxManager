@@ -54,6 +54,10 @@ type Job struct {
 	SnapshotDeleted bool `json:"snapshotDeleted,omitempty"`
 	BackedUp        bool `json:"backedUp,omitempty"`
 	RolledBack      bool `json:"rolledBack,omitempty"`
+	// AutoRollback asks to undo the update by itself if the service does not work afterwards.
+	AutoRollback bool `json:"autoRollback,omitempty"`
+	// NoRollback says why that was not done: down_before, other_address, still_running or unclear.
+	NoRollback string `json:"noRollback,omitempty"`
 	// Verified is ok, failed, or empty if no address was given.
 	Verified       string          `json:"verified,omitempty"`
 	Changes        []VersionChange `json:"changes,omitempty"`

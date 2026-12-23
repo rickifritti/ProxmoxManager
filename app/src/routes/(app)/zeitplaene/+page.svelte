@@ -50,7 +50,7 @@
 				<p class="mb-2 inline-block rounded-lg bg-sunken px-2.5 py-0.5 text-sm font-medium">{kindText[schedule.kind]}</p>
 				<h2 class="text-xl font-semibold {schedule.enabled ? '' : 'text-soft'}">{scheduleTitle(schedule)}</h2>
 				<p class="mt-0.5 wrap-anywhere">{names(schedule)}</p>
-				<p class="text-soft">{scheduleBackupText[schedule.backup].summary}</p>
+				<p class="text-soft">{scheduleBackupText[schedule.backup].summary}{schedule.autoRollback ? ', bei Fehler automatisch zurückrollen' : ''}</p>
 				<p class="mt-2 text-soft">
 					{#if !schedule.enabled}Pausiert
 					{:else if schedule.waiting}Wartet noch: {schedule.waiting}
@@ -63,7 +63,7 @@
 				{/if}
 				{#if editing === schedule.id}
 					<div class="mt-5 border-t border-line pt-5">
-						<ScheduleForm {schedule} services={data.updatable} csrf={data.csrf} onsaved={() => (editing = null)} />
+						<ScheduleForm {schedule} services={data.updatable} withoutCheck={data.withoutCheck} csrf={data.csrf} onsaved={() => (editing = null)} />
 						<form method="POST" action="?/remove" class="mt-3" {@attach fromAction(enhance)}>
 							<input type="hidden" name="csrf" value={data.csrf} />
 							<input type="hidden" name="id" value={schedule.id} />
@@ -95,7 +95,7 @@
 	{#if editing === 'new'}
 		<section class="card mt-4 p-5 sm:p-6" aria-labelledby="new">
 			<h2 id="new" class="section-title mb-4">Neuer Zeitplan</h2>
-			<ScheduleForm services={data.updatable} csrf={data.csrf} onsaved={() => (editing = null)} />
+			<ScheduleForm services={data.updatable} withoutCheck={data.withoutCheck} csrf={data.csrf} onsaved={() => (editing = null)} />
 		</section>
 	{:else}
 		<button class="btn btn-main mt-4" onclick={() => (editing = 'new')}>Neuer Zeitplan</button>
@@ -107,7 +107,8 @@
 			<li>Container ohne neue oder mit unbekannter Version bleiben unberührt.</li>
 			<li>„Apps“ aktualisiert die App im Container, „OS“ die Pakete von Debian oder Ubuntu darunter. Danach startet der Container neu, wenn das nötig ist.</li>
 			<li>Laufen gerade andere Updates oder ein Backup, wartet der Zeitplan bis zu 2 Stunden. Danach fällt der Termin aus, und die Startseite meldet es.</li>
-			<li>Zurückgerollt wird nie von selbst. Den Knopf findest du beim Dienst.</li>
+			<li>Automatisch zurückgerollt wird nur, wenn du es im Zeitplan einschaltest. Sonst findest du den Knopf beim Dienst.</li>
+			<li>Eine Version, die zurückgerollt werden musste, überspringen die Zeitpläne. Die nächste probieren sie wieder.</li>
 		</ul>
 	</section>
 </div>

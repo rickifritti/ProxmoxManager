@@ -10,9 +10,10 @@
 	let {
 		schedule = null,
 		services,
+		withoutCheck,
 		csrf,
 		onsaved
-	}: { schedule?: Schedule | null; services: Service[]; csrf: string; onsaved: () => void } = $props();
+	}: { schedule?: Schedule | null; services: Service[]; withoutCheck: number[]; csrf: string; onsaved: () => void } = $props();
 
 	const start = untrack(() => schedule);
 	const uid = $props.id();
@@ -20,6 +21,15 @@
 	const possible = $derived(services.filter((service) => (kind === 'os' ? service.os : service.update)));
 	let repeat = $state(start?.repeat ?? 'weekly');
 	let backup = $state(start?.backup ?? 'service');
+	let autoRollback = $state(start?.autoRollback ?? false);
+	/** Why there is no automatic way back. null if there is. */
+	const noUndo = $derived(
+		kind === 'os' ? 'Geht bisher nur bei Apps.'
+		: backup === 'snapshot' || backup === 'service' ? null
+		: backup === 'backup' ? 'Geht nur mit „Snapshot“. Ein Backup stellst du in Proxmox selbst wieder her.'
+		: 'Geht nur mit einem Snapshot.'
+	);
+	const unchecked = $derived(possible.filter((service) => withoutCheck.includes(service.vmid)));
 	let scope = $state(start?.vmids ? 'some' : 'all');
 	/** The clock of the person who fills this in, not that of the container */
 	let zone = $state('');
@@ -114,8 +124,21 @@
 		</div>
 		<p id="{uid}-backup" class="mt-2 text-sm text-soft">{scheduleBackupText[backup].hint}</p>
 	</fieldset>
+	<div>
+		<label class="flex min-h-11 items-center gap-3 {noUndo ? 'text-soft' : ''}">
+			<input class="size-6 shrink-0 accent-accent" type="checkbox" name="autoRollback" checked={autoRollback && !noUndo} disabled={noUndo !== null} onchange={(event) => (autoRollback = event.currentTarget.checked)} aria-describedby="{uid}-undo" />
+			<span class="font-medium">Bei Fehler automatisch zurückrollen</span>
+		</label>
+		<div id="{uid}-undo" class="mt-1 grid gap-1 text-sm text-soft">
+			<p>{noUndo ?? 'Antwortet der Dienst nach dem Update nicht mehr, holt die App den Snapshot zurück. Was seit dem Snapshot dazukam, geht dabei verloren.'}</p>
+			{#if !noUndo && backup === 'service'}<p>Das gilt für jeden Container, der einen Snapshot bekommt. Container mit „Backup“ oder „Nichts“ rollt die App nicht zurück.</p>{/if}
+			{#if autoRollback && !noUndo && unchecked.length > 0}
+				<p class="wrap-anywhere">Geht nicht bei: {unchecked.map((service) => service.title).join(', ')}. Dort fehlt die Adresse für den Funktionscheck. Du trägst sie beim Dienst ein.</p>
+			{/if}
+		</div>
+	</div>
 	<fieldset>
-		<legend class="text-soft">Bei einem Fehler</legend>
+		<legend class="text-soft">Übrige Container nach einem Fehler</legend>
 		<div class="flex flex-wrap gap-x-6">
 			<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-accent" type="radio" name="onError" value="continue" defaultChecked={start?.onError !== 'stop'} />Weitermachen</label>
 			<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-accent" type="radio" name="onError" value="stop" defaultChecked={start?.onError === 'stop'} />Anhalten</label>

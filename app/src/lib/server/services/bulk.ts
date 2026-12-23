@@ -3,7 +3,8 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { BackupChoice, BulkItem, BulkItemState, BulkRun, Guest, Job, OnError, Problem, UpdateKind } from '../../types.ts';
 import { HelperError } from '../helper/source.ts';
 import { ProxmoxError, toProblem } from '../proxmox/source.ts';
-import { explainHelperError } from './job-text.ts';
+import { skipVersion } from '../db/settings.ts';
+import { explainHelperError, wasUndone } from './job-text.ts';
 import { Refused } from './power.ts';
 import type { UpdateOptions, Updates } from './updates.ts';
 
@@ -37,6 +38,7 @@ interface RunRow {
 	ended_at: number | null;
 	schedule_id: string | null;
 	kind: UpdateKind;
+	auto_rollback: number;
 }
 interface ItemRow {
 	run_id: string;
@@ -48,6 +50,7 @@ interface ItemRow {
 	node: string | null;
 	state: StoredState;
 	result: string | null;
+	target: string | null;
 }
 type ItemResult = Pick<BulkItem, 'problem' | 'change' | 'rebootRequired' | 'packages' | 'restarted'>;
 
@@ -55,7 +58,7 @@ const now = () => Math.floor(Date.now() / 1000);
 
 /** Nothing has changed in the container if the job ended while it was still checking. */
 const resultState = (job: Job): BulkItemState =>
-	job.state === 'failed' && job.step === 'check' ? 'skipped' : (job.state as BulkItemState);
+	job.error === 'rolled_back' ? 'rolled_back' : job.state === 'failed' && job.step === 'check' ? 'skipped' : (job.state as BulkItemState);
 
 /**
  * Updates several containers, one at a time in the whole cluster. The queue is
@@ -137,7 +140,9 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 		} else if (job.state === 'running') {
 			if (item.state === 'sending') change(item, 'running');
 		} else {
-			const [first] = job.changes;
+			// Otherwise the schedule would break the service again the next night.
+			if (item.target && wasUndone(job)) skipVersion(db, item.vmid, item.target);
+			const first = wasUndone(job) ? undefined : job.changes[0];
 			end(item, resultState(job), {
 				problem: job.problem,
 				change: first ? { from: first.from, to: first.to } : null,
@@ -149,6 +154,7 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 
 	async function begin(run: RunRow, item: ItemRow) {
 		let sent = false;
+		let undoes = false;
 		try {
 			const { guest, busy, options } = await lookup(item.vmid);
 			const jobs = await updates.fetchJobs(guest.node);
@@ -157,7 +163,8 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 				note = `Auf ${guest.node} läuft gerade noch etwas anderes. Die Warteschlange wartet.`;
 				return;
 			}
-			const order = updates.prepare(guest, { ...options, kind: run.kind, choice: item.backup });
+			const order = updates.prepare(guest, { ...options, kind: run.kind, choice: item.backup, autoRollback: run.auto_rollback === 1 });
+			undoes = order.autoRollback ?? false;
 			// Written down first. After a crash the helper is asked whether the order arrived.
 			const stillWanted = activeRun();
 			if (stillWanted?.id !== item.run_id || stillWanted.cancelled || !change(item, 'sending', guest.node)) return;
@@ -174,7 +181,8 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 					change(item, 'waiting');
 					return;
 				}
-				const problem = explainHelperError(error);
+				// A helper from before v0.5.0 does not know the automatic rollback. Updating without it would break a promise.
+				const problem = explainHelperError(undoes && error.code === 'invalid' ? new HelperError('refused', error.message, 'outdated') : error);
 				// A short interruption must not cost a container its update.
 				if (error.kind === 'unreachable' && wait(problem)) {
 					if (sent) change(item, 'waiting');
@@ -213,17 +221,23 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 
 	return {
 		/** Puts a new run into the queue. Everything has to be checked before. Throws Refused. */
-		start(picks: { vmid: number; title: string; choice: BackupChoice }[], onError: OnError, schedule: string | null = null, kind: UpdateKind = 'app'): void {
+		start(
+			picks: { vmid: number; title: string; choice: BackupChoice; target?: string | null }[],
+			onError: OnError,
+			schedule: string | null = null,
+			kind: UpdateKind = 'app',
+			autoRollback = false
+		): void {
 			if (activeRun()) throw new Refused('Es läuft schon ein Lauf mit mehreren Updates.');
 			const id = randomUUID();
 			db.exec('BEGIN');
 			try {
 				// Only the latest run is ever shown. Logs stay with the helper.
 				db.exec('DELETE FROM bulk_runs');
-				db.prepare('INSERT INTO bulk_runs (id, on_error, started_at, schedule_id, kind) VALUES (?, ?, ?, ?, ?)').run(id, onError, now(), schedule, kind);
-				const insert = db.prepare('INSERT INTO bulk_items (run_id, position, vmid, title, backup, ref) VALUES (?, ?, ?, ?, ?, ?)');
-				picks.forEach(({ vmid, title, choice }, position) =>
-					insert.run(id, position, vmid, title, choice, randomBytes(8).toString('hex'))
+				db.prepare('INSERT INTO bulk_runs (id, on_error, started_at, schedule_id, kind, auto_rollback) VALUES (?, ?, ?, ?, ?, ?)').run(id, onError, now(), schedule, kind, autoRollback ? 1 : 0);
+				const insert = db.prepare('INSERT INTO bulk_items (run_id, position, vmid, title, backup, ref, target) VALUES (?, ?, ?, ?, ?, ?, ?)');
+				picks.forEach(({ vmid, title, choice, target = null }, position) =>
+					insert.run(id, position, vmid, title, choice, randomBytes(8).toString('hex'), target)
 				);
 				db.exec('COMMIT');
 			} catch (error) {
@@ -242,7 +256,7 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 				await follow(run, current);
 				return true;
 			}
-			const failed = items.some((item) => item.state === 'failed' || item.state === 'interrupted');
+			const failed = items.some((item) => ['failed', 'interrupted', 'rolled_back'].includes(item.state));
 			const next = items.find((item) => item.state === 'waiting');
 			if (!next || run.cancelled || (failed && run.on_error === 'stop')) finish(run, items);
 			else await begin(run, next);

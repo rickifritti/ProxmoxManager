@@ -5,6 +5,7 @@ import { openDatabase } from '../../src/lib/server/db/index.ts';
 import { createDemoHelper, demoReleases } from '../../src/lib/server/helper/demo.ts';
 import { HelperError, type HelperSource } from '../../src/lib/server/helper/source.ts';
 import { createDemoSource, type DemoHost, type DemoScenario } from '../../src/lib/server/proxmox/demo.ts';
+import { explainJob } from '../../src/lib/server/services/job-text.ts';
 import { toService } from '../../src/lib/server/services/health.ts';
 import { Refused } from '../../src/lib/server/services/power.ts';
 import { createDemoReleases } from '../../src/lib/server/services/releases.ts';
@@ -204,4 +205,17 @@ it('vergleicht den Stand der Helfer und rät nie', async () => {
 	expect(await stateWith(() => Promise.reject(new HelperError('auth', '401')))).toMatchObject({ state: 'problem', rejected: true });
 	scenario = 'no-helper';
 	expect(updates.helperState('pve-1').state).toBe('missing');
+});
+
+it('erklärt, was beim automatischen Zurückrollen herauskam', async () => {
+	const [job] = await helper.jobs('pve-1');
+	const explain = (error: string, noRollback: string | null = null) => explainJob({ ...job!, state: 'failed', error, noRollback })!;
+	expect(explain('rolled_back').title).toContain('alte Version läuft wieder');
+	expect(explain('not_answering', 'down_before').hint).toContain('schon vor dem Update nicht geantwortet');
+	expect(explain('not_answering', 'neuer-code').hint).toBe(explain('not_answering').hint);
+
+	const guest103 = toService(await guest(103), undefined);
+	vi.spyOn(helper, 'jobs').mockResolvedValue([{ ...job!, state: 'failed', error: 'rolled_back_down' }]);
+	await updates.fetchJobs('pve-1');
+	expect(updates.attention([guest103])).toMatchObject([{ tone: 'bad', title: expect.stringContaining('Läuft auch nach dem Zurückrollen nicht') }]);
 });

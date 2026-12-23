@@ -219,6 +219,8 @@ type Request struct {
 	Job string `json:"job"`
 	// Kind is "os" to update the packages of the system instead of the app.
 	Kind string `json:"kind"`
+	// AutoRollback needs a snapshot to go back to and an address that tells whether the service works.
+	AutoRollback bool `json:"autoRollback"`
 }
 
 func (a *API) validate(request Request) (Job, error) {
@@ -238,6 +240,10 @@ func (a *API) validate(request Request) (Job, error) {
 		return job, errors.New("kind")
 	}
 	job.Kind = request.Kind
+	if request.AutoRollback && (request.Type != "update" || request.Kind != "" || request.Backup != "snapshot" || request.CheckURL == "") {
+		return job, errors.New("autoRollback")
+	}
+	job.AutoRollback = request.AutoRollback
 	switch request.Type {
 	case "update":
 		if request.Job != "" {

@@ -96,3 +96,9 @@ export const getBackupDays = (db: DatabaseSync) =>
 	Number(getSetting(db, 'backup_days') ?? DEFAULT_BACKUP_DAYS);
 export const setBackupDays = (db: DatabaseSync, days: number) =>
 	setSetting(db, 'backup_days', String(days));
+
+/** The version that schedules leave out, because it had to be undone. */
+export const getSkippedVersion = (db: DatabaseSync, vmid: number): string | null =>
+	(db.prepare('SELECT version FROM skipped_versions WHERE vmid = ?').get(vmid) as { version: string } | undefined)?.version ?? null;
+export const skipVersion = (db: DatabaseSync, vmid: number, version: string) =>
+	void db.prepare('INSERT INTO skipped_versions (vmid, version) VALUES (?, ?) ON CONFLICT (vmid) DO UPDATE SET version = excluded.version').run(vmid, version);
