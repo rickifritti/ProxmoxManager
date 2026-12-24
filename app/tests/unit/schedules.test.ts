@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
@@ -5,14 +8,18 @@ import { parseSchedule } from '../../src/lib/server/services/input.ts';
 import {
 	createSchedules,
 	GRACE,
+	outcomeOf,
 	scheduleAttention,
 	scheduledChoice,
+	toRunItems,
 	WINDOW,
 	type LaunchResult,
 	type Schedules
 } from '../../src/lib/server/services/schedules.ts';
+import { axisOf, NOW_AT, placeOf, runsText, spread, upcoming } from '../../src/lib/schedule-axis.ts';
+import { addDemoRuns } from '../../src/lib/server/services/schedules-demo.ts';
 import { formatRun, nextRun, scheduleTitle } from '../../src/lib/schedules.ts';
-import type { ScheduleSpec } from '../../src/lib/types.ts';
+import type { BulkItem, BulkItemState, Schedule, ScheduleRun, ScheduleSpec } from '../../src/lib/types.ts';
 
 const spec: ScheduleSpec = {
 	kind: 'app', repeat: 'daily', weekday: 7, monthday: 1, time: '04:00', zone: 'Europe/Berlin', vmids: null, backup: 'service', onError: 'continue', autoRollback: false
@@ -192,6 +199,135 @@ it('hält Zeitpläne aus der Zeit vor den OS-Updates für App-Zeitpläne', () =>
 	expect(schedules.list()[0]).toMatchObject({ kind: 'app', backup: 'service', autoRollback: false });
 	schedules.save('alt', { ...spec, kind: 'os' });
 	expect(schedules.list()[0]!.kind).toBe('os');
+});
+
+describe('Verlauf', () => {
+	const DAY = 86_400;
+	const now = unix('2026-12-22T12:00:00Z');
+	const item = (vmid: number, state: BulkItemState): BulkItem => ({
+		vmid, title: `Dienst ${vmid}`, state, change: state === 'done' ? { from: '1.0', to: '1.1' } : null,
+		problem: state === 'done' ? null : { title: 'Hat nicht geklappt', hint: 'Mehr dazu' }
+	}) as BulkItem;
+	const run = (at: number, outcome: ScheduleRun['outcome'] = 'ok', id = at): ScheduleRun => ({ id, at, outcome, text: '', items: [] });
+	const setup = () => {
+		const db = openDatabase(':memory:');
+		const clock = { now };
+		const schedules = createSchedules({ db, launch: () => Promise.resolve({ kind: 'nothing', text: 'Nichts zu aktualisieren.' }), now: () => clock.now });
+		schedules.save(null, spec);
+		return { db, clock, schedules, id: schedules.list()[0]!.id };
+	};
+
+	it('nennt einen Lauf nur dann gut, wenn alles geklappt hat', () => {
+		const outcome = (...states: BulkItemState[]) => outcomeOf(states.map((state) => ({ state })));
+		expect(outcome('done', 'done')).toBe('ok');
+		for (const state of ['rolled_back', 'skipped', 'needs_input'] as const) expect(outcome('done', state)).toBe('partly');
+		for (const state of ['failed', 'interrupted'] as const) expect(outcome('done', 'rolled_back', state)).toBe('failed');
+	});
+	it('merkt sich jeden Lauf mit seinen Containern, aber nicht den Start', () => {
+		const { schedules, id } = setup();
+		schedules.record(id, 'started', 'Läuft gerade.');
+		expect(schedules.runs(id, 0)).toEqual([]);
+		schedules.record(id, 'done', '1 aktualisiert, 1 fehlgeschlagen', now - 60, toRunItems([item(203, 'done'), item(105, 'failed')]));
+		schedules.record(id, 'nothing', 'Nichts zu aktualisieren.');
+		expect(schedules.runs(id, 0)).toMatchObject([
+			{
+				at: now - 60, outcome: 'failed', text: '1 aktualisiert, 1 fehlgeschlagen',
+				items: [{ vmid: 203, state: 'done', change: { from: '1.0', to: '1.1' }, problem: null }, { vmid: 105, state: 'failed', problem: 'Hat nicht geklappt' }]
+			},
+			{ at: now, outcome: 'nothing', items: [] }
+		]);
+		expect(schedules.runs(id, now)).toHaveLength(1);
+		expect(schedules.list()[0]!.last).toMatchObject({ kind: 'nothing' });
+	});
+	it('hält ausgefallene Termine zur geplanten Zeit fest', async () => {
+		const { schedules, clock, id } = setup();
+		const due = schedules.list()[0]!.nextAt!;
+		clock.now = due + GRACE + 1;
+		await schedules.tick();
+		expect(schedules.runs(id, 0)).toMatchObject([{ at: due, outcome: 'missed' }]);
+	});
+	it('löscht alte Läufe und die eines gelöschten Zeitplans', () => {
+		const { db, schedules, clock, id } = setup();
+		const count = () => (db.prepare('SELECT count(*) AS n FROM schedule_runs').get() as { n: number }).n;
+		schedules.record(id, 'nothing', 'alt');
+		clock.now += 390 * DAY;
+		schedules.record(id, 'nothing', 'neuer');
+		expect(count()).toBe(2);
+		clock.now += 20 * DAY;
+		schedules.record(id, 'nothing', 'neu');
+		expect(schedules.runs(id, 0).map(({ text }) => text)).toEqual(['neuer', 'neu']);
+		schedules.remove(id);
+		expect(count()).toBe(0);
+		// Its updates may still have been running.
+		schedules.record(id, 'done', '1 aktualisiert');
+		expect(count()).toBe(0);
+	});
+	it('übernimmt beim Update der App den letzten Lauf', () => {
+		const dir = mkdtempSync(join(tmpdir(), 'pm-verlauf-'));
+		try {
+			const path = join(dir, 'app.db');
+			const before = openDatabase(path);
+			const { user_version: version } = before.prepare('PRAGMA user_version').get() as { user_version: number };
+			before.exec(`DROP TABLE schedule_runs; PRAGMA user_version = ${version - 1};`);
+			const add = before.prepare('INSERT INTO schedules (id, spec, next_at, last) VALUES (?, ?, 1, ?)');
+			const last = (kind: string, text: string) => JSON.stringify({ at: 5, kind, text });
+			add.run('gut', JSON.stringify(spec), last('done', '2 aktualisiert'));
+			add.run('zurück', JSON.stringify(spec), last('done', '1 aktualisiert, 1 zurückgerollt'));
+			add.run('kaputt', JSON.stringify(spec), last('done', '1 zurückgerollt, 1 fehlgeschlagen'));
+			add.run('aus', JSON.stringify(spec), last('missed', 'Es lief gerade ein Backup.'));
+			add.run('läuft', JSON.stringify(spec), last('started', 'Läuft gerade.'));
+			add.run('neu', JSON.stringify(spec), null);
+			before.close();
+			const db = openDatabase(path);
+			const schedules = createSchedules({ db, launch: () => Promise.reject(new Error('Nicht nötig')) });
+			const outcomes = Object.fromEntries(schedules.list().map(({ id }) => [id, schedules.runs(id, 0).map(({ at, outcome }) => [at, outcome])]));
+			expect(outcomes).toEqual({ gut: [[5, 'ok']], zurück: [[5, 'partly']], kaputt: [[5, 'failed']], aus: [[5, 'missed']], läuft: [], neu: [] });
+			db.close();
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	});
+
+	it('setzt Läufe nach ihrer Zeit auf die Achse', () => {
+		for (const repeat of ['daily', 'weekly', 'monthly'] as const) {
+			expect(placeOf(now, now, repeat)).toBe(NOW_AT);
+			expect(placeOf(now - axisOf[repeat].past, now, repeat)).toBeCloseTo(0);
+		}
+		const marks = spread([run(now - 10 * DAY), run(now - 5 * DAY)], now, 'daily', 0.02);
+		expect(marks.map(({ place }) => place)).toEqual([placeOf(now - 10 * DAY, now, 'daily'), placeOf(now - 5 * DAY, now, 'daily')]);
+	});
+	it('schiebt dichte Läufe auseinander, damit jeder antippbar bleibt', () => {
+		const gap = 0.05;
+		const marks = spread([run(now - 40), run(now - 30), run(now - 20), run(now - 10)], now, 'weekly', gap);
+		expect(marks.map((mark) => mark.run.at)).toEqual([now - 40, now - 30, now - 20, now - 10]);
+		expect(marks.at(-1)!.place).toBeLessThan(NOW_AT);
+		for (let index = 1; index < marks.length; index++) expect(marks[index]!.place - marks[index - 1]!.place).toBeGreaterThanOrEqual(gap - 1e-9);
+		// With too many of them, the newest ones stay.
+		const many = spread(Array.from({ length: 50 }, (_, index) => run(now - 50 + index)), now, 'weekly', gap);
+		expect(many.length).toBeLessThan(20);
+		expect(many.at(-1)!.run.at).toBe(now - 1);
+		expect(many[0]!.place).toBeGreaterThanOrEqual(0);
+	});
+	it('zeigt die nächsten Termine, solange der Zeitplan nicht pausiert', () => {
+		const schedule = { ...spec, repeat: 'weekly', nextAt: nextRun({ ...spec, repeat: 'weekly' }, now) } as Schedule;
+		const next = upcoming(schedule, now, 0.03);
+		expect(next.map(({ at }) => new Date(at * 1000).toISOString().slice(0, 10))).toEqual(['2026-12-27', '2027-01-03']);
+		for (const { place } of next) expect(place > NOW_AT && place < 1).toBe(true);
+		expect(upcoming({ ...schedule, nextAt: null }, now, 0.03)).toEqual([]);
+		// It is due, but still waiting.
+		expect(upcoming({ ...schedule, nextAt: now - 60 }, now, 0.03)[0]!.place).toBeGreaterThan(NOW_AT);
+	});
+	it('fasst die Läufe zusammen', () => {
+		expect(runsText([])).toBe('');
+		expect(runsText([run(1)])).toBe('1 Lauf, keine Probleme');
+		expect(runsText([run(1), run(2, 'nothing'), run(3, 'failed'), run(4, 'partly'), run(5, 'missed')])).toBe('4 Läufe, 2 mit Problemen, 1 ausgefallen');
+		expect(runsText([run(1, 'missed')])).toBe('1 ausgefallen');
+	});
+	it('zeigt in der Demo jede Art von Lauf', () => {
+		const { schedules, id } = setup();
+		addDemoRuns(schedules);
+		expect(new Set(schedules.runs(id, 0).map(({ outcome }) => outcome))).toEqual(new Set(['ok', 'partly', 'failed', 'nothing', 'missed']));
+	});
 });
 
 describe('Eingaben', () => {

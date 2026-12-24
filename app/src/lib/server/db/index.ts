@@ -147,6 +147,29 @@ const migrations = [
 		vmid INTEGER PRIMARY KEY,
 		version TEXT NOT NULL
 	) STRICT;
+	`,
+	`
+	-- Every run of a schedule that is over. Before this, only the last one was kept.
+	CREATE TABLE schedule_runs (
+		id INTEGER PRIMARY KEY,
+		schedule_id TEXT NOT NULL REFERENCES schedules(id) ON DELETE CASCADE,
+		at INTEGER NOT NULL,
+		outcome TEXT NOT NULL,
+		text TEXT NOT NULL,
+		-- ScheduleRunItem[] as JSON
+		items TEXT NOT NULL DEFAULT '[]'
+	) STRICT;
+	CREATE INDEX schedule_runs_in_order ON schedule_runs (schedule_id, at);
+	INSERT INTO schedule_runs (schedule_id, at, outcome, text)
+		SELECT id, last ->> 'at',
+			CASE
+				WHEN last ->> 'kind' <> 'done' THEN last ->> 'kind'
+				WHEN last ->> 'text' LIKE '%fehlgeschlagen%' OR last ->> 'text' LIKE '%unterbrochen%' THEN 'failed'
+				WHEN last ->> 'text' LIKE '%zurückgerollt%' OR last ->> 'text' LIKE '%übersprungen%' OR last ->> 'text' LIKE '%selbst machen%' THEN 'partly'
+				ELSE 'ok'
+			END,
+			last ->> 'text'
+		FROM schedules WHERE last ->> 'kind' IN ('done', 'nothing', 'missed');
 	`
 ];
 

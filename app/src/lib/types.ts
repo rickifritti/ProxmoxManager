@@ -427,6 +427,29 @@ export interface ScheduleResult {
 	text: string;
 }
 
+/**
+ * "ok": everything was updated. "partly": something was left out or undone, but nothing is broken.
+ * "nothing": there was nothing to update. "missed": it could not start.
+ */
+export type RunOutcome = 'ok' | 'partly' | 'failed' | 'nothing' | 'missed';
+
+/** What a run of a schedule did with one container */
+export type ScheduleRunItem = Pick<BulkItem, 'vmid' | 'title' | 'state' | 'change' | 'packages' | 'restarted'> & {
+	/** Why it did not end well */
+	problem: string | null;
+};
+
+/** One run of a schedule that is over */
+export interface ScheduleRun {
+	id: number;
+	/** Unix time in seconds */
+	at: number;
+	outcome: RunOutcome;
+	text: string;
+	/** Empty if no container was touched, or if the run is from before the app kept them */
+	items: ScheduleRunItem[];
+}
+
 export interface Schedule extends ScheduleSpec {
 	id: string;
 	enabled: boolean;

@@ -1,5 +1,6 @@
 import { fail } from '@sveltejs/kit';
 import {
+	listScheduleRuns,
 	listSchedules,
 	loadHome,
 	markSchedulesSeen,
@@ -18,6 +19,8 @@ export const load: PageServerLoad = async () => {
 	return {
 		// Schedules can be paused even if Proxmox does not answer.
 		schedules: listSchedules(),
+		runs: listScheduleRuns(),
+		now: Math.floor(Date.now() / 1000),
 		updatable: home.ok ? home.value.services.filter((service) => service.update || service.os) : [],
 		withoutCheck: home.ok ? withoutCheck(home.value.services) : [],
 		problem: home.ok ? null : home.problem,

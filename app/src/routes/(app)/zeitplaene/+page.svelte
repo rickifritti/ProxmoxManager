@@ -4,11 +4,12 @@
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
+	import RunMark from '#lib/components/RunMark.svelte';
 	import ScheduleForm from '#lib/components/ScheduleForm.svelte';
-	import { formatMoment } from '#lib/format.ts';
+	import ScheduleHistory from '#lib/components/ScheduleHistory.svelte';
 	import { kindText, scheduleBackupText } from '#lib/updates.ts';
 	import { formatRun, scheduleTitle } from '#lib/schedules.ts';
-	import type { Schedule } from '#lib/types.ts';
+	import type { RunOutcome, Schedule } from '#lib/types.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -20,6 +21,13 @@
 		vmids === null
 			? kind === 'os' ? 'Alle mit OS-Updates' : 'Alle mit Updates'
 			: vmids.map((vmid) => data.services.find((service) => service.vmid === vmid)?.title ?? `Container ${vmid} (gibt es nicht mehr)`).join(', ');
+	const outcomes: [RunOutcome, string][] = [
+		['ok', 'Alles aktualisiert'],
+		['partly', 'Nicht alles aktualisiert'],
+		['failed', 'Fehlgeschlagen'],
+		['nothing', 'Nichts zu tun'],
+		['missed', 'Ausgefallen']
+	];
 	const busy = () => {
 		sending = true;
 		return async ({ update }: { update: () => Promise<void> }) => {
@@ -56,11 +64,6 @@
 					{:else if schedule.waiting}Wartet noch: {schedule.waiting}
 					{:else if schedule.nextAt !== null}Nächster Lauf: {formatRun(schedule.nextAt, schedule.zone)}{/if}
 				</p>
-				{#if schedule.last}
-					<p class="text-soft">
-						{schedule.last.kind === 'missed' ? 'Ausgefallen' : 'Zuletzt'}: {formatMoment(schedule.last.at)} · {schedule.last.text}
-					</p>
-				{/if}
 				{#if editing === schedule.id}
 					<div class="mt-5 border-t border-line pt-5">
 						<ScheduleForm {schedule} services={data.updatable} withoutCheck={data.withoutCheck} csrf={data.csrf} onsaved={() => (editing = null)} />
@@ -86,11 +89,20 @@
 					<button class="btn" onclick={() => (editing = editing === schedule.id ? null : schedule.id)}>{editing === schedule.id ? 'Schließen' : 'Bearbeiten'}</button>
 				</div>
 				{#if form && 'id' in form && form.id === schedule.id}<p class="mt-3 text-bad" role="alert">{form.message}</p>{/if}
+				<ScheduleHistory {schedule} runs={data.runs[schedule.id] ?? []} now={data.now} running={data.bulkActive && schedule.last?.kind === 'started'} />
 			</li>
 		{:else}
 			<li class="text-soft">Noch keiner angelegt.</li>
 		{/each}
 	</ul>
+
+	{#if Object.values(data.runs).some((runs) => runs.length > 0)}
+		<ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 px-1 text-sm text-soft" aria-label="Zeichen im Verlauf">
+			{#each outcomes as [outcome, label] (outcome)}
+				<li class="flex items-center gap-2"><RunMark {outcome} />{label}</li>
+			{/each}
+		</ul>
+	{/if}
 
 	{#if editing === 'new'}
 		<section class="card mt-4 p-5 sm:p-6" aria-labelledby="new">

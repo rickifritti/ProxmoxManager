@@ -1,5 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { hasUsers, setPassword } from './auth/users.ts';
+import { addDemoRuns } from './services/schedules-demo.ts';
 import { createSchedules } from './services/schedules.ts';
 import { getAllServiceSettings, saveServiceSettings } from './db/settings.ts';
 
@@ -20,11 +21,18 @@ const links: [vmid: number, link: string, favorite: boolean][] = [
 	[302, 'http://192.168.1.52:3000/', false]
 ];
 
+const never = () => Promise.reject(new Error('Nur zum Speichern'));
+
 function saveDemoSchedule(db: DatabaseSync) {
-	const never = () => Promise.reject(new Error('Nur zum Speichern'));
 	createSchedules({ db, launch: never }).save(null, {
 		kind: 'app', repeat: 'weekly', weekday: 7, monthday: 1, time: '04:00', zone: 'Europe/Berlin', vmids: null, backup: 'snapshot', onError: 'continue', autoRollback: true
 	});
+}
+
+/** Only if there are none, so that runs started in the demo stay. */
+function setupDemoRuns(db: DatabaseSync) {
+	const schedules = createSchedules({ db, launch: never });
+	if (db.prepare('SELECT 1 FROM schedule_runs').get() === undefined) addDemoRuns(schedules);
 }
 
 export async function setupDemo(db: DatabaseSync): Promise<void> {
@@ -51,4 +59,5 @@ export async function setupDemo(db: DatabaseSync): Promise<void> {
 			});
 		}
 	}
+	setupDemoRuns(db);
 }

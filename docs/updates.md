@@ -74,7 +74,7 @@ Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein
 
 ## Zeitpläne
 
-<img src="bilder/zeitplaene.png" width="640" alt="Seite Zeitpläne mit einem Plan für Apps und einem für das OS">
+<img src="bilder/zeitplaene.png" width="640" alt="Seite Zeitpläne mit einem Plan für Apps und dem Verlauf seiner Läufe">
 
 Im Hauptmenü „Zeitpläne“ öffnen, dann „Neuer Zeitplan“:
 
@@ -87,13 +87,28 @@ Im Hauptmenü „Zeitpläne“ öffnen, dann „Neuer Zeitplan“:
 | Bei Fehler automatisch zurückrollen | ein oder aus, nur bei Apps mit Snapshot |
 | Übrige Container nach einem Fehler | mit dem nächsten Container weitermachen oder anhalten |
 
-Mit „Jetzt ausführen“ probierst du einen Zeitplan sofort aus. Das Ergebnis steht auf der Startseite.
+Mit „Jetzt ausführen“ probierst du einen Zeitplan sofort aus. Das Ergebnis steht auf der Startseite und im Verlauf.
 
 - **„Wie beim Dienst“** nimmt die Einstellung jedes Containers. Steht dort „Nichts“, läuft das Update ohne Sicherung, und es gibt keinen Weg zurück.
 - **Container mit einem Ordner vom Host** bekommen statt eines Snapshots ein Backup.
 - **Nur echte Updates:** Container ohne neue oder mit unbekannter Version bleiben unberührt.
 - **Etwas anderes läuft gerade?** Bei anderen Updates oder einem Backup wartet der Zeitplan bis zu 2 Stunden. Danach fällt der Termin aus, und die Startseite nennt den Grund.
 - **ProxmoxManager war aus?** Verpasste Termine werden nicht nachgeholt.
+
+### Verlauf
+
+Unter jedem Zeitplan zeigt eine Zeitachse, wann er lief und wann er wieder dran ist. Tippe einen Lauf an, dann siehst du, was er bei jedem Container gemacht hat.
+
+| Zeichen | Bedeutung |
+|---|---|
+| Grüner Haken | Alles aktualisiert |
+| Gelbes Ausrufezeichen | Nicht alles aktualisiert: Ein Container wurde übersprungen oder zurückgerollt, oder du musst das Update selbst machen |
+| Rotes Kreuz | Mindestens ein Update ist fehlgeschlagen |
+| Grauer Punkt | Es gab nichts zu tun |
+| Gestrichelter Kreis | Der Termin ist ausgefallen |
+| Leerer Kreis hinter „jetzt“ | Nächster Termin |
+
+Zu sehen sind bei täglichen Zeitplänen 2 Wochen, bei wöchentlichen 12 Wochen und bei monatlichen 1 Jahr. Löschst du einen Zeitplan, ist auch sein Verlauf weg.
 
 ### Automatisch zurückrollen
 

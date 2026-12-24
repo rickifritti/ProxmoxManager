@@ -20,6 +20,7 @@ import type {
 	Problem,
 	Result,
 	Schedule,
+	ScheduleRun,
 	ScheduleSpec,
 	SecurityInfo,
 	Service,
@@ -48,10 +49,12 @@ import { internalAddress, type BulkRequest } from './input.ts';
 import { explainHelperError } from './job-text.ts';
 import { hostAddress, planNetwork, subnetOf, type NetworkPlan, type ServiceNetwork } from '../../network.ts';
 import { isIpv4 } from '../../helper-commands.ts';
+import { axisOf } from '../../schedule-axis.ts';
 import { resultText } from '../../updates.ts';
+import { addDemoRuns } from './schedules-demo.ts';
 import type { NotifyLogEntry, NotifySettings } from '../../notifications.ts';
 import { changeNotifySettings, createNotifier, getNotifySettings, lookAtHome, lookAtProblem, newTopic, scheduleNews, sendToNtfy, type Notifier } from './notify.ts';
-import { createSchedules, scheduledChoice, scheduleAttention, type LaunchResult, type Schedules } from './schedules.ts';
+import { createSchedules, scheduledChoice, scheduleAttention, toRunItems, type LaunchResult, type Schedules } from './schedules.ts';
 import { createPower, Refused, type Power } from './power.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
 import { backupStorage, createUpdates, type Updates } from './updates.ts';
@@ -67,6 +70,7 @@ export function setDemoScenario(scenario: DemoScenario) {
 	getBulk().clear();
 	getBackups().clear();
 	getSchedules().forgetResults();
+	addDemoRuns(getSchedules());
 	getNotifier().forget();
 	getNotifier().forgetLog();
 	watchSoon();
@@ -173,7 +177,7 @@ function getBulk(): Bulk {
 		lookup: bulkTarget,
 		onEnd: (run) => {
 			if (!run.schedule) return;
-			getSchedules().record(run.schedule, 'done', resultText(run.items));
+			getSchedules().record(run.schedule, 'done', resultText(run.items), run.startedAt, toRunItems(run.items));
 			const news = scheduleNews(run, getSchedules().list().find((entry) => entry.id === run.schedule));
 			if (news) getNotifier().event(news);
 		}
@@ -643,6 +647,11 @@ async function launchSchedule(schedule: Pick<Schedule, 'id' | 'kind' | 'vmids' |
 }
 
 export const listSchedules = (): Schedule[] => getSchedules().list();
+/** What happened on the part of the axis that the page shows, by schedule */
+export const listScheduleRuns = (): Record<string, ScheduleRun[]> => {
+	const now = Math.floor(Date.now() / 1000);
+	return Object.fromEntries(getSchedules().list().map(({ id, repeat }) => [id, getSchedules().runs(id, now - axisOf[repeat].past)]));
+};
 export const removeSchedule = (id: string) => getSchedules().remove(id);
 export const toggleSchedule = (id: string, enabled: boolean) => getSchedules().toggle(id, enabled);
 export const markSchedulesSeen = () => getSchedules().markSeen();

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { nextRun, scheduleTitle } from '../../schedules.ts';
-import type { AttentionItem, BackupChoice, Schedule, ScheduleBackup, ScheduleResult, ScheduleSpec } from '../../types.ts';
+import type { AttentionItem, BackupChoice, BulkItem, RunOutcome, Schedule, ScheduleBackup, ScheduleResult, ScheduleRun, ScheduleRunItem, ScheduleSpec } from '../../types.ts';
 import { kindText } from '../../updates.ts';
 import { Refused } from './power.ts';
 
@@ -11,6 +11,8 @@ export const WINDOW = 2 * 3600;
 export const GRACE = 10 * 60;
 const RETRY = 60;
 const MOST = 20;
+/** Older runs are deleted. A monthly schedule shows the last year. */
+const KEEP = 400 * 86_400;
 
 /** "nothing" and "started" settle the run. "wait" means that it is tried again soon. */
 export type LaunchResult = { kind: 'started' | 'nothing'; text: string } | { kind: 'wait'; reason: string };
@@ -41,6 +43,16 @@ export function scheduledChoice(wanted: ScheduleBackup, saved: BackupChoice, bin
 	return choice === 'backup' || bindMounts.length > 0 ? 'backup' : 'snapshot';
 }
 
+/** One broken update is enough for a failed run, even if the others went well. */
+export function outcomeOf(items: Pick<BulkItem, 'state'>[]): RunOutcome {
+	if (items.some(({ state }) => state === 'failed' || state === 'interrupted')) return 'failed';
+	return items.every(({ state }) => state === 'done') ? 'ok' : 'partly';
+}
+export const toRunItems = (items: BulkItem[]): ScheduleRunItem[] =>
+	items.map(({ vmid, title, state, change, packages, restarted, problem }) => ({
+		vmid, title, state, change, ...(packages === undefined ? {} : { packages, restarted: restarted ?? false }), problem: problem?.title ?? null
+	}));
+
 /** Keeps the schedules and starts them when they are due. */
 export function createSchedules({ db, launch, now = () => Math.floor(Date.now() / 1000) }: SchedulesDeps) {
 	const waiting = new Map<string, { reason: string; retryAt: number }>();
@@ -60,12 +72,19 @@ export function createSchedules({ db, launch, now = () => Math.floor(Date.now() 
 		waiting: row.next_at !== null && row.next_at <= now() ? (waiting.get(row.id)?.reason ?? null) : null
 	});
 
-	function record(id: string, kind: ScheduleResult['kind'], text: string, at = now()) {
+	function record(id: string, kind: ScheduleResult['kind'], text: string, at = now(), items: ScheduleRunItem[] = []) {
 		db.prepare('UPDATE schedules SET last = ?, seen = ? WHERE id = ?').run(
 			JSON.stringify({ at, kind, text } satisfies ScheduleResult),
 			kind === 'missed' ? 0 : 1,
 			id
 		);
+		if (kind === 'started') return;
+		keep(id, { at, outcome: kind === 'done' ? outcomeOf(items) : kind, text, items });
+		db.prepare('DELETE FROM schedule_runs WHERE at < ?').run(now() - KEEP);
+	}
+	/** The schedule may have been deleted while its updates were still running. */
+	function keep(id: string, { at, outcome, text, items }: Omit<ScheduleRun, 'id'>) {
+		db.prepare('INSERT INTO schedule_runs (schedule_id, at, outcome, text, items) SELECT id, ?, ?, ?, ? FROM schedules WHERE id = ?').run(at, outcome, text, JSON.stringify(items), id);
 	}
 	/** Only if the user has not changed the schedule in the meantime. */
 	function settle(schedule: Schedule, kind: ScheduleResult['kind'], text: string) {
@@ -78,6 +97,13 @@ export function createSchedules({ db, launch, now = () => Math.floor(Date.now() 
 
 	return {
 		record,
+		/** Only for the demo, which makes up a past */
+		keep,
+		/** Runs since then, oldest first */
+		runs(id: string, since: number): ScheduleRun[] {
+			const found = db.prepare('SELECT id, at, outcome, text, items FROM schedule_runs WHERE schedule_id = ? AND at >= ? ORDER BY at, id').all(id, since) as unknown as (Omit<ScheduleRun, 'items'> & { items: string })[];
+			return found.map((run) => ({ ...run, items: JSON.parse(run.items) as ScheduleRunItem[] }));
+		},
 		list: (): Schedule[] => rows().map(toSchedule).sort((a, b) => (a.nextAt ?? Infinity) - (b.nextAt ?? Infinity) || a.id.localeCompare(b.id)),
 		/** Creates one if there is no id. Throws Refused. */
 		save(id: string | null, spec: ScheduleSpec): void {
@@ -131,7 +157,7 @@ export function createSchedules({ db, launch, now = () => Math.floor(Date.now() 
 		},
 		forgetResults() {
 			waiting.clear();
-			db.exec('UPDATE schedules SET last = NULL, seen = 1');
+			db.exec('UPDATE schedules SET last = NULL, seen = 1; DELETE FROM schedule_runs;');
 		}
 	};
 }

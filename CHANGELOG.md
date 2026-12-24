@@ -2,6 +2,13 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.6.2
+
+### Neu
+
+- **Verlauf für jeden Zeitplan:** Eine Zeitachse zeigt, wann er lief, ob es geklappt hat und wann er wieder dran ist. Tippe einen Lauf an, dann siehst du jeden Container mit alter und neuer Version oder dem Grund, warum es nicht ging.
+- Der Verlauf beginnt mit diesem Update. Von früher ist nur der jeweils letzte Lauf zu sehen, ohne die einzelnen Container.
+
 ## v0.6.1
 
 ### Geändert
