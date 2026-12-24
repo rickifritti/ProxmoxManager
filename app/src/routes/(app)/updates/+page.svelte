@@ -12,7 +12,7 @@
 	import SecurityDetails from '#lib/components/SecurityDetails.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import ServiceIcon from '#lib/components/ServiceIcon.svelte';
-	import { formatMoment, formatShortDate } from '#lib/format.ts';
+	import { formatMoment } from '#lib/format.ts';
 	import type { FormSubmit } from '#lib/forms.ts';
 	import type { BackupChoice, ScheduleBackup, Service, UpdateKind } from '#lib/types.ts';
 	import { backupText, kindText, osText, planText, scheduleBackupText } from '#lib/updates.ts';
@@ -203,28 +203,6 @@
 	{/if}
 
 	{#if data.hostUpdates.length > 0}<HostUpdates hosts={data.hostUpdates} />{/if}
-
-	{#if data.snapshots.length > 0 && !active}
-		<section class="mt-8" aria-labelledby="snapshots">
-			<h2 id="snapshots" class="section-title mb-3">Snapshots von Updates</h2>
-			<ul class="card divide-y divide-line">
-				{#each data.snapshots as snapshot (`${snapshot.vmid}-${snapshot.name}-${snapshot.deleteAt}`)}
-					<li class="px-4 py-3 sm:px-5">
-						<div class="flex flex-wrap items-baseline justify-between gap-x-3">
-							<p class="font-medium wrap-anywhere">{snapshot.title}</p>
-							<p class="text-sm text-soft">Wird ab {formatShortDate(snapshot.deleteAt)} gelöscht</p>
-						</div>
-						<p class="font-mono text-sm text-soft wrap-anywhere">{snapshot.name}</p>
-						{#if snapshot.problem}<p class="mt-0.5 text-sm">{snapshot.problem.title}. {snapshot.problem.hint}</p>{/if}
-					</li>
-				{/each}
-			</ul>
-			<p class="mt-2 px-1 text-sm text-soft">
-				Die App behält höchstens einen pro Container und löscht ihn nach {data.snapshotDays === 1 ? 'einem Tag' : `${data.snapshotDays} Tagen`}. Deine eigenen Snapshots fasst sie nie an.
-				<a class="underline decoration-line underline-offset-4 hover:decoration-soft" href={resolve('/(app)/einstellungen')}>Ändern</a>
-			</p>
-		</section>
-	{/if}
 
 	{#if data.excluded.length > 0 && !active}
 		<details class="card group mt-8">

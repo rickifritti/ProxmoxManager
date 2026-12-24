@@ -29,7 +29,8 @@ import type {
 	Service,
 	Snapshot,
 	Task,
-	UpdateKind
+	UpdateKind,
+	UpdateSnapshot
 } from '../../types.ts';
 import { networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -596,8 +597,6 @@ export interface BulkChoice {
 export interface BulkView {
 	run: BulkRun | null;
 	choices: Record<number, BulkChoice>;
-	snapshots: { vmid: number; title: string; name: string; deleteAt: number; problem: Problem | null }[];
-	snapshotDays: number;
 }
 
 const isUnderBackup = (tasks: Task[], picks: Service[]) =>
@@ -704,7 +703,6 @@ export async function loadBulk({ services, overview }: HomeData): Promise<BulkVi
 	// The page refreshes often, but the configuration of a container hardly ever changes.
 	bindMounts ??= cached(60_000, async (vmid: number, node: string) => (await getSource().config({ vmid, node, type: 'lxc' })).bindMounts);
 	const db = getDb();
-	const days = getSnapshotDays(db);
 	const updatable = services.filter((service) => service.update || service.os);
 	const choices = await Promise.all(
 		updatable.map(async (service): Promise<[number, BulkChoice]> => {
@@ -723,7 +721,13 @@ export async function loadBulk({ services, overview }: HomeData): Promise<BulkVi
 			];
 		})
 	);
-	const snapshots = services.flatMap((service) => {
+	return { run: getBulk().latest(), choices: Object.fromEntries(choices) };
+}
+
+/** The snapshots of updates that the app will delete by itself after `days` */
+export function loadUpdateSnapshots(services: Service[]): { list: UpdateSnapshot[]; days: number } {
+	const days = getSnapshotDays(getDb());
+	const list = services.flatMap((service) => {
 		const jobs = getUpdates().jobsOf(service);
 		return withSnapshot(jobs).map((job) => ({
 			vmid: service.vmid,
@@ -733,7 +737,7 @@ export async function loadBulk({ services, overview }: HomeData): Promise<BulkVi
 			problem: jobs.find((entry) => entry.type === 'cleanup' && entry.target === job.id)?.problem ?? null
 		}));
 	});
-	return { run: getBulk().latest(), choices: Object.fromEntries(choices), snapshots, snapshotDays: days };
+	return { list, days };
 }
 
 const BUSY_MS = 1_000;

@@ -6,6 +6,7 @@
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import ServiceIcon from '#lib/components/ServiceIcon.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
+	import UpdateSnapshots from '#lib/components/UpdateSnapshots.svelte';
 	import { formatMoment } from '#lib/format.ts';
 	import type { PageProps } from './$types';
 
@@ -70,6 +71,8 @@
 				</li>
 			{/each}
 		</ul>
+
+		{#if data.updateSnapshots.list.length > 0}<UpdateSnapshots snapshots={data.updateSnapshots.list} days={data.updateSnapshots.days} />{/if}
 
 		<section class="mt-8 text-sm text-soft">
 			<h2 class="font-medium text-ink">Was die Ampel nicht weiß</h2>

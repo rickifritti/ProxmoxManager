@@ -100,9 +100,11 @@ test('OS-Update eines Containers, danach zurückrollen', async ({ page }) => {
 	const result = page.getByRole('region', { name: 'Letzter Lauf' });
 	await expect(page).toHaveURL(/art=os/);
 	await expect(result).toContainText('14 Pakete aktualisiert, Container neu gestartet', { timeout: 45_000 });
-	await expect(page.getByRole('region', { name: 'Snapshots von Updates' })).toContainText('vor-os-update-');
 	await expectNoSidewaysScroll(page);
-	await result.getByRole('link', { name: /Grafana/ }).click();
+	await page.goto('/backups');
+	const snapshots = page.getByRole('region', { name: 'Snapshots von Updates' });
+	await expect(snapshots).toContainText('vor-os-update-');
+	await snapshots.getByRole('link', { name: 'Grafana' }).click();
 	const panel = page.locator('#update');
 	await expect(panel).toContainText('OS aktuell, Debian 13');
 	await expect(panel).toContainText('OS-Update ·');

@@ -2,6 +2,13 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.8.1
+
+### Geändert
+
+- **Snapshots von Updates** stehen jetzt unter „Backups“, unterhalb der Dienste. Tippe einen an, dann kommst du zum Dienst und kannst dort den Stand vor dem Update zurückholen.
+- Die Seite „Updates“ ist dadurch kürzer. Am Löschen nach Ablauf der Tage ändert sich nichts.
+
 ## v0.8.0
 
 **Wichtig:** Aktualisiere danach auf jedem Host den Update-Helfer. Den fertigen Befehl findest du unter „Einstellungen“ > „Update-Helfer“.

@@ -57,10 +57,15 @@ test('Lauf mit Erfolg, Fehler, Eingabe und Bind-Mount', async ({ page }) => {
 	await expect(result).toContainText('2 aktualisiert, 1 bitte selbst machen, 1 fehlgeschlagen', { timeout: 90_000 });
 	await expect(result).toContainText('Von 3.6.1 auf 3.8.0');
 	await expectNoSidewaysScroll(page);
-	// The saved default has not changed, and the snapshot is listed.
-	await expect(page.getByRole('region', { name: 'Snapshots von Updates' })).toContainText('Mealie');
+	await expect(page.getByRole('region', { name: 'Snapshots von Updates' })).toHaveCount(0);
 	await result.getByRole('button', { name: 'Ausblenden' }).click();
 	await expect(result).toHaveCount(0);
+	// The snapshot is listed with the backups and leads to the service.
+	await page.goto('/backups');
+	const snapshots = page.getByRole('region', { name: 'Snapshots von Updates' });
+	await expectNoSidewaysScroll(page);
+	await snapshots.getByRole('link', { name: 'Mealie' }).click();
+	await expect(page).toHaveURL(/\/dienst\/203#update$/);
 });
 
 test('Abbrechen, Sperren und Einstellung', async ({ page, context, baseURL }) => {
@@ -82,7 +87,7 @@ test('Abbrechen, Sperren und Einstellung', async ({ page, context, baseURL }) =>
 	await page.getByLabel(/Update-Snapshots löschen nach/).fill('3');
 	await page.getByLabel(/Update-Snapshots löschen nach/).blur();
 	await expect(page.getByText('Gespeichert.')).toBeVisible();
-	await page.goto('/updates');
+	await page.goto('/backups');
 	await expect(page.getByText('löscht ihn nach 3 Tagen')).toBeVisible();
 	// The example snapshot is five days old, so it goes without anyone doing anything.
 	await expect(page.getByRole('region', { name: 'Snapshots von Updates' })).not.toContainText('Uptime Kuma', { timeout: 15_000 });

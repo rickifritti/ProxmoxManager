@@ -100,9 +100,10 @@ test('Lauf mit Sicherung, Ergebnis auf der Startseite', async ({ page, context, 
 	await page.getByRole('link', { name: /Geplante Updates: 1 aktualisiert/ }).click();
 	const result = page.getByRole('region', { name: 'Letzter Lauf' });
 	await expect(result).toContainText('Nach Zeitplan');
-	await expect(page.getByRole('region', { name: 'Snapshots von Updates' })).toContainText('Mealie');
 	await result.getByRole('button', { name: 'Ausblenden' }).click();
 	await expect(result).toHaveCount(0);
+	await page.goto('/backups');
+	await expect(page.getByRole('region', { name: 'Snapshots von Updates' })).toContainText('Mealie');
 
 	// A second run finds nothing left to do.
 	// The old address still works.

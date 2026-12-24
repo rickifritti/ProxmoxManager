@@ -273,6 +273,17 @@ export type OsInfo =
 	| { state: 'current'; name: string; checkedAt: number }
 	| { state: 'unknown'; reason: string };
 
+/** The snapshot of an update that can still be undone */
+export interface UpdateSnapshot {
+	vmid: number;
+	title: string;
+	name: string;
+	/** Unix time in seconds */
+	deleteAt: number;
+	/** Why it could not be deleted */
+	problem: Problem | null;
+}
+
 /** Waiting packages of a Proxmox host. The app only shows them, it never updates a host. */
 export type HostOs =
 	| { state: 'checking' }

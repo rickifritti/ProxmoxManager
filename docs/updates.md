@@ -86,7 +86,7 @@ Unter „Updates“ > „OS“ steht unterhalb der Container, was auf den Hosts 
 
 - **Zurückrollen löscht**, was seit dem Update dazugekommen ist. ProxmoxManager macht das nur von selbst, wenn du es [im Zeitplan einschaltest](#automatisch-zurückrollen).
 - **Ein Snapshot pro Container:** Ein OS-Update ersetzt den Snapshot vom letzten App-Update und umgekehrt. Zurückrollen kannst du nur das letzte Update.
-- **Alte Update-Snapshots** löscht ProxmoxManager nach 7 Tagen, einstellbar unter „Einstellungen“. Deine eigenen Snapshots fasst er nie an.
+- **Alte Update-Snapshots** löscht ProxmoxManager nach 7 Tagen, einstellbar unter „Einstellungen“. Welche es gerade gibt, steht unter „Backups“ unterhalb der Dienste. Deine eigenen Snapshots fasst er nie an.
 - **Container mit einem Ordner vom Host** können keinen Snapshot. Nimm dort „Backup“. Der Ordner selbst ist nicht im Backup.
 - **Zu wenig Platz:** Ist der Speicher zu voll, startet kein Update. Die Grenze steht unter „Einstellungen“, voreingestellt sind 85 %.
 
