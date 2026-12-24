@@ -1,5 +1,5 @@
 import { nextRun } from './schedules.ts';
-import type { Repeat, Schedule, ScheduleRun } from './types.ts';
+import type { BulkItem, Repeat, RunOutcome, Schedule, ScheduleRun } from './types.ts';
 
 const DAY = 86_400;
 /** Where the present is, as a share of the width */
@@ -44,7 +44,13 @@ export function upcoming(schedule: Schedule, now: number, gap: number): { at: nu
 	}
 }
 
-/** For example "8 Läufe, 1 mit Problemen, 1 ausgefallen" */
+/** One broken update is enough for a failed run, even if the others went well. */
+export function outcomeOf(items: Pick<BulkItem, 'state'>[]): RunOutcome {
+	if (items.some(({ state }) => state === 'failed' || state === 'interrupted')) return 'failed';
+	return items.every(({ state }) => state === 'done') ? 'ok' : 'partly';
+}
+
+/** For example "8 Läufe, 1 mit Problemen, 1 nicht gestartet" */
 export function runsText(runs: ScheduleRun[]): string {
 	const count = (outcome: ScheduleRun['outcome']) => runs.filter((run) => run.outcome === outcome).length;
 	const [missed, bad] = [count('missed'), count('failed') + count('partly')];
@@ -52,6 +58,6 @@ export function runsText(runs: ScheduleRun[]): string {
 	return [
 		ran > 0 ? `${ran} ${ran === 1 ? 'Lauf' : 'Läufe'}` : '',
 		ran === 0 ? '' : bad > 0 ? `${bad} mit Problemen` : 'keine Probleme',
-		missed > 0 ? `${missed} ausgefallen` : ''
+		missed > 0 ? `${missed} nicht gestartet` : ''
 	].filter(Boolean).join(', ');
 }

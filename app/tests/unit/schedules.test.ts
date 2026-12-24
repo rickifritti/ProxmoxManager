@@ -8,7 +8,6 @@ import { parseSchedule } from '../../src/lib/server/services/input.ts';
 import {
 	createSchedules,
 	GRACE,
-	outcomeOf,
 	scheduleAttention,
 	scheduledChoice,
 	toRunItems,
@@ -16,7 +15,7 @@ import {
 	type LaunchResult,
 	type Schedules
 } from '../../src/lib/server/services/schedules.ts';
-import { axisOf, NOW_AT, placeOf, runsText, spread, upcoming } from '../../src/lib/schedule-axis.ts';
+import { axisOf, NOW_AT, outcomeOf, placeOf, runsText, spread, upcoming } from '../../src/lib/schedule-axis.ts';
 import { addDemoRuns } from '../../src/lib/server/services/schedules-demo.ts';
 import { formatRun, nextRun, scheduleTitle } from '../../src/lib/schedules.ts';
 import type { BulkItem, BulkItemState, Schedule, ScheduleRun, ScheduleSpec } from '../../src/lib/types.ts';
@@ -320,8 +319,8 @@ describe('Verlauf', () => {
 	it('fasst die Läufe zusammen', () => {
 		expect(runsText([])).toBe('');
 		expect(runsText([run(1)])).toBe('1 Lauf, keine Probleme');
-		expect(runsText([run(1), run(2, 'nothing'), run(3, 'failed'), run(4, 'partly'), run(5, 'missed')])).toBe('4 Läufe, 2 mit Problemen, 1 ausgefallen');
-		expect(runsText([run(1, 'missed')])).toBe('1 ausgefallen');
+		expect(runsText([run(1), run(2, 'nothing'), run(3, 'failed'), run(4, 'partly'), run(5, 'missed')])).toBe('4 Läufe, 2 mit Problemen, 1 nicht gestartet');
+		expect(runsText([run(1, 'missed')])).toBe('1 nicht gestartet');
 	});
 	it('zeigt in der Demo jede Art von Lauf', () => {
 		const { schedules, id } = setup();

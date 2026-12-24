@@ -2,6 +2,13 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.6.3
+
+### Geändert
+
+- **Verlauf der Zeitpläne:** Kleinere, schlichte Punkte wie bei den Diensten. Sie überschneiden sich nicht mehr.
+- Konnte ein Zeitplan nicht loslegen, heißt das jetzt „Nicht gestartet“ statt „Ausgefallen“.
+
 ## v0.6.2
 
 ### Neu

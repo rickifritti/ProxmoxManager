@@ -7,7 +7,7 @@ export const notifyText: Record<NotifyKind, { label: string; hint: string }> = {
 	down: { label: 'Ausfälle', hint: 'Ein Dienst, ein Host oder Proxmox ist seit 3 Minuten nicht da' },
 	backup: { label: 'Backups', hint: 'Fehlgeschlagen oder zu alt' },
 	storage: { label: 'Speicher', hint: 'Ein Speicher oder die Platte eines Dienstes wird voll' },
-	update: { label: 'Probleme bei Updates', hint: 'Ein Update ist fehlgeschlagen oder ein Zeitplan ausgefallen' },
+	update: { label: 'Probleme bei Updates', hint: 'Ein Update ist fehlgeschlagen oder ein Zeitplan nicht gestartet' },
 	newUpdates: { label: 'Neue Updates', hint: 'Für eine App oder das OS gibt es ein Update' },
 	scheduleOk: { label: 'Zeitplan fertig', hint: 'Geplante Updates haben alle geklappt' }
 };

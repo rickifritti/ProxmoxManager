@@ -1,8 +1,8 @@
-import { axisOf } from '../../schedule-axis.ts';
+import { axisOf, outcomeOf } from '../../schedule-axis.ts';
 import { nextRun } from '../../schedules.ts';
 import type { BulkItem, ScheduleRunItem, UpdateKind } from '../../types.ts';
 import { resultText } from '../../updates.ts';
-import { outcomeOf, type Schedules } from './schedules.ts';
+import type { Schedules } from './schedules.ts';
 
 const item = (vmid: number, title: string, from: string, to: string, packages: number): ScheduleRunItem => ({
 	vmid, title, state: 'done', change: { from, to }, packages, restarted: packages > 10, problem: null

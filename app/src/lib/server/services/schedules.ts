@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import { outcomeOf } from '../../schedule-axis.ts';
 import { nextRun, scheduleTitle } from '../../schedules.ts';
-import type { AttentionItem, BackupChoice, BulkItem, RunOutcome, Schedule, ScheduleBackup, ScheduleResult, ScheduleRun, ScheduleRunItem, ScheduleSpec } from '../../types.ts';
+import type { AttentionItem, BackupChoice, BulkItem, Schedule, ScheduleBackup, ScheduleResult, ScheduleRun, ScheduleRunItem, ScheduleSpec } from '../../types.ts';
 import { kindText } from '../../updates.ts';
 import { Refused } from './power.ts';
 
@@ -43,11 +44,6 @@ export function scheduledChoice(wanted: ScheduleBackup, saved: BackupChoice, bin
 	return choice === 'backup' || bindMounts.length > 0 ? 'backup' : 'snapshot';
 }
 
-/** One broken update is enough for a failed run, even if the others went well. */
-export function outcomeOf(items: Pick<BulkItem, 'state'>[]): RunOutcome {
-	if (items.some(({ state }) => state === 'failed' || state === 'interrupted')) return 'failed';
-	return items.every(({ state }) => state === 'done') ? 'ok' : 'partly';
-}
 export const toRunItems = (items: BulkItem[]): ScheduleRunItem[] =>
 	items.map(({ vmid, title, state, change, packages, restarted, problem }) => ({
 		vmid, title, state, change, ...(packages === undefined ? {} : { packages, restarted: restarted ?? false }), problem: problem?.title ?? null
@@ -168,7 +164,7 @@ export const scheduleAttention = (missed: Schedule[]): AttentionItem[] =>
 	missed.map((schedule) => ({
 		id: `schedule-${schedule.id}`,
 		tone: 'warn',
-		title: 'Geplante Updates sind ausgefallen',
+		title: 'Geplante Updates sind nicht gestartet',
 		text: `${scheduleTitle(schedule)} (${kindText[schedule.kind]}): ${schedule.last?.text ?? ''}`,
 		target: { kind: 'schedules' }
 	}));

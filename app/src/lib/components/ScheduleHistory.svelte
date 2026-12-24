@@ -1,10 +1,8 @@
 <script lang="ts">
-	import Check from '@lucide/svelte/icons/check';
 	import Loader from '@lucide/svelte/icons/loader-circle';
-	import X from '@lucide/svelte/icons/x';
 	import { resolve } from '$app/paths';
 	import { formatMoment } from '#lib/format.ts';
-	import { axisOf, NOW_AT, runsText, spread, upcoming } from '#lib/schedule-axis.ts';
+	import { axisOf, NOW_AT, outcomeOf, runsText, spread, upcoming } from '#lib/schedule-axis.ts';
 	import { formatRun } from '#lib/schedules.ts';
 	import type { Schedule, ScheduleRun, ScheduleRunItem } from '#lib/types.ts';
 	import { osResult } from '#lib/updates.ts';
@@ -34,7 +32,7 @@
 		if (item.change) return `${item.change.from} → ${item.change.to}`;
 		return good(item) ? 'Fertig, gleiche Version' : 'Nicht aktualisiert';
 	}
-	const name = (run: ScheduleRun) => `${formatRun(run.at, schedule.zone)}: ${run.outcome === 'missed' ? 'Ausgefallen. ' : ''}${run.text}`;
+	const name = (run: ScheduleRun) => `${formatRun(run.at, schedule.zone)}: ${run.outcome === 'missed' ? 'Nicht gestartet. ' : ''}${run.text}`;
 </script>
 
 <section class="mt-5 border-t border-line pt-4" aria-label="Verlauf">
@@ -62,10 +60,10 @@
 			</button>
 		{/each}
 		{#if running}
-			<span class="absolute top-1/2 grid size-6 -translate-1/2 place-items-center rounded-full bg-card" style:left={percent(NOW_AT)}><Loader size={20} class="animate-spin text-accent" aria-hidden="true" /></span>
+			<span class="absolute top-1/2 grid size-5 -translate-1/2 place-items-center rounded-full bg-card" style:left={percent(NOW_AT)}><Loader size={16} class="animate-spin text-accent" aria-hidden="true" /></span>
 		{/if}
 		{#each next as { at, place } (at)}
-			<span class="absolute top-1/2 size-3 -translate-1/2 rounded-full border-2 border-soft/60 bg-card" style:left={percent(place)} title={formatRun(at, schedule.zone)}></span>
+			<span class="absolute top-1/2 size-2 -translate-1/2 rounded-full border-[1.5px] border-soft/60 bg-card" style:left={percent(place)} title={formatRun(at, schedule.zone)}></span>
 		{/each}
 	</div>
 	<div class="relative flex justify-between text-xs text-soft">
@@ -79,16 +77,14 @@
 		<div class="relative mt-3 rounded-xl bg-sunken px-4 py-3" aria-live="polite">
 			<span class="absolute -top-1.5 size-3 -translate-x-1/2 rotate-45 rounded-[2px] bg-sunken" style:left="clamp(1rem, {percent(place)}, calc(100% - 1rem))"></span>
 			<p>
-				<span class="font-medium">{run.outcome === 'missed' ? 'Ausgefallen' : run.id === newest?.id ? 'Zuletzt' : 'Lauf'}: {run.id === newest?.id ? formatMoment(run.at) : formatRun(run.at, schedule.zone)}</span>
+				<span class="font-medium">{run.outcome === 'missed' ? 'Nicht gestartet' : run.id === newest?.id ? 'Zuletzt' : 'Lauf'}: {run.id === newest?.id ? formatMoment(run.at) : formatRun(run.at, schedule.zone)}</span>
 				<span class="text-soft">· {run.text}</span>
 			</p>
 			{#if run.items.length > 0}
 				<ul class="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
 					{#each run.items.toSorted((a, b) => Number(good(a)) - Number(good(b))) as item (item.vmid)}
 						<li class="flex gap-2 text-sm">
-							{#if good(item)}<Check size={16} class="mt-0.5 shrink-0 text-good" aria-hidden="true" />
-							{:else if item.state === 'failed' || item.state === 'interrupted'}<X size={16} class="mt-0.5 shrink-0 text-bad" aria-hidden="true" />
-							{:else}<span class="mt-0.5 grid size-4 shrink-0 place-items-center font-bold text-warn" aria-hidden="true">!</span>{/if}
+							<span class="grid h-5 w-4 shrink-0 place-items-center"><RunMark outcome={outcomeOf([item])} /></span>
 							<span class="min-w-0 wrap-anywhere">
 								<a class="font-medium hover:underline" href={resolve('/(app)/dienst/[vmid=vmid]#update', { vmid: String(item.vmid) })}>{item.title}</a>
 								<span class="text-soft">{detail(item)}</span>

@@ -64,7 +64,7 @@ git push origin v1.0.0
 
 ## Stand und nächste Schritte
 
-Stand vom 24.12.2026 (v0.6.2). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 24.12.2026 (v0.6.3). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -72,7 +72,7 @@ Stand vom 24.12.2026 (v0.6.2). Dieser Abschnitt reicht, um in einem neuen Chat d
 | App-Updates mit Snapshot, einzeln und mehrere nacheinander, Zurückrollen, Neustart der App während eines Updates | Ja |
 | OS-Updates, einzeln und nach Zeitplan | Ja |
 | Zeitpläne für Apps | Ja |
-| Verlauf der Zeitpläne | Offen, nur in Tests und in der Demo geprüft |
+| Verlauf der Zeitpläne | Ja |
 | Balken und Schritte bei laufenden Updates | Ja |
 | Profi-Ansicht mit Sicherheitslücken | Offen. Mit echten Daten von OSV.dev geprüft, aber noch nicht mit einem echten Container |
 | Automatisch zurückrollen nach einem geplanten Update | Offen, nur in Tests und in der Demo geprüft |

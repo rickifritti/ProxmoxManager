@@ -20,7 +20,7 @@ Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte ab
 | Ausfälle | Ein Dienst, ein Host oder Proxmox ist seit 3 Minuten nicht da | an |
 | Backups | fehlgeschlagen oder zu alt | an |
 | Speicher | Ein Speicher oder die Platte eines Dienstes wird voll | an |
-| Probleme bei Updates | Update fehlgeschlagen oder Zeitplan ausgefallen | an |
+| Probleme bei Updates | Update fehlgeschlagen oder Zeitplan nicht gestartet | an |
 | Neue Updates | Für eine App oder das OS gibt es ein Update | aus |
 | Zeitplan fertig | Geplante Updates haben alle geklappt | aus |
 

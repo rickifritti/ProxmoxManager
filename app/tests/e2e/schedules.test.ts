@@ -68,7 +68,7 @@ test('Verlauf: antippen zeigt, was der Lauf gemacht hat', async ({ page }) => {
 	// What went wrong comes first.
 	await expect(history.getByRole('listitem').first()).toContainText('Nginx Proxy Manager Das Update ist fehlgeschlagen');
 	await expect(history).not.toContainText('Zuletzt: ');
-	await history.getByRole('button', { name: /Ausgefallen/ }).click();
+	await history.getByRole('button', { name: /Nicht gestartet/ }).click();
 	await expect(history).toContainText('Es lief gerade ein Backup.');
 	await expect(history.getByRole('listitem')).toHaveCount(0);
 	await expectNoSidewaysScroll(page);

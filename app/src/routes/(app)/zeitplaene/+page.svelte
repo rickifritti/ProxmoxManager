@@ -26,7 +26,7 @@
 		['partly', 'Nicht alles aktualisiert'],
 		['failed', 'Fehlgeschlagen'],
 		['nothing', 'Nichts zu tun'],
-		['missed', 'Ausgefallen']
+		['missed', 'Nicht gestartet']
 	];
 	const busy = () => {
 		sending = true;
@@ -47,7 +47,7 @@
 	{#if data.missed}
 		<form method="POST" action="?/seen" class="card mt-6 flex flex-wrap items-center justify-between gap-3 p-5" {@attach fromAction(enhance)}>
 			<input type="hidden" name="csrf" value={data.csrf} />
-			<p class="flex gap-2"><Warn size={20} class="mt-0.5 shrink-0 text-warn" aria-hidden="true" />Geplante Updates sind ausgefallen. Der Grund steht unten.</p>
+			<p class="flex gap-2"><Warn size={20} class="mt-0.5 shrink-0 text-warn" aria-hidden="true" />Geplante Updates sind nicht gestartet. Der Grund steht unten.</p>
 			<button class="btn">Verstanden</button>
 		</form>
 	{/if}
@@ -118,7 +118,7 @@
 		<ul class="mt-1 grid list-disc gap-1 pl-5">
 			<li>Container ohne neue oder mit unbekannter Version bleiben unberührt.</li>
 			<li>„Apps“ aktualisiert die App im Container, „OS“ die Pakete von Debian oder Ubuntu darunter. Danach startet der Container neu, wenn das nötig ist.</li>
-			<li>Laufen gerade andere Updates oder ein Backup, wartet der Zeitplan bis zu 2 Stunden. Danach fällt der Termin aus, und die Startseite meldet es.</li>
+			<li>Laufen gerade andere Updates oder ein Backup, wartet der Zeitplan bis zu 2 Stunden. Geht es dann immer noch nicht, startet er erst zum nächsten Termin wieder, und die Startseite meldet es.</li>
 			<li>Automatisch zurückgerollt wird nur, wenn du es im Zeitplan einschaltest. Sonst findest du den Knopf beim Dienst.</li>
 			<li>Eine Version, die zurückgerollt werden musste, überspringen die Zeitpläne. Die nächste probieren sie wieder.</li>
 		</ul>
