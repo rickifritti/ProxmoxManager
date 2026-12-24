@@ -2,6 +2,8 @@
 
 Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und iPhone. Sie zeigt, ob alles läuft, und aktualisiert deine Container, mit Snapshot davor.
 
+**[Zur Website mit Vorschau zum Anklicken](https://rickifritti.github.io/ProxmoxManager/)**
+
 ![Übersicht: vier Probleme gefunden, darunter die Karten der Dienste](docs/bilder/uebersicht.png)
 
 | Updates | Backups | iPhone |

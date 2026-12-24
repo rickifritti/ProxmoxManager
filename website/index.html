@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ProxmoxManager</title>
+<meta name="description" content="Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause. Sie zeigt, ob alles läuft, und aktualisiert deine Container, mit Snapshot davor.">
+<meta property="og:title" content="ProxmoxManager">
+<meta property="og:description" content="Zeigt, ob in deinem Proxmox zu Hause alles läuft, und aktualisiert deine Container, mit Snapshot davor.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rickifritti.github.io/ProxmoxManager/">
+<meta property="og:image" content="https://rickifritti.github.io/ProxmoxManager/vorschau.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#f1f1f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1b1c" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preload" href="schrift/figtree.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#inhalt">Zum Inhalt</a>
+
+<header class="band top">
+	<a class="name" href="#start"><img src="icon.svg" alt="" width="32" height="32">ProxmoxManager</a>
+	<nav aria-label="Seite">
+		<a href="#ausprobieren">Ausprobieren</a>
+		<a href="#updates">Updates</a>
+		<a href="#funktionen">Funktionen</a>
+		<a href="#installieren">Installieren</a>
+	</nav>
+	<a class="btn dark" href="https://github.com/rickifritti/ProxmoxManager">GitHub</a>
+</header>
+
+<main id="inhalt">
+<section class="band hero" id="start">
+	<div class="intro">
+		<h1>Eine einfache Oberfläche für dein Proxmox zu Hause</h1>
+		<div>
+			<p>ProxmoxManager zeigt dir auf Mac und iPhone, ob alles läuft, und aktualisiert deine Container. Mit Snapshot davor.</p>
+			<div class="row">
+				<a class="btn orange" href="#installieren">Installieren</a>
+				<a class="btn clear" href="#ausprobieren">Hier ausprobieren</a>
+			</div>
+		</div>
+	</div>
+
+	<div class="try" id="ausprobieren">
+		<div class="bar">
+			<div class="tasks" id="tasks" role="group" aria-label="Was möchtest du ausprobieren?"></div>
+			<button class="btn clear" id="theme" type="button">Dunkel</button>
+		</div>
+		<p class="hint" id="hint" aria-live="polite">Klick dich durch die App.</p>
+		<div class="stage">
+			<div class="mac" id="mac">
+				<div class="frame" aria-hidden="true"><i></i><i></i><i></i><span>https://192.168.1.50</span></div>
+				<div class="screen"><img src="bilder/mac-hell/start.avif" width="1280" height="800" alt="Übersicht mit vier Problemen und den Karten der Dienste"></div>
+			</div>
+			<div class="phone" id="phone">
+				<div class="glass"><div class="screen"><img src="bilder/iphone-hell/start.avif" width="390" height="780" alt="Dieselbe Seite auf dem iPhone"></div></div>
+			</div>
+		</div>
+		<p class="small">Das sind echte Bilder der App mit erfundenen Daten. Hier wird nichts wirklich gestartet oder aktualisiert.</p>
+	</div>
+</section>
+
+<section class="band flow" id="updates">
+	<div class="head">
+		<h2>Erst sichern, dann aktualisieren</h2>
+		<p>Die Container kommen nacheinander dran, nie zwei gleichzeitig. Was passiert, wenn ein Dienst danach nicht mehr antwortet? Klick es an.</p>
+	</div>
+	<div class="choice" role="group" aria-label="Wie geht das Update aus?">
+		<button type="button" data-end="good" aria-pressed="true">Dienst antwortet</button>
+		<button type="button" data-end="bad" aria-pressed="false">Dienst antwortet nicht</button>
+	</div>
+	<ol class="steps" id="steps" data-end="good" data-at="4">
+		<li><b>Prüfen</b><span>Gibt es eine neue Version, und ist genug Platz da? Ist der Speicher zu voll, startet kein Update.</span></li>
+		<li><b>Sichern</b><span>Ein Snapshot dauert nur Sekunden. Wo keiner geht, nimmst du ein Backup.</span></li>
+		<li><b>Update</b><span>Im Container läuft das Update. Du siehst jeden Schritt und das Protokoll live.</span></li>
+		<li><b>Funktionscheck</b><span>Läuft der Dienst wieder? Geplante Updates fragen ihn fünfmal hintereinander.</span></li>
+	</ol>
+	<p class="result" id="result" aria-live="polite"></p>
+</section>
+
+<section class="band more" id="funktionen">
+	<div class="head">
+		<h2>Was noch drinsteckt</h2>
+		<p>Ein Klick auf ein Bild öffnet die Seite oben in der Vorschau.</p>
+	</div>
+	<div class="grid" id="grid"></div>
+</section>
+
+<section class="band install" id="installieren">
+	<div class="head">
+		<h2>In vier Schritten eingerichtet</h2>
+		<p>Du brauchst Proxmox VE 9 und einen Host mit Internet. ProxmoxManager läuft in einem eigenen kleinen Container.</p>
+	</div>
+	<ol class="todo">
+		<li>
+			<h3>Installieren</h3>
+			<p>In Proxmox einen Host anklicken, „Shell“ öffnen und einfügen. Notiere dir das Passwort aus der Ausgabe, es wird nur einmal angezeigt.</p>
+			<div class="code"><pre tabindex="0" aria-label="Befehl zum Installieren"><code id="command">bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager</code></pre><button class="btn" id="copy" type="button">Kopieren</button></div>
+		</li>
+		<li>
+			<h3>Netzwerk einstellen und starten</h3>
+			<p>Dem neuen Container <code>proxmoxmanager</code> eine freie IP geben und ihn starten.</p>
+		</li>
+		<li>
+			<h3>Anmelden</h3>
+			<p>Nach etwa einer Minute die IP im Browser öffnen. Der Name ist <code>admin</code>. Übersicht und Steuern gehen jetzt schon.</p>
+		</li>
+		<li>
+			<h3>Update-Helfer einrichten</h3>
+			<p>Er führt die Updates auf dem Host aus. Die App zeigt dir die fertigen Befehle zum Kopieren, für jeden Host im Cluster.</p>
+		</li>
+	</ol>
+	<a class="btn orange" href="https://github.com/rickifritti/ProxmoxManager#einrichten">Ganze Anleitung lesen</a>
+</section>
+
+<section class="band ask" id="fragen">
+	<h2>Gut zu wissen</h2>
+	<div>
+		<details open>
+			<summary>Was kann ProxmoxManager aktualisieren?</summary>
+			<p>Nur Container (LXC), keine VMs. <b>App-Updates</b> gehen bei Containern aus den <a href="https://community-scripts.org">Proxmox VE Community Scripts</a>. <b>OS-Updates</b> gehen bei allen Containern mit Debian oder Ubuntu.</p>
+		</details>
+		<details>
+			<summary>Wie ausgereift ist das Projekt?</summary>
+			<p>Es ist eine frühe Testversion, im Einsatz auf einem echten Cluster mit zwei Hosts. Probiere Updates zuerst an einem unwichtigen Container.</p>
+		</details>
+		<details>
+			<summary>Geht das auch mit mehreren Hosts?</summary>
+			<p>Ja. Im Cluster installierst du ProxmoxManager einmal, er kennt dann alle Hosts. Für Updates bekommt jeder Host den Update-Helfer. Hosts außerhalb des Clusters sieht er nicht.</p>
+		</details>
+		<details>
+			<summary>Wie kommen die Nachrichten aufs iPhone?</summary>
+			<p>Über die kostenlose App <a href="https://ntfy.sh">ntfy</a>, ohne Konto. Am Router musst du nichts öffnen. Die Nachrichten laufen über den Server ntfy.sh, auf Wunsch ohne die Namen deiner Dienste. Am Anfang ist das aus.</p>
+		</details>
+		<details>
+			<summary>Wie halte ich ProxmoxManager selbst aktuell?</summary>
+			<p>Die App prüft einmal am Tag, ob es eine neue Version gibt, und zeigt sie auf der Startseite. Du liest, was neu ist, und startest das Update mit einem Klick. Von selbst installiert sich nichts.</p>
+		</details>
+	</div>
+</section>
+</main>
+
+<footer class="band">
+	<div>
+		<a class="name" href="#start"><img src="icon.svg" alt="" width="32" height="32">ProxmoxManager</a>
+		<p>Ein privates Projekt. Es gehört nicht zu Proxmox und wird nicht von Proxmox unterstützt. Proxmox ist eine Marke der Proxmox Server Solutions GmbH.</p>
+	</div>
+	<nav aria-label="Mehr">
+		<a href="https://github.com/rickifritti/ProxmoxManager/releases/latest" id="version">Neueste Version</a>
+		<a href="https://github.com/rickifritti/ProxmoxManager/blob/main/CHANGELOG.md">Änderungen</a>
+		<a href="https://github.com/rickifritti/ProxmoxManager#mehr-dazu">Dokumentation</a>
+		<a href="https://github.com/rickifritti/ProxmoxManager/issues">Fehler melden</a>
+	</nav>
+</footer>
+
+<script src="screens.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

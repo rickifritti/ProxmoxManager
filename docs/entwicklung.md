@@ -62,6 +62,16 @@ git push origin v1.0.0
 
 `update` nimmt nur höhere Versionen. Das Projekt muss dafür öffentlich bleiben.
 
+## Website in `website/`
+
+Eine einzelne Seite ohne Build, sie liegt auf <https://rickifritti.github.io/ProxmoxManager/>. Zum Ansehen reicht ein Doppelklick auf `website/index.html`. Jeder Push auf `main`, der den Ordner ändert, stellt sie neu online (`.github/workflows/website.yml`).
+
+Die Vorschau zum Anklicken besteht aus Bildern der Demo. Sieht die App anders aus, nimmst du sie auf dem Mac in `app/` neu auf, das dauert etwa eine Minute:
+
+```sh
+npm run build && node scripts/website-shots.mjs
+```
+
 ## Stand und nächste Schritte
 
 Stand vom 24.12.2026 (v0.7.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
@@ -75,7 +85,7 @@ Stand vom 24.12.2026 (v0.7.0). Dieser Abschnitt reicht, um in einem neuen Chat d
 | Verlauf der Zeitpläne | Ja |
 | ProxmoxManager per Klick aktualisieren | Offen, nur in Tests und in der Demo geprüft |
 | Balken und Schritte bei laufenden Updates | Ja |
-| Profi-Ansicht mit Sicherheitslücken | Offen. Mit echten Daten von OSV.dev geprüft, aber noch nicht mit einem echten Container |
+| Profi-Ansicht mit Sicherheitslücken | Ja |
 | Automatisch zurückrollen nach einem geplanten Update | Offen, nur in Tests und in der Demo geprüft |
 | Seite „Update-Helfer“: beide Hosts aktualisieren, Helfer entfernen und neu anlegen | Ja, Cluster mit zwei Hosts |
 | Alte Update-Snapshots automatisch löschen | Ja, mit der Einstellung 1 Tag |
