@@ -18,6 +18,8 @@
 	--warn-bg: light-dark(#fdf1d6, #332b0f);
 	--bad: light-dark(#c0262d, #ff7a7a);
 	--bad-bg: light-dark(#fde8e8, #3a1a1c);
+	/* Something to do, but no alarm */
+	--notice: light-dark(#b84d00, #ff9a3d);
 	--shadow: light-dark(rgb(20 20 40 / 0.05), transparent);
 }
 :root[data-theme='light'] {
@@ -48,6 +50,7 @@
 	--color-warn-fill: var(--warn-fill);
 	--color-warn-bg: var(--warn-bg);
 	--color-bad: var(--bad);
+	--color-notice: var(--notice);
 	--color-bad-bg: var(--bad-bg);
 }
 

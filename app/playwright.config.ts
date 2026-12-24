@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 // The demo state is shared by a whole server. Each combination of device and
 // test file therefore gets its own server, so all can run at the same time.
+// Browsers refuse some ports, for example 4190.
 const targets = [
 	{ name: 'mac-app', device: devices['Desktop Safari'], file: 'app.test.ts', port: 4173 },
 	{ name: 'iphone-app', device: devices['iPhone 15'], file: 'app.test.ts', port: 4174 },
@@ -18,7 +19,9 @@ const targets = [
 	{ name: 'mac-helpers', device: devices['Desktop Safari'], file: 'helpers-page.test.ts', port: 4185 },
 	{ name: 'iphone-helpers', device: devices['iPhone 15'], file: 'helpers-page.test.ts', port: 4186 },
 	{ name: 'mac-notify', device: devices['Desktop Safari'], file: 'notify.test.ts', port: 4187 },
-	{ name: 'iphone-notify', device: devices['iPhone 15'], file: 'notify.test.ts', port: 4188 }
+	{ name: 'iphone-notify', device: devices['iPhone 15'], file: 'notify.test.ts', port: 4188 },
+	{ name: 'mac-version', device: devices['Desktop Safari'], file: 'version.test.ts', port: 4189 },
+	{ name: 'iphone-version', device: devices['iPhone 15'], file: 'version.test.ts', port: 4191 }
 ];
 
 export default defineConfig({

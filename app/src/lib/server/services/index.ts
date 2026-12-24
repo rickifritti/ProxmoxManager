@@ -23,12 +23,14 @@ import type {
 	ScheduleRun,
 	ScheduleSpec,
 	SecurityInfo,
+	SelfUpdateView,
 	Service,
 	Snapshot,
 	Task,
 	UpdateKind
 } from '../../types.ts';
 import { networkInterfaces } from 'node:os';
+import { dirname, join } from 'node:path';
 import { cached } from '../cache.ts';
 import { getConfig } from '../config.ts';
 import { getDb, openDatabase } from '../db/index.ts';
@@ -57,6 +59,7 @@ import { changeNotifySettings, createNotifier, getNotifySettings, lookAtHome, lo
 import { createSchedules, scheduledChoice, scheduleAttention, toRunItems, type LaunchResult, type Schedules } from './schedules.ts';
 import { createPower, Refused, type Power } from './power.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
+import { createDemoSelfUpdate, createSelfUpdate, readRepo, type SelfUpdate } from './self-update.ts';
 import { backupStorage, createUpdates, type Updates } from './updates.ts';
 import { demoWeb } from './vulnerabilities-demo.ts';
 import { createVulnerabilities, type Vulnerabilities } from './vulnerabilities.ts';
@@ -73,6 +76,7 @@ export function setDemoScenario(scenario: DemoScenario) {
 	addDemoRuns(getSchedules());
 	getNotifier().forget();
 	getNotifier().forgetLog();
+	selfUpdate = undefined;
 	watchSoon();
 	demo?.reset();
 	demoHelper?.reset();
@@ -792,7 +796,7 @@ async function watch() {
 		// Without messages, nobody asks Proxmox in the background.
 		if (enabled && tested) {
 			const home = await loadHome();
-			await getNotifier().check(home.ok ? lookAtHome(home.value, getBulk().latest()) : lookAtProblem(home.problem));
+			await getNotifier().check(home.ok ? lookAtHome(home.value, getBulk().latest(), loadSelfUpdate()) : lookAtProblem(home.problem));
 		}
 	} catch (error) {
 		console.error(error);
@@ -834,10 +838,59 @@ export async function testNotify(): Promise<string | null> {
 	return error;
 }
 
+let selfUpdate: SelfUpdate | null | undefined;
+/** null while developing, because then there is no release to compare with. */
+function getSelfUpdate(): SelfUpdate | null {
+	if (selfUpdate === undefined) {
+		const { demo: isDemo, release, databasePath, helper } = getConfig();
+		selfUpdate = !release
+			? null
+			: isDemo
+				? createDemoSelfUpdate(release.version)
+				: createSelfUpdate({
+						db: getDb(),
+						version: release.version,
+						helperBuild: helper ? release.helperBuild : null,
+						repo: readRepo(),
+						requestFile: join(dirname(databasePath), 'update-request'),
+						statusFile: '/run/proxmoxmanager-update/status.json',
+						unitFile: '/etc/systemd/system/proxmoxmanager-update.path'
+					});
+	}
+	return selfUpdate;
+}
+export const loadSelfUpdate = (): SelfUpdateView | null => getSelfUpdate()?.view() ?? null;
+export const postponeSelfUpdate = () => getSelfUpdate()?.postpone();
+/** Throws Refused. */
+export async function checkSelfUpdate(): Promise<void> {
+	const problem = await getSelfUpdate()?.check(true);
+	if (problem) throw new Refused(problem);
+}
+/** Throws Refused. */
+export async function startSelfUpdate(): Promise<void> {
+	const own = getSelfUpdate();
+	if (!own) throw new Refused('Hier läuft kein Release, das sich aktualisieren lässt.');
+	const home = await loadHome();
+	if (isBulkActive() || (home.ok && home.value.services.some((service) => service.updating))) {
+		throw new Refused('Gerade laufen noch Updates von Containern. Warte, bis sie fertig sind.');
+	}
+	own.start();
+}
+
+const SELF_CHECK_MS = 10 * 60_000;
+/** Looks often, but GitHub is only asked once a day. */
+function checkSelfSoon(ms: number) {
+	setTimeout(() => {
+		void getSelfUpdate()?.check();
+		checkSelfSoon(SELF_CHECK_MS);
+	}, ms).unref();
+}
+
 /** Called once when the app starts. A run that was interrupted by a restart goes on. */
 export const startBackground = () => {
 	schedule(1_000);
 	watchSoon(5_000);
+	checkSelfSoon(10_000);
 };
 
 export async function startRollback(vmid: number, jobId: string): Promise<void> {

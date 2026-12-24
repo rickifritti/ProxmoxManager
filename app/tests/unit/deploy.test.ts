@@ -118,6 +118,11 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		expect(readlinkSync(at('rootfs/opt/proxmoxmanager/current'))).toBe('releases/1.2.3');
 		expect(readlinkSync(at('rootfs/etc/systemd/system/multi-user.target.wants/proxmoxmanager.service'))).toBe('/etc/systemd/system/proxmoxmanager.service');
 		expect(statSync(at('rootfs/usr/local/bin/update')).mode & 0o777).toBe(0o755);
+		// The app starts what waits for its button, and both agree on the file.
+		const unit = (name: string) => readFileSync(at('rootfs/etc/systemd/system', name), 'utf8');
+		expect(unit('proxmoxmanager.service')).toContain('Wants=proxmoxmanager-update.path');
+		expect(unit('proxmoxmanager-update.path')).toContain(`PathExists=${values.DATA_DIR}/update-request`);
+		expect(unit('proxmoxmanager-update.service')).toContain('STATUS_FILE=/run/proxmoxmanager-update/status.json');
 	});
 	it('gibt dem Token nur die nötigen Rechte und nutzt Vorhandenes weiter', () => {
 		expect(install().status).toBe(0);
@@ -215,6 +220,7 @@ describe('Befehl „update“', () => {
 	let latest: { tag: string; status?: number };
 	let commands: string[];
 	let said: string[];
+	let reported: string[];
 	const files = new Map<string, Buffer | string>();
 	const base = () => join(dir, 'opt');
 	const version = () => readFileSync(join(base(), 'current/VERSION'), 'utf8').trim();
@@ -232,6 +238,7 @@ describe('Befehl „update“', () => {
 	beforeEach(() => {
 		commands = [];
 		said = [];
+		reported = [];
 		files.clear();
 		for (const old of ['1.0.0', '0.9.0']) write(join(base(), 'releases', old, 'VERSION'), old);
 		write(join(base(), 'releases/1.0.0/helper.sha256'), 'alt');
@@ -257,6 +264,7 @@ describe('Befehl „update“', () => {
 			web,
 			...(healthy && { healthy }),
 			say: (text: string) => said.push(text),
+			report: (state: string, { step = '', to = '' }: { step?: string; to?: string }) => void reported.push([state, step, to].filter(Boolean).join(' ')),
 			run: (command: string, ...args: string[]) => {
 				commands.push([command, ...args].join(' '));
 				return command === 'sh' || command === 'systemctl' ? '' : execFileSync(command, args, { encoding: 'utf8' });
@@ -274,6 +282,7 @@ describe('Befehl „update“', () => {
 		expect(order).toEqual([...order].sort((a, b) => a - b));
 		expect(order[0]).toBeGreaterThan(0);
 		expect(said.join()).toContain('Update-Helfer hat sich auch geändert');
+		expect(reported).toEqual(['running download', 'running 1.1.0', 'running backup', 'running restart', 'running verify', 'done']);
 	});
 	it('erkennt über das eigene Zertifikat, dass die App wieder läuft', async () => {
 		const certs = join(dir, 'conf/certs');
@@ -315,6 +324,7 @@ describe('Befehl „update“', () => {
 		expect(readFileSync(join(dir, 'data/app.db'), 'utf8')).toBe('alte Daten');
 		expect(existsSync(join(dir, 'data/app.db-shm'))).toBe(false);
 		expect(commands.at(-1)).toBe('systemctl start proxmoxmanager.service');
+		expect(reported.at(-1)).toBe('running back');
 	});
 	it.each<[string, () => void, RegExp]>([
 		['falscher Prüfsumme', () => {

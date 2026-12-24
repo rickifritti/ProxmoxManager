@@ -1,5 +1,5 @@
 /** What a message can be about. The user picks. */
-export const notifyKinds = ['down', 'backup', 'storage', 'update', 'newUpdates', 'scheduleOk'] as const;
+export const notifyKinds = ['down', 'backup', 'storage', 'update', 'newUpdates', 'newVersion', 'scheduleOk'] as const;
 export type NotifyKind = (typeof notifyKinds)[number];
 export const isNotifyKind = (value: unknown): value is NotifyKind => notifyKinds.includes(value as NotifyKind);
 
@@ -9,6 +9,7 @@ export const notifyText: Record<NotifyKind, { label: string; hint: string }> = {
 	storage: { label: 'Speicher', hint: 'Ein Speicher oder die Platte eines Dienstes wird voll' },
 	update: { label: 'Probleme bei Updates', hint: 'Ein Update ist fehlgeschlagen oder ein Zeitplan nicht gestartet' },
 	newUpdates: { label: 'Neue Updates', hint: 'Für eine App oder das OS gibt es ein Update' },
+	newVersion: { label: 'Neue Version von ProxmoxManager', hint: 'Einmal pro Version' },
 	scheduleOk: { label: 'Zeitplan fertig', hint: 'Geplante Updates haben alle geklappt' }
 };
 export const defaultKinds: NotifyKind[] = ['down', 'backup', 'storage', 'update'];

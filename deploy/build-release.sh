@@ -26,6 +26,8 @@ tar -xzf "$WORK/$file" -C "$WORK/proxmoxmanager/node" --strip-components=1 "node
 cp -R app/build app/src app/scripts app/server.js app/package.json "$WORK/proxmoxmanager/"
 cp -R deploy/container "$WORK/proxmoxmanager/container"
 printf '%s\n' "$VERSION" > "$WORK/proxmoxmanager/VERSION"
+# Where the app looks for new versions
+printf '%s\n' "${GITHUB_REPOSITORY:-rickifritti/ProxmoxManager}" > "$WORK/proxmoxmanager/REPO"
 sum helper/dist/proxmoxmanager-helper | cut -d' ' -f1 > "$WORK/proxmoxmanager/helper.sha256"
 
 chmod -R u=rwX,go=rX "$WORK/proxmoxmanager"
@@ -36,5 +38,7 @@ tar -czf "$OUT/proxmoxmanager-linux-amd64.tar.gz" -C "$WORK" proxmoxmanager
 # Without a token: every host group makes its own.
 tar -czf "$OUT/proxmoxmanager-helper.tar.gz" -C helper/dist proxmoxmanager-helper install.sh firewall.nft proxmoxmanager-helper.service
 cp deploy/install.sh "$OUT/"
+# Lets the app tell before an update whether the helpers need one too
+cp "$WORK/proxmoxmanager/helper.sha256" "$OUT/helper.sha256"
 (cd "$OUT" && for name in proxmoxmanager-linux-amd64.tar.gz proxmoxmanager-helper.tar.gz; do sum "$name" > "$name.sha256"; done)
 echo "Fertig: dist/ für Version $VERSION"

@@ -12,6 +12,7 @@
 	import { page } from '$app/state';
 	import ConfirmStop from '#lib/components/ConfirmStop.svelte';
 	import Notices from '#lib/components/Notices.svelte';
+	import SelfUpdateDialog from '#lib/components/SelfUpdateDialog.svelte';
 	import SearchDialog from '#lib/components/SearchDialog.svelte';
 	import { Control, setControl } from '#lib/control.svelte.ts';
 	import type { SecurityInfo } from '#lib/types.ts';
@@ -41,7 +42,7 @@
 	$effect(() => {
 		let running = false;
 		const update = async () => {
-			if (document.hidden || running) return;
+			if (document.hidden || running || control.restarting) return;
 			running = true;
 			await refreshAll().catch(() => undefined);
 			running = false;
@@ -114,4 +115,5 @@
 
 <Notices operations={data.operations} services={data.services} />
 <ConfirmStop />
+{#if data.selfUpdate}<SelfUpdateDialog info={data.selfUpdate} csrf={data.csrf} />{/if}
 <SearchDialog services={data.services} hosts={data.hosts} />

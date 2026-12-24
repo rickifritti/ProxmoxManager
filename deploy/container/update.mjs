@@ -2,7 +2,7 @@
 // old one comes back, together with its database.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync } from 'node:fs';
+import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { get } from 'node:https';
 import { basename, join } from 'node:path';
 import process from 'node:process';
@@ -61,8 +61,28 @@ const defaults = {
 		}
 	},
 	/** @type {(text: string) => void} */
-	say: (text) => console.log(text)
+	say: (text) => console.log(text),
+	/**
+	 * Tells the app how far it is.
+	 * @type {(state: 'running' | 'done' | 'failed', change: { step?: string, to?: string, message?: string }) => void}
+	 */
+	report: () => {}
 };
+
+/**
+ * Keeps the last step in a file that the app may read, but not write.
+ * @param {string} file
+ * @returns {typeof defaults.report}
+ */
+export function reportTo(file) {
+	/** @type {Record<string, unknown>} */
+	let last = {};
+	return (state, change) => {
+		last = { ...last, ...change, state, at: Math.floor(Date.now() / 1000) };
+		writeFileSync(`${file}.neu`, JSON.stringify(last), { mode: 0o644 });
+		renameSync(`${file}.neu`, file);
+	};
+}
 
 /** @param {string} url */
 async function load(url) {
@@ -98,11 +118,12 @@ async function download(url, target) {
  * @param {Partial<typeof defaults>} options
  */
 export async function update(options = {}) {
-	const { base, conf, data, api, web, run, healthy, say } = { ...defaults, ...options };
+	const { base, conf, data, api, web, run, healthy, say, report } = { ...defaults, ...options };
 	const releases = join(base, 'releases');
 	const current = join(base, 'current');
 	/** @param {string} file */
 	const read = (file) => readFileSync(file, 'utf8').trim();
+	report('running', { step: 'download' });
 	const oldVersion = read(join(current, 'VERSION'));
 	const repo = read(join(conf, 'repo'));
 	if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repo)) throw new Error(`${conf}/repo ist ungültig.`);
@@ -112,10 +133,12 @@ export async function update(options = {}) {
 	if (!version) throw new Error(`Das neueste Release hat keine gültige Version: ${tag}`);
 	if (!isNewer(version, oldVersion)) {
 		say(`ProxmoxManager ist aktuell (${oldVersion}).`);
+		report('done', { to: oldVersion });
 		return oldVersion;
 	}
 
 	say(`Update von ${oldVersion} auf ${version}`);
+	report('running', { to: version });
 	mkdirSync(releases, { recursive: true });
 	const staging = join(releases, '.neu');
 	const target = join(releases, version);
@@ -159,16 +182,20 @@ export async function update(options = {}) {
 	let saved = false;
 	try {
 		say('Datenbank sichern und neu starten …');
+		report('running', { step: 'backup' });
 		run('systemctl', 'stop', 'proxmoxmanager.service');
 		rmSync(backup, { recursive: true, force: true });
 		mkdirSync(backup, { mode: 0o700 });
 		copy(data, backup);
 		saved = true;
+		report('running', { step: 'restart' });
 		point(join('releases', version));
 		run('systemctl', 'start', 'proxmoxmanager.service');
+		report('running', { step: 'verify' });
 		await healthy(conf);
 	} catch (error) {
 		say(`Version ${version} startet nicht. Zurück auf ${oldVersion} …`);
+		report('running', { step: 'back' });
 		run('systemctl', 'stop', 'proxmoxmanager.service');
 		if (saved) {
 			for (const file of DB_FILES) rmSync(join(data, file), { force: true });
@@ -183,6 +210,7 @@ export async function update(options = {}) {
 	const keep = new Set([version, basename(oldTarget)]);
 	for (const name of readdirSync(releases)) if (!keep.has(name)) rmSync(join(releases, name), { recursive: true, force: true });
 	say(`Fertig. ProxmoxManager ${version} läuft.`);
+	report('done', {});
 	/** @param {string} path */
 	const helper = (path) => (existsSync(path) ? read(path) : '');
 	const usesHelper = /^HELPERS=\S/m.test(readFileSync(join(conf, 'env'), 'utf8'));
@@ -193,7 +221,9 @@ export async function update(options = {}) {
 }
 
 if (import.meta.main) {
-	update().catch((error) => {
+	const report = process.env.STATUS_FILE ? reportTo(process.env.STATUS_FILE) : defaults.report;
+	update({ report }).catch((error) => {
+		report('failed', { message: error.message });
 		console.error(`Abbruch: ${error.message}`);
 		process.exitCode = 1;
 	});

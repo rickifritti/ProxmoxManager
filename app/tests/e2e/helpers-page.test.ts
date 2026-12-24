@@ -46,7 +46,7 @@ test('Ohne Helfer kommt erst ein Host dran, danach ist Ruhe', async ({ page }) =
 	await page.goto('/einstellungen');
 	await expect(page.getByRole('link', { name: /Update-Helfer/ })).toContainText('Auf allen Hosts aktuell');
 	await page.goto('/');
-	await expect(page.getByText('Update-Helfer aktualisieren')).toHaveCount(0);
+	await expect(page.getByText('Update-Helfer aktualisieren:')).toHaveCount(0);
 });
 
 test('Falscher Token: Der Befehl holt den richtigen von einem anderen Host', async ({ page }) => {

@@ -2,7 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_SERVER, defaultKinds, type NotifyKind, type NotifyLogEntry, type NotifySettings } from '../../notifications.ts';
 import { minuteOfDay, scheduleTitle } from '../../schedules.ts';
-import type { AttentionItem, BackupInfo, BulkRun, Overview, Problem, Schedule, Service } from '../../types.ts';
+import type { AttentionItem, BackupInfo, BulkRun, Overview, Problem, Schedule, SelfUpdateView, Service } from '../../types.ts';
 import { kindText, resultText } from '../../updates.ts';
 import { getSetting, setSetting } from '../db/settings.ts';
 import { problemsText } from './health.ts';
@@ -105,11 +105,12 @@ export function compose(rows: Pick<Finding, 'kind' | 'tone' | 'title' | 'text' |
 	const about = rows.filter((row) => row.tone !== 'info').map((row) => Number(/^\/dienst\/(\d+)$/.exec(row.path)?.[1]) || null);
 	const problems = about.length;
 	const isBad = rows.some((row) => row.tone === 'bad');
-	const onlyNew = rows.every((row) => row.kind === 'newUpdates');
+	const onlyNew = rows.every((row) => row.kind === 'newUpdates' || row.kind === 'newVersion');
+	const onlyServices = rows.every((row) => row.kind === 'newUpdates');
 	const look = {
 		priority: isBad ? 4 : problems > 0 ? 3 : 2,
 		tag: isBad ? 'rotating_light' : problems > 0 ? 'warning' : onlyNew ? 'arrow_up' : 'white_check_mark',
-		path: rows.every((row) => row.path === first.path) ? first.path : onlyNew ? '/updates' : '/'
+		path: rows.every((row) => row.path === first.path) ? first.path : onlyServices ? '/updates' : '/'
 	};
 	const summary =
 		problems > 0 ? problemsText(about)
@@ -307,7 +308,7 @@ export const lookAtProblem = (problem: Problem): Look => ({
 });
 
 /** Turns what the start page knows into findings, and says what has really been fixed. */
-export function lookAtHome({ items, services, overview, backups, unreadableHosts }: LookInput, run: BulkRun | null): Look {
+export function lookAtHome({ items, services, overview, backups, unreadableHosts }: LookInput, run: BulkRun | null, own: SelfUpdateView | null = null): Look {
 	const online = new Set(overview.nodes.filter((node) => node.online).map((node) => node.name));
 	const byVmid = new Map(services.map((service) => [service.vmid, service]));
 	const findings: Finding[] = [];
@@ -344,6 +345,12 @@ export function lookAtHome({ items, services, overview, backups, unreadableHosts
 		if (os?.state === 'available') {
 			findings.push({ key: `new-os-${vmid}`, kind: 'newUpdates', tone: 'info', title: `${title}: OS-Update da`, text: `${os.packages} ${os.packages === 1 ? 'Paket wartet' : 'Pakete warten'}.`, path });
 		}
+	}
+
+	const latest = own?.newer[0];
+	if (own && latest && !own.later) {
+		const helper = own.newer.some((release) => release.helper) ? ' Danach brauchen auch die Update-Helfer ein Update.' : '';
+		findings.push({ key: `new-self-${latest.version}`, kind: 'newVersion', tone: 'info', title: `ProxmoxManager ${latest.version} ist da`, text: `Installiert ist ${own.version}.${helper}`, path: '/' });
 	}
 
 	function absent(key: string): Absence {

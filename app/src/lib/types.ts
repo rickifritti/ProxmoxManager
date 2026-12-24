@@ -528,4 +528,33 @@ export interface Problem {
 	detail: string;
 }
 
+/** "back" only happens if the new version did not start. */
+export type SelfStep = 'download' | 'backup' | 'restart' | 'verify' | 'back';
+
+/** An update of this app itself */
+export interface SelfRun {
+	/** "waiting": asked for, but not started yet */
+	state: 'waiting' | 'running' | 'done' | 'failed';
+	step: SelfStep;
+	/** The version it leads to, as soon as it is known */
+	to: string | null;
+	/** Why it failed */
+	message: string | null;
+	/** Unix time in seconds */
+	at: number;
+}
+
+export interface SelfUpdateView {
+	version: string;
+	/** Releases that are newer, newest first. The notes are Markdown. */
+	newer: { version: string; notes: string; /** It brings a new helper, so the hosts need an update too. */ helper: boolean }[];
+	/** The user does not want to hear about the newest one now. */
+	later: boolean;
+	/** When GitHub was last asked, Unix time in seconds */
+	checkedAt: number | null;
+	/** false if the system service is missing. Then only the command helps. */
+	canStart: boolean;
+	run: SelfRun | null;
+}
+
 export type Result<T> = { ok: true; value: T } | { ok: false; problem: Problem };

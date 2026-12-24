@@ -2,6 +2,8 @@
 Description=ProxmoxManager
 After=network-online.target proxmoxmanager-setup.service
 Wants=network-online.target proxmoxmanager-setup.service
+# Started from here, so that it also runs right after an update that brings it
+Wants=proxmoxmanager-update.path
 # Created by proxmoxmanager-setup as soon as the container has an address
 ConditionPathExists=/etc/proxmoxmanager/certs/app.crt
 

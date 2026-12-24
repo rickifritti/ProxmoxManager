@@ -6,6 +6,7 @@
 	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import SelfUpdateRow from '#lib/components/SelfUpdateRow.svelte';
 	import { keepValues } from '#lib/forms.ts';
 	import type { PageProps } from './$types';
 
@@ -154,6 +155,13 @@
 			</div>
 		</div>
 	</section>
+
+	{#if data.selfUpdate}
+		<section class="mt-7" aria-labelledby="version">
+			<h2 id="version" class="group-title">ProxmoxManager</h2>
+			<SelfUpdateRow info={data.selfUpdate} csrf={data.csrf} />
+		</section>
+	{/if}
 </div>
 
 {#snippet page(href: string, Icon: typeof Bell, title: string, state: string, warns: boolean)}

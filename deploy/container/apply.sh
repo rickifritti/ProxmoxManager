@@ -20,7 +20,7 @@ activate() { # unit, target
 	chown -h "$OWNER:$OWNER" "$UNITS/$2.wants/$1"
 }
 
-for unit in proxmoxmanager.service proxmoxmanager-setup.service proxmoxmanager-setup.timer; do
+for unit in proxmoxmanager.service proxmoxmanager-setup.service proxmoxmanager-setup.timer proxmoxmanager-update.path proxmoxmanager-update.service; do
 	put 644 "$HERE/$unit" "$UNITS/$unit"
 done
 activate proxmoxmanager.service multi-user.target

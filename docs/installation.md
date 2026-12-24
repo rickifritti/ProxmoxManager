@@ -110,13 +110,22 @@ Dafür braucht jeder Host den Update-Helfer, siehe [In der App einrichten](updat
 
 ## App aktualisieren
 
-In der Konsole des Containers:
+Die App fragt einmal am Tag bei GitHub nach einer neuen Version. Gibt es eine, steht es auf der Startseite:
+
+1. „Update durchführen“ zeigt, was neu ist.
+2. „Jetzt updaten“ startet es. Lass das Fenster offen, die App ist zwischendurch kurz nicht erreichbar.
+
+Ein oranges Ausrufezeichen heißt: Danach musst du auch den Update-Helfer auf jedem Host aktualisieren. Den Befehl zeigt dir die App am Ende.
+
+„Später“ blendet die Meldung bis zur nächsten Version aus. Unter „Einstellungen“ ganz unten findest du das Update trotzdem, und mit „Jetzt prüfen“ sieht die App sofort nach. Auf Wunsch kommt auch ein [Push](benachrichtigungen.md). Laufen gerade Updates von Containern, startet es erst danach.
+
+**In der Konsole des Containers** geht es weiterhin auch. Bis v0.6.3 ist das der einzige Weg:
 
 ```sh
 update
 ```
 
-Das holt das neueste Release von GitHub, prüft die Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, kommt die alte samt Datenbank zurück. Laufende Container-Updates stört das nicht. Ist danach ein Update-Helfer veraltet, steht es auf der Startseite, siehe [In der App einrichten](update-helfer.md#in-der-app-einrichten). Debian selbst aktualisierst du wie gewohnt mit `apt update && apt upgrade`.
+Beides holt das neueste Release von GitHub, prüft die Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, kommt die alte samt Datenbank zurück. Laufende Container-Updates stört das nicht. Ist danach ein Update-Helfer veraltet, steht es auf der Startseite, siehe [In der App einrichten](update-helfer.md#in-der-app-einrichten). Debian selbst aktualisierst du wie gewohnt mit `apt update && apt upgrade`.
 
 ## Passwörter und Log
 

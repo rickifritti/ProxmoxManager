@@ -28,6 +28,15 @@ test('Einrichten, testen, Meldungen ansehen und wieder ausschalten', async ({ pa
 	await expect(log).toContainText('Paperless läuft nicht');
 	await expect(log).toContainText('Immich: Backup fehlgeschlagen');
 
+	// A new version of the app itself is only reported if wanted.
+	await expect(log).not.toContainText('ProxmoxManager 1.1.0');
+	await page.getByLabel(/^Neue Version von ProxmoxManager/).check();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(async () => {
+		await page.goto(PAGE);
+		await expect(log).toContainText('ProxmoxManager 1.1.0 ist da', { timeout: 1_000 });
+	}).toPass();
+
 	const old = await topic.textContent();
 	page.once('dialog', (dialog) => dialog.accept());
 	await page.getByRole('button', { name: /Neues Thema/ }).click();
@@ -43,7 +52,7 @@ test('Auswahl, Ruhezeit und Server bleiben gespeichert', async ({ page }) => {
 	await page.getByLabel(/^Neue Updates/).check();
 	await page.getByLabel(/^Speicher/).uncheck();
 	await page.getByLabel(/^Nachts still sein/).check();
-	await page.getByLabel('Von').fill('23:00');
+	await page.getByLabel('Von', { exact: true }).fill('23:00');
 	await page.getByText('Eigener ntfy-Server').click();
 	await page.getByLabel('Adresse des ntfy-Servers').fill('quatsch');
 	await page.getByRole('button', { name: 'Speichern' }).click();
@@ -54,7 +63,7 @@ test('Auswahl, Ruhezeit und Server bleiben gespeichert', async ({ page }) => {
 	await page.reload();
 	await expect(page.getByLabel(/^Neue Updates/)).toBeChecked();
 	await expect(page.getByLabel(/^Speicher/)).not.toBeChecked();
-	await expect(page.getByLabel('Von')).toHaveValue('23:00');
+	await expect(page.getByLabel('Von', { exact: true })).toHaveValue('23:00');
 	await expect(page.getByText('Als Server trägst du https://ntfy.example.org ein.')).toBeVisible();
 	await expectNoSidewaysScroll(page);
 });

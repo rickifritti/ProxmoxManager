@@ -64,7 +64,7 @@ git push origin v1.0.0
 
 ## Stand und nächste Schritte
 
-Stand vom 24.12.2026 (v0.6.3). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 24.12.2026 (v0.7.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -73,6 +73,7 @@ Stand vom 24.12.2026 (v0.6.3). Dieser Abschnitt reicht, um in einem neuen Chat d
 | OS-Updates, einzeln und nach Zeitplan | Ja |
 | Zeitpläne für Apps | Ja |
 | Verlauf der Zeitpläne | Ja |
+| ProxmoxManager per Klick aktualisieren | Offen, nur in Tests und in der Demo geprüft |
 | Balken und Schritte bei laufenden Updates | Ja |
 | Profi-Ansicht mit Sicherheitslücken | Offen. Mit echten Daten von OSV.dev geprüft, aber noch nicht mit einem echten Container |
 | Automatisch zurückrollen nach einem geplanten Update | Offen, nur in Tests und in der Demo geprüft |
@@ -83,6 +84,21 @@ Stand vom 24.12.2026 (v0.6.3). Dieser Abschnitt reicht, um in einem neuen Chat d
 | Zuverlässiger Push über längere Zeit | Bisher ja, mehrere Meldungen angekommen (Stand 23.12.2026) |
 
 Eine Konsole für Container ist bewusst nicht eingebaut.
+
+### So aktualisiert sich die App selbst
+
+| Teil | Wo |
+|---|---|
+| Neue Version suchen, Update anfordern, Stand lesen | `app/src/lib/server/services/self-update.ts` |
+| Fenster | `app/src/lib/components/SelfUpdateDialog.svelte` |
+| Systemdienst, der auf den Knopf wartet | `deploy/container/proxmoxmanager-update.path` und `.service` |
+| Das Update selbst, auch für den Befehl `update` | `deploy/container/update.mjs` |
+
+- **Die App hat keine Rechte dafür.** Sie legt nur die leere Datei `update-request` in ihren Datenordner. Der Systemdienst löscht sie und holt immer das neueste Release. Eine Version oder Adresse kann die App nicht vorgeben.
+- **Stand:** steht in `/run/proxmoxmanager-update/status.json`. Die App darf die Datei nur lesen.
+- **Während des Neustarts** fragt das Fenster weiter unter `/version` nach. Dort antwortet dann schon die neue Version, deshalb muss die Antwort ihre Form behalten.
+- **Oranges Ausrufezeichen:** Jedes Release enthält `helper.sha256`. Die App vergleicht damit, welche Version einen neuen Helfer mitbringt.
+- **Projekt:** Die Datei `REPO` im Paket nennt es.
 
 ### So arbeiten die Benachrichtigungen
 

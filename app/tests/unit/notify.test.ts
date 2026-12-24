@@ -8,7 +8,7 @@ import {
 	changeNotifySettings, compose, createNotifier, DELAY, getNotifySettings, isQuiet, lookAtHome, lookAtProblem, newTopic,
 	NotifyError, scheduleNews, sendToNtfy, type Finding, type Look, type LookInput, type Message, type Notifier
 } from '../../src/lib/server/services/notify.ts';
-import type { BulkRun } from '../../src/lib/types.ts';
+import type { BulkRun, SelfUpdateView } from '../../src/lib/types.ts';
 
 const down = (vmid = 201, extra: Partial<Finding> = {}): Finding => ({
 	key: `service-${vmid}-down`, kind: 'down', tone: 'bad', title: `Dienst ${vmid} läuft nicht`, text: 'Er ist aus.', path: `/dienst/${vmid}`, ...extra
@@ -224,6 +224,19 @@ describe('Was die Startseite weiß', () => {
 		expect(absent('new-app-201-2.0', { services: [service({ update: { state: 'current' } })] })).toBe('gone');
 		expect(absent('node-pve-2', { online: false })).toBe('unsure');
 		expect(lookAtProblem({ title: 'Weg', hint: '', detail: '' }).absent('node-pve-2')).toBe('unsure');
+	});
+	it('meldet eine neue Version der App einmal, außer der Nutzer hat „Später“ gesagt', () => {
+		const own = (change: object = {}) =>
+			({ version: '0.7.0', newer: [{ version: '0.8.0', notes: '', helper: false }, { version: '0.7.1', notes: '', helper: true }], later: false, ...change }) as SelfUpdateView;
+		const found = (self: SelfUpdateView | null) => lookAtHome(home(), null, self).findings;
+		expect(found(own())).toEqual([
+			{ key: 'new-self-0.8.0', kind: 'newVersion', tone: 'info', title: 'ProxmoxManager 0.8.0 ist da', text: 'Installiert ist 0.7.0. Danach brauchen auch die Update-Helfer ein Update.', path: '/' }
+		]);
+		for (const nothing of [null, own({ later: true }), own({ newer: [] })]) expect(found(nothing)).toEqual([]);
+		expect(absent('new-self-0.8.0', {})).toBe('gone');
+		const update: Finding = { ...backup, kind: 'newUpdates', tone: 'info' };
+		expect(compose(found(own()), false)).toMatchObject({ tag: 'arrow_up', priority: 2, path: '/' });
+		expect(compose([...found(own()), update], true)).toMatchObject({ text: '2 Updates sind da.', path: '/' });
 	});
 	it('zählt jedes Backup einzeln', () => {
 		const services = [service({}), service({ vmid: 202, title: 'Immich' })];

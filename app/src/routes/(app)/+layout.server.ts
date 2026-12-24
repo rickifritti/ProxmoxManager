@@ -1,7 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import { getConfig } from '#lib/server/config.ts';
 import { demoScenarios } from '#lib/server/proxmox/demo.ts';
-import { getDemoScenario, isBulkActive, listOperations, loadHome } from '#lib/server/services/index.ts';
+import { getDemoScenario, isBulkActive, listOperations, loadHome, loadSelfUpdate } from '#lib/server/services/index.ts';
 import { toTheme } from '#lib/theme.ts';
 import type { LayoutServerLoad } from './$types';
 
@@ -19,6 +19,7 @@ export const load: LayoutServerLoad = async ({ locals, cookies }) => {
 			: 0,
 		operations: listOperations(),
 		bulkActive: isBulkActive(),
+		selfUpdate: loadSelfUpdate(),
 		tech: cookies.get('tech') === '1',
 		expert: cookies.get('expert') === '1',
 		demo: getConfig().demo

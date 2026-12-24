@@ -12,6 +12,10 @@ export class Control {
 	/** The service waiting for the confirmation of a hard stop */
 	confirming = $state<Target | null>(null);
 	searching = $state(false);
+	/** Whether the window for updating the app itself is open */
+	updatingSelf = $state(false);
+	/** The app is about to restart, so the pages must not ask it for fresh data. */
+	restarting = $state(false);
 	error = $state<string | null>(null);
 	readonly #csrf: () => string;
 

@@ -22,6 +22,7 @@ Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte ab
 | Speicher | Ein Speicher oder die Platte eines Dienstes wird voll | an |
 | Probleme bei Updates | Update fehlgeschlagen oder Zeitplan nicht gestartet | an |
 | Neue Updates | Für eine App oder das OS gibt es ein Update | aus |
+| Neue Version von ProxmoxManager | Einmal pro Version. Die App prüft das einmal am Tag | aus |
 | Zeitplan fertig | Geplante Updates haben alle geklappt | aus |
 
 - **Jedes Problem meldet sich einmal**, und noch einmal, wenn es schlimmer wird. Auf Wunsch auch, wenn es behoben ist.

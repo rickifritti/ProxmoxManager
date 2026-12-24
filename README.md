@@ -88,7 +88,9 @@ Hosts außerhalb des Clusters kennt ProxmoxManager nicht. Dort installierst du i
 
 ## Aktualisieren
 
-In der Konsole des Containers `proxmoxmanager`:
+Gibt es eine neue Version, steht es auf der Startseite. Klick auf „Update durchführen“, dann siehst du, was neu ist, und startest es mit „Jetzt updaten“. Von selbst installiert sich nichts.
+
+Bis v0.6.3 gibt es den Knopf noch nicht. Dann einmal in der Konsole des Containers `proxmoxmanager`:
 
 ```sh
 update

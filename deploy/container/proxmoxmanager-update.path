@@ -1,0 +1,6 @@
+[Unit]
+Description=ProxmoxManager: wartet auf den Knopf „Update durchführen“
+
+[Path]
+PathExists=/var/lib/proxmoxmanager/update-request
+Unit=proxmoxmanager-update.service

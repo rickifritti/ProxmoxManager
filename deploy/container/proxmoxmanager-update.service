@@ -1,0 +1,12 @@
+[Unit]
+Description=ProxmoxManager: auf das neueste Release bringen
+# The app can only ask for this. It has no say in what is installed.
+
+[Service]
+Type=oneshot
+RuntimeDirectory=proxmoxmanager-update
+RuntimeDirectoryPreserve=yes
+Environment=STATUS_FILE=/run/proxmoxmanager-update/status.json
+# The old status goes first, so that the app never takes it for the new one.
+ExecStartPre=/bin/rm -rf /run/proxmoxmanager-update/status.json /var/lib/proxmoxmanager/update-request
+ExecStart=/bin/sh /opt/proxmoxmanager/current/container/update.sh

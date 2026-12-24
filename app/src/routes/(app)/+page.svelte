@@ -10,6 +10,7 @@
 	import { getControl } from '#lib/control.svelte.ts';
 	import PowerIcon from '#lib/components/PowerIcon.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
+	import SelfUpdateBanner from '#lib/components/SelfUpdateBanner.svelte';
 	import ServiceCard from '#lib/components/ServiceCard.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
 	import type { AttentionItem, Service } from '#lib/types.ts';
@@ -45,6 +46,7 @@
 
 {#if !data.home.ok}
 	<ProblemCard problem={data.home.problem} large />
+	{#if data.selfUpdate}<SelfUpdateBanner info={data.selfUpdate} csrf={data.csrf} />{/if}
 {:else if home}
 	<section class="flex items-center gap-4">
 		{#if home.items.some((item) => item.tone === 'bad')}
@@ -67,6 +69,8 @@
 			</p>
 		</div>
 	</section>
+
+	{#if data.selfUpdate}<SelfUpdateBanner info={data.selfUpdate} csrf={data.csrf} />{/if}
 
 	{#if home.oldHelpers.length > 0}
 		<a class="card mt-6 block px-5 py-3.5 hover:bg-sunken/50" href={resolve('/(app)/einstellungen/update-helfer')}>

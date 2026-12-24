@@ -2,6 +2,18 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.7.0
+
+**Wichtig:** Für dieses Update brauchst du noch einmal die Konsole. Ab dem nächsten geht es per Klick.
+
+### Neu
+
+- **ProxmoxManager per Klick aktualisieren:** Die App schaut einmal am Tag nach einer neuen Version. Gibt es eine, steht es auf der Startseite. „Update durchführen“ zeigt, was neu ist, und danach jeden Schritt.
+- Muss danach auch der Update-Helfer aktualisiert werden, siehst du das vorher an einem orangen Ausrufezeichen.
+- **Push bei neuer Version:** Unter „Einstellungen“ > „Benachrichtigungen“ kannst du „Neue Version von ProxmoxManager“ einschalten.
+- Startet die neue Version nicht, kommt die alte wie bisher von selbst zurück.
+- Unter „Einstellungen“ ganz unten steht die installierte Version. Dort kannst du auch sofort nachsehen lassen.
+
 ## v0.6.3
 
 ### Geändert
