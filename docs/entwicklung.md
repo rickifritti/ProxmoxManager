@@ -91,7 +91,7 @@ Stand vom 24.12.2026 (v0.9.2). Dieser Abschnitt reicht, um in einem neuen Chat d
 | Seite „Update-Helfer“: beide Hosts aktualisieren, Helfer entfernen und neu anlegen | Ja, Cluster mit zwei Hosts |
 | Alte Update-Snapshots automatisch löschen | Ja, mit der Einstellung 1 Tag |
 | Snapshots von Updates unter „Backups“ | Ja |
-| Seite „Backups“ mit Ring, Zeitstrahl und Strichen pro Tag | Offen, nur in Tests und in der Demo geprüft |
+| Seite „Backups“ mit Ring, Zeitstrahl und Strichen pro Tag | Ja |
 | Neustart eines Containers nach einem OS-Update, Zurückrollen eines OS-Updates | Nicht gezielt geprüft |
 | Benachrichtigungen über ntfy: Einrichten, Testnachricht, Meldung bei einem echten Ausfall | Ja |
 | Zuverlässiger Push über längere Zeit | Bisher ja, mehrere Meldungen angekommen (Stand 23.12.2026) |
