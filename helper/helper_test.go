@@ -30,7 +30,7 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-// fakeHost replaces pct, vzdump, lvs and pvesm with scripts. They note every
+// fakeHost replaces pct, vzdump, lvs, pvesm and apt with scripts. They note every
 // call and answer from files, so a test can change what the "host" says.
 type fakeHost struct {
 	t   *testing.T
@@ -101,13 +101,14 @@ func newFakeHost(t *testing.T) *fakeHost {
 	}
 	config := Config{OwnVMID: 150, Token: testToken, AppIP: netip.MustParseAddr("192.0.2.1")}
 	h.api = newAPI(t.Context(), config, store, h.runner())
+	h.api.jobs.host.root = filepath.Join(h.dir, "root")
 	h.api.jobs.verifyLimit, h.api.jobs.verifyEvery = 50*time.Millisecond, 10*time.Millisecond
 	return h
 }
 
 func (h *fakeHost) runner() Runner {
 	paths := map[string]string{}
-	for _, name := range []string{"pct", "lvs", "pvesm", "vzdump"} {
+	for _, name := range []string{"pct", "lvs", "pvesm", "vzdump", "apt-get", "apt-cache", "dpkg-query"} {
 		paths[name] = filepath.Join(h.dir, name)
 	}
 	return Runner{paths}
@@ -826,7 +827,7 @@ func TestConfig(t *testing.T) {
 	}
 }
 
-func TestRunnerKnowsOnlyFourPrograms(t *testing.T) {
+func TestRunnerKnowsOnlyItsPrograms(t *testing.T) {
 	t.Parallel()
 	if _, err := hostRunner().Output(t.Context(), "sh", "-c", "true"); err == nil {
 		t.Error("Andere Programme dürfen nicht starten")

@@ -20,6 +20,7 @@ ProxmoxManager läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac un
 > **Updates gehen nur in Containern (LXC), nicht in VMs.**
 > - **App-Updates:** nur bei Containern aus den [Proxmox VE Community Scripts](https://community-scripts.org)
 > - **OS-Updates:** bei allen Containern mit Debian oder Ubuntu, auch ohne Community Scripts
+> - **Proxmox-Hosts:** Die App zeigt, was wartet. Aktualisieren musst du sie selbst
 
 > **Stand:** frühe Testversion, im Einsatz auf einem echten Cluster mit zwei Hosts. Probiere Updates zuerst an einem unwichtigen Container.
 

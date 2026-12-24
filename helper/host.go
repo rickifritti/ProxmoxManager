@@ -13,6 +13,8 @@ import (
 // Host reads what the update needs to know about this Proxmox host.
 type Host struct {
 	run Runner
+	// root is where the files of the host lie. Empty except in tests.
+	root string
 }
 
 func validVMID(vmid int) bool { return vmid >= 100 && vmid <= 999_999_999 }

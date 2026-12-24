@@ -3,6 +3,7 @@ import type {
 	BackupChoice,
 	BackupInfo,
 	BulkRun,
+	ClusterNode,
 	FailedJob,
 	Forecast,
 	Guest,
@@ -11,6 +12,7 @@ import type {
 	HelpersView,
 	HistoryPoint,
 	HistoryRange,
+	HostUpdate,
 	Job,
 	NodeDetails,
 	NodeInterface,
@@ -128,7 +130,7 @@ let demoHelper: ReturnType<typeof createDemoHelper> | undefined;
 /** Used until the first helper is installed. */
 const noHelper: HelperSource = (() => {
 	const missing = () => Promise.reject(new HelperError('missing', 'HELPERS ist leer'));
-	return { has: () => false, address: () => null, build: missing, containers: missing, systems: missing, containerLog: missing, jobs: missing, log: missing, start: missing };
+	return { has: () => false, address: () => null, build: missing, containers: missing, systems: missing, hostSystem: missing, containerLog: missing, jobs: missing, log: missing, start: missing };
 })();
 
 let updates: Updates | undefined;
@@ -151,14 +153,29 @@ function getUpdates(): Updates {
 }
 
 let vulnerabilities: Vulnerabilities | undefined;
+function getVulnerabilities(): Vulnerabilities {
+	getSource();
+	return (vulnerabilities ??= createVulnerabilities(getDb(), demo ? demoWeb : fetch));
+}
+
+/** The packages that wait on the Proxmox hosts themselves. `withSecurity` asks OSV.dev, see loadSecurity. */
+export function loadHostUpdates(nodes: ClusterNode[], withSecurity: boolean): HostUpdate[] {
+	return nodes
+		.map(({ name, online }): HostUpdate => {
+			if (!online) return { name, os: { state: 'unknown', reason: 'Der Host ist offline.', enterprise: false }, restart: false, security: null };
+			const { os, restart, raw } = getUpdates().hostOs(name);
+			return { name, os, restart, security: withSecurity && raw && os.state === 'available' ? getVulnerabilities().view(raw) : null };
+		})
+		.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
+}
+
 /** The security holes that the waiting packages close, by VMID. This asks OSV.dev, so only call it for someone who has switched it on. */
 export function loadSecurity(services: Service[]): Record<number, SecurityInfo> {
-	getSource();
-	vulnerabilities ??= createVulnerabilities(getDb(), demo ? demoWeb : fetch);
+	const { view } = getVulnerabilities();
 	return Object.fromEntries(
 		services.flatMap((service) => {
 			const system = service.os?.state === 'available' ? getUpdates().system(service) : undefined;
-			return system ? [[service.vmid, vulnerabilities!.view(system)]] : [];
+			return system ? [[service.vmid, view(system)]] : [];
 		})
 	);
 }

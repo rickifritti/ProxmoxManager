@@ -14,7 +14,7 @@ Es gibt zwei Arten von Updates, jede mit eigenem Reiter unter „Updates“:
 | **Apps** | die App im Container, zum Beispiel n8n | aus den Community Scripts, erkennbar am Tag `community-script` |
 | **OS** | die Pakete von Debian oder Ubuntu darunter | alle mit Debian oder Ubuntu, auch ohne Community Scripts |
 
-VMs, die Proxmox-Hosts und den Container `proxmoxmanager` selbst aktualisierst du von Hand. Alpine geht nur bei „Apps“.
+VMs aktualisierst du von Hand, die [Proxmox-Hosts](#proxmox-hosts) auch. Für ProxmoxManager selbst gibt es einen Knopf auf der Startseite. Alpine geht nur bei „Apps“.
 
 ## Apps
 
@@ -56,7 +56,25 @@ Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein
 - **Der Score ist kein Urteil über deinen Container.** Er sagt nicht, ob die Lücke dich dort wirklich trifft.
 - **Was nach draußen geht:** Namen und Versionen der Pakete an [OSV.dev](https://osv.dev), eine offene Datenbank von Google. Namen und Adressen deiner Container nicht. Ist die Ansicht aus, wird nichts abgefragt.
 - **Lücken im Kernel** zählen nicht mit, weil Container den Kernel vom Host nutzen.
+- **Hosts:** Auch bei den [Proxmox-Hosts](#proxmox-hosts) siehst du die Lücken, außer bei Paketen von Proxmox.
 - **Nur OS:** Für die Apps selbst gibt es keine vergleichbar vollständige Quelle.
+
+## Proxmox-Hosts
+
+<img src="bilder/hosts.png" width="640" alt="Abschnitt Proxmox-Hosts: ein Host mit Updates, einer mit offenem Neustart, einer unbekannt">
+
+Unter „Updates“ > „OS“ steht unterhalb der Container, was auf den Hosts wartet. **ProxmoxManager zeigt es nur an.** Zeitpläne und „Alle auswählen“ fassen die Hosts nie an.
+
+| Beim Host steht | Bedeutung |
+|---|---|
+| **Bitte selbst machen** | Es warten Updates. „So aktualisierst du einen Host“ zeigt die Schritte und den Befehl |
+| **Neustart offen** | Ein neuer Kernel ist installiert, läuft aber erst nach einem Neustart |
+| **Grüner Haken** | Aktuell |
+| **Nicht alle Paketquellen haben geantwortet** | Unbekannt, ob etwas fehlt. Oft ist es die Enterprise-Quelle ohne Abo |
+
+- **Ein Host nach dem anderen:** Beim Neustart sind alle Dienste auf ihm kurz weg.
+- **Profi-Ansicht:** Sie zeigt auch hier die geschlossenen Lücken, aber nur für Pakete von Debian. Für die Pakete von Proxmox und den Kernel steht dort „Unbekannt“.
+- **Wie aktuell ist das?** Der Helfer schaut alle 6 Stunden nach, und sofort, wenn du auf dem Host etwas installiert hast.
 
 ## Vorher sichern und zurückrollen
 

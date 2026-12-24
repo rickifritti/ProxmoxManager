@@ -59,6 +59,39 @@ test('Profi-Ansicht zeigt die geschlossenen Lücken', async ({ page }) => {
 	await expect(page.getByText(/Lücken, höchster Score/)).toHaveCount(0);
 });
 
+test('Proxmox-Hosts stehen unten, nur zum Ansehen', async ({ page }) => {
+	await open(page);
+	const hosts = page.getByRole('region', { name: 'Proxmox-Hosts' });
+	const row = (name: string) => hosts.getByRole('listitem').filter({ hasText: name });
+	await expect(row('pve-1')).toContainText('Bitte selbst machen');
+	await expect(row('pve-1')).toContainText(/Debian 13 · 18 Pakete, davon 5 Sicherheitsupdates/);
+	await expect(row('pve-1')).toContainText('Ein neuer Kernel ist dabei.');
+	await expect(row('pve-2')).toContainText('Neustart offen');
+	await expect(row('pve-3')).toContainText('Nicht alle Paketquellen des Hosts haben geantwortet.');
+	await expect(row('pve-3')).toContainText('No-Subscription');
+	await expect(hosts.getByRole('checkbox')).toHaveCount(0);
+	await expect(hosts.getByText(/Lücken/)).toHaveCount(0);
+	await hosts.getByText('So aktualisierst du einen Host').click();
+	await expect(hosts.getByRole('region', { name: 'Befehl zum Aktualisieren des Hosts' })).toHaveText('apt update && apt full-upgrade');
+	await expectNoSidewaysScroll(page);
+	await page.getByRole('link', { name: /^Apps/ }).click();
+	await expect(hosts).toHaveCount(0);
+
+	await setExpertView(page, true);
+	await expect(row('pve-1')).toContainText('Schließt 11 Lücken, höchster Score 9,8. Bei 5 Paketen unbekannt');
+	await expect(row('pve-1')).toContainText('1 wird schon ausgenutzt');
+	await expectNoSidewaysScroll(page);
+	await setExpertView(page, false);
+	await chooseScenario(page, 'old-helper');
+	await page.goto('/updates?art=os');
+	await expect(row('pve-2')).toContainText('Dafür ist der Update-Helfer zu alt.');
+	await expect(row('pve-3')).toContainText('Dafür fehlt der Update-Helfer auf dem Host.');
+	await chooseScenario(page, 'node-offline');
+	await page.goto('/updates?art=os');
+	await expect(row('pve-3')).toContainText('Der Host ist offline.');
+	await chooseScenario(page, 'healthy');
+});
+
 test('OS-Update eines Containers, danach zurückrollen', async ({ page }) => {
 	test.setTimeout(90_000);
 	await open(page);

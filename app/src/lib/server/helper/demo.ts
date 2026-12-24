@@ -1,6 +1,6 @@
 import type { HelperJob, JobState, JobStep } from '../../types.ts';
 import type { DemoHost, DemoScenario } from '../proxmox/demo.ts';
-import { HelperError, type HelperContainer, type HelperOrder, type HelperPackage, type HelperSource, type HelperSystem } from './source.ts';
+import { HelperError, type HelperContainer, type HelperHostSystem, type HelperOrder, type HelperPackage, type HelperSource, type HelperSystem } from './source.ts';
 
 interface DemoApp {
 	node: string;
@@ -68,6 +68,27 @@ const systems: Record<number, Partial<HelperSystem>> = {
 	},
 	303: { name: 'Ubuntu 24.04', error: 'sources' },
 	304: { supported: false }
+};
+
+/** Packages that Proxmox builds itself */
+const proxmox = (before: string | null, after: string, ...names: string[]): HelperPackage[] =>
+	names.map((name) => ({ name, from: before, to: after, security: false, foreign: true, source: null, sourceFrom: null, sourceTo: null }));
+
+/** Waiting packages of the hosts. A host that is missing here is up to date. */
+const hostSystems: Record<string, Partial<HelperHostSystem>> = {
+	'pve-1': {
+		list: [
+			...basics, ...openssl, ...curl('curl', 'libcurl4t64'),
+			...from('sudo', '1.9.16p2-2', '1.9.16p2-3+deb13u1', ['sudo'], true),
+			...proxmox('9.1.1', '9.1.4', 'pve-manager'),
+			...proxmox('6.0.18', '6.1.0', 'pve-container'),
+			...proxmox('10.1.2-3', '10.1.2-5', 'pve-qemu-kvm'),
+			...proxmox('6.17.2-1', '6.17.4-1', 'proxmox-kernel-6.17'),
+			...proxmox(null, '6.17.4-1', 'proxmox-kernel-6.17.4-1-pve-signed')
+		]
+	},
+	'pve-2': { restart: true },
+	'pve-3': { error: 'sources', incomplete: true, enterprise: true }
 };
 
 /** Stands in for GitHub. A missing entry means that it cannot be compared. */
@@ -302,6 +323,20 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 						...own
 					};
 				});
+		},
+		async hostSystem(node) {
+			check(node);
+			if (getScenario() === 'old-helper' && node === 'pve-2') throw new HelperError('refused', '404', 'outdated');
+			const own = hostSystems[node] ?? {};
+			const list = own.list ?? [];
+			return {
+				supported: true, name: 'Debian 13', error: null, checkedAt: now() - 3_600, incomplete: false, enterprise: false, restart: false,
+				packages: list.length,
+				security: list.filter((entry) => entry.security).length,
+				other: [],
+				...own,
+				list
+			};
 		},
 		async containerLog(node, vmid) {
 			check(node);

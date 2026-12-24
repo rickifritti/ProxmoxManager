@@ -69,7 +69,7 @@ export const kindText: Record<UpdateKind, string> = { app: 'Apps', os: 'OS' };
 
 const packagesText = (count: number) => (count === 1 ? '1 Paket' : `${count} Pakete`);
 /** For example "Debian 13 · 14 Pakete, davon 3 Sicherheitsupdates" */
-export function osText(info: Extract<OsInfo, { state: 'available' }>): string {
+export function osText(info: Pick<Extract<OsInfo, { state: 'available' }>, 'name' | 'packages' | 'security'>): string {
 	const security = info.security === 0 ? '' : info.security === 1 ? ', davon 1 Sicherheitsupdate' : `, davon ${info.security} Sicherheitsupdates`;
 	return `${info.name} · ${packagesText(info.packages)}${security}`;
 }

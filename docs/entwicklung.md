@@ -74,7 +74,7 @@ npm run build && node scripts/website-shots.mjs
 
 ## Stand und nächste Schritte
 
-Stand vom 24.12.2026 (v0.7.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 24.12.2026 (v0.8.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -86,6 +86,7 @@ Stand vom 24.12.2026 (v0.7.0). Dieser Abschnitt reicht, um in einem neuen Chat d
 | ProxmoxManager per Klick aktualisieren | Offen, nur in Tests und in der Demo geprüft |
 | Balken und Schritte bei laufenden Updates | Ja |
 | Profi-Ansicht mit Sicherheitslücken | Ja |
+| Updates der Proxmox-Hosts anzeigen | Offen, nur in Tests und in der Demo geprüft |
 | Automatisch zurückrollen nach einem geplanten Update | Offen, nur in Tests und in der Demo geprüft |
 | Seite „Update-Helfer“: beide Hosts aktualisieren, Helfer entfernen und neu anlegen | Ja, Cluster mit zwei Hosts |
 | Alte Update-Snapshots automatisch löschen | Ja, mit der Einstellung 1 Tag |
@@ -153,6 +154,8 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 - **Aktuell nur bei voller Antwort:** Fehlt eine Paketquelle, ist der Stand unbekannt.
 - **Neustart** nur, wenn das System ihn verlangt oder laufende Programme noch ersetzte Bibliotheken nutzen.
 - **Profi-Ansicht:** Geschlossen ist, was OSV.dev für die alte Version nennt und für die neue nicht mehr. OSV kennt nur Quellpakete, deshalb liefert der Helfer sie mit (`list` in `/v1/systems`). Fehlt etwas, heißt es „unbekannt“, nie „keine Lücke“.
+- **Proxmox-Hosts:** `helper/hostsystem.go` (`/v1/host`), Anzeige in `HostUpdates.svelte`. Der Helfer ruft dafür `apt-get update`, `apt-get -s dist-upgrade`, `apt-cache` und `dpkg-query` auf, ohne Shell. Einen Auftrag zum Installieren gibt es absichtlich nicht.
+- **„Neustart offen“** heißt: In `/boot` liegt ein neuerer Proxmox-Kernel als der laufende. Ist einer mit `proxmox-boot-tool` festgelegt, bleibt es still.
 - **Ein echtes `apt`** prüft nur der Test auf GitHub (`TestCheckOnARealSystem`), auf dem Mac läuft er nicht.
 
 ### So arbeitet die Seite „Netzwerk“

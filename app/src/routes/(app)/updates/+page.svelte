@@ -7,6 +7,7 @@
 	import { enhance } from '$app/forms';
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import HostUpdates from '#lib/components/HostUpdates.svelte';
 	import BulkRunCard from '#lib/components/BulkRunCard.svelte';
 	import SecurityDetails from '#lib/components/SecurityDetails.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
@@ -200,6 +201,8 @@
 			{/if}
 		</form>
 	{/if}
+
+	{#if data.hostUpdates.length > 0}<HostUpdates hosts={data.hostUpdates} />{/if}
 
 	{#if data.snapshots.length > 0 && !active}
 		<section class="mt-8" aria-labelledby="snapshots">

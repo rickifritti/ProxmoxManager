@@ -273,6 +273,27 @@ export type OsInfo =
 	| { state: 'current'; name: string; checkedAt: number }
 	| { state: 'unknown'; reason: string };
 
+/** Waiting packages of a Proxmox host. The app only shows them, it never updates a host. */
+export type HostOs =
+	| { state: 'checking' }
+	/** The helper is too old to look */
+	| { state: 'outdated' }
+	/** `enterprise`: the source of Proxmox that needs a subscription did not answer */
+	| { state: 'unknown'; reason: string; enterprise: boolean }
+	/** `kernel`: a new one is part of it. `incomplete`: there may be more packages. */
+	| { state: 'available'; name: string; packages: number; security: number; kernel: boolean; incomplete: boolean; enterprise: boolean }
+	/** `checkedAt` in Unix time in seconds */
+	| { state: 'current'; name: string; checkedAt: number };
+
+export interface HostUpdate {
+	name: string;
+	os: HostOs;
+	/** A newer kernel is installed, but the host still runs with the old one */
+	restart: boolean;
+	/** null: not asked for, or nothing waits */
+	security: SecurityInfo | null;
+}
+
 /** A known security hole that an update closes */
 export interface ClosedHole {
 	/** For example CVE-2025-15467 */

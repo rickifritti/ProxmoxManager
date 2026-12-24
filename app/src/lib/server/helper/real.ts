@@ -2,7 +2,7 @@ import { Agent, request } from 'node:https';
 import type { BackupChoice, HelperJob, JobState, JobStep } from '../../types.ts';
 import type { HelperConfig } from '../config.ts';
 import { isCertificateError } from '../proxmox/client.ts';
-import { HelperError, type HelperContainer, type HelperPackage, type HelperSource, type HelperSystem, type LogChunk } from './source.ts';
+import { HelperError, type HelperContainer, type HelperHostSystem, type HelperPackage, type HelperSource, type HelperSystem, type LogChunk } from './source.ts';
 
 const MAX_BODY_BYTES = 5 * 1024 * 1024;
 
@@ -78,6 +78,19 @@ function parseSystem(row: Raw): HelperSystem {
 		list: Array.isArray(row.list) ? row.list.filter(isRaw).map(parsePackage) : null,
 		error: text(row.error),
 		checkedAt: Number(row.checkedAt) || null
+	};
+}
+
+function parseHostSystem(row: unknown): HelperHostSystem {
+	if (!isRaw(row)) throw new HelperError('other', 'Unerwartete Antwort');
+	const system = parseSystem(row);
+	return {
+		...system,
+		// Here the helper always knows the list. It leaves it out if nothing waits.
+		list: system.list ?? [],
+		incomplete: row.incomplete === true,
+		enterprise: row.enterprise === true,
+		restart: row.restart === true
 	};
 }
 
@@ -169,6 +182,7 @@ export function createRealHelper({ urls, token, ca }: HelperConfig): HelperSourc
 		containers: async (node) => rows(await send(node, '/v1/containers', undefined, 120_000)).map(parseContainer),
 		systems: async (node, wait) =>
 			rows(await send(node, `/v1/systems${wait ? '?wait=1' : ''}`, undefined, wait ? 10 * 60_000 : 30_000)).map(parseSystem),
+		hostSystem: async (node) => parseHostSystem(await send(node, '/v1/host')),
 		containerLog: async (node, vmid) => {
 			const answer = await send(node, `/v1/containers/${vmid}/log`, undefined, 30_000);
 			if (!isRaw(answer) || typeof answer.text !== 'string') throw new HelperError('other', 'Unerwartete Antwort');

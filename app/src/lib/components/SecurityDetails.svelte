@@ -6,7 +6,7 @@
 	import { closedHoles, packageCount, scoreText, securityText, severity } from '#lib/security.ts';
 	import type { ClosedHole, PackageChange, SecurityInfo } from '#lib/types.ts';
 
-	let { info, title }: { info: SecurityInfo; title: string } = $props();
+	let { info, title, host = false }: { info: SecurityInfo; title: string; /** The packages of a Proxmox host, not of a container */ host?: boolean } = $props();
 
 	/** More than this per package is folded away. */
 	const FIRST = 5;
@@ -53,11 +53,14 @@
 				{/each}
 				{#if unknown.length + without.length > 0}
 					<div>
-						{#if unknown.length > 0}{@render others('Unbekannt', unknown)}{/if}
+						{#if unknown.length > 0}
+							{#if host}<p class="text-soft">Für Pakete von Proxmox, auch für den Kernel, gibt es hier keine Daten. Aktualisiere sie trotzdem.</p>{/if}
+							{@render others('Unbekannt', unknown)}
+						{/if}
 						{#if without.length > 0}{@render others('Ohne bekannte Lücken', without)}{/if}
 					</div>
 				{/if}
-				{#if kernel.length > 0}<p class="text-soft wrap-anywhere">Zählt hier nicht: {kernel.map((change) => change.title).join(', ')}. Container nutzen den Kernel vom Host.</p>{/if}
+				{#if kernel.length > 0}<p class="text-soft wrap-anywhere">Zählt hier nicht: {kernel.map((change) => change.title).join(', ')}. {host ? 'Der Host nutzt den Kernel von Proxmox.' : 'Container nutzen den Kernel vom Host.'}</p>{/if}
 				{#if info.missing > 0}<p class="text-soft">{info.missing} weitere Pakete sind hier nicht aufgeführt.</p>{/if}
 			</div>
 		</details>

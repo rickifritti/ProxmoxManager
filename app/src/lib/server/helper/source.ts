@@ -41,6 +41,16 @@ export interface HelperSystem {
 	checkedAt: number | null;
 }
 
+/** What a Proxmox host tells about its own packages */
+export interface HelperHostSystem extends Omit<HelperSystem, 'vmid'> {
+	/** A package source did not answer, so packages may be missing */
+	incomplete: boolean;
+	/** That was the source of Proxmox that needs a subscription */
+	enterprise: boolean;
+	/** A newer kernel is installed than the one that is running */
+	restart: boolean;
+}
+
 export type HelperOrder =
 	| { type: 'update'; kind?: Extract<UpdateKind, 'os'>; vmid: number; backup: BackupChoice; storage?: string; poolLimit: number; checkUrl?: string; autoRollback?: true; ref?: string }
 	| { type: 'rollback'; vmid: number; job: string; checkUrl?: string }
@@ -63,6 +73,8 @@ export interface HelperSource {
 	containers(node: string): Promise<HelperContainer[]>;
 	/** Answers at once with what is known, or with `wait` after looking into all containers. */
 	systems(node: string, wait: boolean): Promise<HelperSystem[]>;
+	/** The packages of the host itself. The helper can only look, never install them. */
+	hostSystem(node: string): Promise<HelperHostSystem>;
 	/** The last lines a running container has logged itself. Untrusted text. */
 	containerLog(node: string, vmid: number): Promise<string>;
 	jobs(node: string): Promise<HelperJob[]>;

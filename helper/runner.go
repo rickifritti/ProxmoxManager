@@ -25,6 +25,10 @@ func hostRunner() Runner {
 		"pvesm":  "/usr/sbin/pvesm",
 		"lvs":    "/usr/sbin/lvs",
 		"vzdump": "/usr/bin/vzdump",
+		// Only to look for packages that wait on the host
+		"apt-get":    "/usr/bin/apt-get",
+		"apt-cache":  "/usr/bin/apt-cache",
+		"dpkg-query": "/usr/bin/dpkg-query",
 	}}
 }
 

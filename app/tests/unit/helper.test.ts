@@ -65,6 +65,15 @@ describe('Anbindung des Helfers', () => {
 		answer = { status: 200, body: '[]' };
 		await expect(helper().containerLog('a', 101)).rejects.toMatchObject({ kind: 'other' });
 	});
+	it('liest die Pakete des Hosts, und ein alter Helfer kennt die Frage nicht', async () => {
+		answer = { status: 200, body: '{"vmid":0,"supported":true,"name":"Debian 13","packages":0,"security":0,"checkedAt":5,"incomplete":true,"restart":true}' };
+		expect(await helper().hostSystem('a')).toMatchObject({ name: 'Debian 13', list: [], checkedAt: 5, incomplete: true, enterprise: false, restart: true });
+		expect(requests).toMatchObject([{ method: 'GET', url: '/v1/host' }]);
+		answer = { status: 404, body: '404 page not found\n' };
+		await expect(helper().hostSystem('a')).rejects.toMatchObject({ code: 'outdated' });
+		answer = { status: 200, body: '[]' };
+		expect((await helper().hostSystem('a')).checkedAt).toBeNull();
+	});
 	it.each([[401, 'wrong_token', 'auth'], [403, 'wrong_address', 'auth'], [409, 'busy', 'refused'], [403, 'own_container', 'refused']])(
 		'ordnet %i %s als „%s“ ein',
 		async (status, code, kind) => {

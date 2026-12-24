@@ -2,6 +2,17 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.8.0
+
+**Wichtig:** Aktualisiere danach auf jedem Host den Update-Helfer. Den fertigen Befehl findest du unter „Einstellungen“ > „Update-Helfer“.
+
+### Neu
+
+- **Updates der Proxmox-Hosts:** Unter „Updates“ > „OS“ steht unter den Containern, wie viele Pakete auf jedem Host warten und ob ein neuer Kernel dabei ist. Aktualisieren musst du die Hosts selbst, eine kurze Anleitung mit Befehl steht darunter.
+- **Neustart offen:** Du siehst, wenn ein neuer Kernel schon installiert ist, der Host aber noch mit dem alten läuft.
+- **Sicherheitslücken der Hosts:** Mit der Profi-Ansicht siehst du auch hier, was das Update schließt. Für die Pakete von Proxmox selbst und den Kernel gibt es keine Daten.
+- Antwortet die Enterprise-Quelle ohne Abo nicht, steht dabei, wie du sie umstellst.
+
 ## v0.7.0
 
 **Wichtig:** Für dieses Update brauchst du noch einmal die Konsole. Ab dem nächsten geht es per Klick.

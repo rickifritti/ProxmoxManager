@@ -72,7 +72,7 @@ func newAPI(ctx context.Context, config Config, store *Store, run Runner) *API {
 		token: config.Token, appIP: config.AppIP, background: ctx,
 		inspections: map[int]inspected{}, systems: map[int]SystemInfo{},
 		jobs: &Jobs{
-			store: store, host: Host{run}, ownVMID: config.OwnVMID,
+			store: store, host: Host{run: run}, ownVMID: config.OwnVMID,
 			updateLimit: 65 * time.Minute, verifyLimit: 5 * time.Minute, verifyEvery: 3 * time.Second,
 		},
 	}

@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/ban-ts-comment */
+// @ts-nocheck A tool for the Mac, not part of the app
 // Takes the pictures for the website (folder "website") from the demo, together with the places that can be clicked.
 // Only on a Mac (sips writes the AVIF files): npm run build && node scripts/website-shots.mjs
 import { execFileSync, spawn } from 'node:child_process';

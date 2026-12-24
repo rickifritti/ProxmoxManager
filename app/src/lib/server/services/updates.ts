@@ -1,8 +1,8 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { isUpdatable, noUpdateReason } from '../../updates.ts';
-import type { AttentionItem, BackupChoice, BackupJob, Guest, HelperHost, Job, OsInfo, Problem, Service, StorageInfo, UpdateInfo, UpdateKind } from '../../types.ts';
+import type { AttentionItem, BackupChoice, BackupJob, Guest, HelperHost, HostOs, Job, OsInfo, Problem, Service, StorageInfo, UpdateInfo, UpdateKind } from '../../types.ts';
 import { getPoolLimit, setBackupChoice } from '../db/settings.ts';
-import { HelperError, type HelperOrder, type HelperSource, type HelperSystem, type LogChunk } from '../helper/source.ts';
+import { HelperError, type HelperHostSystem, type HelperOrder, type HelperSource, type HelperSystem, type LogChunk } from '../helper/source.ts';
 import { internalAddress } from './input.ts';
 import { explainHelperError, explainJob, leavesServiceDown } from './job-text.ts';
 import { Refused } from './power.ts';
@@ -86,6 +86,19 @@ interface HostState {
 	infos: Remembered<Map<number, UpdateInfo>>;
 	systems: Remembered<Map<number, { info: OsInfo | null; raw: HelperSystem }>>;
 	build: Remembered<{ build: string | null }>;
+	/** `raw` is null if the helper is too old to look at its host. */
+	own: Remembered<{ raw: HelperHostSystem | null }>;
+}
+
+const PROXMOX_KERNEL = /^(proxmox|pve)-kernel-\d/;
+
+function toHostOs(system: HelperHostSystem): HostOs {
+	const { name, packages, security, checkedAt, incomplete, enterprise } = system;
+	if (checkedAt === null) return { state: 'checking' };
+	if (system.error === 'sources') return { state: 'unknown', reason: 'Nicht alle Paketquellen des Hosts haben geantwortet.', enterprise };
+	if (system.error) return { state: 'unknown', reason: 'Der Host ließ sich nicht abfragen.', enterprise: false };
+	if (packages === 0) return { state: 'current', name, checkedAt };
+	return { state: 'available', name, packages, security, kernel: (system.list ?? []).some((entry) => PROXMOX_KERNEL.test(entry.name)), incomplete, enterprise };
 }
 
 function toOsInfo(system: HelperSystem): OsInfo | null {
@@ -119,7 +132,15 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 				);
 			}),
 			systems: new Remembered(SYSTEMS_TTL, () => loadSystems(node, false)),
-			build: new Remembered(BUILD_TTL, async () => ({ build: await helper.build(node) }))
+			build: new Remembered(BUILD_TTL, async () => ({ build: await helper.build(node) })),
+			own: new Remembered(SYSTEMS_TTL, async () => {
+				try {
+					return { raw: await helper.hostSystem(node) };
+				} catch (error) {
+					if (error instanceof HelperError && error.code === 'outdated') return { raw: null };
+					throw error;
+				}
+			})
 		};
 		hosts.set(node, state);
 		return state;
@@ -200,9 +221,10 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		/** Brings the jobs of all hosts up to date, but never blocks a page for long. */
 		async sync(nodes: string[]): Promise<void> {
 			const present = nodes.filter((node) => helper.has(node)).map(hostState);
-			for (const { infos, systems } of present) {
+			for (const { infos, systems, own } of present) {
 				void infos.refresh();
 				void systems.refresh();
+				void own.refresh();
 			}
 			await patiently(Promise.all(present.flatMap(({ jobs, build }) => [jobs.refresh(), build.refresh()])));
 		},
@@ -234,6 +256,16 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 			if (guest.status !== 'running') return { state: 'unknown', reason: 'Der Dienst läuft nicht.' };
 			if (systems?.problem) return { state: 'unknown', reason: `${systems.problem.title}.` };
 			return found ?? { state: 'checking' };
+		},
+		/** The packages of a Proxmox host itself */
+		hostOs(node: string): { os: HostOs; restart: boolean; raw: HelperHostSystem | null } {
+			const unknown = (reason: string): { os: HostOs; restart: boolean; raw: null } => ({ os: { state: 'unknown', reason, enterprise: false }, restart: false, raw: null });
+			if (!helper.has(node)) return unknown('Dafür fehlt der Update-Helfer auf dem Host.');
+			const known = hosts.get(node)?.own;
+			if (known?.problem) return unknown(`${known.problem.title}.`);
+			if (!known?.value) return { os: { state: 'checking' }, restart: false, raw: null };
+			const { raw } = known.value;
+			return raw ? { os: toHostOs(raw), restart: raw.restart, raw } : { os: { state: 'outdated' }, restart: false, raw };
 		},
 		/** The waiting packages as the helper reports them. Undefined: nothing is known yet. */
 		system: (guest: Pick<Guest, 'vmid' | 'node'>): HelperSystem | undefined => hosts.get(guest.node)?.systems.value?.get(guest.vmid)?.raw,

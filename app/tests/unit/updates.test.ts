@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getBackupChoice } from '../../src/lib/server/db/settings.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
 import { createDemoHelper, demoReleases } from '../../src/lib/server/helper/demo.ts';
-import { HelperError, type HelperSource } from '../../src/lib/server/helper/source.ts';
+import { HelperError, type HelperHostSystem, type HelperSource } from '../../src/lib/server/helper/source.ts';
 import { createDemoSource, type DemoHost, type DemoScenario } from '../../src/lib/server/proxmox/demo.ts';
 import { explainJob } from '../../src/lib/server/services/job-text.ts';
 import { toService } from '../../src/lib/server/services/health.ts';
@@ -138,6 +138,33 @@ describe('Versionen', () => {
 		expect(updates.info(await guest(103))).toEqual({ state: 'current', installed: '1.35.1' });
 		expect(updates.info(await guest(104))?.state).toBe('unknown');
 		expect(updates.info(await guest(304))).toMatchObject({ state: 'unknown', reason: expect.stringContaining('abgeschaltete') });
+	});
+});
+
+describe('Proxmox-Hosts', () => {
+	it('unterscheidet Updates, Neustart und unbekannt', async () => {
+		await vi.waitFor(() => expect(updates.hostOs('pve-1').os).toMatchObject({ state: 'available', packages: 18, security: 5, kernel: true, incomplete: false }));
+		expect(updates.hostOs('pve-2')).toMatchObject({ os: { state: 'current' }, restart: true });
+		expect(updates.hostOs('pve-3').os).toMatchObject({ state: 'unknown', enterprise: true });
+	});
+	it('nennt nie aktuell, was unklar ist', async () => {
+		const look = async (change: Partial<HelperHostSystem> | Error) => {
+			const spy = vi.spyOn(helper, 'hostSystem');
+			if (change instanceof Error) spy.mockRejectedValue(change);
+			else spy.mockResolvedValue({ supported: true, name: 'Debian 13', packages: 0, security: 0, other: [], list: [], error: null, checkedAt: 5, incomplete: false, enterprise: false, restart: false, ...change });
+			const fresh = createUpdates({ helper, releases: createDemoReleases({}), db, ownVmid: 100 });
+			expect(fresh.hostOs('pve-1').os.state).toBe('checking');
+			await fresh.sync(nodes);
+			return fresh.hostOs('pve-1').os;
+		};
+		expect((await look({})).state).toBe('current');
+		expect((await look({ checkedAt: null })).state).toBe('checking');
+		expect((await look({ error: 'sources' })).state).toBe('unknown');
+		expect((await look({ error: 'check' })).state).toBe('unknown');
+		expect((await look(new HelperError('refused', '404', 'outdated'))).state).toBe('outdated');
+		expect((await look(new HelperError('unreachable', 'weg'))).state).toBe('unknown');
+		scenario = 'no-helper';
+		expect(updates.hostOs('pve-1').os).toMatchObject({ state: 'unknown', reason: expect.stringContaining('fehlt') });
 	});
 });
 

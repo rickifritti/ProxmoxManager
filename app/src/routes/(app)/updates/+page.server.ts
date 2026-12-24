@@ -1,5 +1,5 @@
 import { fail } from '@sveltejs/kit';
-import { cancelBulk, dismissBulk, loadBulk, loadHome, loadSecurity, startBulk } from '#lib/server/services/index.ts';
+import { cancelBulk, dismissBulk, loadBulk, loadHome, loadHostUpdates, loadSecurity, startBulk } from '#lib/server/services/index.ts';
 import { noOsReason, noUpdateReason } from '#lib/updates.ts';
 import { parseBulk } from '#lib/server/services/input.ts';
 import { Refused } from '#lib/server/services/power.ts';
@@ -8,6 +8,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ url, cookies }) => {
 	const kind: UpdateKind = url.searchParams.get('art') === 'os' ? 'os' : 'app';
+	const expert = cookies.get('expert') === '1';
 	const home = await loadHome();
 	if (!home.ok) return { found: false as const, problem: home.problem };
 	return {
@@ -19,7 +20,8 @@ export const load: PageServerLoad = async ({ url, cookies }) => {
 			return reason ? [{ vmid: service.vmid, title: service.title, icon: service.icon, reason }] : [];
 		}),
 		// Off means that nothing is asked about security holes.
-		security: kind === 'os' && cookies.get('expert') === '1' ? loadSecurity(home.value.services) : null,
+		security: kind === 'os' && expert ? loadSecurity(home.value.services) : null,
+		hostUpdates: kind === 'os' ? loadHostUpdates(home.value.overview.nodes, expert) : [],
 		...(await loadBulk(home.value))
 	};
 };
