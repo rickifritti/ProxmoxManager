@@ -44,8 +44,8 @@
 {#key mounted}
 	<div class="mt-3" role="group" aria-label="Verlauf">
 		<div class="relative flex h-14">
-			<span class="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full opacity-40 blur-[6px]" style:background={beam}></span>
-			<span class="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full" style:background={beam}></span>
+			<span class="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full opacity-20 blur-[5px]" style:background={beam}></span>
+			<span class="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full opacity-75" style:background={beam}></span>
 			<TimelineLight {color} left={place(nights.indexOf(shown))} />
 			{#each nights as night (night.at)}
 				{const label = $derived(`${nameOf(night)}: ${text(night)}`)}

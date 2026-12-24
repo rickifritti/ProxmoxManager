@@ -74,7 +74,7 @@
 
 <svelte:head><title>Einstellungen · ProxmoxManager</title></svelte:head>
 
-<div class="mx-auto max-w-3xl">
+<div>
 	<h1 class="text-3xl font-semibold tracking-tight">Einstellungen</h1>
 
 	<section class="mt-6" aria-labelledby="look">

@@ -98,7 +98,7 @@
 
 <svelte:head><title>Updates · ProxmoxManager</title></svelte:head>
 
-<div class="mx-auto max-w-3xl">
+<div>
 {#if !data.found}
 	<ProblemCard problem={data.problem} large />
 {:else}
@@ -146,7 +146,7 @@
 			{#if current.length > 0}
 				<section class="mt-8" aria-labelledby="current">
 					<h2 id="current" class="section-title mb-3">{kind === 'os' ? 'OS ist aktuell' : 'Aktuell'}</h2>
-					<ul class="grid gap-2 sm:grid-cols-2">
+					<ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
 						{#each current as service (service.vmid)}
 							<li class="card relative flex items-center gap-3 px-4 py-3 transition-colors hover:border-soft/50">
 								<span class="text-soft"><ServiceIcon name={service.icon} size={22} /></span>

@@ -33,7 +33,7 @@
 
 <svelte:head><title>Benachrichtigungen · ProxmoxManager</title></svelte:head>
 
-<div class="mx-auto max-w-3xl">
+<div>
 	<a href={resolve('/(app)/einstellungen')} class="-ml-2 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-soft hover:bg-sunken">
 		<ArrowLeft size={18} aria-hidden="true" />Einstellungen
 	</a>

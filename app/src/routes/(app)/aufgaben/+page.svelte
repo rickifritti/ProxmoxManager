@@ -17,7 +17,7 @@
 {#if !data.home.ok}
 	<ProblemCard problem={data.home.problem} large />
 {:else}
-	<div class="mx-auto max-w-3xl">
+	<div>
 		<h1 class="text-3xl font-semibold tracking-tight">Aufgaben</h1>
 		{#each [{ title: 'Läuft gerade', list: running, empty: 'Im Moment ist nichts zu tun.' }, { title: 'Zuletzt', list: finished, empty: 'Noch keine Aufgaben.' }] as group (group.title)}
 			<section class="mt-8">

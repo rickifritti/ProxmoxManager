@@ -52,8 +52,8 @@
 	</div>
 
 	<div class="relative mt-1 h-14" bind:clientWidth={width}>
-		<span class="absolute top-1/2 left-0 h-2 -translate-y-1/2 rounded-full opacity-40 blur-[6px]" style:width={percent(NOW_AT)} style:background={beam}></span>
-		<span class="absolute top-1/2 left-0 h-[3px] -translate-y-1/2 rounded-full {schedule.enabled ? '' : 'opacity-60'}" style:width={percent(NOW_AT)} style:background={beam}></span>
+		<span class="absolute top-1/2 left-0 h-2 -translate-y-1/2 rounded-full opacity-20 blur-[5px]" style:width={percent(NOW_AT)} style:background={beam}></span>
+		<span class="absolute top-1/2 left-0 h-[3px] -translate-y-1/2 rounded-full {schedule.enabled ? 'opacity-75' : 'opacity-50'}" style:width={percent(NOW_AT)} style:background={beam}></span>
 		<span class="absolute top-1/2 right-0 border-t-2 border-dotted border-line {schedule.enabled ? '' : 'opacity-40'}" style:left={percent(NOW_AT)}></span>
 		<span class="glow absolute inset-y-2.5 w-[3px] -translate-x-1/2 rounded-full bg-accent" style:--glow="var(--accent)" style:left={percent(NOW_AT)}></span>
 		{#if shown}<TimelineLight color={outcomeColor[shown.run.outcome]} left={percent(shown.place)} />{/if}
@@ -72,13 +72,13 @@
 			</button>
 		{/each}
 		{#if running}
-			<span class="absolute top-1/2 size-6 -translate-1/2 animate-ping rounded-full bg-accent opacity-30 [animation-duration:2s]" style:left={percent(NOW_AT)}></span>
+			<span class="absolute top-1/2 size-6 -translate-1/2 animate-ping rounded-full bg-accent opacity-20 [animation-duration:2s]" style:left={percent(NOW_AT)}></span>
 			<span class="glow absolute top-1/2 grid size-6 -translate-1/2 place-items-center rounded-full bg-card" style:--glow="var(--accent)" style:left={percent(NOW_AT)}><Loader size={18} class="animate-spin text-accent" aria-hidden="true" /></span>
 		{/if}
 		{#each next as { at, place }, index (at)}
 			<span class="absolute top-1/2 grid -translate-1/2 place-items-center" style:left={percent(place)} title={formatRun(at, schedule.zone)}>
 				<!-- The next one breathes, the ones after it wait. -->
-				{#if index === 0 && !running}<span class="col-start-1 row-start-1 size-4 animate-ping rounded-full bg-accent opacity-25 [animation-duration:3s]"></span>{/if}
+				{#if index === 0 && !running}<span class="col-start-1 row-start-1 size-4 animate-ping rounded-full bg-accent opacity-15 [animation-duration:3s]"></span>{/if}
 				<span class="col-start-1 row-start-1 size-2.5 rounded-full border-2 bg-card {index === 0 ? 'border-accent' : 'border-soft/60'}"></span>
 			</span>
 		{/each}

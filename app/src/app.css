@@ -20,7 +20,7 @@
 	--bad-bg: light-dark(#fde8e8, #3a1a1c);
 	/* Something to do, but no alarm */
 	--notice: light-dark(#b84d00, #ff9a3d);
-	--glow-off: 45%;
+	--glow-off: 75%;
 	--shadow: light-dark(rgb(20 20 40 / 0.05), transparent);
 }
 :root[data-theme='light'] {
@@ -29,11 +29,11 @@
 :root[data-theme='dark'],
 :root[data-theme='green'] {
 	color-scheme: dark;
-	--glow-off: 10%;
+	--glow-off: 55%;
 }
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
-		--glow-off: 10%;
+		--glow-off: 55%;
 	}
 }
 /* The same dark design with another accent. A little more yellow than --good, so that it does not look like a status. */
@@ -203,7 +203,7 @@
 		position: relative;
 		isolation: isolate;
 		overflow: hidden;
-		border-color: color-mix(in oklab, var(--line), var(--glow) 30%);
+		border-color: color-mix(in oklab, var(--line), var(--glow) 18%);
 	}
 	.lit::before,
 	.lit::after {
@@ -213,10 +213,10 @@
 		z-index: -1;
 	}
 	.lit::before {
-		background: radial-gradient(32rem 18rem at 4rem 3rem, color-mix(in oklab, var(--glow), transparent 84%), transparent);
+		background: radial-gradient(32rem 18rem at 4rem 3rem, color-mix(in oklab, var(--glow), transparent 90%), transparent);
 	}
 	.lit::after {
-		background: radial-gradient(circle, color-mix(in oklab, var(--ink), transparent 86%) 0.75px, transparent 1px) 0 0 / 14px 14px;
+		background: radial-gradient(circle, color-mix(in oklab, var(--ink), transparent 91%) 0.75px, transparent 1px) 0 0 / 14px 14px;
 		mask-image: linear-gradient(to left, black, transparent 70%);
 	}
 	.section-title {

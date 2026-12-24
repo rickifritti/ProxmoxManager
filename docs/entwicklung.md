@@ -74,7 +74,7 @@ npm run build && node scripts/website-shots.mjs
 
 ## Stand und nächste Schritte
 
-Stand vom 24.12.2026 (v0.9.1). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 24.12.2026 (v0.9.2). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|

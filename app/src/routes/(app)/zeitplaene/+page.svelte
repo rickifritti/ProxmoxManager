@@ -45,7 +45,7 @@
 
 <svelte:head><title>Zeitpläne · ProxmoxManager</title></svelte:head>
 
-<div class="mx-auto max-w-3xl">
+<div>
 	<h1 class="text-3xl font-semibold tracking-tight">Zeitpläne</h1>
 	<p class="mt-1 text-soft">Updates, die von selbst laufen.</p>
 

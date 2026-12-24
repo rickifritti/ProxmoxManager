@@ -2,6 +2,18 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.9.2
+
+### Geändert
+
+- **Mehr Platz auf dem Mac:** Alle Seiten sind jetzt so breit wie das Menü. Beim Wechseln springt nichts mehr.
+- „Aktuell“ und „Ohne Backup gewollt“ stehen auf dem Mac zu dritt nebeneinander.
+- Bei „Backups“ und „Zeitpläne“ leuchtet alles etwas schwächer.
+
+### Behoben
+
+- In schmaleren Fenstern sitzt „Suchen“ jetzt rechts und nicht mehr direkt neben dem Logo.
+
 ## v0.9.1
 
 ### Geändert

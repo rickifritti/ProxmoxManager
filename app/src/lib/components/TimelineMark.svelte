@@ -16,7 +16,7 @@
 </script>
 
 <span class="grid place-items-center" style:--glow={outcomeColor[outcome]} aria-hidden="true">
-	{#if pulse}<span class="col-start-1 row-start-1 size-4 animate-ping rounded-full bg-(--glow) opacity-30 [animation-duration:2.5s]"></span>{/if}
+	{#if pulse}<span class="col-start-1 row-start-1 size-4 animate-ping rounded-full bg-(--glow) opacity-20 [animation-duration:2.5s]"></span>{/if}
 	<span class="glow col-start-1 row-start-1 grid place-items-center rounded-full border-(--glow) transition-all duration-200 group-hover:scale-125 {selected ? 'size-5.5 border-[3px] bg-card' : looks[outcome]}">
 		{#if selected}<span class="size-2 rounded-full bg-(--glow)"></span>
 		{:else if outcome === 'failed'}<X size={11} strokeWidth={4} class="text-card" />{/if}

@@ -183,11 +183,11 @@
 	});
 	finish('good');
 
-	/* Features: [screen, title, text, part of the Mac picture: left, top, width in percent, ratio, top of the iPhone picture] */
+	/* Features: [screen, title, text, part of the Mac picture: left, top, width in percent (0: the iPhone picture everywhere), ratio, top of the iPhone picture] */
 	const features = [
-		['zeitplaene', 'Zeitpläne mit Verlauf', 'Täglich, wöchentlich oder monatlich. Die Zeitachse zeigt jeden Lauf und den nächsten Termin.', 18, 24, 66, 1.75, 45.5],
-		['luecken', 'Sicherheitslücken im Blick', 'Die Profi-Ansicht zeigt, welche Lücken ein OS-Update schließt und welche schon ausgenutzt werden.', 18, 35.5, 66, 1.75, 9],
-		['backups', 'Backup-Ampel', 'Der Zeitstrahl zeigt die letzten 14 Tage. Was fehlgeschlagen oder zu alt ist, steht oben.', 18.5, 18, 63, 1.35, 16.5],
+		['zeitplaene', 'Zeitpläne mit Verlauf', 'Täglich, wöchentlich oder monatlich. Die Zeitachse zeigt jeden Lauf und den nächsten Termin.', 5.5, 12, 89, 1.75, 45.5],
+		['luecken', 'Sicherheitslücken im Blick', 'Die Profi-Ansicht zeigt, welche Lücken ein OS-Update schließt und welche schon ausgenutzt werden.', 5.5, 34.6, 66, 1.75, 9],
+		['backups', 'Backup-Ampel', 'Der Zeitstrahl zeigt die letzten 14 Tage. Was fehlgeschlagen oder zu alt ist, steht oben.', 0, 0, 0, 1.35, 16.5],
 		['speicher', 'Speicher mit Prognose', 'Du siehst, wann ein Speicher voll sein wird.', 35.8, 25.5, 30, 1.35, 56],
 		['suche', 'Suche, die auch handelt', '„jelly neu“ eintippen, Enter, Jellyfin startet neu.', 27, 10, 48, 1.35, 0]
 	];
@@ -214,7 +214,7 @@
 		const more = document.createElement('span');
 		more.textContent = text;
 		label.append(head, more);
-		button.append(label, crop('wide', 'mac', id, x, y, width, ratio, 0.625), crop('narrow', 'iphone', id, 0, phoneTop, 100, 1.15, 2));
+		button.append(label, width ? crop('wide', 'mac', id, x, y, width, ratio, 0.625) : crop('wide', 'iphone', id, 0, phoneTop, 100, ratio, 2), crop('narrow', 'iphone', id, 0, phoneTop, 100, 1.15, 2));
 		button.onclick = () => {
 			choose(-1);
 			if (id === 'suche') screen = 'start';

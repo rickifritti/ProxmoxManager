@@ -70,7 +70,7 @@
 {#if !data.home.ok}
 	<ProblemCard problem={data.home.problem} large />
 {:else if home}
-	<div class="mx-auto max-w-3xl">
+	<div>
 		<h1 class="text-3xl font-semibold tracking-tight">Backups</h1>
 
 		<section class="card lit mt-5 p-5 sm:p-6" aria-label="Stand" style:--glow={state.color}>
@@ -114,7 +114,7 @@
 		{#if exempt.length > 0}
 			<section class="mt-8" aria-labelledby="exempt">
 				<h2 id="exempt" class="section-title mb-3">Ohne Backup gewollt</h2>
-				<ul class="grid gap-2 sm:grid-cols-2">
+				<ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
 					{#each exempt as { service, info } (service.vmid)}
 						<li>
 							<a class="card flex items-center gap-3 px-4 py-3 transition-colors hover:border-soft/50" href={resolve('/(app)/dienst/[vmid=vmid]#backups', { vmid: String(service.vmid) })}>

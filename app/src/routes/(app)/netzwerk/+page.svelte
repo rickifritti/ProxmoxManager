@@ -34,7 +34,7 @@
 {#if data.problem}
 	<ProblemCard problem={data.problem} large />
 {:else if plan}
-	<div class="mx-auto max-w-3xl">
+	<div>
 		<h1 class="text-3xl font-semibold tracking-tight">Netzwerk</h1>
 		<p class="mt-1 text-soft">
 			{count(services, 'Dienst', 'Dienste')} in {count(plan.groups.length, 'Netz', 'Netzen')}{plan.hosts.length > 0 ? ` auf ${count(plan.hosts.length, 'Host', 'Hosts')}` : ''}
