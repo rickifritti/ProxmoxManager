@@ -103,7 +103,7 @@ test('OS-Update eines Containers, danach zurückrollen', async ({ page }) => {
 	await expectNoSidewaysScroll(page);
 	await page.goto('/backups');
 	const snapshots = page.getByRole('region', { name: 'Snapshots von Updates' });
-	await expect(snapshots).toContainText('vor-os-update-');
+	await expect(snapshots).toContainText('vor dem OS-Update');
 	await snapshots.getByRole('link', { name: 'Grafana' }).click();
 	const panel = page.locator('#update');
 	await expect(panel).toContainText('OS aktuell, Debian 13');

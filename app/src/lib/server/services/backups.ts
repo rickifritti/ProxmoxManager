@@ -203,16 +203,21 @@ export function createBackups({ source, db }: BackupsDeps) {
 		return state.loading;
 	}
 
-	function history(vmid: number): History {
-		// A VMID can be used again. What happened to an earlier guest does not count for the new one.
-		const created = db
+	/** A VMID can be used again. What happened to an earlier guest does not count for the new one. */
+	function createdAt(vmid: number): number {
+		const row = db
 			.prepare(`SELECT max(at) AS at FROM backup_results WHERE vmid = ? AND kind = 'created' AND ok = 1`)
 			.get(vmid) as { at: number | null };
+		return row.at ?? 0;
+	}
+
+	function history(vmid: number): History {
+		const created = createdAt(vmid);
 		const newest = db.prepare(
 			`SELECT at, ok, error FROM backup_results WHERE vmid = ? AND kind = ? AND at > ? AND ok >= ? ORDER BY at DESC LIMIT 1`
 		);
 		const find = (kind: 'backup' | 'snapshot', onlyOk = false): Attempt | null => {
-			const row = newest.get(vmid, kind, created.at ?? 0, onlyOk ? 1 : 0) as
+			const row = newest.get(vmid, kind, created, onlyOk ? 1 : 0) as
 				| { at: number; ok: number; error: string | null }
 				| undefined;
 			return row ? { at: row.at, ok: row.ok === 1, error: row.error } : null;
@@ -238,6 +243,20 @@ export function createBackups({ source, db }: BackupsDeps) {
 				running: guest.lock === 'backup',
 				now: seconds()
 			});
+		},
+		/** All backups of a guest since `since`, oldest first */
+		recent(vmid: number, since: number): Attempt[] {
+			const rows = db
+				.prepare(`SELECT at, ok, error FROM backup_results WHERE vmid = ? AND kind = 'backup' AND at > ? ORDER BY at`)
+				.all(vmid, Math.max(createdAt(vmid), since)) as { at: number; ok: number; error: string | null }[];
+			return rows.map((row) => ({ ...row, ok: row.ok === 1 }));
+		},
+		/** All jobs since `since` that did not even get to the first guest */
+		recentFailedJobs(since: number): FailedJob[] {
+			const rows = db
+				.prepare(`SELECT node, at, error FROM backup_tasks WHERE type = 'vzdump' AND bulk = 1 AND error IS NOT NULL AND at > ? ORDER BY at`)
+				.all(since) as { node: string; at: number; error: string }[];
+			return rows.map((row) => ({ ...row }));
 		},
 		/** Hosts whose latest job for several guests did not even get to the first one */
 		failedJobs(names: string[]): FailedJob[] {

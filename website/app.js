@@ -187,7 +187,7 @@
 	const features = [
 		['zeitplaene', 'Zeitpläne mit Verlauf', 'Täglich, wöchentlich oder monatlich. Die Zeitachse zeigt jeden Lauf und den nächsten Termin.', 18, 24, 66, 1.75, 45.5],
 		['luecken', 'Sicherheitslücken im Blick', 'Die Profi-Ansicht zeigt, welche Lücken ein OS-Update schließt und welche schon ausgenutzt werden.', 18, 35.5, 66, 1.75, 9],
-		['backups', 'Backup-Ampel', 'Was fehlgeschlagen oder zu alt ist, steht oben.', 18.5, 23, 62, 1.35, 25],
+		['backups', 'Backup-Ampel', 'Der Zeitstrahl zeigt die letzten 14 Tage. Was fehlgeschlagen oder zu alt ist, steht oben.', 18.5, 18, 63, 1.35, 16.5],
 		['speicher', 'Speicher mit Prognose', 'Du siehst, wann ein Speicher voll sein wird.', 35.8, 25.5, 30, 1.35, 56],
 		['suche', 'Suche, die auch handelt', '„jelly neu“ eintippen, Enter, Jellyfin startet neu.', 27, 10, 48, 1.35, 0]
 	];

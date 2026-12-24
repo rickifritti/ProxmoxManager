@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { backupReason, backupText, forecastText } from '../../src/lib/backups.ts';
+import { backupDays, backupNights, backupReason, backupText, forecastText } from '../../src/lib/backups.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
 import { createDemoSource, type DemoScenario } from '../../src/lib/server/proxmox/demo.ts';
 import { ProxmoxError } from '../../src/lib/server/proxmox/source.ts';
@@ -162,6 +162,13 @@ describe('Lesen der Protokolle', () => {
 		await backups.sync(['a']);
 		expect(backups.info(guest(101), true, 7, false)).toMatchObject({ tone: 'warn', last: null });
 	});
+	it('nennt die Backups der letzten Tage, aber keine von einem früheren Dienst', async () => {
+		tasks = [task({ vmid: 101, endedAt: now - 300 }), task({ upid: 'U2', type: 'vzcreate', vmid: 101, endedAt: now - 200 }), task({ upid: 'U3', vmid: 101, endedAt: now - 100, state: 'failed', result: 'x' }), task({ upid: 'U4', vmid: 102, endedAt: now - 5 * DAY })];
+		const backups = createBackups({ source, db });
+		await backups.sync(['a']);
+		expect(backups.recent(101, now - DAY)).toEqual([{ at: now - 100, ok: false, error: 'x' }]);
+		expect(backups.recent(102, now - DAY)).toEqual([]);
+	});
 	it('überspringt ein kaputtes Protokoll und merkt sich einen Ausfall', async () => {
 		tasks = [task(), task({ upid: 'U2' })];
 		logs = { U1: new ProxmoxError('other', '500'), U2: ok(102) };
@@ -185,6 +192,30 @@ describe('Lesen der Protokolle', () => {
 		};
 		expect(new Set(Object.values(await tones('healthy')))).toEqual(new Set(['good', 'off']));
 		expect(await tones('problems')).toMatchObject({ 202: 'bad', 205: 'warn', 201: 'good' });
+	});
+});
+
+describe('Punkte der letzten Tage', () => {
+	const at = (day: number, hour: number) => new Date(2026, 11, day, hour).getTime() / 1000;
+	const one = (day: number, hour: number, ok: boolean) => ({ at: at(day, hour), ok, error: ok ? null : 'No space left' });
+	it('fasst die Dienste zusammen und trennt „kein Backup“ von „unbekannt“', () => {
+		const row = (vmid: number, tries: ReturnType<typeof one>[], unsure = false) => ({ vmid, title: `D${vmid}`, tries, unsure });
+		const rows = [row(1, [one(24, 3, true), one(23, 3, false)]), row(2, [one(24, 3, false), one(23, 3, false)]), row(3, [one(22, 3, true)], true), row(4, [])];
+		const nights = backupNights(rows, [{ node: 'a', at: at(21, 3), error: 'x' }], new Date(2026, 11, 24, 12)).toReversed();
+		expect(nights.slice(0, 5).map(({ outcome }) => outcome)).toEqual(['partly', 'failed', 'ok', 'failed', 'nothing']);
+		expect(nights[0]).toMatchObject({ good: [{ vmid: 1 }], failed: [{ row: { vmid: 2 }, error: 'No space left' }], without: [{ vmid: 4 }], unsure: [{ vmid: 3 }], jobs: [] });
+		expect(nights[3]!.jobs).toHaveLength(1);
+	});
+	it('zeigt 14 Tage, und der letzte Versuch eines Tages zählt', () => {
+		const days = backupDays(
+			[one(24, 9, true), one(24, 3, false), one(23, 23, false), one(11, 0, true), one(10, 23, true)],
+			new Date(2026, 11, 24, 23, 30)
+		);
+		expect(days.map(({ last }) => last?.ok ?? null)).toEqual([true, ...Array<null>(11).fill(null), false, true]);
+	});
+	it('lässt bei der Zeitumstellung keinen Tag aus', () => {
+		const days = backupDays([], new Date(2026, 10, 1, 0, 30));
+		expect(new Set(days.map((day) => new Date(day.at * 1000).toDateString())).size).toBe(14);
 	});
 });
 

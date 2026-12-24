@@ -24,10 +24,14 @@ Den eigenen Container schaltet ProxmoxManager nie.
 
 ## Backups
 
-<img src="bilder/backups.png" width="640" alt="Seite Backups, fehlgeschlagene und zu alte stehen oben">
+<img src="bilder/backups.png" width="640" alt="Seite Backups mit Ring und Zeitstrahl, fehlgeschlagene und zu alte stehen oben">
 
 Die Ampel zeigt pro Dienst, ob und wann das letzte Backup geklappt hat. Was dich braucht, steht oben.
 
+- **Ring:** ein Stück pro Dienst. In der Mitte steht, wie viele gesichert sind.
+- **Zeitstrahl:** die letzten 14 Tage für alle Dienste zusammen. Tippe einen Tag an, dann siehst du, was geklappt hat, was nicht und warum.
+- **Striche beim Dienst:** einer pro Tag. Ein roter Strich mit Lücke heißt fehlgeschlagen, ein grauer Punkt heißt, dass für den Tag kein Backup gefunden wurde. Bei einem wöchentlichen Backup sind graue Punkte also normal.
+- **Snapshots von Updates** stehen unter den Diensten. Tippe einen an, um beim Dienst den Stand vor dem Update zurückzuholen.
 - **Gelb** wird sie nach 7 Tagen ohne erfolgreiches Backup. Die Zahl änderst du unter „Einstellungen“.
 - **Woher sie das weiß:** aus den Protokollen von Proxmox. Löschst du eine Backup-Datei später, merkt ProxmoxManager das nicht.
 

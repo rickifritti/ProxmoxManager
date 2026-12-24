@@ -133,8 +133,18 @@ test('Backup-Ampel zeigt das Schlimmste zuerst und erklärt es', async ({ page }
 	await login(page);
 	await page.getByRole('link', { name: 'Backups', exact: true }).filter({ visible: true }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Backups');
-	const rows = page.getByRole('list', { name: 'Dienste' }).getByRole('listitem');
+	await expect(page.getByRole('region', { name: 'Stand' })).toContainText('2 Dienste brauchen dich');
+	await expect(page.getByRole('img', { name: '12 von 14 Diensten gesichert' })).toBeVisible();
+	const timeline = page.getByRole('group', { name: 'Verlauf' });
+	await expect(timeline.getByRole('button')).toHaveCount(14);
+	await expect(timeline).toContainText('12 geklappt, 1 fehlgeschlagen');
+	await timeline.getByRole('button').nth(5).click();
+	await expect(timeline).toContainText('13 geklappt');
+	await expect(timeline).toContainText('Ohne Backup an dem Tag: Uptime Kuma');
+	const rows = page.getByRole('region', { name: 'Braucht dich' }).getByRole('listitem');
+	await expect(rows).toHaveCount(2);
 	await expect(rows.nth(0)).toContainText('Immich');
+	await expect(rows.nth(0).getByRole('img', { name: /^Letzte 14 Tage: an 1\d geklappt, an [12] fehlgeschlagen$/ })).toBeVisible();
 	await expect(rows.nth(0)).toContainText('gesperrt');
 	await expect(rows.nth(1)).toContainText('Zu alt');
 	await expectNoSidewaysScroll(page);
@@ -176,6 +186,7 @@ test('Prognose und Tage ohne Backup', async ({ page }) => {
 	await days.blur();
 	await expect(form.getByText('Gespeichert.')).toBeVisible();
 	await page.goto('/backups');
+	await expect(page.getByRole('region', { name: 'Gesichert' })).toBeVisible();
 	await expect(page.getByText('Zu alt')).toBeHidden();
 	await page.goto('/einstellungen');
 	await days.fill('7');

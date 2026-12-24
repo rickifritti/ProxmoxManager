@@ -277,7 +277,8 @@ export type OsInfo =
 export interface UpdateSnapshot {
 	vmid: number;
 	title: string;
-	name: string;
+	/** What was updated after it was made */
+	kind: UpdateKind;
 	/** Unix time in seconds */
 	deleteAt: number;
 	/** Why it could not be deleted */

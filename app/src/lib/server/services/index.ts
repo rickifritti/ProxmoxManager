@@ -1,4 +1,5 @@
 import type {
+	Attempt,
 	AttentionItem,
 	BackupChoice,
 	BackupInfo,
@@ -34,6 +35,7 @@ import type {
 } from '../../types.ts';
 import { networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
+import { BACKUP_DAYS } from '../../backups.ts';
 import { cached } from '../cache.ts';
 import { getConfig } from '../config.ts';
 import { getDb, openDatabase } from '../db/index.ts';
@@ -346,21 +348,13 @@ function scheduledResult(): HomeData['scheduled'] {
 	return run?.schedule && run.endedAt !== null ? { at: run.startedAt, text: resultText(run.items), kind: run.kind } : null;
 }
 
-let readSnapshots: ((vmid: number, node: string, type: Guest['type']) => Promise<Snapshot[]>) | undefined;
-
-/** The newest snapshot of each service. Services that cannot be asked are left out. */
-export async function loadNewestSnapshots(services: Service[]): Promise<Record<number, Snapshot | null>> {
-	readSnapshots ??= cached(60_000, (vmid: number, node: string, type: Guest['type']) => getSource().snapshots({ vmid, node, type }));
-	const found = await Promise.all(
-		services.map(async ({ vmid, node, type }) => {
-			try {
-				return [[vmid, (await readSnapshots!(vmid, node, type))[0] ?? null] as const];
-			} catch {
-				return [];
-			}
-		})
-	);
-	return Object.fromEntries(found.flat());
+/** The backups of the last days. One day more than is shown, because the day starts at another time in the browser. */
+export function loadRecentBackups(services: Service[]): { tries: Record<number, Attempt[]>; failedJobs: FailedJob[] } {
+	const since = Math.floor(Date.now() / 1000) - (BACKUP_DAYS + 1) * 86_400;
+	return {
+		tries: Object.fromEntries(services.map(({ vmid }) => [vmid, getBackups().recent(vmid, since)])),
+		failedJobs: getBackups().recentFailedJobs(since)
+	};
 }
 
 export interface Forecasts {
@@ -732,7 +726,7 @@ export function loadUpdateSnapshots(services: Service[]): { list: UpdateSnapshot
 		return withSnapshot(jobs).map((job) => ({
 			vmid: service.vmid,
 			title: service.title,
-			name: job.snapshot!,
+			kind: job.kind,
 			deleteAt: job.startedAt + days * 86_400,
 			problem: jobs.find((entry) => entry.type === 'cleanup' && entry.target === job.id)?.problem ?? null
 		}));

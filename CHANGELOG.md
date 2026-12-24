@@ -2,6 +2,19 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.9.0
+
+### Neu
+
+- **Seite „Backups“ im neuen Design:** Ein Ring zeigt auf einen Blick, wie viele Dienste gesichert sind.
+- **Zeitstrahl der letzten 14 Tage:** Tippe einen Tag an, dann siehst du, was geklappt hat, was fehlgeschlagen ist und warum.
+- **Verlauf für jeden Dienst:** Ein Strich pro Tag. So fällt auch auf, wenn ein Backup nur ab und zu klappt.
+
+### Geändert
+
+- Dienste, die dich brauchen, stehen in einem eigenen Abschnitt ganz oben.
+- „Ohne Backup gewollt“ und „Snapshots von Updates“ sind kürzer, die Erklärungen zur Ampel eingeklappt.
+
 ## v0.8.1
 
 ### Geändert

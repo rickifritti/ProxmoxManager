@@ -74,7 +74,7 @@ npm run build && node scripts/website-shots.mjs
 
 ## Stand und nächste Schritte
 
-Stand vom 24.12.2026 (v0.8.1). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 24.12.2026 (v0.9.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -90,6 +90,8 @@ Stand vom 24.12.2026 (v0.8.1). Dieser Abschnitt reicht, um in einem neuen Chat d
 | Automatisch zurückrollen nach einem geplanten Update | Offen, nur in Tests und in der Demo geprüft |
 | Seite „Update-Helfer“: beide Hosts aktualisieren, Helfer entfernen und neu anlegen | Ja, Cluster mit zwei Hosts |
 | Alte Update-Snapshots automatisch löschen | Ja, mit der Einstellung 1 Tag |
+| Snapshots von Updates unter „Backups“ | Ja |
+| Seite „Backups“ mit Ring, Zeitstrahl und Strichen pro Tag | Offen, nur in Tests und in der Demo geprüft |
 | Neustart eines Containers nach einem OS-Update, Zurückrollen eines OS-Updates | Nicht gezielt geprüft |
 | Benachrichtigungen über ntfy: Einrichten, Testnachricht, Meldung bei einem echten Ausfall | Ja |
 | Zuverlässiger Push über längere Zeit | Bisher ja, mehrere Meldungen angekommen (Stand 23.12.2026) |
@@ -214,10 +216,12 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Prognose für den Speicher | `app/src/lib/server/services/forecast.ts` |
 | Texte und Gründe | `app/src/lib/backups.ts` |
 | Seite „Backups“ | `app/src/routes/(app)/backups/` |
+| Ring, Zeitstrahl und Striche | `app/src/lib/components/BackupRing.svelte`, `BackupTimeline.svelte`, `BackupDays.svelte` |
 
 - **Quelle sind die Protokolle von `vzdump`**, nicht die Backup-Dateien. Dafür reicht `Sys.Audit`.
 - **Jedes Protokoll wird einmal gelesen**, das Ergebnis bleibt 400 Tage in der Datenbank. Der erste Blick reicht 90 Tage zurück.
 - **Ungelesen heißt „unbekannt“**, nicht „kein Backup“.
+- **Der letzte Versuch eines Tages zählt**, im Zeitstrahl wie in den Strichen. Die Tage richten sich nach der Zeitzone des Browsers.
 - **Wird ein Dienst neu angelegt**, zählen ältere Backups mit derselben VMID nicht.
 - **Die Prognose** nimmt den Median des Wachstums der letzten 30 Tage, damit ein einzelner Sprung wenig ausmacht.
 
