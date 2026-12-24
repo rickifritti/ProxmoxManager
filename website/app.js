@@ -55,7 +55,7 @@
 			['luecken', null, 'Jede Lücke mit Score. Eine davon wird schon ausgenutzt.']]],
 		['Zeitplan mit Verlauf', [
 			['start', /^Zeitpläne$/, 'Öffne „Zeitpläne“.'],
-			['zeitplaene', null, 'Jeder Punkt ist ein Lauf: grün hat geklappt, rot ist fehlgeschlagen.']]],
+			['zeitplaene', null, 'Jeder Punkt ist ein Lauf: Grün hat geklappt, das rote Kreuz ist fehlgeschlagen.']]],
 		['Push aufs iPhone', [
 			['start', /^Einstellungen$/, 'Öffne oben rechts die Einstellungen.'],
 			['einstellungen', /^Benachrichtigungen/, 'Öffne „Benachrichtigungen“.'],

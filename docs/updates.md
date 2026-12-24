@@ -119,12 +119,12 @@ Unter jedem Zeitplan zeigt eine Zeitachse, wann er lief und wann er wieder dran 
 
 | Zeichen | Bedeutung |
 |---|---|
-| Grüner Punkt | Alles aktualisiert |
+| Grüner Ring | Alles aktualisiert |
 | Gelber Punkt | Nicht alles aktualisiert: Ein Container wurde übersprungen oder zurückgerollt, oder du musst das Update selbst machen |
-| Roter Punkt | Mindestens ein Update ist fehlgeschlagen |
+| Roter Punkt mit Kreuz | Mindestens ein Update ist fehlgeschlagen |
 | Kleiner grauer Punkt | Es gab nichts zu tun |
-| Gelber Ring | Nicht gestartet, zum Beispiel weil gerade ein Backup lief. Es wurde nichts verändert |
-| Grauer Ring hinter „jetzt“ | Nächster Termin |
+| Gelber Ring mit gepunktetem Rand | Nicht gestartet, zum Beispiel weil gerade ein Backup lief. Es wurde nichts verändert |
+| Ringe hinter „jetzt“ | Die nächsten Termine, der erste pulsiert leicht |
 
 Zu sehen sind bei täglichen Zeitplänen 2 Wochen, bei wöchentlichen 12 Wochen und bei monatlichen 1 Jahr. Löschst du einen Zeitplan, ist auch sein Verlauf weg.
 

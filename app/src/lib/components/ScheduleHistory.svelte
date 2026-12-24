@@ -4,9 +4,13 @@
 	import { formatMoment } from '#lib/format.ts';
 	import { axisOf, NOW_AT, outcomeOf, runsText, spread, upcoming } from '#lib/schedule-axis.ts';
 	import { formatRun } from '#lib/schedules.ts';
+	import { beamOf, outcomeColor } from '#lib/timeline.ts';
 	import type { Schedule, ScheduleRun, ScheduleRunItem } from '#lib/types.ts';
 	import { osResult } from '#lib/updates.ts';
 	import RunMark from './RunMark.svelte';
+	import TimelineDetail from './TimelineDetail.svelte';
+	import TimelineLight from './TimelineLight.svelte';
+	import TimelineMark from './TimelineMark.svelte';
 
 	let { schedule, runs, now, running }: { schedule: Schedule; runs: ScheduleRun[]; now: number; running: boolean } = $props();
 
@@ -23,6 +27,12 @@
 	const latest = $derived(`${newest?.id} ${running}`);
 	const shown = $derived(marks.find(({ run }) => run.id === chosen?.id && chosen.latest === latest) ?? (running ? undefined : marks.at(-1)));
 	const percent = (place: number) => `${(place * 100).toFixed(2)}%`;
+	/** The line begins with the first run and ends at the present. A run with nothing to do does not change its colour. */
+	const beam = $derived.by(() => {
+		const stops = marks.filter(({ run }) => run.outcome !== 'nothing').map(({ run, place }) => ({ color: outcomeColor[run.outcome], place: place / NOW_AT }));
+		const first = (marks[0]?.place ?? 0) / NOW_AT;
+		return beamOf(stops.length === 0 ? [] : [{ color: 'var(--line)', place: 0 }, { color: 'var(--line)', place: Math.max(0, first - 0.04) }, { ...stops[0]!, place: first }, ...stops]);
+	});
 	const axis = $derived(axisOf[schedule.repeat]);
 
 	const good = ({ state }: ScheduleRunItem) => state === 'done';
@@ -41,29 +51,36 @@
 		<p class="text-sm text-soft">{runsText(runs)}</p>
 	</div>
 
-	<div class="relative mt-2 h-11" bind:clientWidth={width}>
-		<span class="absolute top-1/2 left-0 h-0.5 -translate-y-1/2 rounded-full bg-line" style:width={percent(NOW_AT)}></span>
+	<div class="relative mt-1 h-14" bind:clientWidth={width}>
+		<span class="absolute top-1/2 left-0 h-2 -translate-y-1/2 rounded-full opacity-40 blur-[6px]" style:width={percent(NOW_AT)} style:background={beam}></span>
+		<span class="absolute top-1/2 left-0 h-[3px] -translate-y-1/2 rounded-full {schedule.enabled ? '' : 'opacity-60'}" style:width={percent(NOW_AT)} style:background={beam}></span>
 		<span class="absolute top-1/2 right-0 border-t-2 border-dotted border-line {schedule.enabled ? '' : 'opacity-40'}" style:left={percent(NOW_AT)}></span>
-		<span class="absolute inset-y-1.5 w-0.5 -translate-x-1/2 rounded-full bg-accent" style:left={percent(NOW_AT)}></span>
+		<span class="glow absolute inset-y-2.5 w-[3px] -translate-x-1/2 rounded-full bg-accent" style:--glow="var(--accent)" style:left={percent(NOW_AT)}></span>
+		{#if shown}<TimelineLight color={outcomeColor[shown.run.outcome]} left={percent(shown.place)} />{/if}
 
 		{#each marks as { run, place } (run.id)}
 			<button
 				type="button"
-				class="absolute inset-y-0 grid w-[18px] -translate-x-1/2 place-items-center rounded-md"
+				class="group absolute inset-y-0 grid w-[18px] -translate-x-1/2 place-items-center rounded-md"
 				style:left={percent(place)}
 				aria-pressed={shown?.run.id === run.id}
 				aria-label={name(run)}
 				title={name(run)}
 				onclick={() => (chosen = { id: run.id, latest })}
 			>
-				<RunMark outcome={run.outcome} selected={shown?.run.id === run.id} />
+				<TimelineMark outcome={run.outcome} selected={shown?.run.id === run.id} />
 			</button>
 		{/each}
 		{#if running}
-			<span class="absolute top-1/2 grid size-5 -translate-1/2 place-items-center rounded-full bg-card" style:left={percent(NOW_AT)}><Loader size={16} class="animate-spin text-accent" aria-hidden="true" /></span>
+			<span class="absolute top-1/2 size-6 -translate-1/2 animate-ping rounded-full bg-accent opacity-30 [animation-duration:2s]" style:left={percent(NOW_AT)}></span>
+			<span class="glow absolute top-1/2 grid size-6 -translate-1/2 place-items-center rounded-full bg-card" style:--glow="var(--accent)" style:left={percent(NOW_AT)}><Loader size={18} class="animate-spin text-accent" aria-hidden="true" /></span>
 		{/if}
-		{#each next as { at, place } (at)}
-			<span class="absolute top-1/2 size-2 -translate-1/2 rounded-full border-[1.5px] border-soft/60 bg-card" style:left={percent(place)} title={formatRun(at, schedule.zone)}></span>
+		{#each next as { at, place }, index (at)}
+			<span class="absolute top-1/2 grid -translate-1/2 place-items-center" style:left={percent(place)} title={formatRun(at, schedule.zone)}>
+				<!-- The next one breathes, the ones after it wait. -->
+				{#if index === 0 && !running}<span class="col-start-1 row-start-1 size-4 animate-ping rounded-full bg-accent opacity-25 [animation-duration:3s]"></span>{/if}
+				<span class="col-start-1 row-start-1 size-2.5 rounded-full border-2 bg-card {index === 0 ? 'border-accent' : 'border-soft/60'}"></span>
+			</span>
 		{/each}
 	</div>
 	<div class="relative flex justify-between text-xs text-soft">
@@ -73,9 +90,8 @@
 	</div>
 
 	{#if shown}
-		{const { run, place } = $derived(shown)}
-		<div class="relative mt-3 rounded-xl bg-sunken px-4 py-3" aria-live="polite">
-			<span class="absolute -top-1.5 size-3 -translate-x-1/2 rotate-45 rounded-[2px] bg-sunken" style:left="clamp(1rem, {percent(place)}, calc(100% - 1rem))"></span>
+		{const { run } = $derived(shown)}
+		<TimelineDetail color={outcomeColor[run.outcome]}>
 			<p>
 				<span class="font-medium">{run.outcome === 'missed' ? 'Nicht gestartet' : run.id === newest?.id ? 'Zuletzt' : 'Lauf'}: {run.id === newest?.id ? formatMoment(run.at) : formatRun(run.at, schedule.zone)}</span>
 				<span class="text-soft">· {run.text}</span>
@@ -93,7 +109,7 @@
 					{/each}
 				</ul>
 			{/if}
-		</div>
+		</TimelineDetail>
 	{:else}
 		<p class="mt-3 text-sm text-soft">{running ? 'Läuft gerade. Das Ergebnis erscheint hier.' : 'Noch kein Lauf. Danach siehst du hier, ob alles geklappt hat.'}</p>
 	{/if}

@@ -2,6 +2,13 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.9.1
+
+### Geändert
+
+- **Verlauf der Zeitpläne im neuen Design:** Er leuchtet jetzt wie der Zeitstrahl bei den Backups. Die Karte hat die Farbe des letzten Laufs, und der nächste Termin pulsiert leicht.
+- „Fehlgeschlagen“ hat ein kleines Kreuz und „Nicht gestartet“ einen gepunkteten Rand. So erkennst du sie nicht nur an der Farbe.
+
 ## v0.9.0
 
 ### Neu

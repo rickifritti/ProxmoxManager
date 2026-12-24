@@ -4,11 +4,12 @@
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
-	import RunMark from '#lib/components/RunMark.svelte';
 	import ScheduleForm from '#lib/components/ScheduleForm.svelte';
 	import ScheduleHistory from '#lib/components/ScheduleHistory.svelte';
+	import TimelineMark from '#lib/components/TimelineMark.svelte';
 	import { kindText, scheduleBackupText } from '#lib/updates.ts';
 	import { formatRun, scheduleTitle } from '#lib/schedules.ts';
+	import { outcomeColor } from '#lib/timeline.ts';
 	import type { RunOutcome, Schedule } from '#lib/types.ts';
 	import type { PageProps } from './$types';
 
@@ -28,6 +29,11 @@
 		['nothing', 'Nichts zu tun'],
 		['missed', 'Nicht gestartet']
 	];
+	/** How the last run went. Nothing to do is as good as done. */
+	function lightOf({ id, enabled }: Schedule): string {
+		const last = data.runs[id]?.at(-1)?.outcome;
+		return !enabled || !last ? 'var(--ink-soft)' : outcomeColor[last === 'nothing' ? 'ok' : last];
+	}
 	const busy = () => {
 		sending = true;
 		return async ({ update }: { update: () => Promise<void> }) => {
@@ -54,7 +60,7 @@
 
 	<ul class="mt-6 grid gap-4" aria-label="Zeitpläne">
 		{#each data.schedules as schedule (schedule.id)}
-			<li class="card p-5 sm:p-6">
+			<li class="card lit p-5 sm:p-6" style:--glow={lightOf(schedule)}>
 				<p class="mb-2 inline-block rounded-lg bg-sunken px-2.5 py-0.5 text-sm font-medium">{kindText[schedule.kind]}</p>
 				<h2 class="text-xl font-semibold {schedule.enabled ? '' : 'text-soft'}">{scheduleTitle(schedule)}</h2>
 				<p class="mt-0.5 wrap-anywhere">{names(schedule)}</p>
@@ -99,7 +105,7 @@
 	{#if Object.values(data.runs).some((runs) => runs.length > 0)}
 		<ul class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 px-1 text-sm text-soft" aria-label="Zeichen im Verlauf">
 			{#each outcomes as [outcome, label] (outcome)}
-				<li class="flex items-center gap-2"><RunMark {outcome} />{label}</li>
+				<li class="flex items-center gap-2"><TimelineMark {outcome} />{label}</li>
 			{/each}
 		</ul>
 	{/if}

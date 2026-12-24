@@ -74,7 +74,7 @@ npm run build && node scripts/website-shots.mjs
 
 ## Stand und nächste Schritte
 
-Stand vom 24.12.2026 (v0.9.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 24.12.2026 (v0.9.1). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -182,6 +182,7 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Seite „Zeitpläne“ | `app/src/routes/(app)/zeitplaene/` |
 | Verlauf: Zeitraum und Platz auf der Achse | `app/src/lib/schedule-axis.ts` |
 | Verlauf: Anzeige | `app/src/lib/components/ScheduleHistory.svelte` |
+| Leuchtende Zeichen und Linie, auch für die Backups | `app/src/lib/timeline.ts`, `app/src/lib/components/Timeline*.svelte` |
 | Verlauf: erfundene Läufe für die Demo | `app/src/lib/server/services/schedules-demo.ts` |
 
 - **Die Updates laufen über das Bulk-Update.** Ein Zeitplan füllt nur dessen Warteschlange.

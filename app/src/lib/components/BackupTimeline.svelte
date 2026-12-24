@@ -2,8 +2,12 @@
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { backupNights, backupReason, type BackupNight, type BackupRow } from '#lib/backups.ts';
-	import type { FailedJob, RunOutcome } from '#lib/types.ts';
+	import { beamOf, outcomeColor } from '#lib/timeline.ts';
+	import type { FailedJob } from '#lib/types.ts';
 	import RunMark from './RunMark.svelte';
+	import TimelineDetail from './TimelineDetail.svelte';
+	import TimelineLight from './TimelineLight.svelte';
+	import TimelineMark from './TimelineMark.svelte';
 
 	let { rows, failedJobs }: { rows: BackupRow[]; failedJobs: FailedJob[] } = $props();
 
@@ -16,10 +20,10 @@
 	const nights = $derived(backupNights(rows, failedJobs));
 	const today = $derived(nights.at(-1)!);
 	const shown = $derived(nights.find(({ at }) => at === chosen) ?? nights.findLast(({ outcome }) => outcome !== 'nothing') ?? today);
-	const colors: Record<RunOutcome, string> = { ok: 'var(--good)', partly: 'var(--warn-fill)', failed: 'var(--bad)', missed: 'var(--warn-fill)', nothing: 'var(--ink-soft)' };
-	/** The line takes on the colour of each day it passes. */
-	const beam = $derived(`linear-gradient(to right, ${nights.map(({ outcome }, index) => `${outcome === 'nothing' ? 'var(--line)' : colors[outcome]} ${place(index)}`).join(', ')})`);
-	const place = (index: number) => `${(((index + 0.5) / nights.length) * 100).toFixed(2)}%`;
+	const color = $derived(outcomeColor[shown.outcome]);
+	const middle = (index: number) => (index + 0.5) / nights.length;
+	const place = (index: number) => `${(middle(index) * 100).toFixed(2)}%`;
+	const beam = $derived(beamOf(nights.map(({ outcome }, index) => ({ color: outcome === 'nothing' ? 'var(--line)' : outcomeColor[outcome], place: middle(index) }))));
 
 	const date = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' });
 	const nameOf = (night: BackupNight) =>
@@ -42,19 +46,11 @@
 		<div class="relative flex h-14">
 			<span class="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full opacity-40 blur-[6px]" style:background={beam}></span>
 			<span class="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full" style:background={beam}></span>
-			<!-- Light that falls from the chosen day onto its details -->
-			<span class="absolute top-1/2 -bottom-7 w-10 -translate-x-1/2 transition-[left] duration-300" style:left={place(nights.indexOf(shown))} style:background="linear-gradient(color-mix(in oklab, {colors[shown.outcome]}, transparent 60%), transparent)" style:clip-path="polygon(46% 0, 54% 0, 100% 100%, 0 100%)"></span>
+			<TimelineLight {color} left={place(nights.indexOf(shown))} />
 			{#each nights as night (night.at)}
 				{const label = $derived(`${nameOf(night)}: ${text(night)}`)}
-				{const trouble = $derived(night.outcome === 'partly' || night.outcome === 'failed')}
-				<button type="button" class="group relative grid flex-1 place-items-center rounded-md" aria-pressed={shown === night} aria-label={label} title={label} onclick={() => (chosen = night.at)} style:--glow={colors[night.outcome]}>
-					{#if night === today && night.outcome !== 'nothing'}<span class="col-start-1 row-start-1 size-4 animate-ping rounded-full bg-(--glow) opacity-30 [animation-duration:2.5s]"></span>{/if}
-					<span
-						class="glow col-start-1 row-start-1 grid place-items-center rounded-full border-(--glow) transition-all duration-200 group-hover:scale-125
-							{shown === night ? 'size-6 border-[3px] bg-card' : night.outcome === 'nothing' ? 'size-2 bg-(--glow)' : trouble ? 'size-3.5 bg-(--glow)' : 'size-3 border-[2.5px] bg-card'}"
-					>
-						{#if shown === night}<span class="size-2 rounded-full bg-(--glow)"></span>{/if}
-					</span>
+				<button type="button" class="group relative grid flex-1 place-items-center rounded-md" aria-pressed={shown === night} aria-label={label} title={label} onclick={() => (chosen = night.at)}>
+					<TimelineMark outcome={night.outcome} selected={shown === night} pulse={night === today && night.outcome !== 'nothing'} />
 				</button>
 			{/each}
 		</div>
@@ -63,7 +59,7 @@
 			<span class="absolute -translate-x-1/2 font-medium text-ink" style:left={place(nights.length - 1)}>heute</span>
 		</div>
 
-		<div class="relative mt-3 rounded-xl border px-4 py-3" aria-live="polite" style:border-color="color-mix(in oklab, var(--line), {colors[shown.outcome]} 45%)" style:background="color-mix(in oklab, var(--card), {colors[shown.outcome]} 6%)">
+		<TimelineDetail {color}>
 			<p><span class="font-medium">{nameOf(shown)}</span> <span class="text-soft">· {text(shown)}</span></p>
 			{#each shown.jobs as job (`${job.node}-${job.at}`)}
 				<p class="mt-1.5 text-sm">Der Auftrag auf {job.node} ist gescheitert. <span class="text-soft">{backupReason(job.error)}</span></p>
@@ -85,6 +81,6 @@
 				{#if shown.without.length > 0}<p class="mt-1.5 text-sm text-soft">{shown === today ? 'Heute noch ohne Backup' : 'Ohne Backup an dem Tag'}: {names(shown.without)}</p>{/if}
 				{#if shown.unsure.length > 0}<p class="mt-1.5 text-sm text-soft">Gerade unbekannt: {names(shown.unsure)}</p>{/if}
 			{/if}
-		</div>
+		</TimelineDetail>
 	</div>
 {/key}
