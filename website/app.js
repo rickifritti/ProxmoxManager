@@ -36,7 +36,7 @@
 		[/^einstellungen$/, /^Hell$/, () => (setTheme('hell'), 'einstellungen')],
 		[/^einstellungen$/, /^Dunkel, Orange$/, () => (setTheme('dunkel'), 'einstellungen')]
 	];
-	/* Guided ways: screen, what to click there, what the hint says */
+	/* Guided ways: screen, what to click there (orange frame), what screen readers say */
 	const tasks = [
 		['Apps aktualisieren', [
 			['start', /^Updates$/, 'Öffne „Updates“.'],
@@ -87,18 +87,8 @@
 		await Promise.all(visible.map(([device]) => Object.assign(new Image(), { src: file(device, id) }).decode().catch(() => undefined)));
 		if (mine !== turn) return;
 
-		const way = tasks[task]?.[1] ?? [];
-		const at = way.findIndex(([name]) => name === id || (name === 'lauf' && id.startsWith('lauf-')));
-		const step = way[at];
-		$('hint').textContent = step ? step[2] : 'Du bist frei unterwegs. Klick neben einen Knopf, dann leuchtet auf, was geht.';
-		$('count').replaceChildren(...(step ? way : []).map((_, i) => Object.assign(document.createElement('i'), { className: i <= at ? 'on' : '' })));
-		$('next').disabled = step?.[0] === 'lauf';
-		$('next').textContent = !step ? 'Zurück zur Führung' : at === way.length - 1 ? 'Nächstes Beispiel' : 'Weiter';
-		$('next').onclick = () => {
-			if (!step) return choose(Math.max(task, 0));
-			if (at === way.length - 1) return choose((task + 1) % tasks.length);
-			visible[0][1].querySelector('.next')?.click();
-		};
+		const step = tasks[task]?.[1].find(([at]) => at === id || (at === 'lauf' && id.startsWith('lauf-')));
+		$('hint').textContent = step ? step[2] : 'Du bist frei unterwegs.';
 		$('ausprobieren').dataset.screen = id;
 		$('address').textContent = `https://192.168.1.50${address(id)}`;
 		visible.forEach(([device, box], index) => {
