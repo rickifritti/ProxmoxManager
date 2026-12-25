@@ -1,35 +1,26 @@
-<h1 align="center">ProxmoxManager</h1>
+# ProxmoxManager
 
-<p align="center">
-  Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause.<br>
-  Sie zeigt, ob alles läuft, und aktualisiert deine Container, mit Snapshot davor.
-</p>
+Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause. Sie zeigt, ob alles läuft, und aktualisiert deine Container, mit Snapshot davor.
 
-<p align="center">
-  <b><a href="https://rickifritti.github.io/ProxmoxManager/">Zum Ausprobieren auf der Website</a></b>
-  &nbsp;·&nbsp; <a href="#einrichten">Einrichten</a>
-  &nbsp;·&nbsp; <a href="#mehr-dazu">Anleitungen</a>
-  &nbsp;·&nbsp; <a href="CHANGELOG.md">Was ist neu</a>
-</p>
+[Website mit Demo zum Anklicken](https://rickifritti.github.io/ProxmoxManager/) · [Einrichten](#einrichten) · [Anleitungen](#mehr-dazu) · [Änderungen](CHANGELOG.md)
 
-<p align="center">
-  <a href="https://rickifritti.github.io/ProxmoxManager/"><img src="docs/bilder/titelbild.png" alt="ProxmoxManager im Browser und auf dem iPhone: vier Probleme gefunden, daneben die Seite Backups"></a>
-</p>
+![Übersicht: vier Probleme gefunden, darunter die Karten der Dienste](docs/bilder/uebersicht.png)
 
-<p align="center">
-  <a href="docs/updates.md"><img src="docs/bilder/kachel-updates.png" width="410" alt="Updates: Apps und System, mit Sicherung davor"></a>
-  <a href="docs/updates.md#zeitpläne"><img src="docs/bilder/kachel-zeitplaene.png" width="410" alt="Zeitpläne: laufen von selbst, bei Fehlern auf Wunsch zurück"></a>
-  <a href="docs/ueberwachen.md#backups"><img src="docs/bilder/kachel-backups.png" width="410" alt="Backups: zeigt sofort, wo eins fehlt oder nicht geklappt hat"></a>
-  <a href="docs/ueberwachen.md#speicher"><img src="docs/bilder/kachel-speicher.png" width="410" alt="Speicher: warnt, bevor eine Platte vollläuft"></a>
-</p>
+## Funktionen
 
-<p align="center">
-  <a href="docs/updates.md#profi-ansicht"><picture><source media="(max-width: 600px)" srcset="docs/bilder/cve-schmal.png"><img src="docs/bilder/cve-breit.png" width="824" alt="Sicherheitslücken: zeigt, welche bekannten Lücken (CVE) ein Update schließt, mit Score und Markierung, wenn Angreifer sie schon ausnutzen"></picture></a>
-</p>
+- **[Übersicht](docs/ueberwachen.md):** was ausgefallen ist, wo ein Backup fehlt und wo der Speicher knapp wird
+- **[Updates](docs/updates.md):** Apps aus den Community Scripts und die Pakete von Debian und Ubuntu, einzeln oder zusammen
+- **[Sicherheitslücken](docs/updates.md#profi-ansicht):** welche CVEs ein OS-Update schließt und ob sie schon ausgenutzt werden. Dafür schaltest du in den Einstellungen die Profi-Ansicht ein
+- **[Zeitpläne](docs/updates.md#zeitpläne):** Updates laufen von selbst, bei Fehlern auf Wunsch zurück
+- **[Benachrichtigungen](docs/benachrichtigungen.md):** Nachricht aufs iPhone, wenn ein Dienst ausfällt oder ein Backup fehlschlägt
 
-Die Lücken zeigt die [Profi-Ansicht](docs/updates.md#profi-ansicht). Du schaltest sie in den Einstellungen ein.
+| Updates | Sicherheitslücken |
+|---|---|
+| <img src="docs/bilder/updates.png" alt="Seite Updates mit den Reitern Apps und OS"> | <img src="docs/bilder/profi-ansicht.png" alt="Lücken, die ein OS-Update schließt, mit Score und Markierung für schon ausgenutzte"> |
 
-Dazu startest und stoppst du Dienste, siehst dein [Netzwerk](docs/ueberwachen.md#netzwerk) und bekommst eine [Nachricht aufs iPhone](docs/benachrichtigungen.md), wenn etwas ausfällt.
+| Backups | Zeitpläne |
+|---|---|
+| <img src="docs/bilder/backups.png" alt="Seite Backups, fehlgeschlagene stehen oben"> | <img src="docs/bilder/zeitplaene.png" alt="Zeitplan mit dem Verlauf der letzten Wochen"> |
 
 ProxmoxManager läuft in einem eigenen kleinen Container auf Proxmox. Auf deinen Geräten öffnest du nur die Adresse im Browser.
 
