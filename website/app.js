@@ -3,7 +3,6 @@
 	const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const night = matchMedia('(prefers-color-scheme: dark)');
 
-
 	/* Preview: pictures of the demo, the places to click come from screens.js */
 	const names = {
 		start: 'Übersicht mit vier Problemen', gestartet: 'Übersicht, Paperless startet', suche: 'Suche mit dem Treffer „Jellyfin neu starten“',
@@ -66,6 +65,14 @@
 	let screen = 'start', before = 'start', started = false, theme = 'hell', task = 0, timer = 0, turn = 0;
 
 	const file = (device, id) => `bilder/${device}-${theme}/${id}.avif`;
+	/* What the address bar of the Mac shows */
+	const address = (id) => {
+		if (id === 'suche') return address(before);
+		if (/^(lauf|gewaehlt|fertig)/.test(id)) return '/updates';
+		if (id === 'luecken') return '/updates?art=os';
+		if (id === 'dienst-201') return '/dienst/201';
+		return Object.keys(paths).find((path) => path !== '/' && paths[path] === id) ?? '';
+	};
 	const resolve = (value) => (typeof value === 'function' ? value() : value);
 	/* Looks up where a place leads, without following it: a function may change something */
 	const leads = (id, [label, href]) => (href ? paths[href.split('#')[0]] : buttons.find(([on, text]) => on.test(id) && text.test(label))?.[2]);
@@ -80,10 +87,31 @@
 		await Promise.all(visible.map(([device]) => Object.assign(new Image(), { src: file(device, id) }).decode().catch(() => undefined)));
 		if (mine !== turn) return;
 
-		const step = tasks[task]?.[1].find(([at]) => at === id || (at === 'lauf' && id.startsWith('lauf-')));
-		$('hint').textContent = step ? step[2] : 'Du bist frei unterwegs. Alles, was in der App aufleuchtet, kannst du anklicken.';
+		const way = tasks[task]?.[1] ?? [];
+		const at = way.findIndex(([name]) => name === id || (name === 'lauf' && id.startsWith('lauf-')));
+		const step = way[at];
+		$('hint').textContent = step ? step[2] : 'Du bist frei unterwegs. Klick neben einen Knopf, dann leuchtet auf, was geht.';
+		$('count').replaceChildren(...(step ? way : []).map((_, i) => Object.assign(document.createElement('i'), { className: i <= at ? 'on' : '' })));
+		$('next').disabled = step?.[0] === 'lauf';
+		$('next').textContent = !step ? 'Zurück zur Führung' : at === way.length - 1 ? 'Nächstes Beispiel' : 'Weiter';
+		$('next').onclick = () => {
+			if (!step) return choose(Math.max(task, 0));
+			if (at === way.length - 1) return choose((task + 1) % tasks.length);
+			visible[0][1].querySelector('.next')?.click();
+		};
+		$('ausprobieren').dataset.screen = id;
+		$('address').textContent = `https://192.168.1.50${address(id)}`;
 		visible.forEach(([device, box], index) => {
 			const img = box.querySelector('img');
+			box.querySelector('.old')?.remove();
+			if (!calm && img.getAttribute('src') !== file(device, id)) {
+				/* The last picture fades out above the new one */
+				const old = img.cloneNode();
+				old.className = 'old';
+				old.alt = '';
+				old.onanimationend = () => old.remove();
+				img.after(old);
+			}
 			img.src = file(device, id);
 			img.alt = names[id] ?? 'Das Update läuft';
 			const had = box.contains(document.activeElement);
@@ -183,38 +211,49 @@
 	});
 	finish('good');
 
-	/* Features: [screen, title, text, part of the Mac picture: left, top, width in percent (0: the iPhone picture everywhere), ratio, top of the iPhone picture] */
+	/* Features: [screen, title, text, colour, pictures, pictures on a phone if others fit better].
+	   A picture is 'phone' (the iPhone with this screen) or a part of a screen: [device, left, top, width, height in percent] */
 	const features = [
-		['zeitplaene', 'Zeitpläne mit Verlauf', 'Täglich, wöchentlich oder monatlich. Die Zeitachse zeigt jeden Lauf und den nächsten Termin.', 5.5, 12, 89, 1.75, 45.5],
-		['luecken', 'Sicherheitslücken im Blick', 'Die Profi-Ansicht zeigt, welche Lücken ein OS-Update schließt und welche schon ausgenutzt werden.', 5.5, 34.6, 66, 1.75, 9],
-		['backups', 'Backup-Ampel', 'Der Zeitstrahl zeigt die letzten 14 Tage. Was fehlgeschlagen oder zu alt ist, steht oben.', 0, 0, 0, 1.35, 16.5],
-		['speicher', 'Speicher mit Prognose', 'Du siehst, wann ein Speicher voll sein wird.', 35.8, 25.5, 30, 1.35, 56],
-		['suche', 'Suche, die auch handelt', '„jelly neu“ eintippen, Enter, Jellyfin startet neu.', 27, 10, 48, 1.35, 0]
+		['zeitplaene', 'Zeitpläne mit Verlauf', 'Täglich, wöchentlich oder monatlich. Die Zeitachse zeigt jeden Lauf und den nächsten Termin.', 'green wide', [['mac', 6.95, 23.75, 86.1, 59.6]], [['iphone', 4.4, 22.3, 91.2, 70]]],
+		['backups', 'Backup-Ampel', 'Was fehlgeschlagen oder zu alt ist, steht oben.', 'plain', ['phone']],
+		['suche', 'Suche, die auch handelt', '„jelly neu“ eintippen, Enter, Jellyfin startet neu.', 'plain', ['phone']],
+		['luecken', 'Sicherheitslücken im Blick', 'Die Profi-Ansicht zeigt, welche Lücken ein OS-Update schließt und welche schon ausgenutzt werden.', 'red wide', [['mac', 7, 35.9, 59, 64.1]], [['iphone', 4.4, 9.9, 91.2, 82.3]]],
+		['speicher', 'Speicher mit Prognose', 'Du siehst, wann ein Speicher voll sein wird.', 'amber', [['iphone', 4.4, 61.8, 91.2, 29], ['iphone', 4.4, 28.6, 91.2, 31.3]]],
+		['netzwerk', 'Alle IPs auf einer Seite', 'Doppelt vergebene fallen sofort auf.', 'plain', [['iphone', 4.4, 30.1, 91.2, 14.9], ['iphone', 4.4, 48, 91.2, 44.3]]],
+		['push', 'Nachricht aufs iPhone', 'Wenn ein Dienst ausfällt oder ein Backup fehlschlägt.', 'solid', ['phone']]
 	];
-	/* The crop shows only a part, so the picture is 100/width times as wide as the crop */
-	function crop(css, device, id, x, y, width, ratio, shape) {
-		const box = document.createElement('span');
-		box.className = `crop ${css}`;
-		box.style.setProperty('--ratio', ratio);
-		const img = document.createElement('img');
+	const sizes = { mac: [1280, 800], iphone: [390, 780] };
+	const make = (tag, className, ...inside) => {
+		const element = document.createElement(tag);
+		element.className = className;
+		element.append(...inside);
+		return element;
+	};
+	function picture(id, part) {
+		const [device, x, y, width, height] = part === 'phone' ? ['iphone', 0, 0, 100, 100] : part;
+		const img = make('img', '');
 		img.alt = '';
 		img.loading = 'lazy';
+		[img.width, img.height] = sizes[device];
 		img.src = `bilder/${device}-${night.matches ? 'dunkel' : 'hell'}/${id}.avif`;
-		img.style.cssText = `width:${10000 / width}%;aspect-ratio:${1 / shape};left:${(-x / width) * 100}%;top:${((-y * shape) / width) * 100 * ratio}%`;
-		box.append(img);
+		if (part === 'phone') {
+			const status = make('span', 'status', make('b', '', '9:41'), make('i', ''), make('u', ''));
+			return make('span', 'phone', make('span', 'glass', status, make('span', 'screen', img)));
+		}
+		/* The part keeps the round corners of the card in the app (20 pixels) */
+		const [w, h] = [(sizes[device][0] * width) / 100, (sizes[device][1] * height) / 100];
+		const box = make('span', 'cut', img);
+		box.style.cssText = `aspect-ratio:${w / h};border-radius:${2000 / w}% / ${2000 / h}%`;
+		img.style.cssText = `width:${10000 / width}%;left:${(-x / width) * 100}%;top:${(-y / height) * 100}%`;
 		return box;
 	}
-	for (const [id, title, text, x, y, width, ratio, phoneTop] of features) {
-		const button = document.createElement('button');
+	for (const [id, title, text, look, parts, small] of features) {
+		const button = make('button', look, make('span', 'text', make('b', '', title), make('span', '', text)));
 		button.type = 'button';
-		const label = document.createElement('span');
-		label.className = 'text';
-		const head = document.createElement('b');
-		head.textContent = title;
-		const more = document.createElement('span');
-		more.textContent = text;
-		label.append(head, more);
-		button.append(label, width ? crop('wide', 'mac', id, x, y, width, ratio, 0.625) : crop('wide', 'iphone', id, 0, phoneTop, 100, ratio, 2), crop('narrow', 'iphone', id, 0, phoneTop, 100, 1.15, 2));
+		button.dataset.screen = id;
+		button.dataset.app = night.matches ? 'dunkel' : 'hell';
+		button.append(make('span', small ? 'show large' : 'show', ...parts.map((part) => picture(id, part))));
+		if (small) button.append(make('span', 'show small-only', ...small.map((part) => picture(id, part))));
 		button.onclick = () => {
 			choose(-1);
 			if (id === 'suche') screen = 'start';
@@ -236,11 +275,23 @@
 		setTimeout(() => ($('copy').textContent = 'Kopieren'), 2000);
 	};
 
+	/* The menu shows where you are */
+	const links = [...document.querySelectorAll('.top nav a')];
+	const places = links.map((link) => document.querySelector(link.hash));
+	const mark = () => {
+		const now = places.findLastIndex((place) => place.getBoundingClientRect().top < innerHeight * 0.4);
+		const last = places.at(-1).getBoundingClientRect().bottom < innerHeight * 0.4; // Below the last one there is no link
+		links.forEach((link, i) => (i === now && !last ? link.setAttribute('aria-current', 'true') : link.removeAttribute('aria-current')));
+		document.querySelector('.top').classList.toggle('away', scrollY > 8);
+	};
+	addEventListener('scroll', mark, { passive: true });
+	mark();
+
 	/* Without an answer the link simply says "Neueste Version" */
 	fetch('https://api.github.com/repos/rickifritti/ProxmoxManager/releases/latest')
 		.then((answer) => (answer.ok ? answer.json() : null))
 		.then((release) => {
-			if (/^v\d+\.\d+\.\d+$/.test(release?.tag_name)) $('version').textContent = `Version ${release.tag_name.slice(1)}`;
+			if (/^v\d+\.\d+\.\d+$/.test(release?.tag_name)) document.querySelectorAll('.version').forEach((link) => (link.textContent = `Version ${release.tag_name.slice(1)}`));
 		})
 		.catch(() => undefined);
 }

@@ -13,6 +13,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f1f1f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b1b1c" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://rickifritti.github.io/ProxmoxManager/">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="schrift/figtree.woff2" as="font" type="font/woff2" crossorigin>
@@ -27,9 +28,10 @@
 		<a href="#ausprobieren">Ausprobieren</a>
 		<a href="#updates">Updates</a>
 		<a href="#funktionen">Funktionen</a>
+		<a href="#technik">Technik</a>
 		<a href="#installieren">Installieren</a>
 	</nav>
-	<a class="btn dark" href="https://github.com/rickifritti/ProxmoxManager">GitHub</a>
+	<a class="btn dark" href="https://github.com/rickifritti/ProxmoxManager"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub</a>
 </header>
 
 <main id="inhalt">
@@ -42,6 +44,11 @@
 				<a class="btn orange" href="#installieren">Installieren</a>
 				<a class="btn clear" href="#ausprobieren">Hier ausprobieren</a>
 			</div>
+			<ul class="facts">
+				<li><a class="version" href="https://github.com/rickifritti/ProxmoxManager/releases/latest">Neueste Version</a></li>
+				<li>Open Source (MIT)</li>
+				<li>Für Proxmox VE 9</li>
+			</ul>
 		</div>
 	</div>
 
@@ -50,14 +57,18 @@
 			<div class="tasks" id="tasks" role="group" aria-label="Was möchtest du ausprobieren?"></div>
 			<button class="btn clear" id="theme" type="button">Dunkel</button>
 		</div>
-		<p class="hint" id="hint" aria-live="polite">Klick dich durch die App.</p>
+		<div class="guide">
+			<div class="count" id="count" aria-hidden="true"></div>
+			<p id="hint" aria-live="polite">Klick dich durch die App.</p>
+			<button class="btn dark" id="next" type="button">Weiter</button>
+		</div>
 		<div class="stage">
 			<div class="mac" id="mac">
-				<div class="frame" aria-hidden="true"><i></i><i></i><i></i><span>https://192.168.1.50</span></div>
+				<div class="frame" aria-hidden="true"><i></i><i></i><i></i><span id="address">https://192.168.1.50</span></div>
 				<div class="screen"><img src="bilder/mac-hell/start.avif" width="1280" height="800" alt="Übersicht mit vier Problemen und den Karten der Dienste"></div>
 			</div>
 			<div class="phone" id="phone">
-				<div class="glass"><div class="screen"><img src="bilder/iphone-hell/start.avif" width="390" height="780" alt="Dieselbe Seite auf dem iPhone"></div></div>
+				<div class="glass"><div class="status" aria-hidden="true"><b>9:41</b><i></i><u></u></div><div class="screen"><img src="bilder/iphone-hell/start.avif" width="390" height="780" alt="Dieselbe Seite auf dem iPhone"></div></div>
 			</div>
 		</div>
 		<p class="small">Das sind echte Bilder der App mit erfundenen Daten. Hier wird nichts wirklich gestartet oder aktualisiert.</p>
@@ -90,6 +101,30 @@
 	<div class="grid" id="grid"></div>
 </section>
 
+<section class="band tech" id="technik">
+	<div class="head">
+		<h2>So hängt alles zusammen</h2>
+		<p>Auf Mac und iPhone installierst du nichts. Deine Geräte sprechen nur mit ProxmoxManager, und der spricht mit deinen Hosts.</p>
+	</div>
+	<div class="plan">
+		<div class="box"><h3>Mac und iPhone</h3><p>Du öffnest die Adresse im Browser und meldest dich an.</p></div>
+		<div class="wire"><span>HTTPS</span></div>
+		<div class="box main"><h3>ProxmoxManager</h3><p>Ein eigener kleiner Container mit 1&nbsp;Kern, 1&nbsp;GB RAM und 8&nbsp;GB Platte.</p></div>
+		<div class="wires"><div class="wire"><span>Port 8006</span></div><div class="wire"><span>Port 8010</span></div></div>
+		<div class="host">
+			<h3>Jeder Proxmox-Host</h3>
+			<div><b>Proxmox-API</b><p>Zustand lesen, Dienste starten, herunterfahren und neu starten</p></div>
+			<div><b>Update-Helfer</b><p>Updates mit Snapshot und die Logs der Container</p></div>
+		</div>
+	</div>
+	<ul class="safe">
+		<li><h3>Wenige Rechte</h3><p>Der API-Key darf lesen und Dienste schalten, sonst nichts. Er liegt im Container und gelangt nie in den Browser.</p></li>
+		<li><h3>Keine freien Befehle</h3><p>Der Helfer läuft als root, kennt aber nur vier feste Aufträge rund um Updates und ihre Snapshots.</p></li>
+		<li><h3>Nur für die App</h3><p>Der Helfer antwortet nur der IP von ProxmoxManager, nur mit Token und nur verschlüsselt.</p></li>
+		<li><h3>Deine Backups bleiben</h3><p>Gelöscht werden nur Snapshots, die der Helfer selbst vor einem Update angelegt hat.</p></li>
+	</ul>
+</section>
+
 <section class="band install" id="installieren">
 	<div class="head">
 		<h2>In vier Schritten eingerichtet</h2>
@@ -114,7 +149,10 @@
 			<p>Er führt die Updates auf dem Host aus. Die App zeigt dir die fertigen Befehle zum Kopieren, für jeden Host im Cluster.</p>
 		</li>
 	</ol>
-	<a class="btn orange" href="https://github.com/rickifritti/ProxmoxManager#einrichten">Ganze Anleitung lesen</a>
+	<div class="row">
+		<a class="btn orange" href="https://github.com/rickifritti/ProxmoxManager#einrichten">Ganze Anleitung lesen</a>
+		<a class="btn clear" href="https://github.com/rickifritti/ProxmoxManager/blob/main/deploy/install.sh">Skript vorher ansehen</a>
+	</div>
 </section>
 
 <section class="band ask" id="fragen">
@@ -137,6 +175,10 @@
 			<p>Über die kostenlose App <a href="https://ntfy.sh">ntfy</a>, ohne Konto. Am Router musst du nichts öffnen. Die Nachrichten laufen über den Server ntfy.sh, auf Wunsch ohne die Namen deiner Dienste. Am Anfang ist das aus.</p>
 		</details>
 		<details>
+			<summary>Welche Daten verlassen mein Netz?</summary>
+			<p>Für den Versionsvergleich fragt die App bei GitHub und einigen Paketquellen nach und überträgt dabei nur die Namen der Projekte. Schaltest du die Profi-Ansicht ein, gehen Namen und Versionen der Pakete an <a href="https://osv.dev">OSV.dev</a>. Die Namen und Adressen deiner Container nicht.</p>
+		</details>
+		<details>
 			<summary>Wie halte ich ProxmoxManager selbst aktuell?</summary>
 			<p>Die App prüft einmal am Tag, ob es eine neue Version gibt, und zeigt sie auf der Startseite. Du liest, was neu ist, und startest das Update mit einem Klick. Von selbst installiert sich nichts.</p>
 		</details>
@@ -150,10 +192,12 @@
 		<p>Ein privates Projekt. Es gehört nicht zu Proxmox und wird nicht von Proxmox unterstützt. Proxmox ist eine Marke der Proxmox Server Solutions GmbH.</p>
 	</div>
 	<nav aria-label="Mehr">
-		<a href="https://github.com/rickifritti/ProxmoxManager/releases/latest" id="version">Neueste Version</a>
+		<a class="version" href="https://github.com/rickifritti/ProxmoxManager/releases/latest">Neueste Version</a>
 		<a href="https://github.com/rickifritti/ProxmoxManager/blob/main/CHANGELOG.md">Änderungen</a>
 		<a href="https://github.com/rickifritti/ProxmoxManager#mehr-dazu">Dokumentation</a>
 		<a href="https://github.com/rickifritti/ProxmoxManager/issues">Fehler melden</a>
+		<a href="https://github.com/rickifritti/ProxmoxManager">Quellcode</a>
+		<a href="https://github.com/rickifritti/ProxmoxManager/blob/main/LICENSE">MIT-Lizenz</a>
 	</nav>
 </footer>
 
