@@ -1,105 +1,91 @@
-# ProxmoxManager
+<h1 align="center">ProxmoxManager</h1>
 
-Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause, für Mac und iPhone. Sie zeigt, ob alles läuft, und aktualisiert deine Container, mit Snapshot davor.
+<p align="center">
+  Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause.<br>
+  Sie zeigt, ob alles läuft, und aktualisiert deine Container, mit Snapshot davor.
+</p>
 
-**[Zur Website mit Vorschau zum Anklicken](https://rickifritti.github.io/ProxmoxManager/)**
+<p align="center">
+  <b><a href="https://rickifritti.github.io/ProxmoxManager/">Zum Ausprobieren auf der Website</a></b>
+  &nbsp;·&nbsp; <a href="#einrichten">Einrichten</a>
+  &nbsp;·&nbsp; <a href="#mehr-dazu">Anleitungen</a>
+  &nbsp;·&nbsp; <a href="CHANGELOG.md">Was ist neu</a>
+</p>
 
-![Übersicht: vier Probleme gefunden, darunter die Karten der Dienste](docs/bilder/uebersicht.png)
+<p align="center">
+  <a href="https://rickifritti.github.io/ProxmoxManager/"><img src="docs/bilder/titelbild.png" alt="ProxmoxManager im Browser und auf dem iPhone: vier Probleme gefunden, daneben die Seite Backups"></a>
+</p>
 
-| Updates | Backups | iPhone |
-|---|---|---|
-| <img src="docs/bilder/updates.png" width="380" alt="Seite Updates mit den Reitern Apps und OS"> | <img src="docs/bilder/backups.png" width="380" alt="Seite Backups, fehlgeschlagene stehen oben"> | <img src="docs/bilder/iphone-uebersicht.png" width="170" alt="Übersicht auf dem iPhone"> |
+<p align="center">
+  <a href="docs/updates.md"><img src="docs/bilder/kachel-updates.png" width="410" alt="Updates: Apps und System, mit Sicherung davor"></a>
+  <a href="docs/updates.md#zeitpläne"><img src="docs/bilder/kachel-zeitplaene.png" width="410" alt="Zeitpläne: laufen von selbst, bei Fehlern auf Wunsch zurück"></a>
+  <a href="docs/ueberwachen.md#backups"><img src="docs/bilder/kachel-backups.png" width="410" alt="Backups: zeigt sofort, wo eins fehlt oder nicht geklappt hat"></a>
+  <a href="docs/ueberwachen.md#speicher"><img src="docs/bilder/kachel-speicher.png" width="410" alt="Speicher: warnt, bevor eine Platte vollläuft"></a>
+</p>
 
-- **[Überwachen](docs/ueberwachen.md):** Dienste, Backups, Speicher und Netzwerk auf einen Blick, dazu starten, herunterfahren und neu starten
-- **[Updates](docs/updates.md):** Apps aus den Community Scripts und die Pakete von Debian und Ubuntu, einzeln, gesammelt oder nach Zeitplan
-- **[Benachrichtigungen](docs/benachrichtigungen.md):** Nachricht aufs iPhone, wenn ein Dienst ausfällt oder ein Backup fehlschlägt
+Dazu startest und stoppst du Dienste, siehst dein [Netzwerk](docs/ueberwachen.md#netzwerk) und bekommst eine [Nachricht aufs iPhone](docs/benachrichtigungen.md), wenn etwas ausfällt.
 
-ProxmoxManager läuft in einem eigenen kleinen Container auf Proxmox. Auf Mac und iPhone öffnest du nur die Adresse im Browser.
+ProxmoxManager läuft in einem eigenen kleinen Container auf Proxmox. Auf deinen Geräten öffnest du nur die Adresse im Browser.
 
-> [!IMPORTANT]
-> **Updates gehen nur in Containern (LXC), nicht in VMs.**
-> - **App-Updates:** nur bei Containern aus den [Proxmox VE Community Scripts](https://community-scripts.org)
-> - **OS-Updates:** bei allen Containern mit Debian oder Ubuntu, auch ohne Community Scripts
-> - **Proxmox-Hosts:** Die App zeigt, was wartet. Aktualisieren musst du sie selbst
+## Was es aktualisieren kann
 
-> **Stand:** frühe Testversion, im Einsatz auf einem echten Cluster mit zwei Hosts. Probiere Updates zuerst an einem unwichtigen Container.
+| | Geht das? |
+|---|---|
+| **Apps in Containern (LXC)** | Ja, wenn der Container aus den [Community Scripts](https://community-scripts.org) stammt |
+| **Debian und Ubuntu in Containern** | Ja, bei allen |
+| **Proxmox-Hosts** | Du siehst, was wartet. Aktualisieren musst du sie selbst |
+| **VMs** | Nein |
+
+> [!NOTE]
+> ProxmoxManager ist noch eine frühe Testversion und läuft auf einem echten Cluster mit zwei Hosts. Probiere Updates zuerst an einem unwichtigen Container.
 
 ## Einrichten
 
-Du brauchst Proxmox VE 9 und einen Host mit Internet. Den API-Key legt die Installation selbst an.
-
-| Schritt | Nötig? |
-|---|---|
-| [1. Installieren](#1-installieren) | Ja |
-| [2. Netzwerk einstellen und starten](#2-netzwerk-einstellen-und-starten) | Ja |
-| [3. Anmelden](#3-anmelden) | Ja |
-| [4. Update-Helfer einrichten](#4-update-helfer-einrichten) | Für Updates und Logs |
-| [5. Weitere Hosts im Cluster](#5-optional-weitere-hosts-im-cluster) | Nur bei mehreren Hosts |
+Du brauchst Proxmox VE 9 und einen Host mit Internet.
 
 ### 1. Installieren
 
-In Proxmox einen **Host** anklicken, „Shell“ öffnen und einfügen. Im Cluster ist egal, welchen du nimmst:
+In Proxmox einen **Host** anklicken, „Shell“ öffnen und einfügen. Im Cluster ist egal, welchen:
 
 ```sh
 bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
 ```
 
-1. **Nummer des Containers (VMID):** Enter nimmt die nächste freie.
-2. **Root-Passwort:** Denk dir eins mit mindestens 8 Zeichen aus. Beim Tippen siehst du nichts. Du brauchst es für die Konsole des Containers.
-3. **Notiere dir das Passwort für ProxmoxManager** aus der Ausgabe. Es wird nur dieses eine Mal angezeigt.
+Bei der Nummer des Containers reicht Enter. Das Root-Passwort denkst du dir aus, mindestens 8 Zeichen. Beim Tippen siehst du nichts.
 
-Der neue Container `proxmoxmanager` bleibt noch ausgeschaltet.
+**Notiere dir am Ende das Passwort für ProxmoxManager.** Es wird nur dieses eine Mal angezeigt.
 
-### 2. Netzwerk einstellen und starten
+### 2. Feste IP geben und starten
 
-Den **Container** `proxmoxmanager` anklicken, dann „Netzwerk“ > `net0` > „Bearbeiten“:
+Den neuen **Container** `proxmoxmanager` anklicken, dann „Netzwerk“ > `net0` > „Bearbeiten“:
 
 | Feld | Wert |
 |---|---|
-| VLAN-Tag | leer, oder deine VLAN-Nummer |
-| IPv4 | Statisch, zum Beispiel `192.168.1.50/24` |
+| IPv4 | Statisch, eine freie IP, zum Beispiel `192.168.1.50/24` |
 | Gateway | IP deines Routers, zum Beispiel `192.168.1.1` |
-
-Hier kommt eine freie IP für **ProxmoxManager** hin, nicht die des Hosts. DHCP geht auch, dann reserviere die IP im Router. Für den Update-Helfer muss sie immer gleich bleiben.
+| VLAN-Tag | leer, oder deine VLAN-Nummer |
 
 Danach den Container **starten**.
 
 ### 3. Anmelden
 
-Nach etwa einer Minute im Browser öffnen, im Beispiel `https://192.168.1.50`. Der Name ist `admin`, das Passwort hast du in Schritt 1 notiert.
+Nach etwa einer Minute die IP im Browser öffnen, im Beispiel `https://192.168.1.50`. Der Name ist `admin`, das Passwort hast du dir notiert.
 
-Der Browser warnt vor dem Zertifikat. Das ist normal, du kannst die Warnung bestätigen. Wie sie ganz verschwindet, steht in [Geräte einrichten](docs/installation.md#4-optional-geräte-einrichten).
-
-Übersicht und Steuern funktionieren jetzt.
+Die Warnung vor dem Zertifikat ist normal, du kannst sie bestätigen. So wirst du sie [ganz los](docs/installation.md#4-optional-geräte-einrichten).
 
 ### 4. Update-Helfer einrichten
 
-Er ist ein kleines Programm auf dem Host und führt dort die Updates aus. ProxmoxManager zeigt dir die fertigen Befehle, deine IPs stehen schon darin:
+Übersicht und Steuern gehen schon ohne ihn. Für Updates und die Logs der Container braucht jeder Host dieses kleine Programm.
 
-1. „Einstellungen“ > „Update-Helfer“ öffnen.
-2. Oben prüfen, ob IP und VMID von ProxmoxManager stimmen.
-3. Beim ersten Host die drei Befehle nacheinander kopieren und einfügen. Darüber steht jeweils, ob in die Shell des **Hosts** oder in die Konsole des **Containers**.
-4. Beim Host steht jetzt „Aktuell“. **Mit nur einem Host bist du fertig.**
+Öffne „Einstellungen“ > „Update-Helfer“. Dort stehen für jeden Host deines Clusters die fertigen Befehle, du kopierst sie nur noch. Darüber steht jeweils, wo sie hingehören. Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird.
 
-Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird. Bilder und Einzelheiten: [Update-Helfer](docs/update-helfer.md).
+Mehrere Hosts, VLANs oder eine Fehlermeldung? Das steht in [Installation](docs/installation.md) und [Update-Helfer](docs/update-helfer.md).
 
-### 5. Optional: Weitere Hosts im Cluster
+## Neue Versionen
 
-ProxmoxManager installierst du **nicht** noch einmal. Alle Hosts deines Clusters stehen schon unter „Einstellungen“ > „Update-Helfer“, auch solche, die später dazukommen. Bei jedem weiteren Host kopierst du dort zwei Befehle.
+Gibt es eine neue Version, steht es auf der Startseite. Mit „Update durchführen“ siehst du, was neu ist, und startest es. Startet die neue Version nicht, kommt die alte zurück.
 
-Hosts außerhalb des Clusters kennt ProxmoxManager nicht. Dort installierst du ihn einzeln.
-
-## Aktualisieren
-
-Gibt es eine neue Version, steht es auf der Startseite. Klick auf „Update durchführen“, dann siehst du, was neu ist, und startest es mit „Jetzt updaten“. Von selbst installiert sich nichts.
-
-Bis v0.6.3 gibt es den Knopf noch nicht. Dann einmal in der Konsole des Containers `proxmoxmanager`:
-
-```sh
-update
-```
-
-Startet die neue Version nicht, kommt die alte zurück. Ist danach ein Update-Helfer veraltet, steht es auf der Startseite. Den fertigen Befehl findest du unter „Einstellungen“ > „Update-Helfer“.
+Bis v0.6.3 gibt es den Knopf noch nicht. Dann einmal `update` in der Konsole des Containers `proxmoxmanager` eingeben.
 
 ## Mehr dazu
 
