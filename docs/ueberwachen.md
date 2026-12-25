@@ -19,7 +19,7 @@ Dienste, die absichtlich aus sind, stecken eingeklappt unter „Ausgeschaltet“
 
 Unter „Einstellungen“ wählst du helle oder dunkle Farben. Die „Technik-Ansicht“ zeigt zusätzlich Werte wie CPU und RAM auf den Karten. Die [„Profi-Ansicht“](updates.md#profi-ansicht) zeigt bei OS-Updates die geschlossenen Sicherheitslücken.
 
-<img src="bilder/uebersicht-dunkel.png" width="640" alt="Übersicht im dunklen Design mit Orange">
+<img src="bilder/uebersicht-hell.png" width="640" alt="Übersicht in hellen Farben">
 
 ## Ein Dienst im Detail
 
