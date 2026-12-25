@@ -169,37 +169,136 @@
 	setTheme(night.matches ? 'dunkel' : 'hell');
 	choose(0);
 
-	/* What happens during an update */
+	/* Lines in a drawing */
+	const draft = (name, look, text) => {
+		const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+		if (look) element.setAttribute('class', look);
+		if (text) element.textContent = text;
+		return element;
+	};
+	const path = (d, look) => {
+		const element = draft('path', look);
+		element.setAttribute('d', d);
+		return element;
+	};
+	/** Lets the light run at the same speed on all of them. */
+	const light = (runs) => {
+		const longest = Math.max(...runs.map((run) => run.getTotalLength())) + 200;
+		runs.forEach((run) => {
+			run.style.setProperty('--end', -longest);
+			run.style.setProperty('--time', `${longest / 380}s`);
+		});
+		return runs;
+	};
+	/** Straight pieces with round corners */
+	const line = (points) => points.reduce((path, [x, y], i) => {
+		if (i === 0) return `M${x} ${y}`;
+		const [[px, py], next] = [points[i - 1], points[i + 1]];
+		if (!next) return `${path}L${x} ${y}`;
+		const r = Math.min(12, Math.hypot(x - px, y - py) / 2, Math.hypot(next[0] - x, next[1] - y) / 2);
+		const toward = ([a, b]) => `${x + Math.sign(Math.round(a - x)) * r} ${y + Math.sign(Math.round(b - y)) * r}`;
+		return `${path}L${toward([px, py])}Q${x} ${y} ${toward(next)}`;
+	}, '');
+	/* What happens during an update. Each moment: marks and words of the four steps, state of the service, its colour, way back */
+	const marks = {
+		done: 'M5 13l4 4L19 7',
+		bad: 'M6 6l12 12M18 6L6 18',
+		back: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3'
+	};
+	const [checked, saved, updated] = [['done', 'Neue Version gefunden'], ['done', 'Snapshot liegt bereit'], ['done', 'Neue Version installiert']];
+	const [green, amber, red] = ['#3fcf7a', '#ffb14a', '#ff6b66'];
+	const moments = [
+		[[['now', 'Wird geprüft …']], '2.20.1 läuft', green],
+		[[checked, ['now', 'Snapshot wird angelegt …']], '2.20.1 läuft', green],
+		[[checked, saved, ['now', 'Wird aktualisiert …']], 'wird aktualisiert', amber],
+		[[checked, saved, updated, ['now', 'Antwortet der Dienst?']], 'startet', amber]
+	];
 	const ends = {
-		good: ['Fertig', 'Den Snapshot behält ProxmoxManager noch 7 Tage. Fällt dir später etwas auf, rollst du mit einem Klick zurück.'],
-		bad: ['Zurück auf den Snapshot', 'Der Dienst läuft wieder wie vor dem Update, und du bekommst Bescheid. Das gilt für geplante App-Updates mit Snapshot, wenn du es im Zeitplan einschaltest. Nach einem Update von Hand rollst du den Snapshot mit einem Klick selbst zurück.']
+		good: {
+			text: 'Der Dienst antwortet, das Update ist fertig. Den Snapshot behält ProxmoxManager noch 7 Tage.',
+			more: 'Fällt dir später etwas auf, rollst du mit einem Klick zurück.',
+			moments: [[[checked, saved, updated, ['done', 'Dienst antwortet']], '2.20.3 läuft', green]]
+		},
+		bad: {
+			text: 'Der Dienst antwortet nicht. ProxmoxManager holt den Snapshot zurück, und du bekommst Bescheid.',
+			more: 'Von selbst geht das bei geplanten App-Updates mit Snapshot, wenn du es im Zeitplan einschaltest. Nach einem Update von Hand reicht ein Klick.',
+			moments: [
+				[[checked, saved, updated, ['bad', 'Keine Antwort']], 'antwortet nicht', red],
+				[[checked, ['now', 'Snapshot wird zurückgeholt …'], ['undone', 'Wird rückgängig gemacht …'], ['bad', 'Keine Antwort']], 'wird zurückgeholt', amber, true],
+				[[checked, ['back', 'Snapshot zurückgeholt'], ['undone', 'Rückgängig gemacht'], ['bad', 'Keine Antwort']], '2.20.1 läuft wieder', green, true]
+			]
+		}
 	};
 	const steps = [...$('steps').children];
-	let play = 0;
-	function finish(end) {
-		steps.forEach((step, i) => (step.className = end === 'bad' && i > 0 ? 'back' : 'done'));
-		const title = document.createElement('b');
-		title.textContent = ends[end][0];
-		$('result').replaceChildren(title, ends[end][1]);
+	let play = 0, moment;
+	/** The lines between the steps, and the way back from the check to the snapshot */
+	function drawRun() {
+		const zero = $('run').getBoundingClientRect();
+		const box = steps.map((step) => {
+			const { left, top, width, height } = step.getBoundingClientRect();
+			return { x: left - zero.left, y: top - zero.top, w: width, h: height };
+		});
+		const down = box[1].y > box[0].y + 10;
+		const [states, , , returns] = moment;
+		const between = box.slice(1).map((to, i) => {
+			const from = box[i];
+			const middle = down ? from.x + 40 : from.y + 40;
+			const points = down ? [[middle, from.y + from.h], [middle, to.y]] : [[from.x + from.w, middle], [to.x, middle]];
+			const passed = states[i + 1] && states[i + 1][0] !== 'undone' && !(returns && i > 0);
+			return path(line(points), passed ? 'good' : '');
+		});
+		const [safe, check] = [box[1], box[3]];
+		const way = down
+			? [[check.x + check.w, check.y + check.h / 2], [check.x + check.w + 24, check.y + check.h / 2], [check.x + check.w + 24, safe.y + safe.h / 2], [safe.x + safe.w + 5, safe.y + safe.h / 2]]
+			: [[check.x + check.w / 2, check.y + check.h], [check.x + check.w / 2, check.y + check.h + 40], [safe.x + safe.w / 2, check.y + check.h + 40], [safe.x + safe.w / 2, safe.y + safe.h + 5]];
+		const [x, y] = way[3];
+		const tip = down ? `M${x + 9} ${y - 8}L${x} ${y}L${x + 9} ${y + 8}` : `M${x - 8} ${y + 9}L${x} ${y}L${x + 8} ${y + 9}`;
+		const back = returns ? [path(line(way), 'glow'), path(line(way), 'hot'), path(tip, 'hot')] : [path(line(way), 'link'), path(tip)];
+		const word = draft('text', returns ? 'loud' : '', returns ? 'Zurück auf den Snapshot' : 'Falls etwas schiefgeht');
+		[['x', (safe.x + check.x + check.w) / 2], ['y', check.y + check.h + 64], ['text-anchor', 'middle']].forEach(([name, value]) => word.setAttribute(name, value));
+		$('loop').replaceChildren(...between, ...back, ...(down ? [] : [word]));
+		if (returns) $('loop').append(...light([path(line(way), 'run')]));
+	}
+	function showMoment(next) {
+		moment = next;
+		const [states, state, dot] = moment;
+		steps.forEach((step, i) => {
+			const [look = '', word = ''] = states[i] ?? [];
+			step.className = look;
+			step.querySelector('em').textContent = word;
+			const sign = draft('svg');
+			sign.setAttribute('viewBox', '0 0 24 24');
+			if (look === 'undone') sign.append(path('M6 12h12'));
+			else if (marks[look]) sign.append(path(marks[look]));
+			step.querySelector('i').replaceChildren(...(sign.firstChild ? [sign] : []));
+		});
+		$('who').querySelector('span').textContent = state;
+		$('who').style.setProperty('--dot', dot);
+		drawRun();
+	}
+	function tell(end) {
+		const more = document.createElement('small');
+		more.textContent = ends[end].more;
+		$('result').replaceChildren(ends[end].text, more);
+		document.querySelectorAll('.choice button').forEach((button) => button.setAttribute('aria-pressed', button.dataset.end === end));
 	}
 	document.querySelectorAll('.choice button').forEach((button) => {
 		button.onclick = () => {
 			clearInterval(play);
-			document.querySelectorAll('.choice button').forEach((other) => other.setAttribute('aria-pressed', other === button));
 			const end = button.dataset.end;
-			if (calm) return finish(end);
-			steps.forEach((step) => (step.className = ''));
-			$('result').textContent = 'Das Update läuft …';
-			/* Forward through all steps, and back to the snapshot if the service does not answer */
-			const way = [0, 1, 2, 3, ...(end === 'bad' ? [-3, -2, -1] : [])];
+			tell(end);
+			const film = [...moments, ...ends[end].moments];
+			if (calm) return showMoment(film.at(-1));
+			showMoment(film.shift());
 			play = setInterval(() => {
-				const at = way.shift();
-				if (at === undefined) return clearInterval(play), finish(end);
-				steps[Math.abs(at)].className = at < 0 || (at === 3 && end === 'bad') ? 'back' : 'done';
-			}, 480);
+				showMoment(film.shift());
+				if (film.length === 0) clearInterval(play);
+			}, 1000);
 		};
 	});
-	finish('good');
+	tell('good');
+	showMoment(ends.good.moments[0]);
+	new ResizeObserver(drawRun).observe($('run'));
 
 	/* How it works together: [button, text, ways (see "routes"), nodes that light up, state of a service] */
 	const cases = [
@@ -212,16 +311,6 @@
 	const net = $('net');
 	const nodes = Object.fromEntries([...net.querySelectorAll('[data-node]')].map((node) => [node.dataset.node, node]));
 	let current = 0;
-
-	/** Straight pieces with round corners */
-	const line = (points) => points.reduce((path, [x, y], i) => {
-		if (i === 0) return `M${x} ${y}`;
-		const [[px, py], next] = [points[i - 1], points[i + 1]];
-		if (!next) return `${path}L${x} ${y}`;
-		const r = Math.min(12, Math.hypot(x - px, y - py) / 2, Math.hypot(next[0] - x, next[1] - y) / 2);
-		const toward = ([a, b]) => `${x + Math.sign(Math.round(a - x)) * r} ${y + Math.sign(Math.round(b - y)) * r}`;
-		return `${path}L${toward([px, py])}Q${x} ${y} ${toward(next)}`;
-	}, '');
 
 	/** All lines, measured from where the nodes are right now */
 	function routes() {
@@ -282,19 +371,8 @@
 
 	function draw() {
 		const { base, bus, cluster, label, ways } = routes();
-		const make = (name, look, text) => {
-			const element = document.createElementNS('http://www.w3.org/2000/svg', name);
-			if (look) element.setAttribute('class', look);
-			if (text) element.textContent = text;
-			return element;
-		};
-		const path = (d, look) => {
-			const element = make('path', look);
-			element.setAttribute('d', d);
-			return element;
-		};
 		const words = [['HTTPS', label], ['Cluster', cluster]].map(([word, place]) => {
-			const text = make('text', '', word);
+			const text = draft('text', '', word);
 			['x', 'y', 'text-anchor'].forEach((name, i) => text.setAttribute(name, place[i]));
 			return text;
 		});
@@ -302,12 +380,7 @@
 		const hot = active.flat().map(line);
 		/* One piece per way, so that the light runs through. Between two parts it is behind a node. */
 		const runs = active.map((parts) => path(line(parts.flat()), 'run'));
-		$('lines').replaceChildren(...base.map((points) => path(line(points))), path(line(bus), 'link'), ...hot.map((d) => path(d, 'glow')), ...hot.map((d) => path(d, 'hot')), ...runs, ...words);
-		const longest = Math.max(...runs.map((run) => run.getTotalLength())) + 200;
-		runs.forEach((run) => {
-			run.style.setProperty('--end', -longest);
-			run.style.setProperty('--time', `${longest / 380}s`);
-		});
+		$('lines').replaceChildren(...base.map((points) => path(line(points))), path(line(bus), 'link'), ...hot.map((d) => path(d, 'glow')), ...hot.map((d) => path(d, 'hot')), ...light(runs), ...words);
 	}
 	function follow(index) {
 		current = index;

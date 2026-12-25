@@ -73,19 +73,23 @@
 <section class="band flow" id="updates">
 	<div class="head">
 		<h2>Erst sichern, dann aktualisieren</h2>
-		<p>Die Container kommen nacheinander dran, nie zwei gleichzeitig. Was passiert, wenn ein Dienst danach nicht mehr antwortet? Klick es an.</p>
+		<p>Die Container kommen nacheinander dran, nie zwei gleichzeitig. Geht dabei etwas schief, kommt der Stand von vorher zurück. Sieh dir beides an.</p>
 	</div>
 	<div class="choice" role="group" aria-label="Wie geht das Update aus?">
-		<button type="button" data-end="good" aria-pressed="true">Dienst antwortet</button>
-		<button type="button" data-end="bad" aria-pressed="false">Dienst antwortet nicht</button>
+		<button type="button" data-end="good" aria-pressed="true">Alles klappt</button>
+		<button type="button" data-end="bad" aria-pressed="false">Etwas geht schief</button>
 	</div>
-	<ol class="steps" id="steps" data-end="good" data-at="4">
-		<li><b>Prüfen</b><span>Gibt es eine neue Version, und ist genug Platz da? Ist der Speicher zu voll, startet kein Update.</span></li>
-		<li><b>Sichern</b><span>Ein Snapshot dauert nur Sekunden. Wo keiner geht, nimmst du ein Backup.</span></li>
-		<li><b>Update</b><span>Im Container läuft das Update. Du siehst jeden Schritt und das Protokoll live.</span></li>
-		<li><b>Funktionscheck</b><span>Läuft der Dienst wieder? Geplante Updates fragen ihn fünfmal hintereinander.</span></li>
-	</ol>
-	<p class="result" id="result" aria-live="polite"></p>
+	<p class="way" id="result" aria-live="polite"></p>
+	<div class="net run-net" id="run">
+		<p class="who" id="who"><b>Paperless</b><span></span></p>
+		<ol class="steps" id="steps">
+		<li><i></i><div><b>Prüfen</b><em></em><span>Gibt es eine neue Version, und ist genug Platz da? Ist der Speicher zu voll, startet kein Update.</span></div></li>
+		<li><i></i><div><b>Sichern</b><em></em><span>Ein Snapshot dauert nur Sekunden. Wo keiner geht, nimmst du ein Backup.</span></div></li>
+		<li><i></i><div><b>Update</b><em></em><span>Im Container läuft das Update. Du siehst jeden Schritt und das Protokoll live.</span></div></li>
+		<li><i></i><div><b>Funktionscheck</b><em></em><span>Läuft der Dienst wieder? Geplante Updates fragen ihn fünfmal hintereinander.</span></div></li>
+		</ol>
+		<svg class="lines" id="loop" aria-hidden="true"></svg>
+	</div>
 </section>
 
 <section class="band more" id="funktionen">
@@ -134,7 +138,7 @@
 				</div>
 			</div>
 		</div>
-		<svg id="lines" aria-hidden="true"></svg>
+		<svg class="lines" id="lines" aria-hidden="true"></svg>
 	</div>
 	<ul class="safe">
 		<li><h3>Wenige Rechte</h3><p>Der API-Key darf lesen und Dienste schalten, sonst nichts. Er liegt im Container und gelangt nie in den Browser.</p></li>
