@@ -2,6 +2,24 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v1.0.0
+
+Die erste fertige Version. 🎉 Alles Wichtige läuft auf einem echten Cluster, zuletzt auch das automatische Zurückrollen: Läuft ein Dienst nach einem geplanten Update nicht mehr, kommt die alte Version von selbst zurück, wenn du das im Zeitplan einschaltest.
+
+### Das kann ProxmoxManager
+
+- **Übersicht:** was ausgefallen ist, wo ein Backup fehlt und wo der Speicher knapp wird
+- **Updates:** Apps aus den Community Scripts und die Pakete von Debian und Ubuntu, mit Snapshot oder Backup davor
+- **Sicherheitslücken:** welche CVEs ein OS-Update schließt und ob sie schon ausgenutzt werden
+- **Zeitpläne:** Updates laufen von selbst, bei Fehlern auf Wunsch zurück
+- **Benachrichtigungen:** Nachricht aufs iPhone, wenn etwas ausfällt oder ein Backup fehlschlägt
+
+### Gut zu wissen
+
+- Gegenüber v0.10.3 ändert sich in der App nichts.
+- Kommst du von v0.8.0 oder neuer, musst du den Update-Helfer nicht aktualisieren.
+- Fehler und Ideen kannst du jetzt auf GitHub über Formulare melden.
+
 ## v0.10.3
 
 ### Behoben

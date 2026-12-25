@@ -33,8 +33,8 @@ ProxmoxManager läuft in einem eigenen kleinen Container auf Proxmox. Auf deinen
 | **Proxmox-Hosts** | Du siehst, was wartet. Aktualisieren musst du sie selbst |
 | **VMs** | Nein |
 
-> [!NOTE]
-> ProxmoxManager ist noch eine frühe Testversion und läuft auf einem echten Cluster mit zwei Hosts. Probiere Updates zuerst an einem unwichtigen Container.
+> [!TIP]
+> Probiere Updates zuerst an einem unwichtigen Container, dann weißt du, wie es abläuft.
 
 ## Einrichten
 

@@ -19,7 +19,7 @@ body:
     attributes:
       label: Version von ProxmoxManager
       description: Steht unter „Einstellungen“ ganz unten.
-      placeholder: "0.10.3"
+      placeholder: "1.0.0"
     validations:
       required: true
   - type: input

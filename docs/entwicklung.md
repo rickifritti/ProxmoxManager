@@ -74,7 +74,7 @@ npm run build && node scripts/website-shots.mjs
 
 ## Stand und nächste Schritte
 
-Stand vom 25.12.2026 (v0.10.3). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 25.12.2026 (v1.0.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -87,7 +87,7 @@ Stand vom 25.12.2026 (v0.10.3). Dieser Abschnitt reicht, um in einem neuen Chat 
 | Balken und Schritte bei laufenden Updates | Ja |
 | Profi-Ansicht mit Sicherheitslücken | Ja |
 | Updates der Proxmox-Hosts anzeigen | Ja, beide Hosts erscheinen. Zahl der Pakete und „Neustart offen“ nicht gezielt geprüft |
-| Automatisch zurückrollen nach einem geplanten Update | Offen, nur in Tests und in der Demo geprüft. Soll vor v1.0.0 am echten Proxmox laufen |
+| Automatisch zurückrollen nach einem geplanten Update | Ja, am 25.12.2026 mit einem absichtlich angehaltenen Dienst |
 | Seite „Update-Helfer“: beide Hosts aktualisieren, Helfer entfernen und neu anlegen | Ja, Cluster mit zwei Hosts |
 | Alte Update-Snapshots automatisch löschen | Ja, mit der Einstellung 1 Tag |
 | Snapshots von Updates unter „Backups“ | Ja |
