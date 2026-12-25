@@ -77,6 +77,8 @@ async function take({ name, port, options }) {
 		const go = async (path) => {
 			await page.goto(base + path, { waitUntil: 'networkidle' });
 			await hideDemo();
+			// Loading the same page again keeps the place it was scrolled to
+			await page.evaluate(() => scrollTo(0, 0));
 			await page.waitForTimeout(300);
 		};
 		const open = async (id, path) => {

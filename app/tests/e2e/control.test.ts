@@ -15,6 +15,7 @@ test('Starten behebt das Problem direkt von der Startseite', async ({ page }) =>
 	await page.getByRole('button', { name: 'Paperless starten' }).click();
 	await expect(page.getByText('Startet …').first()).toBeVisible({ timeout: 1000 });
 	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('3 Probleme gefunden');
+	await expect(page.getByRole('region', { name: 'Stand' })).toContainText('13 laufen, 1 startet, 2 aus');
 	await expect(page.getByText('Paperless läuft', { exact: true })).toBeVisible({ timeout: 8000 });
 });
 

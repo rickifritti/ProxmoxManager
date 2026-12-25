@@ -39,15 +39,17 @@
 		return { icon: Help, css: 'text-soft', color: 'var(--ink-soft)' };
 	});
 	const order: Tone[] = ['bad', 'warn', 'unknown', 'good', 'off'];
+	const isStarting = (s: Service) => s.busy === 'start' || control.pending[s.vmid] === 'start';
 	/** The ring only tells what runs. Everything else is in the list below it. */
 	const tones = $derived(
-		(home?.services ?? []).map((s): Tone => (s.status === 'running' ? 'good' : s.tone)).sort((a, b) => order.indexOf(a) - order.indexOf(b))
+		(home?.services ?? []).map((s): Tone => (s.status === 'running' ? 'good' : isStarting(s) ? 'warn' : s.tone)).sort((a, b) => order.indexOf(a) - order.indexOf(b))
 	);
 	const summary = $derived.by(() => {
-		const count = (...wanted: Tone[]) => tones.filter((tone) => wanted.includes(tone)).length;
-		const [down, unknown, off] = [count('bad', 'warn'), count('unknown'), count('off')];
+		const count = (wanted: Tone) => tones.filter((tone) => tone === wanted).length;
+		const [starting, down, unknown, off] = [count('warn'), count('bad'), count('unknown'), count('off')];
 		return [
 			`${count('good')} ${count('good') === 1 ? 'läuft' : 'laufen'}`,
+			starting > 0 ? `${starting} ${starting === 1 ? 'startet' : 'starten'}` : '',
 			down > 0 ? `${down} ausgefallen` : '',
 			unknown > 0 ? `${unknown} unbekannt` : '',
 			off > 0 ? `${off} aus` : ''

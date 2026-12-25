@@ -2,7 +2,7 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
-## Noch nicht veröffentlicht
+## v0.10.1
 
 ### Geändert
 
