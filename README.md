@@ -23,6 +23,12 @@
   <a href="docs/ueberwachen.md#speicher"><img src="docs/bilder/kachel-speicher.png" width="410" alt="Speicher: warnt, bevor eine Platte vollläuft"></a>
 </p>
 
+<p align="center">
+  <a href="docs/updates.md#profi-ansicht"><picture><source media="(max-width: 600px)" srcset="docs/bilder/cve-schmal.png"><img src="docs/bilder/cve-breit.png" width="824" alt="Sicherheitslücken: zeigt, welche bekannten Lücken (CVE) ein Update schließt, mit Score und Markierung, wenn Angreifer sie schon ausnutzen"></picture></a>
+</p>
+
+Die Lücken zeigt die [Profi-Ansicht](docs/updates.md#profi-ansicht). Du schaltest sie in den Einstellungen ein.
+
 Dazu startest und stoppst du Dienste, siehst dein [Netzwerk](docs/ueberwachen.md#netzwerk) und bekommst eine [Nachricht aufs iPhone](docs/benachrichtigungen.md), wenn etwas ausfällt.
 
 ProxmoxManager läuft in einem eigenen kleinen Container auf Proxmox. Auf deinen Geräten öffnest du nur die Adresse im Browser.
