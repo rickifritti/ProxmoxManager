@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Warn from '@lucide/svelte/icons/triangle-alert';
 	import { formatPercent } from '#lib/format.ts';
+	import LightLine from './LightLine.svelte';
 
 	let {
 		label,
@@ -20,7 +21,7 @@
 	const level = $derived(
 		value === null || value < warnAt ? 'normal' : value < badAt ? 'warn' : 'bad'
 	);
-	const fill = $derived({ normal: 'bg-soft', warn: 'bg-warn-fill', bad: 'bg-bad' }[level]);
+	const color = $derived({ normal: 'var(--good)', warn: 'var(--warn-fill)', bad: 'var(--bad)' }[level]);
 	const width = $derived(Math.min(100, Math.max(0, (value ?? 0) * 100)));
 </script>
 
@@ -36,14 +37,14 @@
 	</div>
 	{#if value !== null}
 		<div
-			class="mt-1.5 h-2 overflow-hidden rounded-full bg-sunken"
+			class="mt-1"
 			role="meter"
 			aria-label={label}
 			aria-valuemin="0"
 			aria-valuemax="100"
 			aria-valuenow={Math.round(width)}
 		>
-			<div class="h-full rounded-full {fill}" style="width: {width}%"></div>
+			<LightLine {value} {color} />
 		</div>
 	{/if}
 	{#if detail}<p class="mt-1 text-sm text-soft">{detail}</p>{/if}

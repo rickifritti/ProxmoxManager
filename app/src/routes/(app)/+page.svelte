@@ -18,6 +18,7 @@
 	import ServiceCard from '#lib/components/ServiceCard.svelte';
 	import ServiceRing from '#lib/components/ServiceRing.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
+	import { fullestPool, POOL_BAD, poolShare } from '#lib/storage.ts';
 	import type { AttentionItem, Service, Tone } from '#lib/types.ts';
 	import type { PageProps } from './$types';
 
@@ -60,10 +61,9 @@
 		const backups = Object.values(home.backups).filter((info) => !info.exempt);
 		const saved = backups.filter((info) => info.tone === 'good').length;
 		const backupTone = backups.some((info) => info.tone === 'bad') || home.failedJobs.length > 0 ? 'var(--bad)' : backups.some((info) => info.tone === 'warn') ? 'var(--warn-fill)' : null;
-		const fullest = home.overview.pools
-			.map((pool) => ({ node: pool.node, share: share(pool.used, pool.size) ?? 0 }))
-			.reduce<{ node: string; share: number } | null>((top, pool) => (top && top.share >= pool.share ? top : pool), null);
-		const poolTone = !fullest || fullest.share * 100 < home.poolLimit ? null : fullest.share < 0.95 ? 'var(--warn-fill)' : 'var(--bad)';
+		const pool = fullestPool(home.overview.pools);
+		const fullest = pool && { node: pool.node, share: poolShare(pool).share };
+		const poolTone = !fullest || fullest.share * 100 < home.poolLimit ? null : fullest.share < POOL_BAD ? 'var(--warn-fill)' : 'var(--bad)';
 		return [
 			{ label: 'Updates', icon: Update, href: resolve('/(app)/updates'), value: String(updates), text: 'verfügbar', color: null },
 			{ label: 'Backups', icon: Shield, href: resolve('/(app)/backups'), value: `${saved}/${backups.length}`, text: 'gesichert', color: backupTone },

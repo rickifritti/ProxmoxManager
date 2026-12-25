@@ -54,9 +54,9 @@ Alles, was Proxmox gerade tut oder zuletzt getan hat: Backups, Snapshots, Starts
 
 ## Speicher
 
-<img src="bilder/speicher.png" width="640" alt="Seite Speicher mit Füllstand und Prognose">
+<img src="bilder/speicher.png" width="640" alt="Seite Speicher mit Ring, Füllstand und Prognose">
 
-Zeigt, wie voll jeder Speicher ist, und schätzt aus den letzten 30 Tagen, wann er voll sein wird. Gewarnt wird ab 85 %, auch das ist einstellbar.
+Der Ring zeigt den vollsten Thin-Pool, darunter steht jeder Speicher einzeln. ProxmoxManager schätzt aus den letzten 30 Tagen, wann er voll sein wird. Gewarnt wird ab 85 %, auch das ist einstellbar.
 
 ## Netzwerk
 

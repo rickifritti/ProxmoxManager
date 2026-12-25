@@ -81,6 +81,10 @@ async function take({ name, port, options }) {
 			await page.evaluate(() => scrollTo(0, 0));
 			await page.waitForTimeout(300);
 		};
+		/** On the phone, scrolls this just below the header. Everything fits on the Mac. */
+		const below = async (locator, around) => {
+			if (isPhone) await locator.evaluate((e, selector) => scrollTo(0, e.closest(selector).getBoundingClientRect().y + scrollY - 76), around);
+		};
 		const open = async (id, path) => {
 			await go(path);
 			await shot(id);
@@ -129,16 +133,17 @@ async function take({ name, port, options }) {
 		await shot('os');
 		await page.getByLabel('Grafana: Pakete und Lücken').click();
 		await page.waitForTimeout(400);
-		if (isPhone) await page.getByLabel('Grafana: Pakete und Lücken').evaluate((e) => scrollTo(0, e.closest('li').getBoundingClientRect().y + scrollY - 76));
+		await below(page.getByLabel('Grafana: Pakete und Lücken'), 'li');
 		await shot('luecken');
 
 		await open('updates', '/updates');
 		await page.locator('input[name=vmid][value="203"]').check();
 		await page.waitForTimeout(300);
+		await below(page.locator('input[name=vmid]').first(), 'li');
 		await shot('gewaehlt-1');
 		await page.locator('input[name=vmid][value="202"]').check();
 		await page.waitForTimeout(300);
-		await page.evaluate(() => scrollTo(0, 0));
+		await below(page.locator('input[name=vmid]').first(), 'li');
 		await shot('gewaehlt');
 		await page.getByRole('button', { name: 'Jetzt aktualisieren' }).click();
 		const running = page.getByRole('region', { name: 'Laufende Updates' });
@@ -156,8 +161,10 @@ async function take({ name, port, options }) {
 			await shot(id);
 			seen.push(id);
 		}
-		await page.getByRole('region', { name: 'Letzter Lauf' }).waitFor();
+		const result = page.getByRole('region', { name: 'Letzter Lauf' });
+		await result.waitFor();
 		await page.waitForTimeout(500);
+		await below(result, 'section');
 		await shot('fertig');
 
 		console.log(name, Object.keys(screens).join(' '));

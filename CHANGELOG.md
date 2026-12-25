@@ -2,6 +2,20 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.10.2
+
+### Geändert
+
+- **„Updates“ und „Speicher“ im neuen Design:** Beide Seiten haben jetzt oben die leuchtende Karte mit Ring wie die anderen Seiten.
+- **Updates:** Der Ring zeigt, bei wie vielen Diensten ein Update wartet. Die Liste zum Anhaken steht direkt in der Karte. Während eines Laufs leuchtet stattdessen der Lauf.
+- **„Auswahl aufheben“** steht jetzt unten in der Leiste. Es geht auch, wenn nur einzelne Container angehakt sind.
+- **Speicher:** Der Ring zeigt den vollsten Thin-Pool, daneben stehen freier Platz und Prognose.
+- **Feine Linien statt Balken** für CPU, RAM und Speicher, auch auf den Seiten der Dienste und Hosts.
+
+### Behoben
+
+- In der Übersicht zählt beim Feld „Speicher“ jetzt auch, wie voll die Metadaten eines Thin-Pools sind.
+
 ## v0.10.1
 
 ### Geändert

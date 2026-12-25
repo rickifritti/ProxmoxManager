@@ -2,7 +2,7 @@
 	import type { Tone } from '#lib/types.ts';
 
 	/** One part of the ring per service. The word says what the green ones are. */
-	let { tones, word }: { tones: Tone[]; word: string } = $props();
+	let { tones, word, count }: { tones: Tone[]; word: string; /** Shown in the middle instead of how many are green */ count?: number } = $props();
 
 	const colors: Record<Tone, string> = { good: 'var(--good)', warn: 'var(--warn-fill)', bad: 'var(--bad)', unknown: 'var(--ink-soft)', off: 'var(--line)' };
 	const RADIUS = 40;
@@ -32,7 +32,7 @@
 		{/each}
 	</svg>
 	<span class="text-center leading-none">
-		<span class="block text-3xl font-semibold tracking-tight tabular-nums">{good}</span>
+		<span class="block text-3xl font-semibold tracking-tight tabular-nums">{count ?? good}</span>
 		<span class="mt-1 block text-xs text-soft">von {tones.length}</span>
 	</span>
 </span>

@@ -174,7 +174,10 @@ test('Backup-Ampel zeigt das Schlimmste zuerst und erklärt es', async ({ page }
 test('Prognose und Tage ohne Backup', async ({ page }) => {
 	await login(page);
 	await page.goto('/speicher');
-	await expect(page.getByText(/In etwa \d+ Wochen voll/)).toBeVisible();
+	const state = page.getByRole('region', { name: 'Stand' });
+	await expect(state).toContainText('Speicher auf pve-2 wird knapp');
+	await expect(state).toContainText(/In etwa \d+ Wochen voll/);
+	await expect(state.getByRole('img', { name: 'pve-2: 88 % belegt' })).toBeVisible();
 	await page.getByRole('link', { name: 'Einstellungen' }).click();
 	const days = page.getByLabel(/Backup ist zu alt nach/);
 	await expect(days).toHaveValue('7');

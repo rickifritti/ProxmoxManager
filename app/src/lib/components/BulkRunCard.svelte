@@ -13,6 +13,7 @@
 	import { formatShortDate, formatSpan } from '#lib/format.ts';
 	import type { BulkItem, BulkRun } from '#lib/types.ts';
 	import JobSteps from './JobSteps.svelte';
+	import LightLine from './LightLine.svelte';
 	import { backupText, osResult, resultText, runShare } from '#lib/updates.ts';
 
 	let { run, csrf }: { run: BulkRun; csrf: string } = $props();
@@ -43,7 +44,7 @@
 	}
 </script>
 
-<section class="card mt-6 overflow-hidden" aria-label={active ? 'Laufende Updates' : 'Letzter Lauf'}>
+<section class="card {active ? 'lit mt-5' : 'mt-3 overflow-hidden'}" style:--glow="var(--warn-fill)" aria-label={active ? 'Laufende Updates' : 'Letzter Lauf'}>
 	<div class="flex flex-wrap items-start gap-x-4 gap-y-3 p-5 sm:p-6">
 		<div class="min-w-0 flex-1 basis-44" aria-live="polite">
 			<h2 class="text-xl font-semibold">{run.kind === 'os' ? 'OS: ' : ''}
@@ -70,8 +71,8 @@
 	</div>
 	{#if active}
 		<div class="px-5 pb-5 sm:px-6 sm:pb-6">
-			<div class="h-2 overflow-hidden rounded-full bg-sunken" role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow={share}>
-				<div class="h-full rounded-full bg-accent transition-[width] duration-700" style:width="{Math.max(share, 2)}%"></div>
+			<div role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow={share}>
+				<LightLine value={share / 100} color="var(--warn-fill)" />
 			</div>
 		</div>
 	{/if}

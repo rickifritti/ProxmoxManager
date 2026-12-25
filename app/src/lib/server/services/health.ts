@@ -13,11 +13,11 @@ import type {
 } from '../../types.ts';
 import { jobText } from '../../updates.ts';
 import { formatPercent } from '../../format.ts';
+import { POOL_BAD, poolShare } from '../../storage.ts';
 import { guessApp } from './known-apps.ts';
 
 export const DISK_WARN = 0.9;
 export const DISK_BAD = 0.97;
-export const POOL_BAD = 0.95;
 
 export const diskShare = (guest: Guest): number | null =>
 	guest.disk !== null && guest.maxDisk ? guest.disk / guest.maxDisk : null;
@@ -142,11 +142,9 @@ export function assess(
 		}
 	}
 	for (const pool of overview.pools) {
-		const data = pool.size > 0 ? pool.used / pool.size : 0;
-		const meta = pool.metaSize > 0 ? pool.metaUsed / pool.metaSize : 0;
-		const highest = Math.max(data, meta);
+		const { share: highest, meta } = poolShare(pool);
 		if (highest * 100 < poolLimitPercent) continue;
-		const what = meta > data ? 'Die Metadaten sind' : 'Der Speicher ist';
+		const what = meta ? 'Die Metadaten sind' : 'Der Speicher ist';
 		items.push({
 			id: `pool-${pool.node}-${pool.vg}-${pool.name}`,
 			tone: highest >= POOL_BAD ? 'bad' : 'warn',
