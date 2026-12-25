@@ -99,18 +99,42 @@
 <section class="band tech" id="technik">
 	<div class="head">
 		<h2>So hängt alles zusammen</h2>
-		<p>Auf Mac und iPhone installierst du nichts. Deine Geräte sprechen nur mit ProxmoxManager, und der spricht mit deinen Hosts.</p>
+		<p>Auf deinen Geräten installierst du nichts, der Browser reicht. Wähle aus, was passieren soll, und sieh dir den Weg an.</p>
 	</div>
-	<div class="plan">
-		<div class="box"><h3>Mac und iPhone</h3><p>Du öffnest die Adresse im Browser und meldest dich an.</p></div>
-		<div class="wire"><span>HTTPS</span></div>
-		<div class="box main"><h3>ProxmoxManager</h3><p>Ein eigener kleiner Container mit 1&nbsp;Kern, 1&nbsp;GB RAM und 8&nbsp;GB Platte.</p></div>
-		<div class="wires"><div class="wire"><span>Port 8006</span></div><div class="wire"><span>Port 8010</span></div></div>
-		<div class="host">
-			<h3>Jeder Proxmox-Host</h3>
-			<div><b>Proxmox-API</b><p>Zustand lesen, Dienste starten, herunterfahren und neu starten</p></div>
-			<div><b>Update-Helfer</b><p>Updates mit Snapshot und die Logs der Container</p></div>
+	<div class="tasks cases" id="cases" role="group" aria-label="Welchen Weg möchtest du sehen?"></div>
+	<p class="way" id="way" aria-live="polite">Du öffnest die Adresse im Browser. ProxmoxManager fragt einen Host, und der kennt den ganzen Cluster. Ist er nicht erreichbar, ist der nächste dran.</p>
+	<div class="net" id="net">
+		<div class="web">
+			<p class="zone">Internet</p>
+			<div class="node" data-node="ntfy"><b>ntfy</b><span>Nachrichten</span></div>
+			<div class="node" data-node="github"><b>GitHub</b><span>Versionen</span></div>
+			<div class="node" data-node="osv"><b>OSV.dev</b><span>Lücken</span></div>
 		</div>
+		<div class="home">
+			<p class="zone">Dein Heimnetz</p>
+			<div class="gear">
+				<div class="node" data-node="phone"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/></svg><b>Smartphone</b></div>
+				<div class="node" data-node="browser"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 6.5h.01M9 6.5h.01"/></svg><b>Browser</b></div>
+			</div>
+			<div class="node pm" data-node="pm"><img src="icon.svg" alt="" width="44" height="44"><h3>ProxmoxManager</h3><p>Ein kleiner Container auf einem deiner Hosts: 1&nbsp;Kern, 1&nbsp;GB RAM, 8&nbsp;GB Platte.</p></div>
+			<div class="cluster">
+				<div class="pve">
+					<h3>pve-1</h3>
+					<div class="node" data-node="api1"><b>Proxmox-API</b><span>Port 8006</span></div>
+					<div class="node" data-node="helper1"><b>Update-Helfer</b><span>Port 8010</span></div>
+					<div class="node lxc" data-node="grafana"><b>Grafana</b><span>läuft</span></div>
+					<div class="node lxc" data-node="jellyfin"><b>Jellyfin</b><span>läuft</span></div>
+				</div>
+				<div class="pve">
+					<h3>pve-2</h3>
+					<div class="node" data-node="api2"><b>Proxmox-API</b><span>Port 8006</span></div>
+					<div class="node" data-node="helper2"><b>Update-Helfer</b><span>Port 8010</span></div>
+					<div class="node lxc" data-node="paperless"><b>Paperless</b><span>läuft</span></div>
+					<div class="node lxc" data-node="immich"><b>Immich</b><span>läuft</span></div>
+				</div>
+			</div>
+		</div>
+		<svg id="lines" aria-hidden="true"></svg>
 	</div>
 	<ul class="safe">
 		<li><h3>Wenige Rechte</h3><p>Der API-Key darf lesen und Dienste schalten, sonst nichts. Er liegt im Container und gelangt nie in den Browser.</p></li>

@@ -201,6 +201,141 @@
 	});
 	finish('good');
 
+	/* How it works together: [button, text, ways (see "routes"), nodes that light up, state of a service] */
+	const cases = [
+		['Nachsehen', 'Du öffnest die Adresse im Browser. ProxmoxManager fragt einen Host, und der kennt den ganzen Cluster. Ist er nicht erreichbar, ist der nächste dran.', ['look'], 'browser pm api1 api2'],
+		['Starten', 'Du startest Grafana auf dem Smartphone. ProxmoxManager gibt das an die Proxmox-API weiter, und die startet den Container.', ['start'], 'phone pm api1 grafana', ['grafana', 'busy', 'startet']],
+		['Aktualisieren', 'Das macht der Update-Helfer auf dem Host, auf dem der Container liegt. Er sichert Immich zuerst, dann läuft das Update im Container.', ['update'], 'browser pm helper2 immich', ['immich', 'busy', 'Update']],
+		['Nachricht', 'Jellyfin fällt aus. ProxmoxManager erfährt das von der Proxmox-API und meldet es über ntfy auf dein Smartphone, auch unterwegs. Am Router musst du nichts öffnen.', ['push'], 'jellyfin api1 pm ntfy phone', ['jellyfin', 'down', 'aus']],
+		['Neue Versionen', 'Danach schaut ProxmoxManager bei GitHub und einigen Paketquellen. Schaltest du die Profi-Ansicht ein, fragt er OSV.dev nach Sicherheitslücken.', ['github', 'osv'], 'pm github osv']
+	];
+	const net = $('net');
+	const nodes = Object.fromEntries([...net.querySelectorAll('[data-node]')].map((node) => [node.dataset.node, node]));
+	let current = 0;
+
+	/** Straight pieces with round corners */
+	const line = (points) => points.reduce((path, [x, y], i) => {
+		if (i === 0) return `M${x} ${y}`;
+		const [[px, py], next] = [points[i - 1], points[i + 1]];
+		if (!next) return `${path}L${x} ${y}`;
+		const r = Math.min(12, Math.hypot(x - px, y - py) / 2, Math.hypot(next[0] - x, next[1] - y) / 2);
+		const toward = ([a, b]) => `${x + Math.sign(Math.round(a - x)) * r} ${y + Math.sign(Math.round(b - y)) * r}`;
+		return `${path}L${toward([px, py])}Q${x} ${y} ${toward(next)}`;
+	}, '');
+
+	/** All lines, measured from where the nodes are right now */
+	function routes() {
+		const zero = net.getBoundingClientRect();
+		const box = Object.fromEntries(Object.entries(nodes).map(([name, node]) => {
+			const { left, top, width, height } = node.getBoundingClientRect();
+			return [name, { x: left - zero.left, y: top - zero.top, w: width, h: height }];
+		}));
+		const down = box.pm.y > box.browser.y + box.browser.h;
+		/* "along" runs from the devices to the hosts, "across" at a right angle to it */
+		const at = (along, across) => (down ? [across, along] : [along, across]);
+		const [from, size, side, breadth] = down ? ['y', 'h', 'x', 'w'] : ['x', 'w', 'y', 'h'];
+		const start = (name) => box[name][from];
+		const end = (name) => box[name][from] + box[name][size];
+		const mid = (name, part = 0.5) => box[name][side] + box[name][breadth] * part;
+
+		/* Each port has its own line. It is straight if the port lies beside the app, and none of them cross. */
+		const free = start('api1') - end('pm');
+		const [first, last] = [mid('pm', 0) + 20, mid('pm', 1) - 20];
+		const keep = (value, low, high) => Math.min(Math.max(value, low), high);
+		const [second, third] = [keep(mid('helper1'), first + 22, last - 44), keep(mid('api2'), first + 44, last - 22)];
+		const exits = { api1: keep(mid('api1'), first, second - 22), helper1: second, api2: third, helper2: keep(mid('helper2'), third + 22, last) };
+		const port = (name) => {
+			const bend = end('pm') + free * (name === 'api1' || name === 'helper2' ? 0.4 : 0.65);
+			return [at(end('pm') - 20, exits[name]), at(bend, exits[name]), at(bend, mid(name)), at(start(name) + 8, mid(name))];
+		};
+		const device = (name) => [at(end(name) - 8, mid(name)), at(start('pm') + 20, mid(name))];
+		const between = (end('api1') + start('grafana')) / 2;
+		const inside = [at(between, mid('api1')), at(between, mid('api2'))];
+		const bus = [at(end('api1') - 8, mid('api1')), ...inside, at(end('api2') - 8, mid('api2'))];
+
+		const roof = nodes.pm.parentElement.getBoundingClientRect().top - zero.top;
+		const middle = box.pm.x + box.pm.w / 2;
+		const web = (name, part = 0.5) => {
+			const low = box[name].y + box[name].h;
+			const x = name === 'github' ? middle : box[name].x + box[name].w * part;
+			return [[middle, box.pm.y + 20], [middle, (low + roof) / 2], [x, (low + roof) / 2], [x, low - 8]].filter((_, i) => name !== 'github' || i % 3 === 0);
+		};
+		const falls = box.ntfy.x + box.ntfy.w * 0.25;
+		const push = [[falls, box.ntfy.y + box.ntfy.h - 8], [falls, box.phone.y + 8]];
+		const back = (points) => [...points].reverse();
+		const jellyfin = [at(start('jellyfin') + 8, mid('jellyfin')), at(between, mid('jellyfin')), at(between, mid('api1')), at(end('api1') - 8, mid('api1'))];
+		return {
+			base: [device('browser'), device('phone'), port('api1'), port('api2'), port('helper1'), port('helper2'), web('ntfy', 0.75), web('github'), web('osv'), push],
+			bus,
+			cluster: down ? [(box.jellyfin.x + box.jellyfin.w + box.paperless.x) / 2, between - 8, 'middle'] : [between + 11, box.paperless.y - 14, 'start'],
+			label: down ? [box.phone.x + box.phone.w / 2 + 10, (end('phone') + start('pm')) / 2 + 5, 'start'] : [(end('browser') + start('pm')) / 2, mid('phone') - 10, 'middle'],
+			ways: {
+				look: [device('browser'), port('api1'), bus],
+				start: [device('phone'), port('api1'), [at(end('api1') - 8, mid('api1')), at(start('grafana') + 8, mid('grafana'))]],
+				update: [device('browser'), port('helper2'), [at(end('helper2') - 8, mid('helper2')), at(start('immich') + 8, mid('immich'))]],
+				push: [jellyfin, back(port('api1')), web('ntfy', 0.75), push],
+				github: [web('github')],
+				osv: [web('osv')]
+			}
+		};
+	}
+
+	function draw() {
+		const { base, bus, cluster, label, ways } = routes();
+		const make = (name, look, text) => {
+			const element = document.createElementNS('http://www.w3.org/2000/svg', name);
+			if (look) element.setAttribute('class', look);
+			if (text) element.textContent = text;
+			return element;
+		};
+		const path = (d, look) => {
+			const element = make('path', look);
+			element.setAttribute('d', d);
+			return element;
+		};
+		const words = [['HTTPS', label], ['Cluster', cluster]].map(([word, place]) => {
+			const text = make('text', '', word);
+			['x', 'y', 'text-anchor'].forEach((name, i) => text.setAttribute(name, place[i]));
+			return text;
+		});
+		const active = cases[current][2].map((name) => ways[name]);
+		const hot = active.flat().map(line);
+		/* One piece per way, so that the light runs through. Between two parts it is behind a node. */
+		const runs = active.map((parts) => path(line(parts.flat()), 'run'));
+		$('lines').replaceChildren(...base.map((points) => path(line(points))), path(line(bus), 'link'), ...hot.map((d) => path(d, 'glow')), ...hot.map((d) => path(d, 'hot')), ...runs, ...words);
+		const longest = Math.max(...runs.map((run) => run.getTotalLength())) + 200;
+		runs.forEach((run) => {
+			run.style.setProperty('--end', -longest);
+			run.style.setProperty('--time', `${longest / 380}s`);
+		});
+	}
+	function follow(index) {
+		current = index;
+		const [, text, , on, state] = cases[index];
+		$('way').textContent = text;
+		[...$('cases').children].forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+		Object.entries(nodes).forEach(([name, node]) => {
+			const [mine, look, word] = state?.[0] === name ? state : [];
+			node.classList.toggle('on', on.split(' ').includes(name));
+			if (!node.classList.contains('lxc')) return;
+			node.classList.toggle('busy', Boolean(mine) && look === 'busy');
+			node.classList.toggle('down', Boolean(mine) && look === 'down');
+			node.querySelector('span').textContent = word ?? 'läuft';
+		});
+		draw();
+	}
+	cases.forEach(([title], i) => {
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.textContent = title;
+		button.onclick = () => follow(i);
+		$('cases').append(button);
+	});
+	follow(0);
+	/* Also when the font arrives and the nodes change their size */
+	new ResizeObserver(draw).observe(net);
+	document.fonts.ready.then(draw);
+
 	/* Features: [screen, title, text, colour, pictures, pictures on a phone if others fit better].
 	   A picture is 'phone' (the iPhone with this screen) or a part of a screen: [device, left, top, width, height in percent] */
 	const features = [
