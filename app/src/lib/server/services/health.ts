@@ -129,7 +129,8 @@ export function assess(
 				tone: 'bad',
 				title: `${service.title} läuft nicht`,
 				text: 'Der Dienst soll automatisch starten, ist aber aus.',
-				target
+				target,
+				quiet: { kind: 'mayBeOff', vmids: [service.vmid] }
 			});
 		} else if (service.tone === 'warn' || service.tone === 'bad') {
 			items.push({

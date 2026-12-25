@@ -93,8 +93,8 @@ describe('Ampel', () => {
 		const info = (change: Partial<BackupInfo>): BackupInfo => ({ ...judge(empty, rules), ...change });
 		const services = [101, 102, 103, 104, 105].map((vmid) => ({ vmid, title: `D${vmid}` }));
 		const all = Object.fromEntries(services.map(({ vmid }) => [vmid, info({ tone: 'warn' })]));
-		expect(backupAttention(services, all, [])).toMatchObject([{ tone: 'warn', title: '5 Dienste ohne aktuelles Backup', text: 'D101, D102, D103 und 2 weitere.', target: { kind: 'backups' } }]);
-		expect(backupAttention(services.slice(0, 1), all, [])).toMatchObject([{ title: 'D101: noch kein Backup', target: { kind: 'service', vmid: 101 } }]);
+		expect(backupAttention(services, all, [])).toMatchObject([{ tone: 'warn', title: '5 Dienste ohne aktuelles Backup', text: 'D101, D102, D103 und 2 weitere.', target: { kind: 'backups' }, quiet: { kind: 'noBackup', vmids: [101, 102, 103, 104, 105] } }]);
+		expect(backupAttention(services.slice(0, 1), all, [])).toMatchObject([{ title: 'D101: noch kein Backup', target: { kind: 'service', vmid: 101 }, quiet: { kind: 'noBackup', vmids: [101] } }]);
 		expect(backupAttention([], {}, [{ node: 'a', at: now, error: 'x' }])).toMatchObject([{ tone: 'bad' }]);
 		expect(backupAttention(services, Object.fromEntries(services.map(({ vmid }) => [vmid, info({ tone: 'off' })])), [])).toEqual([]);
 	});

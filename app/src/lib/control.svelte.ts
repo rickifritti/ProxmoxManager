@@ -1,9 +1,10 @@
 import { createContext } from 'svelte';
 import { refreshAll } from '$app/navigation';
 import { resolve } from '$app/paths';
-import type { PowerAction, Service } from './types.ts';
+import type { AttentionItem, PowerAction, QuietKind, Service } from './types.ts';
 
 type Target = Pick<Service, 'vmid' | 'title'>;
+type Quieted = { kind: QuietKind; services: Target[] };
 
 /** Everything the pages need to act on services. One instance lives in the layout. */
 export class Control {
@@ -11,6 +12,11 @@ export class Control {
 	pending = $state<Record<number, PowerAction | undefined>>({});
 	/** The service waiting for the confirmation of a hard stop */
 	confirming = $state<Target | null>(null);
+	/** The message about several services, while the user picks those it does not matter for */
+	choosing = $state<AttentionItem | null>(null);
+	/** What is no longer reported since the last click. Can be undone for a moment. */
+	quieted = $state<Quieted | null>(null);
+	saving = $state(false);
 	searching = $state(false);
 	/** Whether the window for updating the app itself is open */
 	updatingSelf = $state(false);
@@ -40,6 +46,30 @@ export class Control {
 		await refreshAll();
 	}
 
+	/** The user wants it that way, so it is no longer reported. */
+	async quiet(kind: QuietKind, services: Target[]) {
+		if (await this.#saveQuiet({ kind, services }, true)) this.quieted = { kind, services };
+	}
+
+	async undoQuiet() {
+		const last = this.quieted;
+		this.quieted = null;
+		if (last) await this.#saveQuiet(last, false);
+	}
+
+	async #saveQuiet({ kind, services }: Quieted, on: boolean): Promise<boolean> {
+		if (this.saving) return false;
+		this.error = null;
+		this.saving = true;
+		try {
+			const saved = await this.#post({ quiet: kind, vmid: services.map(({ vmid }) => String(vmid)), on: on ? '1' : '0' });
+			await refreshAll();
+			return saved;
+		} finally {
+			this.saving = false;
+		}
+	}
+
 	async #start(vmid: number, action: PowerAction, confirmed = false) {
 		this.error = null;
 		this.pending[vmid] = action;
@@ -51,9 +81,9 @@ export class Control {
 		}
 	}
 
-	async #post(values: Record<string, string>) {
+	async #post(values: Record<string, string | string[]>): Promise<boolean> {
 		const body = new FormData();
-		for (const [key, value] of Object.entries({ ...values, csrf: this.#csrf() })) body.set(key, value);
+		for (const [key, value] of Object.entries({ ...values, csrf: this.#csrf() })) for (const entry of [value].flat()) body.append(key, entry);
 		try {
 			const response = await fetch(resolve('/(app)/aktion'), { method: 'POST', body });
 			// The session has ended and the server sent us to the login page.
@@ -64,8 +94,10 @@ export class Control {
 					? ((await response.json()) as { message: string }).message
 					: 'Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.';
 			}
+			return response.ok && !response.redirected;
 		} catch {
 			this.error = 'Die App ist gerade nicht erreichbar. Prüfe deine Verbindung.';
+			return false;
 		}
 	}
 }

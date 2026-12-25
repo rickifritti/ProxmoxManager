@@ -2,6 +2,14 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.10.3
+
+### Behoben
+
+- **Gewolltes war in der Übersicht schwer abzustellen:** Der Schalter dafür war beim Dienst unter „Dienst anpassen“ versteckt. Jetzt steht er direkt an der Meldung: „Darf aus sein“ bei ausgeschalteten Diensten, „Kein Backup nötig“ bei fehlenden oder fehlgeschlagenen Backups. Betrifft die Meldung mehrere Dienste, wählst du aus, welche.
+- Mit „Rückgängig“ nimmst du es gleich wieder zurück. In Proxmox ändert sich dadurch nichts.
+- Auf sehr schmalen Handys war in der Übersicht das Feld „Speicher“ rechts angeschnitten.
+
 ## v0.10.2
 
 ### Geändert

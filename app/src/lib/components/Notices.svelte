@@ -20,6 +20,19 @@
 		const timer = setTimeout(() => (seen = [...seen, ...ids]), 5000);
 		return () => clearTimeout(timer);
 	});
+	$effect(() => {
+		if (!control.quieted) return;
+		const timer = setTimeout(() => (control.quieted = null), 12_000);
+		return () => clearTimeout(timer);
+	});
+	const quietText = $derived.by(() => {
+		if (!control.quieted) return null;
+		const { kind, services } = control.quieted;
+		const name = services.length === 1 ? services[0]!.title : `${services.length} Dienste`;
+		return kind === 'mayBeOff'
+			? { name, title: 'darf aus sein', text: 'Ist er aus, wird das nicht mehr gemeldet.' }
+			: { name, title: services.length === 1 ? 'braucht kein Backup' : 'brauchen kein Backup', text: 'Das wird nicht mehr gemeldet. In Proxmox ändert sich nichts.' };
+	});
 	const serviceOf = (op: Operation) =>
 		services.find((s) => s.vmid === op.vmid) ?? { vmid: op.vmid, title: `Dienst ${op.vmid}` };
 </script>
@@ -33,6 +46,17 @@
 			<X size={20} class="mt-0.5 shrink-0 text-bad" aria-hidden="true" />
 			<p class="flex-1">{control.error}</p>
 			<button class="icon-btn -m-2.5" aria-label="Meldung schließen" onclick={() => (control.error = null)}><Close size={18} /></button>
+		</div>
+	{/if}
+	{#if quietText}
+		<div class="floating pointer-events-auto flex w-full items-start gap-3 p-4">
+			<Check size={20} class="mt-0.5 shrink-0 text-good" aria-hidden="true" />
+			<div class="min-w-0 flex-1">
+				<p class="wrap-anywhere"><strong class="font-semibold">{quietText.name}</strong> {quietText.title}</p>
+				<p class="mt-0.5 text-sm text-soft">{quietText.text} Ändern kannst du es beim Dienst unter „Dienst anpassen“.</p>
+				<button class="btn mt-3" onclick={() => control.undoQuiet()}>Rückgängig</button>
+			</div>
+			<button class="icon-btn -m-2.5" aria-label="Meldung schließen" onclick={() => (control.quieted = null)}><Close size={18} /></button>
 		</div>
 	{/if}
 	{#each visible as op (op.id)}

@@ -515,12 +515,17 @@ export interface HelpersView {
 	version: string | null;
 }
 
+/** Settings of a service that say: this is on purpose, so do not report it */
+export type QuietKind = 'mayBeOff' | 'noBackup';
+
 export interface AttentionItem {
 	id: string;
 	tone: 'warn' | 'bad';
 	title: string;
 	text: string;
 	target: { kind: 'service'; vmid: number } | { kind: 'storage' } | { kind: 'backups' } | { kind: 'schedules' } | { kind: 'proxmox' };
+	/** Set if the user can say right at the message that it is on purpose */
+	quiet?: { kind: QuietKind; vmids: number[] };
 }
 
 export type TaskState = 'running' | 'ok' | 'warnings' | 'failed';

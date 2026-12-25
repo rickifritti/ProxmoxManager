@@ -74,7 +74,7 @@ npm run build && node scripts/website-shots.mjs
 
 ## Stand und nächste Schritte
 
-Stand vom 25.12.2026 (v0.10.2). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 25.12.2026 (v0.10.3). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -94,6 +94,7 @@ Stand vom 25.12.2026 (v0.10.2). Dieser Abschnitt reicht, um in einem neuen Chat 
 | Seite „Backups“ mit Ring, Zeitstrahl und Strichen pro Tag | Ja |
 | Seite „Aufgaben“ mit Gründen, Filtern und zusammengefassten Backups | Offen, nur in Tests und in der Demo geprüft |
 | Übersicht mit Ring, Feldern und Lichtlinien | Offen, nur in Tests und in der Demo geprüft |
+| „Darf aus sein“ und „Kein Backup nötig“ direkt an der Meldung | Offen, nur in Tests und in der Demo geprüft |
 | „Updates“ und „Speicher“ mit Ring und Lichtlinien | Offen, nur in Tests und in der Demo geprüft |
 | Neustart eines Containers nach einem OS-Update, Zurückrollen eines OS-Updates | Nicht gezielt geprüft |
 | Benachrichtigungen über ntfy: Einrichten, Testnachricht, Meldung bei einem echten Ausfall | Ja |

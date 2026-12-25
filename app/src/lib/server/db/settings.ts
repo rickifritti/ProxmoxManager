@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { BackupChoice, ServiceSettings } from '../../types.ts';
+import type { BackupChoice, QuietKind, ServiceSettings } from '../../types.ts';
 
 interface Row {
 	vmid: number;
@@ -49,6 +49,15 @@ export function setFavorite(db: DatabaseSync, vmid: number, favorite: boolean): 
 		`INSERT INTO service_settings (vmid, favorite) VALUES (?, ?)
 		 ON CONFLICT (vmid) DO UPDATE SET favorite = excluded.favorite`
 	).run(vmid, favorite ? 1 : 0);
+}
+
+/** Whether the user wants it that way, so that it is not reported. Leaves the other settings alone. */
+export function setQuiet(db: DatabaseSync, vmid: number, kind: QuietKind, on: boolean): void {
+	const column = kind === 'mayBeOff' ? 'may_be_off' : 'no_backup';
+	db.prepare(
+		`INSERT INTO service_settings (vmid, ${column}) VALUES (?, ?)
+		 ON CONFLICT (vmid) DO UPDATE SET ${column} = excluded.${column}`
+	).run(vmid, on ? 1 : 0);
 }
 
 /** How a service is saved before an update. New services start with a snapshot. */

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from '../../src/lib/server/config.ts';
+import { openDatabase } from '../../src/lib/server/db/index.ts';
+import { getAllServiceSettings, saveServiceSettings, setQuiet } from '../../src/lib/server/db/settings.ts';
 import {
+	parseQuiet,
 	parseLink,
 	parsePoolLimit,
 	parseServiceSettings,
@@ -42,6 +45,32 @@ describe('Eingaben', () => {
 		for (const raw of ['', '49', '96', '100', '8e1', 'abc']) {
 			expect(parsePoolLimit(form({ poolLimit: raw })).ok, raw).toBe(false);
 		}
+	});
+});
+
+describe('Gewolltes nicht melden', () => {
+	const read = (...pairs: [string, string][]) => {
+		const form = new FormData();
+		for (const [key, value] of pairs) form.append(key, value);
+		return parseQuiet(form);
+	};
+	it('nimmt nur die beiden Einstellungen und echte Nummern', () => {
+		expect(read(['quiet', 'noBackup'], ['vmid', '101'], ['vmid', '102'], ['on', '1'])).toEqual({ ok: true, value: { kind: 'noBackup', vmids: [101, 102], on: true } });
+		expect(read(['quiet', 'mayBeOff'], ['vmid', '101'], ['on', '0'])).toMatchObject({ value: { on: false } });
+		expect(read(['quiet', 'favorite'], ['vmid', '101']).ok).toBe(false);
+		expect(read(['quiet', 'noBackup']).ok).toBe(false);
+		expect(read(['quiet', 'noBackup'], ['vmid', '101'], ['vmid', 'x']).ok).toBe(false);
+	});
+	it('ändert nur diese eine Einstellung', () => {
+		const db = openDatabase(':memory:');
+		const mine = { displayName: 'Filme', icon: 'film', link: 'http://192.168.1.20/', favorite: true, mayBeOff: false, checkUrl: null, noBackup: false };
+		saveServiceSettings(db, 101, mine);
+		setQuiet(db, 101, 'noBackup', true);
+		setQuiet(db, 102, 'mayBeOff', true);
+		expect(getAllServiceSettings(db).get(101)).toEqual({ ...mine, noBackup: true });
+		expect(getAllServiceSettings(db).get(102)).toMatchObject({ mayBeOff: true, noBackup: false, favorite: false });
+		setQuiet(db, 101, 'noBackup', false);
+		expect(getAllServiceSettings(db).get(101)).toEqual(mine);
 	});
 });
 

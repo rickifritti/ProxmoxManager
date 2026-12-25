@@ -8,6 +8,8 @@ Das alles geht ohne Update-Helfer, nur die Logs der Container brauchen ihn. Die 
 
 Oben steht sofort, ob alles läuft oder was dich braucht. Tippst du auf eine Meldung mit Pfeil, landest du direkt an der richtigen Stelle.
 
+Ist etwas so gewollt, sagst du es gleich an der Meldung: **„Darf aus sein“** bei einem ausgeschalteten Dienst, **„Kein Backup nötig“** bei fehlenden oder fehlgeschlagenen Backups. Betrifft die Meldung mehrere Dienste, wählst du aus, welche. Sie werden dann nicht mehr gemeldet, auch nicht per Push. In Proxmox ändert sich dadurch nichts. Zurücknehmen kannst du es sofort mit „Rückgängig“ oder später beim Dienst unter „Dienst anpassen“.
+
 - **Ring:** ein Stück pro Dienst. In der Mitte steht, wie viele laufen.
 - **Felder:** verfügbare App-Updates, gesicherte Dienste und der vollste Speicher. Ein Klick öffnet die passende Seite. Ein farbiger Punkt heißt, dass dort etwas nicht stimmt.
 

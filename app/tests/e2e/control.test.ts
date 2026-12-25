@@ -92,3 +92,42 @@ test('Gesperrt, eigener Container und Aufgaben', async ({ page, context, baseURL
 	await page.getByRole('link', { name: 'testcontainer öffnen' }).click();
 	await expect(page.getByRole('heading', { name: 'testcontainer' })).toBeVisible();
 });
+
+test('Gewolltes lässt sich direkt an der Meldung abhaken und zurücknehmen', async ({ page, context, baseURL }) => {
+	await reset(page);
+	const title = page.getByRole('heading', { level: 2 }).first();
+	const messages = page.getByRole('list', { name: 'Braucht dich' });
+	const csrf = await page.locator('input[name=csrf]').first().inputValue();
+	const post = (form: Record<string, string>) => context.request.post('/aktion', { headers: { origin: baseURL! }, form });
+
+	await page.getByRole('button', { name: 'Paperless: Darf aus sein' }).click();
+	await expect(title).toHaveText('3 Probleme gefunden');
+	await expect(messages).not.toContainText('Paperless');
+	await expectNoSidewaysScroll(page);
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(messages).toContainText('Paperless läuft nicht');
+	await expect(page.getByRole('button', { name: 'Rückgängig' })).toBeHidden();
+
+	await page.getByRole('button', { name: 'Immich: Kein Backup nötig' }).click();
+	await expect(messages).not.toContainText('Immich');
+	await page.getByRole('button', { name: 'Rückgängig' }).click();
+	await expect(messages).toContainText('Immich: Backup fehlgeschlagen');
+
+	// Several services share one message, so the user picks. These two have no backup in the demo.
+	for (const vmid of ['204', '305']) expect((await post({ csrf, quiet: 'noBackup', vmid, on: '0' })).status()).toBe(200);
+	await page.reload({ waitUntil: 'networkidle' });
+	await expect(messages).toContainText('3 Dienste ohne aktuelles Backup');
+	await page.getByRole('button', { name: 'Kein Backup nötig …' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Welche brauchen kein Backup?' });
+	await expect(dialog.getByRole('button', { name: 'Übernehmen' })).toBeDisabled();
+	await dialog.getByRole('checkbox', { name: /windows-11/i }).check();
+	await dialog.getByRole('checkbox', { name: /testcontainer/ }).check();
+	await dialog.getByRole('button', { name: 'Übernehmen' }).click();
+	await expect(dialog).toBeHidden();
+	await expect(page.getByText('2 Dienste brauchen kein Backup')).toBeVisible();
+	await expect(messages).not.toContainText('ohne aktuelles Backup');
+
+	expect((await post({ csrf, quiet: 'favorite', vmid: '104', on: '1' })).status()).toBe(400);
+	expect((await post({ csrf, quiet: 'noBackup', vmid: '999', on: '1' })).status()).toBe(404);
+	expect((await post({ quiet: 'noBackup', vmid: '104', on: '1' })).status()).toBe(403);
+});

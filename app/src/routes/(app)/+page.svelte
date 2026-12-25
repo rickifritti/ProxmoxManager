@@ -15,6 +15,7 @@
 	import PowerIcon from '#lib/components/PowerIcon.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import SelfUpdateBanner from '#lib/components/SelfUpdateBanner.svelte';
+	import QuietDialog from '#lib/components/QuietDialog.svelte';
 	import ServiceCard from '#lib/components/ServiceCard.svelte';
 	import ServiceRing from '#lib/components/ServiceRing.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
@@ -73,6 +74,13 @@
 
 	const serviceOf = ({ target }: AttentionItem) =>
 		target.kind === 'service' ? home?.services.find((s) => s.vmid === target.vmid) : undefined;
+	/** One service is settled with a click. For several, the user picks which ones. */
+	function quiet(item: AttentionItem) {
+		if (!item.quiet) return;
+		const { kind, vmids } = item.quiet;
+		if (vmids.length > 1) control.choosing = item;
+		else void control.quiet(kind, (home?.services ?? []).filter((s) => vmids.includes(s.vmid)).map(({ vmid, title }) => ({ vmid, title })));
+	}
 	const hrefOf = ({ target }: AttentionItem) =>
 		target.kind === 'service'
 			? resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(target.vmid) })
@@ -105,13 +113,13 @@
 				</div>
 			</div>
 			{#if home.services.length > 0}
-				<ul class="flex gap-2 max-lg:w-full" aria-label="Auf einen Blick">
+				<ul class="flex gap-2 max-lg:w-full max-[374px]:gap-1.5" aria-label="Auf einen Blick">
 					{#each facts as fact (fact.label)}
 						<li class="flex-1 lg:w-32">
 							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
-							<a class="block h-full rounded-2xl border border-line bg-card/70 px-3 py-2.5 transition-colors hover:border-soft/50 sm:px-4" href={fact.href}>
+							<a class="block h-full rounded-2xl border border-line bg-card/70 px-3 py-2.5 transition-colors hover:border-soft/50 max-[374px]:px-2 sm:px-4" href={fact.href}>
 								<span class="flex items-center gap-1.5 text-xs text-soft sm:text-sm"><fact.icon size={15} class="shrink-0 max-[359px]:hidden" aria-hidden="true" />{fact.label}</span>
-								<span class="mt-0.5 flex items-center gap-2 text-xl font-semibold tracking-tight whitespace-nowrap tabular-nums">
+								<span class="mt-0.5 flex items-center gap-2 text-xl font-semibold tracking-tight whitespace-nowrap tabular-nums max-[374px]:gap-1 max-[374px]:text-base">
 									{fact.value}
 									{#if fact.color}<span class="glow size-2 rounded-full bg-(--glow)" style:--glow={fact.color}></span>{/if}
 								</span>
@@ -141,10 +149,19 @@
 							</h2>
 							<p class="text-sm text-soft sm:text-base">{item.text}</p>
 						</div>
-						{#if service?.actions.includes('start')}
-							<button class="btn btn-main relative order-last w-full sm:order-none sm:w-auto" disabled={Boolean(control.pending[service.vmid])} aria-label="{service.title} starten" onclick={() => control.run(service, 'start')}>
-								<PowerIcon action="start" />Starten
-							</button>
+						{#if item.quiet || service?.actions.includes('start')}
+							<div class="relative order-last flex w-full gap-2 sm:order-none sm:w-auto">
+								{#if item.quiet}
+									{const { kind, vmids } = $derived(item.quiet)}
+									{const label = $derived(kind === 'mayBeOff' ? 'Darf aus sein' : vmids.length > 1 ? 'Kein Backup nötig …' : 'Kein Backup nötig')}
+									<button class="btn flex-1 whitespace-nowrap" disabled={control.saving} aria-label={service ? `${service.title}: ${label}` : label} onclick={() => quiet(item)}>{label}</button>
+								{/if}
+								{#if service?.actions.includes('start')}
+									<button class="btn btn-main flex-1" disabled={Boolean(control.pending[service.vmid])} aria-label="{service.title} starten" onclick={() => control.run(service, 'start')}>
+										<PowerIcon action="start" />Starten
+									</button>
+								{/if}
+							</div>
 						{/if}
 						{#if href}<ChevronRight size={20} class="shrink-0 text-soft" aria-hidden="true" />{/if}
 					</li>
@@ -213,6 +230,8 @@
 		</ul>
 	</section>
 {/if}
+
+{#if home}<QuietDialog services={home.services} backups={home.backups} />{/if}
 
 {#snippet cards(services: Service[])}
 	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

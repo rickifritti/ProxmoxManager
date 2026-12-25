@@ -26,7 +26,7 @@ describe('Was braucht dich?', () => {
 	});
 	it('meldet nur ausgefallene Dienste mit Autostart', () => {
 		const stopped = (autostart: boolean | null) => overview({ guests: [guest({ status: 'stopped', autostart })] });
-		expect(check(stopped(true)).items[0]).toMatchObject({ tone: 'bad', title: 'Jellyfin läuft nicht' });
+		expect(check(stopped(true)).items[0]).toMatchObject({ tone: 'bad', title: 'Jellyfin läuft nicht', quiet: { kind: 'mayBeOff', vmids: [100] } });
 		expect(check(stopped(false)).items).toEqual([]);
 		expect(check(stopped(null)).items).toEqual([]);
 		expect(check(stopped(true), { mayBeOff: true }).items).toEqual([]);

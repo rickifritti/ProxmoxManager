@@ -311,6 +311,7 @@ export function backupAttention(
 	}));
 	const failed = services.filter((service) => infos[service.vmid]?.tone === 'bad');
 	const missing = services.filter((service) => infos[service.vmid]?.tone === 'warn');
+	const quiet = (affected: Pick<Service, 'vmid'>[]) => ({ kind: 'noBackup' as const, vmids: affected.map(({ vmid }) => vmid) });
 	const [onlyFailed, onlyMissing] = [failed[0], missing[0]];
 	if (failed.length === 1 && onlyFailed) {
 		items.push({
@@ -318,7 +319,8 @@ export function backupAttention(
 			tone: 'bad',
 			title: `${onlyFailed.title}: Backup fehlgeschlagen`,
 			text: infos[onlyFailed.vmid]!.lastSuccess === null ? 'Ein älteres Backup hat die App nicht gefunden.' : 'Ein älteres Backup hat geklappt.',
-			target: { kind: 'service', vmid: onlyFailed.vmid }
+			target: { kind: 'service', vmid: onlyFailed.vmid },
+			quiet: quiet(failed)
 		});
 	} else if (failed.length > 1) {
 		items.push({
@@ -326,7 +328,8 @@ export function backupAttention(
 			tone: 'bad',
 			title: `${failed.length} Backups sind fehlgeschlagen`,
 			text: `${listNames(failed)}.`,
-			target: { kind: 'backups' }
+			target: { kind: 'backups' },
+			quiet: quiet(failed)
 		});
 	}
 	if (missing.length === 1 && onlyMissing) {
@@ -339,7 +342,8 @@ export function backupAttention(
 				lastSuccess === null
 					? 'In den Protokollen von Proxmox steht keins.'
 					: `Das letzte ist ${Math.floor((Date.now() / 1000 - lastSuccess) / DAY)} Tage alt.`,
-			target: { kind: 'service', vmid: onlyMissing.vmid }
+			target: { kind: 'service', vmid: onlyMissing.vmid },
+			quiet: quiet(missing)
 		});
 	} else if (missing.length > 1) {
 		items.push({
@@ -347,7 +351,8 @@ export function backupAttention(
 			tone: 'warn',
 			title: `${missing.length} Dienste ohne aktuelles Backup`,
 			text: `${listNames(missing)}.`,
-			target: { kind: 'backups' }
+			target: { kind: 'backups' },
+			quiet: quiet(missing)
 		});
 	}
 	return items;

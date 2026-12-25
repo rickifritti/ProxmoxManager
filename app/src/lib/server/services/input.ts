@@ -1,7 +1,7 @@
 import { isIconName } from '../../icon-names.ts';
 import { isBackupChoice, isUpdateKind } from '../../updates.ts';
 import { isNotifyKind, type NotifySettings } from '../../notifications.ts';
-import type { BackupChoice, OnError, ScheduleSpec, ServiceSettings, UpdateKind } from '../../types.ts';
+import type { BackupChoice, OnError, QuietKind, ScheduleSpec, ServiceSettings, UpdateKind } from '../../types.ts';
 
 export type Parsed<T> = { ok: true; value: T } | { ok: false; message: string };
 
@@ -13,6 +13,15 @@ const text = (form: FormData, name: string): string => {
 export function parseVmid(raw: string): number | undefined {
 	if (!/^[1-9]\d{2,8}$/.test(raw)) return undefined;
 	return Number(raw);
+}
+
+/** Which services the user wants that way, see QuietKind */
+export function parseQuiet(form: FormData): Parsed<{ kind: QuietKind; vmids: number[]; on: boolean }> {
+	const kind = form.get('quiet');
+	const vmids = form.getAll('vmid').map((raw) => parseVmid(String(raw)));
+	if (kind !== 'mayBeOff' && kind !== 'noBackup') return { ok: false, message: 'Diese Einstellung gibt es nicht.' };
+	if (vmids.length === 0 || vmids.includes(undefined)) return { ok: false, message: 'Wähle mindestens einen Dienst.' };
+	return { ok: true, value: { kind, vmids: vmids as number[], on: form.get('on') === '1' } };
 }
 
 /** Only web addresses. Anything else, such as javascript:, would run in the browser. */
