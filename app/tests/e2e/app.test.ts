@@ -33,7 +33,7 @@ test('Cookie ist geschützt und Änderungen brauchen den CSRF-Wert', async ({ pa
 
 test('Startseite beantwortet, ob alles läuft', async ({ page }) => {
 	await login(page);
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 Probleme gefunden');
+	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('4 Probleme gefunden');
 	await expectNoSidewaysScroll(page);
 	const off = page.getByRole('link', { name: 'testcontainer', exact: true });
 	await expect(off).toBeHidden();
@@ -47,7 +47,7 @@ test('Startseite beantwortet, ob alles läuft', async ({ page }) => {
 
 test('alle Demo-Fälle sind verständlich', async ({ page }) => {
 	await login(page, 'healthy');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alles läuft');
+	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Alles läuft');
 	await chooseScenario(page, 'node-offline');
 	await expect(page.getByText('Host pve-3 ist offline')).toBeVisible();
 	await page.goto('/dienst/303');
@@ -59,7 +59,7 @@ test('alle Demo-Fälle sind verständlich', async ({ page }) => {
 	await page.goto('/speicher');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Proxmox ist nicht erreichbar');
 	await chooseScenario(page, 'problems');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('4 Probleme gefunden');
+	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('4 Probleme gefunden');
 });
 
 test('Dienst lässt sich anpassen, Eingaben überstehen die Aktualisierung', async ({ page }) => {
@@ -163,7 +163,7 @@ test('Backup-Ampel zeigt das Schlimmste zuerst und erklärt es', async ({ page }
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page.locator('#backups').getByText('Ohne Backup gewollt')).toBeVisible();
 	await page.goto('/');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('3 Probleme gefunden');
+	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('3 Probleme gefunden');
 	await page.goto('/dienst/205');
 	await page.getByText('Dienst anpassen').click();
 	await exempt.uncheck();

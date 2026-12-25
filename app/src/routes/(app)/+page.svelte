@@ -1,26 +1,29 @@
 <script lang="ts">
 	import ChevronDown from '@lucide/svelte/icons/chevron-down';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
+	import Update from '@lucide/svelte/icons/circle-arrow-up';
 	import Check from '@lucide/svelte/icons/circle-check';
 	import Help from '@lucide/svelte/icons/circle-question-mark';
+	import Drive from '@lucide/svelte/icons/hard-drive';
+	import Shield from '@lucide/svelte/icons/shield-check';
 	import Warn from '@lucide/svelte/icons/triangle-alert';
 	import X from '@lucide/svelte/icons/circle-x';
 	import { resolve } from '$app/paths';
 	import { formatMoment, formatPercent, share } from '#lib/format.ts';
 	import { getControl } from '#lib/control.svelte.ts';
+	import LightMeter from '#lib/components/LightMeter.svelte';
 	import PowerIcon from '#lib/components/PowerIcon.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import SelfUpdateBanner from '#lib/components/SelfUpdateBanner.svelte';
 	import ServiceCard from '#lib/components/ServiceCard.svelte';
+	import ServiceRing from '#lib/components/ServiceRing.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
-	import type { AttentionItem, Service } from '#lib/types.ts';
+	import type { AttentionItem, Service, Tone } from '#lib/types.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const control = getControl();
 	const home = $derived(data.home.ok ? data.home.value : null);
-	const running = $derived(home?.services.filter((s) => s.status === 'running').length ?? 0);
-	const off = $derived(home?.services.filter((s) => s.tone === 'off' && !s.busy).length ?? 0);
 	const updates = $derived(home?.services.filter((s) => s.update?.state === 'available').length ?? 0);
 	const favorites = $derived(home?.services.filter((s) => s.favorite) ?? []);
 	const others = $derived(home?.services.filter((s) => !s.favorite) ?? []);
@@ -28,6 +31,44 @@
 	const isOff = (s: Service) => s.tone === 'off' && !s.busy && !s.updating && !control.pending[s.vmid];
 	const shown = $derived(others.filter((s) => !isOff(s)));
 	const hidden = $derived(others.filter(isOff));
+
+	const state = $derived.by(() => {
+		if (home?.items.some((item) => item.tone === 'bad')) return { icon: X, css: 'text-bad', color: 'var(--bad)' };
+		if (home && home.items.length > 0) return { icon: Warn, css: 'text-warn', color: 'var(--warn-fill)' };
+		if (home && home.services.length > 0) return { icon: Check, css: 'text-good', color: 'var(--good)' };
+		return { icon: Help, css: 'text-soft', color: 'var(--ink-soft)' };
+	});
+	const order: Tone[] = ['bad', 'warn', 'unknown', 'good', 'off'];
+	/** The ring only tells what runs. Everything else is in the list below it. */
+	const tones = $derived(
+		(home?.services ?? []).map((s): Tone => (s.status === 'running' ? 'good' : s.tone)).sort((a, b) => order.indexOf(a) - order.indexOf(b))
+	);
+	const summary = $derived.by(() => {
+		const count = (...wanted: Tone[]) => tones.filter((tone) => wanted.includes(tone)).length;
+		const [down, unknown, off] = [count('bad', 'warn'), count('unknown'), count('off')];
+		return [
+			`${count('good')} ${count('good') === 1 ? 'läuft' : 'laufen'}`,
+			down > 0 ? `${down} ausgefallen` : '',
+			unknown > 0 ? `${unknown} unbekannt` : '',
+			off > 0 ? `${off} aus` : ''
+		].filter(Boolean).map((part) => part.replace(' ', '\u00a0')).join(', ');
+	});
+	const facts = $derived.by(() => {
+		if (!home) return [];
+		const backups = Object.values(home.backups).filter((info) => !info.exempt);
+		const saved = backups.filter((info) => info.tone === 'good').length;
+		const backupTone = backups.some((info) => info.tone === 'bad') || home.failedJobs.length > 0 ? 'var(--bad)' : backups.some((info) => info.tone === 'warn') ? 'var(--warn-fill)' : null;
+		const fullest = home.overview.pools
+			.map((pool) => ({ node: pool.node, share: share(pool.used, pool.size) ?? 0 }))
+			.reduce<{ node: string; share: number } | null>((top, pool) => (top && top.share >= pool.share ? top : pool), null);
+		const poolTone = !fullest || fullest.share * 100 < home.poolLimit ? null : fullest.share < 0.95 ? 'var(--warn-fill)' : 'var(--bad)';
+		return [
+			{ label: 'Updates', icon: Update, href: resolve('/(app)/updates'), value: String(updates), text: 'verfügbar', color: null },
+			{ label: 'Backups', icon: Shield, href: resolve('/(app)/backups'), value: `${saved}/${backups.length}`, text: 'gesichert', color: backupTone },
+			...(fullest ? [{ label: 'Speicher', icon: Drive, href: resolve('/(app)/speicher'), value: formatPercent(fullest.share), text: home.overview.pools.length > 1 ? `auf ${fullest.node}` : 'belegt', color: poolTone }] : [])
+		];
+	});
+
 	const serviceOf = ({ target }: AttentionItem) =>
 		target.kind === 'service' ? home?.services.find((s) => s.vmid === target.vmid) : undefined;
 	const hrefOf = ({ target }: AttentionItem) =>
@@ -48,26 +89,66 @@
 	<ProblemCard problem={data.home.problem} large />
 	{#if data.selfUpdate}<SelfUpdateBanner info={data.selfUpdate} csrf={data.csrf} />{/if}
 {:else if home}
-	<section class="flex items-center gap-4">
-		{#if home.items.some((item) => item.tone === 'bad')}
-			<X size={40} class="shrink-0 text-bad" aria-hidden="true" />
-		{:else if home.items.length > 0}
-			<Warn size={40} class="shrink-0 text-warn" aria-hidden="true" />
-		{:else if home.services.length > 0}
-			<Check size={40} class="shrink-0 text-good" aria-hidden="true" />
-		{:else}
-			<Help size={40} class="shrink-0 text-soft" aria-hidden="true" />
-		{/if}
-		<div>
-			<h1 class="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">{home.headline}</h1>
-			<p class="text-soft">
-				{#if home.services.length > 0}
-					{running} von {home.services.length} Diensten laufen{off > 0 ? `, ${off} aus` : ''}{#if updates > 0}<span class="mx-1.5 max-sm:hidden" aria-hidden="true">·</span><a class="block w-fit underline sm:inline decoration-line underline-offset-4 hover:decoration-soft" href={resolve('/(app)/updates')}>{updates} {updates === 1 ? 'Update' : 'Updates'} verfügbar</a>{/if}
-				{:else}
-					Es gibt keine Dienste, oder dem API-Token fehlt das Recht VM.Audit.
-				{/if}
-			</p>
+	<h1 class="text-3xl font-semibold tracking-tight">Übersicht</h1>
+
+	<section class="card lit mt-5" aria-label="Stand" style:--glow={state.color}>
+		<div class="flex flex-wrap items-center gap-x-8 gap-y-5 p-5 sm:p-6">
+			<div class="flex min-w-0 flex-1 basis-80 items-center gap-5 sm:gap-6">
+				{#if home.services.length > 0}<ServiceRing {tones} word="laufen" />{/if}
+				<div class="min-w-0">
+					<h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight text-balance sm:text-2xl"><state.icon size={24} class="shrink-0 {state.css} max-sm:hidden" aria-hidden="true" />{home.headline}</h2>
+					<p class="mt-0.5 text-soft">
+						{#if home.services.length > 0}{summary}{:else}Es gibt keine Dienste, oder dem API-Token fehlt das Recht VM.Audit.{/if}
+					</p>
+				</div>
+			</div>
+			{#if home.services.length > 0}
+				<ul class="flex gap-2 max-lg:w-full" aria-label="Auf einen Blick">
+					{#each facts as fact (fact.label)}
+						<li class="flex-1 lg:w-32">
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
+							<a class="block h-full rounded-2xl border border-line bg-card/70 px-3 py-2.5 transition-colors hover:border-soft/50 sm:px-4" href={fact.href}>
+								<span class="flex items-center gap-1.5 text-xs text-soft sm:text-sm"><fact.icon size={15} class="shrink-0 max-[359px]:hidden" aria-hidden="true" />{fact.label}</span>
+								<span class="mt-0.5 flex items-center gap-2 text-xl font-semibold tracking-tight whitespace-nowrap tabular-nums">
+									{fact.value}
+									{#if fact.color}<span class="glow size-2 rounded-full bg-(--glow)" style:--glow={fact.color}></span>{/if}
+								</span>
+								<span class="block text-xs text-soft">{fact.text}</span>
+							</a>
+						</li>
+					{/each}
+				</ul>
+			{/if}
 		</div>
+		{#if home.items.length > 0}
+			<ul class="divide-y divide-line border-t border-line" aria-label="Braucht dich">
+				{#each home.items as item (item.id)}
+					{const href = $derived(hrefOf(item))}
+					{const service = $derived(serviceOf(item))}
+					<li class="relative flex flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3 sm:flex-nowrap sm:gap-x-4 sm:px-5 {href ? 'hover:bg-sunken/50' : ''}">
+						<div class={item.tone === 'bad' ? 'text-bad' : 'text-warn'}>
+							{#if item.tone === 'bad'}<X size={22} aria-label="Kaputt" />{:else}<Warn size={22} aria-label="Achtung" />{/if}
+						</div>
+						<div class="min-w-0 flex-1">
+							<h2 class="font-semibold">
+								{#if href}
+									<!-- The link covers the whole row. The button lies above it. -->
+									<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in hrefOf -->
+									<a class="after:absolute after:inset-0" {href}>{item.title}</a>
+								{:else}{item.title}{/if}
+							</h2>
+							<p class="text-sm text-soft sm:text-base">{item.text}</p>
+						</div>
+						{#if service?.actions.includes('start')}
+							<button class="btn btn-main relative order-last w-full sm:order-none sm:w-auto" disabled={Boolean(control.pending[service.vmid])} aria-label="{service.title} starten" onclick={() => control.run(service, 'start')}>
+								<PowerIcon action="start" />Starten
+							</button>
+						{/if}
+						{#if href}<ChevronRight size={20} class="shrink-0 text-soft" aria-hidden="true" />{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	</section>
 
 	{#if data.selfUpdate}<SelfUpdateBanner info={data.selfUpdate} csrf={data.csrf} />{/if}
@@ -84,36 +165,6 @@
 			<span class="block font-medium">Geplante {home.scheduled.kind === 'os' ? 'OS-Updates' : 'Updates'}: {home.scheduled.text}</span>
 			<span class="block text-sm text-soft">{formatMoment(home.scheduled.at)} · Ansehen und ausblenden</span>
 		</a>
-	{/if}
-
-	{#if home.items.length > 0}
-		<ul class="card mt-6 divide-y divide-line overflow-hidden" aria-label="Braucht dich">
-			{#each home.items as item (item.id)}
-				{const href = $derived(hrefOf(item))}
-				{const service = $derived(serviceOf(item))}
-				<li class="relative flex flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3 sm:flex-nowrap sm:gap-x-4 sm:px-5 {href ? 'hover:bg-sunken/50' : ''}">
-					<div class={item.tone === 'bad' ? 'text-bad' : 'text-warn'}>
-						{#if item.tone === 'bad'}<X size={22} aria-label="Kaputt" />{:else}<Warn size={22} aria-label="Achtung" />{/if}
-					</div>
-					<div class="min-w-0 flex-1">
-						<h2 class="font-semibold">
-							{#if href}
-								<!-- The link covers the whole row. The button lies above it. -->
-								<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved in hrefOf -->
-								<a class="after:absolute after:inset-0" {href}>{item.title}</a>
-							{:else}{item.title}{/if}
-						</h2>
-						<p class="text-sm text-soft sm:text-base">{item.text}</p>
-					</div>
-					{#if service?.actions.includes('start')}
-						<button class="btn btn-main relative order-last w-full sm:order-none sm:w-auto" disabled={Boolean(control.pending[service.vmid])} aria-label="{service.title} starten" onclick={() => control.run(service, 'start')}>
-							<PowerIcon action="start" />Starten
-						</button>
-					{/if}
-					{#if href}<ChevronRight size={20} class="shrink-0 text-soft" aria-hidden="true" />{/if}
-				</li>
-			{/each}
-		</ul>
 	{/if}
 
 	{#if favorites.length > 0}
@@ -140,17 +191,20 @@
 
 	<section class="mt-10">
 		<h2 class="section-title mb-3">Hosts</h2>
-		<ul class="card divide-y divide-line overflow-hidden sm:flex sm:divide-x sm:divide-y-0">
+		<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{#each home.overview.nodes as node (node.name)}
-				<li class="min-w-0 flex-1 ">
-					<a class="flex min-h-16 items-center justify-between gap-3 px-5 py-3.5 hover:bg-sunken/50" href={resolve('/(app)/host/[node=node]', { node: node.name })}>
-						<span class="min-w-0">
-							<span class="block truncate font-medium">{node.name}</span>
-							{#if node.online}
-								<span class="block text-sm text-soft">CPU {formatPercent(node.cpu)} · RAM {formatPercent(share(node.mem, node.maxMem))}</span>
-							{/if}
+				<li>
+					<a class="card block h-full px-5 py-4 transition-colors hover:border-soft/50" href={resolve('/(app)/host/[node=node]', { node: node.name })}>
+						<span class="flex items-center justify-between gap-3">
+							<span class="truncate font-semibold">{node.name}</span>
+							<StatusPill tone={node.online ? 'good' : 'bad'} label={node.online ? 'Online' : 'Offline'} quiet />
 						</span>
-						<StatusPill tone={node.online ? 'good' : 'bad'} label={node.online ? 'Online' : 'Offline'} quiet />
+						{#if node.online}
+							<span class="mt-2 grid gap-1.5">
+								<LightMeter label="CPU" value={node.cpu} />
+								<LightMeter label="RAM" value={share(node.mem, node.maxMem)} warnAt={0.9} badAt={0.97} />
+							</span>
+						{/if}
 					</a>
 				</li>
 			{/each}
@@ -159,7 +213,7 @@
 {/if}
 
 {#snippet cards(services: Service[])}
-	<div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+	<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 		{#each services as service (service.vmid)}
 			<ServiceCard {service} tech={data.tech} csrf={data.csrf} />
 		{/each}

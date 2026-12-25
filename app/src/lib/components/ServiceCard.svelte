@@ -45,7 +45,7 @@
 
 <article class="card relative p-4 transition-colors hover:border-soft/50 {open ? 'z-10' : ''}">
 	<div class="flex items-center gap-3">
-		<div class="rounded-2xl bg-sunken p-3"><ServiceIcon name={service.icon} size={22} /></div>
+		<div class="rounded-2xl p-3 {service.tone === 'bad' ? 'bg-bad-bg text-bad' : 'bg-sunken'}"><ServiceIcon name={service.icon} size={22} /></div>
 		<div class="min-w-0 flex-1">
 			<h3 class="truncate font-semibold">
 				<!-- The link covers the whole card. The buttons lie above it. -->

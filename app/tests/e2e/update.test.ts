@@ -7,7 +7,7 @@ watchConsole();
 async function reset(page: Page) {
 	await login(page, 'problems');
 	await chooseScenario(page, 'healthy');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alles läuft');
+	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Alles läuft');
 }
 const panel = (page: Page) => page.locator('#update');
 const start = (page: Page) => panel(page).getByRole('button', { name: 'Jetzt aktualisieren' }).click();
@@ -52,11 +52,11 @@ test('Ohne Sicherung gibt es kein Zurück, Eingaben sind kein Fehler', async ({ 
 	await expect(panel(page).getByRole('radio', { name: 'Snapshot' })).toBeChecked();
 
 	await page.goto('/');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ein Dienst braucht dich');
+	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Ein Dienst braucht dich');
 	await page.goto('/dienst/102');
 	await panel(page).getByRole('button', { name: 'Nicht mehr melden' }).click();
 	await page.goto('/');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Alles läuft');
+	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Alles läuft');
 });
 
 test('Bind-Mount, eigener Container und fehlender Helfer', async ({ page, context, baseURL }) => {
@@ -122,7 +122,7 @@ test('Letzte Logs eines Containers', async ({ page, context }) => {
 
 test('Host-Seite und Netzwerk eines Dienstes', async ({ page }) => {
 	await reset(page);
-	await page.getByRole('link', { name: /pve-2/ }).click();
+	await page.getByRole('link', { name: /^pve-2/ }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('pve-2');
 	await expect(page.getByRole('meter', { name: 'RAM' })).toBeVisible();
 	await expect(page.getByText('192.168.1.12/24')).toBeVisible();

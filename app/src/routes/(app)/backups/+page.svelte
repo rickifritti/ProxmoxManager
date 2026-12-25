@@ -10,10 +10,10 @@
 	import { BACKUP_DAYS, backupReason, backupText, byBackupUrgency } from '#lib/backups.ts';
 	import BackupBar from '#lib/components/BackupBar.svelte';
 	import BackupDays from '#lib/components/BackupDays.svelte';
-	import BackupRing from '#lib/components/BackupRing.svelte';
 	import BackupTimeline from '#lib/components/BackupTimeline.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import ServiceIcon from '#lib/components/ServiceIcon.svelte';
+	import ServiceRing from '#lib/components/ServiceRing.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
 	import UpdateSnapshots from '#lib/components/UpdateSnapshots.svelte';
 	import { formatMoment } from '#lib/format.ts';
@@ -75,7 +75,7 @@
 
 		<section class="card lit mt-5 p-5 sm:p-6" aria-label="Stand" style:--glow={state.color}>
 			<div class="flex items-center gap-5 sm:gap-6">
-				{#if wanted.length > 0}<BackupRing tones={wanted.map(({ info }) => info.tone)} />{/if}
+				{#if wanted.length > 0}<ServiceRing tones={wanted.map(({ info }) => info.tone)} word="gesichert" />{/if}
 				<div>
 					<h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight text-balance sm:text-2xl"><state.icon size={24} class="shrink-0 {state.css} max-sm:hidden" aria-hidden="true" />{state.title}</h2>
 					{#if newest > 0}<p class="mt-0.5 text-soft">Letztes Backup {formatMoment(newest)}</p>{/if}

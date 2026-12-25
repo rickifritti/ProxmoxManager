@@ -2,6 +2,19 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## Noch nicht veröffentlicht
+
+### Geändert
+
+- **Übersicht im neuen Design:** Oben ist jetzt dieselbe leuchtende Karte wie bei „Backups“ und „Aufgaben“, mit einem Ring für die laufenden Dienste. Was dich braucht, steht direkt darin.
+- **Auf einen Blick:** Updates, Backups und der vollste Speicher stehen als kleine Felder in der Karte. Ein Klick führt auf die passende Seite.
+- **Hosts:** CPU und RAM siehst du als feine Linien.
+- Bei einem ausgefallenen Dienst ist das Symbol rot hinterlegt.
+
+### Behoben
+
+- Auf sehr schmalen Handys ließ sich die Übersicht zur Seite schieben.
+
 ## v0.10.0
 
 ### Neu

@@ -1,8 +1,8 @@
 <script lang="ts">
 	import type { Tone } from '#lib/types.ts';
 
-	/** One part of the ring per service */
-	let { tones }: { tones: Tone[] } = $props();
+	/** One part of the ring per service. The word says what the green ones are. */
+	let { tones, word }: { tones: Tone[]; word: string } = $props();
 
 	const colors: Record<Tone, string> = { good: 'var(--good)', warn: 'var(--warn-fill)', bad: 'var(--bad)', unknown: 'var(--ink-soft)', off: 'var(--line)' };
 	const RADIUS = 40;
@@ -12,7 +12,7 @@
 	const part = $derived(tones.length === 1 ? 100 : Math.max(step - 3.4, 0.1));
 </script>
 
-<span class="relative grid size-24 shrink-0 place-items-center sm:size-28" role="img" aria-label="{good} von {tones.length} Diensten gesichert">
+<span class="relative grid size-24 shrink-0 place-items-center sm:size-28" role="img" aria-label="{good} von {tones.length} Diensten {word}">
 	<svg viewBox="0 0 100 100" class="absolute inset-0 size-full -rotate-90 overflow-visible">
 		{#each tones as tone, index (index)}
 			<circle

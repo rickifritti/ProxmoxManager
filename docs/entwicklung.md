@@ -93,6 +93,7 @@ Stand vom 25.12.2026 (v0.10.0). Dieser Abschnitt reicht, um in einem neuen Chat 
 | Snapshots von Updates unter „Backups“ | Ja |
 | Seite „Backups“ mit Ring, Zeitstrahl und Strichen pro Tag | Ja |
 | Seite „Aufgaben“ mit Gründen, Filtern und zusammengefassten Backups | Offen, nur in Tests und in der Demo geprüft |
+| Übersicht mit Ring, Feldern und Lichtlinien (noch nicht veröffentlicht) | Offen, nur in Tests und in der Demo geprüft. Bilder in `docs/` und auf der Website zeigen noch die alte Übersicht |
 | Neustart eines Containers nach einem OS-Update, Zurückrollen eines OS-Updates | Nicht gezielt geprüft |
 | Benachrichtigungen über ntfy: Einrichten, Testnachricht, Meldung bei einem echten Ausfall | Ja |
 | Zuverlässiger Push über längere Zeit | Bisher ja, mehrere Meldungen angekommen (Stand 23.12.2026) |
@@ -218,7 +219,7 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Prognose für den Speicher | `app/src/lib/server/services/forecast.ts` |
 | Texte und Gründe | `app/src/lib/backups.ts` |
 | Seite „Backups“ | `app/src/routes/(app)/backups/` |
-| Ring, Zeitstrahl und Striche | `app/src/lib/components/BackupRing.svelte`, `BackupTimeline.svelte`, `BackupDays.svelte` |
+| Ring, Zeitstrahl und Striche | `app/src/lib/components/ServiceRing.svelte`, `BackupTimeline.svelte`, `BackupDays.svelte` |
 
 - **Quelle sind die Protokolle von `vzdump`**, nicht die Backup-Dateien. Dafür reicht `Sys.Audit`.
 - **Jedes Protokoll wird einmal gelesen**, das Ergebnis bleibt 400 Tage in der Datenbank. Der erste Blick reicht 90 Tage zurück.
