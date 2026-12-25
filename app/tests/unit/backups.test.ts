@@ -169,6 +169,13 @@ describe('Lesen der Protokolle', () => {
 		expect(backups.recent(101, now - DAY)).toEqual([{ at: now - 100, ok: false, error: 'x' }]);
 		expect(backups.recent(102, now - DAY)).toEqual([]);
 	});
+	it('nennt das Ergebnis pro Dienst für eine Aufgabe', async () => {
+		tasks = [task(), task({ upid: 'U2', type: 'vzsnapshot', vmid: 101 })];
+		logs.U1 = ok(101);
+		const backups = createBackups({ source, db });
+		await backups.sync(['a']);
+		expect(backups.results([...tasks, task({ upid: 'neu' })])).toEqual({ U1: [{ vmid: 101, ok: true, error: null }], neu: [] });
+	});
 	it('überspringt ein kaputtes Protokoll und merkt sich einen Ausfall', async () => {
 		tasks = [task(), task({ upid: 'U2' })];
 		logs = { U1: new ProxmoxError('other', '500'), U2: ok(102) };

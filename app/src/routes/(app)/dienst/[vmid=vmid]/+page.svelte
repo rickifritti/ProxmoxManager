@@ -242,7 +242,7 @@
 			<section class="card mt-4 overflow-hidden">
 				<h2 class="section-title px-5 pt-5 pb-2 sm:px-6">Letzte Aufgaben</h2>
 				<ul class="divide-y divide-line">
-					{#each data.tasks as task (task.upid)}<TaskRow {task} tech={data.tech} />{/each}
+					{#each data.tasks as task (task.upid)}<TaskRow tasks={[task]} results={data.taskResults} services={data.services} here={data.service.vmid} dated tech={data.tech} />{/each}
 				</ul>
 			</section>
 		{/if}

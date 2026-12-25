@@ -73,8 +73,21 @@ test('Gesperrt, eigener Container und Aufgaben', async ({ page, context, baseURL
 	expect((await post({ vmid: '104', action: 'shutdown' })).status()).toBe(403);
 
 	await page.goto('/aufgaben');
-	await expect(page.getByRole('heading', { name: 'Läuft gerade' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Eine Aufgabe läuft gerade' })).toBeVisible();
+	// The backup job of all hosts is one row, with the services in it.
+	const job = page.getByRole('listitem').filter({ hasText: /Backup · \d+ Dienste/ }).first();
+	await expect(job).toContainText('Fehlgeschlagen: Immich · pve-1, pve-2, pve-3');
+	await job.getByText(/Backup · \d+ Dienste/).click();
+	await expect(job.getByText('Meldung von Proxmox: CT is locked (snapshot-delete)')).toBeVisible();
+	await job.getByText('Protokoll von pve-2').click();
+	await expect(job.getByText('Backup job finished with errors')).toBeVisible();
+
+	await page.getByRole('button', { name: /^Fehlgeschlagen/ }).click();
+	await expect(page.getByText('Paketlisten aktualisieren')).toBeHidden();
+	await expect(page.getByText('Der Dienst ließ sich nicht starten')).toBeVisible();
 	await page.getByText('Start · testcontainer').click();
 	await expect(page.getByText('lxc.hook.pre-start')).toBeVisible();
 	await expectNoSidewaysScroll(page);
+	await page.getByRole('link', { name: 'testcontainer öffnen' }).click();
+	await expect(page.getByRole('heading', { name: 'testcontainer' })).toBeVisible();
 });

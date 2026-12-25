@@ -74,7 +74,7 @@ npm run build && node scripts/website-shots.mjs
 
 ## Stand und nächste Schritte
 
-Stand vom 24.12.2026 (v0.9.2). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 25.12.2026 (v0.10.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -92,6 +92,7 @@ Stand vom 24.12.2026 (v0.9.2). Dieser Abschnitt reicht, um in einem neuen Chat d
 | Alte Update-Snapshots automatisch löschen | Ja, mit der Einstellung 1 Tag |
 | Snapshots von Updates unter „Backups“ | Ja |
 | Seite „Backups“ mit Ring, Zeitstrahl und Strichen pro Tag | Ja |
+| Seite „Aufgaben“ mit Gründen, Filtern und zusammengefassten Backups | Offen, nur in Tests und in der Demo geprüft |
 | Neustart eines Containers nach einem OS-Update, Zurückrollen eines OS-Updates | Nicht gezielt geprüft |
 | Benachrichtigungen über ntfy: Einrichten, Testnachricht, Meldung bei einem echten Ausfall | Ja |
 | Zuverlässiger Push über längere Zeit | Bisher ja, mehrere Meldungen angekommen (Stand 23.12.2026) |
@@ -225,6 +226,20 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 - **Der letzte Versuch eines Tages zählt**, im Zeitstrahl wie in den Strichen. Die Tage richten sich nach der Zeitzone des Browsers.
 - **Wird ein Dienst neu angelegt**, zählen ältere Backups mit derselben VMID nicht.
 - **Die Prognose** nimmt den Median des Wachstums der letzten 30 Tage, damit ein einzelner Sprung wenig ausmacht.
+
+### So arbeitet die Seite „Aufgaben“
+
+| Teil | Wo |
+|---|---|
+| Namen, Gründe, Backups zusammenfassen | `app/src/lib/tasks.ts` |
+| Ergebnis pro Dienst (`results`) | `app/src/lib/server/services/backups.ts` |
+| Zeile und Protokoll, auch auf der Seite eines Dienstes | `app/src/lib/components/TaskRow.svelte`, `TaskLog.svelte` |
+| Seite | `app/src/routes/(app)/aufgaben/` |
+
+- **Quelle ist `/cluster/tasks`.** Proxmox liefert dort nur die neuesten Aufgaben.
+- **Zusammengefasst** werden Backup-Aufträge verschiedener Hosts, die höchstens 5 Minuten auseinander beginnen.
+- **Unbekannte Meldungen** bleiben, wie Proxmox sie schreibt.
+- **Kein Fortschritt in Prozent:** Proxmox nennt ihn nur bei VMs, nicht bei Containern. Deshalb bewusst weggelassen.
 
 ### Neuer Chat
 

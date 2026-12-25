@@ -105,7 +105,7 @@ Startet die neue Version nicht, kommt die alte zurück. Ist danach ein Update-He
 
 | Seite | Inhalt |
 |---|---|
-| [Überwachen](docs/ueberwachen.md) | Übersicht, Dienste, Backups, Speicher, Netzwerk, Suche |
+| [Überwachen](docs/ueberwachen.md) | Übersicht, Dienste, Backups, Aufgaben, Speicher, Netzwerk, Suche |
 | [Updates](docs/updates.md) | Apps, OS, Zeitpläne, Sichern und Zurückrollen |
 | [Benachrichtigungen](docs/benachrichtigungen.md) | Einrichten auf dem iPhone, Auswahl, Hilfe bei fehlendem Push |
 | [Update-Helfer](docs/update-helfer.md) | Einrichten, aktualisieren, Token, von Hand, Entfernen |

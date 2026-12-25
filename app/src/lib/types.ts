@@ -541,6 +541,9 @@ export interface Task {
 	result: string | null;
 }
 
+/** How the guests of a backup task went, by the UPID of the task */
+export type TaskResults = Record<string, { vmid: number; ok: boolean; error: string | null }[]>;
+
 /** A power action that was started in this app. */
 export interface Operation {
 	id: string;

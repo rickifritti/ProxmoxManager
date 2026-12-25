@@ -60,6 +60,18 @@ export function formatShortDate(unixSeconds: number): string {
 	).format(date);
 }
 
+export const formatTime = (unixSeconds: number): string =>
+	new Intl.DateTimeFormat('de-DE', { hour: '2-digit', minute: '2-digit' }).format(unixSeconds * 1000);
+
+/** "Heute", "Gestern" or "Dienstag, 22.12." */
+export function formatDay(unixSeconds: number, now = new Date()): string {
+	const date = new Date(unixSeconds * 1000);
+	const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+	if (date.toDateString() === now.toDateString()) return 'Heute';
+	if (date.toDateString() === yesterday.toDateString()) return 'Gestern';
+	return new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' }).format(date);
+}
+
 /** "heute, 03:12", "gestern, 03:12" or "20.12., 18:40" */
 export function formatMoment(unixSeconds: number): string {
 	const date = new Date(unixSeconds * 1000);

@@ -2,6 +2,22 @@
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v0.10.0
+
+### Neu
+
+- **Seite „Aufgaben“ im neuen Design:** Oben steht, was gerade läuft und seit wann. Die Karte leuchtet gelb-orange, solange etwas läuft, und rot, wenn in den letzten 24 Stunden etwas fehlgeschlagen ist.
+- **Grund direkt sichtbar:** Bei fehlgeschlagenen Aufgaben steht jetzt dabei, warum. Aufgeklappt siehst du auch die Originalmeldung von Proxmox.
+- **Filter:** „Alle“, „Fehlgeschlagen“ und „Backups“.
+- **Link zum Dienst** in jeder aufgeklappten Aufgabe, die zu einem Dienst gehört.
+
+### Geändert
+
+- **Backups in einer Zeile:** Der nächtliche Auftrag auf allen Hosts steht nur noch einmal da, mit der Zahl der Dienste. Aufgeklappt siehst du, was auf welchem Host geklappt hat und was nicht.
+- Die Aufgaben sind nach Tagen sortiert.
+- Das Protokoll einer laufenden Aufgabe lädt von selbst nach.
+- „Letzte Aufgaben“ auf der Seite eines Dienstes nennt ebenfalls den Grund.
+
 ## v0.9.2
 
 ### Geändert

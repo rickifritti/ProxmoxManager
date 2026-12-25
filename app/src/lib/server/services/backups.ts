@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { Attempt, AttentionItem, BackupInfo, FailedJob, Guest, Service, Task } from '../../types.ts';
+import type { Attempt, AttentionItem, BackupInfo, FailedJob, Guest, Service, Task, TaskResults } from '../../types.ts';
 import { ProxmoxError, type ProxmoxSource } from '../proxmox/source.ts';
 
 const DAY = 86_400;
@@ -250,6 +250,18 @@ export function createBackups({ source, db }: BackupsDeps) {
 				.prepare(`SELECT at, ok, error FROM backup_results WHERE vmid = ? AND kind = 'backup' AND at > ? ORDER BY at`)
 				.all(vmid, Math.max(createdAt(vmid), since)) as { at: number; ok: number; error: string | null }[];
 			return rows.map((row) => ({ ...row, ok: row.ok === 1 }));
+		},
+		/** How each guest went in these backup tasks, as far as their logs have been read */
+		results(tasks: Pick<Task, 'upid' | 'type'>[]): TaskResults {
+			const find = db.prepare(`SELECT vmid, ok, error FROM backup_results WHERE upid = ? AND kind = 'backup' ORDER BY vmid`);
+			return Object.fromEntries(
+				tasks
+					.filter((task) => task.type === 'vzdump')
+					.map(({ upid }) => {
+						const rows = find.all(upid) as { vmid: number; ok: number; error: string | null }[];
+						return [upid, rows.map((row) => ({ ...row, ok: row.ok === 1 }))];
+					})
+			);
 		},
 		/** All jobs since `since` that did not even get to the first guest */
 		recentFailedJobs(since: number): FailedJob[] {

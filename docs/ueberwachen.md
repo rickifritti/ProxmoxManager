@@ -35,6 +35,18 @@ Die Ampel zeigt pro Dienst, ob und wann das letzte Backup geklappt hat. Was dich
 - **Gelb** wird sie nach 7 Tagen ohne erfolgreiches Backup. Die Zahl änderst du unter „Einstellungen“.
 - **Woher sie das weiß:** aus den Protokollen von Proxmox. Löschst du eine Backup-Datei später, merkt ProxmoxManager das nicht.
 
+## Aufgaben
+
+<img src="bilder/aufgaben.png" width="640" alt="Seite Aufgaben mit einem laufenden Backup und den letzten Aufgaben nach Tagen">
+
+Alles, was Proxmox gerade tut oder zuletzt getan hat: Backups, Snapshots, Starts und mehr, auch wenn es nicht aus der App kam.
+
+- **Karte oben:** gelb-orange, solange etwas läuft. Rot heißt: Gerade läuft nichts, aber in den letzten 24 Stunden ist etwas fehlgeschlagen.
+- **Fehlgeschlagen:** Der Grund steht direkt dabei. Mit dem Filter siehst du nur diese Aufgaben.
+- **Backups:** Der Auftrag aller Hosts ist eine Zeile. Aufgeklappt siehst du das Ergebnis pro Host und Dienst.
+- **Protokoll:** Tippe eine Aufgabe an. Läuft sie noch, lädt es von selbst nach.
+- **Wie weit zurück?** Proxmox liefert nur die neuesten Aufgaben. Beim ältesten Backup kann deshalb ein Host fehlen.
+
 ## Speicher
 
 <img src="bilder/speicher.png" width="640" alt="Seite Speicher mit Füllstand und Prognose">

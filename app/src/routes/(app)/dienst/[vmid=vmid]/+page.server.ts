@@ -5,6 +5,7 @@ import {
 	describeUpdate,
 	loadDetails,
 	loadHome,
+	loadTaskResults,
 	markJobSeen,
 	startRollback,
 	startUpdate
@@ -34,6 +35,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const service = home.value.services.find((entry) => entry.vmid === vmid);
 	if (!service) error(404, 'Diesen Dienst gibt es nicht (mehr).');
 	const details = await loadDetails(service, range);
+	const tasks = home.value.tasks.filter((task) => task.vmid === vmid).slice(0, 5);
 	return {
 		found: true as const,
 		service,
@@ -43,7 +45,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 			({ id, target }) => target.kind === 'service' && target.vmid === vmid && !id.startsWith('backup-')
 		),
 		nodeOnline: home.value.overview.nodes.some((n) => n.name === service.node && n.online),
-		tasks: home.value.tasks.filter((task) => task.vmid === vmid).slice(0, 5),
+		tasks,
+		taskResults: loadTaskResults(tasks),
 		details,
 		backup: home.value.backups[vmid]!,
 		update: await describeUpdate(service, details, home.value.overview.storages),

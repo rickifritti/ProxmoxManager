@@ -77,6 +77,9 @@ export function backupNights(rows: BackupRow[], failedJobs: FailedJob[], now = n
 	});
 }
 
+/** null if the message is not known */
+export const knownBackupReason = (error: string): string | null => reasons.find(([pattern]) => pattern.test(error))?.[1] ?? null;
+
 const reasons: [RegExp, string][] = [
 	[/snapshot feature is not available/i, 'Dieser Dienst kann keine Snapshots, zum Beispiel wegen eines eingebundenen Ordners.'],
 	[/interrupted by signal|aborted|unexpected status/i, 'Der Vorgang wurde abgebrochen.'],
@@ -89,7 +92,7 @@ const reasons: [RegExp, string][] = [
 ];
 
 export const backupReason = (error: string): string =>
-	reasons.find(([pattern]) => pattern.test(error))?.[1] ?? 'Proxmox hat einen Fehler gemeldet.';
+	knownBackupReason(error) ?? 'Proxmox hat einen Fehler gemeldet.';
 
 const order: Tone[] = ['bad', 'warn', 'unknown', 'good', 'off'];
 export const byBackupUrgency = (a: BackupInfo, b: BackupInfo): number =>

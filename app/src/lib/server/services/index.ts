@@ -357,6 +357,8 @@ export function loadRecentBackups(services: Service[]): { tries: Record<number, 
 	};
 }
 
+export const loadTaskResults = (tasks: Task[]) => getBackups().results(tasks);
+
 export interface Forecasts {
 	/** By "node/vg/name" */
 	pools: Record<string, Forecast>;
@@ -415,7 +417,10 @@ export function loadTaskLog(upid: string): Promise<Result<string[] | null>> {
 	return attempt(async () => {
 		// Only tasks from the list, so the browser cannot make up paths.
 		const task = (await getSource().tasks()).find((entry) => entry.upid === upid);
-		return task ? getSource().taskLog(task.node, task.upid) : null;
+		if (!task) return null;
+		// Proxmox counts from the start, but of a running task the newest lines matter.
+		if (task.state === 'running') return (await getSource().taskLog(task.node, task.upid, true)).slice(-500);
+		return getSource().taskLog(task.node, task.upid);
 	});
 }
 
