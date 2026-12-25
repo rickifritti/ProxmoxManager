@@ -1,0 +1,15 @@
+name: Idee vorschlagen
+description: Etwas fehlt dir oder könnte einfacher sein (English is fine too)
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Was wünschst du dir?
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Wobei würde es dir helfen?
+      description: Beschreib kurz, was du heute stattdessen machst.

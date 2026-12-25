@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Sicherheitslücke melden
+    url: https://github.com/rickifritti/ProxmoxManager/security/advisories/new
+    about: Bitte privat melden, nicht als öffentliches Issue.
+  - name: Anleitungen
+    url: https://github.com/rickifritti/ProxmoxManager#mehr-dazu
+    about: Installation, Updates, Benachrichtigungen und Hilfe bei Fehlern.

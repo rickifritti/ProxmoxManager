@@ -1,0 +1,44 @@
+name: Fehler melden
+description: Etwas geht nicht oder sieht falsch aus (English is fine too)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke fürs Melden! Schau vorher kurz, ob es mit der neuesten Version noch passiert.
+        **Alles hier ist öffentlich.** Bitte keine Passwörter oder Tokens einfügen. Sicherheitslücken meldest du [privat](https://github.com/rickifritti/ProxmoxManager/security/policy).
+  - type: textarea
+    id: problem
+    attributes:
+      label: Was ist passiert?
+      description: Was hast du gemacht, was kam dabei heraus und was hättest du erwartet? Ein Screenshot hilft oft.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version von ProxmoxManager
+      description: Steht unter „Einstellungen“ ganz unten.
+      placeholder: "0.10.3"
+    validations:
+      required: true
+  - type: input
+    id: proxmox
+    attributes:
+      label: Version von Proxmox VE und Anzahl der Hosts
+      placeholder: "9.1, zwei Hosts im Cluster"
+  - type: input
+    id: device
+    attributes:
+      label: Gerät und Browser
+      description: Nur wichtig, wenn etwas falsch aussieht.
+      placeholder: "iPhone, Safari"
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Wenn vorhanden. In der Konsole des Containers `proxmoxmanager`: `journalctl -u proxmoxmanager -n 50`
+        Bei Problemen mit Updates auf dem Host: `journalctl -u proxmoxmanager-helper -n 50`
+        Schau vor dem Einfügen drüber und entferne alles, was privat ist.
+      render: text
