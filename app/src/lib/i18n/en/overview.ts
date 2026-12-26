@@ -29,7 +29,7 @@ export default {
 	warning: 'Warning',
 	mayBeOff: 'OK to be off',
 	noBackup: 'No backup needed',
-	updateHelpers: (hosts) => `Update the update helper: ${hosts}`,
+	updateHelpers: (hosts) => `Update Agent needs an update: ${hosts}`,
 	showCommand: 'Show the command to copy',
 	scheduled: { app: (result) => `Scheduled updates: ${result}`, os: (result) => `Scheduled OS updates: ${result}` },
 	lookAndHide: 'View and dismiss',
@@ -43,7 +43,7 @@ export default {
 		label: 'New version',
 		title: (version) => `ProxmoxManager ${version} is available`,
 		current: (version) => `You have ${version}.`,
-		helpers: 'Update the update helpers afterwards too',
+		helpers: 'The Update Agents need an update afterwards too',
 		start: 'Update now'
 	}
 } satisfies Texts['overview'];

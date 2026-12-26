@@ -10,7 +10,7 @@ export default {
 	unknownFor: (count) => `Unknown for ${plural(count, { one: '1 package', other: `${count} packages` })}`,
 	unknown: 'Unknown which vulnerabilities this fixes',
 	checking: 'Looking up vulnerabilities …',
-	oldHelper: 'The update helper is too old to look up vulnerabilities.',
+	oldHelper: 'The Update Agent is too old to look up vulnerabilities.',
 	details: (name) => `${name}: packages and vulnerabilities`,
 	exploited: (count) => `${count} already exploited`,
 	isExploited: 'Already exploited',

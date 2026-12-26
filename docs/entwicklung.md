@@ -23,7 +23,7 @@ Benachrichtigungen verschickt die Demo nicht wirklich. Mit `DEMO_NTFY=1 npm run 
 | Teil | Wo |
 |---|---|
 | Oberfläche und Backend | `app/` |
-| Update-Helfer für die Hosts | `helper/` |
+| Update Agent für die Hosts | `helper/` |
 | Installation auf dem Host | `deploy/install.sh` |
 | Erster Start, `update` und Dienste im Container | `deploy/container/` |
 | Paket bauen, auch lokal möglich | `deploy/build-release.sh` |
@@ -58,9 +58,9 @@ Auswahl in den Einstellungen, Erkennung über den Browser, Zahlen und Daten folg
 - **Text zum Merken:** Was in der Datenbank oder länger im Speicher liegt, nie als fertigen Satz ablegen. `keep((texts) => …)` aus `i18n/kept.ts` merkt sich Stelle und Werte, `show()` übersetzt erst beim Anzeigen. Wer eine so gemerkte Stelle umbenennt, macht alte Einträge zu „unbekannt“.
 - **Sprache pro Anfrage:** `app/src/lib/server/language.ts`. Arbeit im Hintergrund läuft mit `inBackground` in einer festen Sprache.
 
-## Update-Helfer in `helper/`
+## Update Agent in `helper/`
 
-Ein kleines Go-Programm, das auf jedem Proxmox-Host läuft und Container aktualisiert. Die Demo braucht es nicht. Einrichten: [Update-Helfer](update-helfer.md).
+Ein kleines Go-Programm, das auf jedem Proxmox-Host läuft und Container aktualisiert. Die Demo braucht es nicht. Einrichten: [Update Agent](update-agent.md).
 
 | Befehl | Zweck |
 |---|---|
@@ -105,7 +105,7 @@ Stand vom 26.12.2026 (v1.0.0). Dieser Abschnitt reicht, um in einem neuen Chat d
 | Profi-Ansicht mit Sicherheitslücken | Ja |
 | Updates der Proxmox-Hosts anzeigen | Ja, beide Hosts erscheinen. Zahl der Pakete und „Neustart offen“ nicht gezielt geprüft |
 | Automatisch zurückrollen nach einem geplanten Update | Ja, am 25.12.2026 mit einem absichtlich angehaltenen Dienst |
-| Seite „Update-Helfer“: beide Hosts aktualisieren, Helfer entfernen und neu anlegen | Ja, Cluster mit zwei Hosts |
+| Seite „Update Agent“: beide Hosts aktualisieren, Agent entfernen und neu anlegen | Ja, Cluster mit zwei Hosts |
 | Alte Update-Snapshots automatisch löschen | Ja, mit der Einstellung 1 Tag |
 | Snapshots von Updates unter „Backups“ | Ja |
 | Seite „Backups“ mit Ring, Zeitstrahl und Strichen pro Tag | Ja |
@@ -127,10 +127,14 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Updates und Zeitpläne mit allen Meldungen, Update-Karte beim Dienst | Fertig |
 | Backups, Aufgaben, Speicher | Fertig |
 | Netzwerk, Host, Rest der Dienst-Seite | Fertig |
-| Unterseiten „Benachrichtigungen“ und „Update-Helfer“ | Offen |
-| Eigene Sprache für Push, bis dahin Deutsch | Offen |
-| Protokolle und Snapshot-Beschreibung des Helfers (`helper/`), die App übersetzt bisher nur die Beschreibung | Offen |
+| Unterseiten „Benachrichtigungen“ und „Update Agent“, letzte Meldungen beim Update der App | Fertig |
+| Eigene Sprache für Push, bis dahin Deutsch. Die Texte sind schon übersetzt (`notify.push`) | Offen |
+| Protokolle und Snapshot-Beschreibung des Agents (`helper/`), die App übersetzt bisher nur die Beschreibung | Offen |
+| Meldungen aus dem Container beim Update der App (`deploy/container/update.mjs`) und die Beschreibungen der Releases | Offen |
 | README, danach Installer | Offen |
+| Bilder in README, Doku und auf der Website neu machen, sie zeigen noch „Update-Helfer“ | Offen |
+
+Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code und in allem, was auf den Hosts schon eingerichtet ist, bleibt der alte Name: `helper/`, `proxmoxmanager-helper`, `HELPERS`, `HELPER_TOKEN`, `helper.sha256`. Die alte Adresse `/einstellungen/update-helfer` leitet weiter, weil v1.0.0 nach dem Update noch dorthin führt. In `helper/main.go` steht der alte Name noch in einer Logzeile: Jede Änderung dort verlangt ein Update auf allen Hosts, deshalb kommt sie zusammen mit den übersetzten Protokollen.
 
 ### So aktualisiert sich die App selbst
 
@@ -144,7 +148,7 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 - **Die App hat keine Rechte dafür.** Sie legt nur die leere Datei `update-request` in ihren Datenordner. Der Systemdienst löscht sie und holt immer das neueste Release. Eine Version oder Adresse kann die App nicht vorgeben.
 - **Stand:** steht in `/run/proxmoxmanager-update/status.json`. Die App darf die Datei nur lesen.
 - **Während des Neustarts** fragt das Fenster weiter unter `/version` nach. Dort antwortet dann schon die neue Version, deshalb muss die Antwort ihre Form behalten.
-- **Oranges Ausrufezeichen:** Jedes Release enthält `helper.sha256`. Die App vergleicht damit, welche Version einen neuen Helfer mitbringt.
+- **Oranges Ausrufezeichen:** Jedes Release enthält `helper.sha256`. Die App vergleicht damit, welche Version einen neuen Agent mitbringt.
 - **Projekt:** Die Datei `REPO` im Paket nennt es.
 
 ### So arbeiten die Benachrichtigungen
@@ -162,17 +166,17 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 - **Eigener Takt:** Ein langsamer ntfy-Server hält keine Updates auf. Sind die Nachrichten aus, fragt im Hintergrund niemand Proxmox.
 - **Push auf dem iPhone** ist bei ntfy nicht immer zuverlässig. Bleibt das so, wäre Web-Push direkt aus der App die Alternative. Ob das iPhone das mit der eigenen CA erlaubt, ist ungeprüft.
 
-### So arbeitet die Seite „Update-Helfer“
+### So arbeitet die Seite „Update Agent“
 
 | Teil | Wo |
 |---|---|
 | Befehle und Prüfung der Eingaben | `app/src/lib/helper-commands.ts` |
-| Hosts, Adressen und Stand der Helfer (`loadHelpers`) | `app/src/lib/server/services/index.ts` |
-| Seite | `app/src/routes/(app)/einstellungen/update-helfer/` |
+| Hosts, Adressen und Stand der Agents (`loadHelpers`) | `app/src/lib/server/services/index.ts` |
+| Seite | `app/src/routes/(app)/einstellungen/update-agent/` |
 
 - **Hosts** kommen aus dem Proxmox-Cluster, ihre Adresse aus `HELPERS`, sonst aus den Netzwerkeinstellungen des Hosts.
-- **Veraltet?** Der Helfer nennt in `/v1/info` die Prüfsumme seines Programms (`build`). Die App vergleicht sie mit `helper.sha256` aus ihrem Release. Nennt er keine, ist er älter als dieser Vergleich.
-- **Token beim Neuinstallieren:** Ist ein Helfer nicht erreichbar oder lehnt er die App ab, holt der Befehl den Token von einem Host, dessen Helfer läuft. Gibt es keinen, fragt er danach.
+- **Veraltet?** Der Agent nennt in `/v1/info` die Prüfsumme seines Programms (`build`). Die App vergleicht sie mit `helper.sha256` aus ihrem Release. Nennt er keine, ist er älter als dieser Vergleich.
+- **Token beim Neuinstallieren:** Ist ein Agent nicht erreichbar oder lehnt er die App ab, holt der Befehl den Token von einem Host, dessen Agent läuft. Gibt es keinen, fragt er danach.
 - **Nur geprüfte Werte** kommen in einen Befehl. Der Token steht nie auf der Seite. „Token anzeigen“ verlangt das Passwort und zeigt ihn 30 Sekunden lang.
 
 ### So arbeiten die OS-Updates
@@ -181,16 +185,16 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 |---|---|
 | Paketlisten prüfen, Update, Neustart | `helper/system.go` |
 | Auftrag `update` mit `kind: "os"` | `helper/jobs.go`, `helper/api.go` |
-| Abfrage beim Helfer (`/v1/systems`) | `app/src/lib/server/services/updates.ts` |
+| Abfrage beim Agent (`/v1/systems`) | `app/src/lib/server/services/updates.ts` |
 | Reiter „OS“ | `app/src/routes/(app)/updates/` |
 | Profi-Ansicht: Lücken nachschlagen | `app/src/lib/server/services/vulnerabilities.ts`, Score in `cvss.ts` |
 
 - **Gleicher Weg wie App-Updates:** Sicherung, Warteschlange, Zeitpläne und Zurückrollen sind dieselben, nur der Schritt „Update“ ist ein anderer.
-- **Alter Helfer:** Er lehnt das Feld `kind` ab. So wird aus einem OS-Update nie ein App-Update.
+- **Alter Agent:** Er lehnt das Feld `kind` ab. So wird aus einem OS-Update nie ein App-Update.
 - **Aktuell nur bei voller Antwort:** Fehlt eine Paketquelle, ist der Stand unbekannt.
 - **Neustart** nur, wenn das System ihn verlangt oder laufende Programme noch ersetzte Bibliotheken nutzen.
-- **Profi-Ansicht:** Geschlossen ist, was OSV.dev für die alte Version nennt und für die neue nicht mehr. OSV kennt nur Quellpakete, deshalb liefert der Helfer sie mit (`list` in `/v1/systems`). Fehlt etwas, heißt es „unbekannt“, nie „keine Lücke“.
-- **Proxmox-Hosts:** `helper/hostsystem.go` (`/v1/host`), Anzeige in `HostUpdates.svelte`. Der Helfer ruft dafür `apt-get update`, `apt-get -s dist-upgrade`, `apt-cache` und `dpkg-query` auf, ohne Shell. Einen Auftrag zum Installieren gibt es absichtlich nicht.
+- **Profi-Ansicht:** Geschlossen ist, was OSV.dev für die alte Version nennt und für die neue nicht mehr. OSV kennt nur Quellpakete, deshalb liefert der Agent sie mit (`list` in `/v1/systems`). Fehlt etwas, heißt es „unbekannt“, nie „keine Lücke“.
+- **Proxmox-Hosts:** `helper/hostsystem.go` (`/v1/host`), Anzeige in `HostUpdates.svelte`. Der Agent ruft dafür `apt-get update`, `apt-get -s dist-upgrade`, `apt-cache` und `dpkg-query` auf, ohne Shell. Einen Auftrag zum Installieren gibt es absichtlich nicht.
 - **„Neustart offen“** heißt: In `/boot` liegt ein neuerer Proxmox-Kernel als der laufende. Ist einer mit `proxmox-boot-tool` festgelegt, bleibt es still.
 - **Ein echtes `apt`** prüft nur der Test auf GitHub (`TestCheckOnARealSystem`), auf dem Mac läuft er nicht.
 
@@ -220,7 +224,7 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Verlauf: erfundene Läufe für die Demo | `app/src/lib/server/services/schedules-demo.ts` |
 
 - **Die Updates laufen über das Bulk-Update.** Ein Zeitplan füllt nur dessen Warteschlange.
-- **Automatisch zurückrollen** macht der Helfer im selben Auftrag (`undo` in `helper/jobs.go`), damit ein Neustart der App nichts ändert. Er tut es nur, wenn der Dienst vorher lief, die Adresse dem Container gehört und dort sicher nichts antwortet. Übersprungene Versionen stehen in `skipped_versions`.
+- **Automatisch zurückrollen** macht der Agent im selben Auftrag (`undo` in `helper/jobs.go`), damit ein Neustart der App nichts ändert. Er tut es nur, wenn der Dienst vorher lief, die Adresse dem Container gehört und dort sicher nichts antwortet. Übersprungene Versionen stehen in `skipped_versions`.
 - **Uhrzeit:** Jeder Zeitplan speichert die Zeitzone des Browsers, in dem er zuletzt gespeichert wurde. Die Uhr des Containers spielt keine Rolle.
 - **Sicherung:** Steht im Zeitplan (`backup`). Ohne Sicherung läuft er nur, wenn dort oder beim Container „Nichts“ gewählt ist. Bei „Wie beim Dienst“ gilt die Einstellung des Containers, auch „Nichts“. Bei Bind-Mounts wird aus jedem Snapshot ein Backup.
 - **Warten:** Laufen andere Updates oder ein Backup auf demselben Host, versucht die App es jede Minute neu. Nach 2 Stunden fällt der Termin aus und steht auf der Startseite.
@@ -235,13 +239,13 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Auswahl der Snapshots, die weg können | `app/src/lib/server/services/cleanup.ts` |
 | Taktgeber für beides, Prüfung vor dem Start | `app/src/lib/server/services/index.ts` |
 | Seite „Updates“ | `app/src/routes/(app)/updates/`, `app/src/lib/components/BulkRunCard.svelte` |
-| Löschen im Helfer, Auftragstyp `cleanup` | `helper/jobs.go` |
+| Löschen im Agent, Auftragstyp `cleanup` | `helper/jobs.go` |
 
-- **Die Warteschlange liegt in der Datenbank der App.** Startet die App neu, läuft das aktuelle Update im Helfer weiter, danach geht es mit dem nächsten Container weiter.
-- **Nichts startet doppelt:** Jeder Auftrag hat eine Kennung (`ref`). Kommt sie zweimal an, liefert der Helfer den ersten Auftrag zurück.
-- **Unklarer Stand hält alles an:** Antwortet der Helfer während eines Updates nicht, startet nichts Neues, bis er wieder da ist oder der Nutzer abbricht.
+- **Die Warteschlange liegt in der Datenbank der App.** Startet die App neu, läuft das aktuelle Update im Agent weiter, danach geht es mit dem nächsten Container weiter.
+- **Nichts startet doppelt:** Jeder Auftrag hat eine Kennung (`ref`). Kommt sie zweimal an, liefert der Agent den ersten Auftrag zurück.
+- **Unklarer Stand hält alles an:** Antwortet der Agent während eines Updates nicht, startet nichts Neues, bis er wieder da ist oder der Nutzer abbricht.
 - **„Übersprungen“ heißt:** Das Update hat nicht begonnen, am Container hat sich nichts geändert.
-- **Aufgeräumt wird nur, wenn kein Lauf aktiv ist.** Der Helfer vergisst keinen Auftrag, dessen Snapshot noch existiert.
+- **Aufgeräumt wird nur, wenn kein Lauf aktiv ist.** Der Agent vergisst keinen Auftrag, dessen Snapshot noch existiert.
 
 ### So arbeitet die Backup-Ampel
 

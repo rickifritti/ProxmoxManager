@@ -37,7 +37,7 @@ import { networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { BACKUP_DAYS } from '../../backups.ts';
 import { locale, t } from '../../i18n/index.ts';
-import { inner, keep, show, showProblem, type Kept, type KeptProblem } from '../../i18n/kept.ts';
+import { inner, keep, show, showProblem, unpack, type Kept, type KeptProblem } from '../../i18n/kept.ts';
 import { cached } from '../cache.ts';
 import { inBackground } from '../language.ts';
 import { getConfig } from '../config.ts';
@@ -839,7 +839,11 @@ export interface NotifyView {
 	/** false in the demo */
 	sends: boolean;
 }
-export const loadNotify = (): NotifyView => ({ settings: getNotifySettings(getDb()), log: getNotifier().log(), sends: getConfig().sendsMessages });
+export const loadNotify = (): NotifyView => ({
+	settings: getNotifySettings(getDb()),
+	log: getNotifier().log().map((entry) => ({ ...entry, error: entry.error && show(unpack(entry.error)) })),
+	sends: getConfig().sendsMessages
+});
 
 export function switchNotify(enabled: boolean) {
 	// What is wrong right now is reported again after switching it back on.
@@ -860,9 +864,10 @@ export function renewTopic() {
 }
 /** Returns the problem, or null if it was sent. */
 export async function testNotify(): Promise<string | null> {
-	const error = await getNotifier().test();
+	// The message is in the same language as the ones that follow it.
+	const error = await inBackground(() => getNotifier().test());
 	if (error === null) watchSoon();
-	return error;
+	return error && show(error);
 }
 
 let selfUpdate: SelfUpdate | null | undefined;
@@ -896,10 +901,10 @@ export async function checkSelfUpdate(): Promise<void> {
 /** Throws Refused. */
 export async function startSelfUpdate(): Promise<void> {
 	const own = getSelfUpdate();
-	if (!own) throw new Refused('Hier läuft kein Release, das sich aktualisieren lässt.');
+	if (!own) throw new Refused(keep((x) => x.version.refused.noRelease));
 	const home = await loadHome();
 	if (isBulkActive() || (home.ok && home.value.services.some((service) => service.updating))) {
-		throw new Refused('Gerade laufen noch Updates von Containern. Warte, bis sie fertig sind.');
+		throw new Refused(keep((x) => x.version.refused.busy));
 	}
 	own.start();
 }

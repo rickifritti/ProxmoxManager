@@ -2,6 +2,7 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_SERVER, defaultKinds, type NotifyKind, type NotifyLogEntry, type NotifySettings } from '../../notifications.ts';
 import { t } from '../../i18n/index.ts';
+import { keep, pack, show, type Kept } from '../../i18n/kept.ts';
 import { minuteOfDay, scheduleTitle } from '../../schedules.ts';
 import type { AttentionItem, BackupInfo, BulkRun, Overview, Problem, Schedule, SelfUpdateView, Service } from '../../types.ts';
 import { resultText } from '../../updates.ts';
@@ -67,7 +68,13 @@ export function changeNotifySettings(db: DatabaseSync, change: Partial<NotifySet
 	return next;
 }
 
-export class NotifyError extends Error {}
+export class NotifyError extends Error {
+	readonly kept: Kept;
+	constructor(message: Kept) {
+		super(show(message));
+		this.kept = message;
+	}
+}
 
 /** Sends to ntfy. Throws NotifyError with a text for the user. */
 export async function sendToNtfy(settings: Pick<NotifySettings, 'server' | 'topic' | 'link'>, message: Message, load: typeof fetch = fetch): Promise<void> {
@@ -88,13 +95,13 @@ export async function sendToNtfy(settings: Pick<NotifySettings, 'server' | 'topi
 			signal: AbortSignal.timeout(TIMEOUT_MS)
 		});
 	} catch {
-		throw new NotifyError('Der ntfy-Server ist nicht erreichbar. Prüfe, ob ProxmoxManager ins Internet kommt.');
+		throw new NotifyError(keep((x) => x.notify.failed.unreachable));
 	}
 	await response.body?.cancel();
 	if (response.ok) return;
-	if (response.status === 429) throw new NotifyError('Der ntfy-Server nimmt gerade nichts mehr an, weil es zu viele Nachrichten waren.');
-	if (response.status === 401 || response.status === 403) throw new NotifyError('Der ntfy-Server verlangt eine Anmeldung. Das kann ProxmoxManager nicht.');
-	throw new NotifyError(`Der ntfy-Server hat die Nachricht abgelehnt (Fehler ${response.status}).`);
+	if (response.status === 429) throw new NotifyError(keep((x) => x.notify.failed.tooMany));
+	if (response.status === 401 || response.status === 403) throw new NotifyError(keep((x) => x.notify.failed.login));
+	throw new NotifyError(keep((x) => x.notify.failed.rejected(response.status)));
 }
 
 /** Addresses stay at home, no matter where a text comes from. */
@@ -102,6 +109,7 @@ const withoutIps = (text: string) => text.replace(/\b\d{1,3}(?:\.\d{1,3}){3}\b/g
 
 /** One message for everything that is due, so that a bad night does not ring ten times. */
 export function compose(rows: Pick<Finding, 'kind' | 'tone' | 'title' | 'text' | 'path'>[], neutral: boolean): Message {
+	const { push } = t().notify;
 	const first = rows[0]!;
 	const about = rows.filter((row) => row.tone !== 'info').map((row) => Number(/^\/dienst\/(\d+)$/.exec(row.path)?.[1]) || null);
 	const problems = about.length;
@@ -115,12 +123,12 @@ export function compose(rows: Pick<Finding, 'kind' | 'tone' | 'title' | 'text' |
 	};
 	const summary =
 		problems > 0 ? problemsText(about)
-		: onlyNew ? (rows.length === 1 ? 'Ein Update ist da' : `${rows.length} Updates sind da`)
-		: 'Es gibt etwas Neues';
+		: onlyNew ? push.newUpdates(rows.length)
+		: push.news;
 	if (neutral) return { ...look, title: 'ProxmoxManager', text: `${summary}.` };
 	if (rows.length === 1) return { ...look, title: withoutIps(first.title), text: withoutIps(first.text) };
 	const shown = rows.slice(0, 10).map((row) => `• ${row.title}`);
-	if (rows.length > shown.length) shown.push(`und ${rows.length - shown.length} weitere`);
+	if (rows.length > shown.length) shown.push(push.more(rows.length - shown.length));
 	return { ...look, title: summary, text: withoutIps(shown.join('\n')) };
 }
 
@@ -159,19 +167,19 @@ export function createNotifier({ db, send, now = () => Math.floor(Date.now() / 1
 			.run(key, kind, tone, title, text, path, now(), sent ? 1 : 0, event ? 1 : 0);
 
 	const log = (): NotifyLogEntry[] => JSON.parse(getSetting(db, 'notify_log') ?? '[]') as NotifyLogEntry[];
-	function record({ title, text }: Message, error: string | null) {
+	function record({ title, text }: Message, error: Kept | null) {
 		const [last, ...older] = log();
 		// Repeated failures are one entry.
 		const rest = last && error !== null && last.error !== null ? older : last ? [last, ...older] : [];
-		setSetting(db, 'notify_log', JSON.stringify([{ at: now(), title, text, error } satisfies NotifyLogEntry, ...rest].slice(0, 5)));
+		setSetting(db, 'notify_log', JSON.stringify([{ at: now(), title, text, error: error && pack(error) } satisfies NotifyLogEntry, ...rest].slice(0, 5)));
 	}
-	async function deliver(settings: NotifySettings, message: Message): Promise<string | null> {
-		let error: string | null = null;
+	async function deliver(settings: NotifySettings, message: Message): Promise<Kept | null> {
+		let error: Kept | null = null;
 		try {
 			await send(settings, message);
 		} catch (reason) {
 			if (!(reason instanceof NotifyError)) console.error(reason);
-			error = reason instanceof NotifyError ? reason.message : 'Beim Verschicken gab es einen unerwarteten Fehler.';
+			error = reason instanceof NotifyError ? reason.kept : keep((x) => x.notify.failed.other);
 		}
 		record(message, error);
 		return error;
@@ -215,7 +223,8 @@ export function createNotifier({ db, send, now = () => Math.floor(Date.now() / 1
 			}
 			drop(row.key);
 			if (absence === 'fixed' && settings.recovered && settings.kinds.includes(row.kind)) {
-				insert({ ...row, key: `event-${randomUUID()}`, tone: 'info', title: `Behoben: ${row.title}`, text: 'Alles wieder in Ordnung.' }, false, true);
+				const { fixed } = t().notify.push;
+				insert({ ...row, key: `event-${randomUUID()}`, tone: 'info', title: fixed.title(row.title), text: fixed.text }, false, true);
 			}
 		}
 	}
@@ -259,10 +268,10 @@ export function createNotifier({ db, send, now = () => Math.floor(Date.now() / 1
 			insert({ ...finding, key: `event-${randomUUID()}` }, false, true);
 		},
 		/** Returns the problem, or null if it was sent. */
-		async test(): Promise<string | null> {
+		async test(): Promise<Kept | null> {
 			const settings = getNotifySettings(db);
 			const error = await deliver(settings, {
-				title: 'Testnachricht', text: 'Es klappt. Ab jetzt melden wir uns, wenn dich etwas braucht.', priority: 3, tag: 'white_check_mark', path: '/'
+				...t().notify.push.test, priority: 3, tag: 'white_check_mark', path: '/'
 			});
 			if (error === null) {
 				retryAt = failures = 0;
@@ -304,12 +313,13 @@ const PROXMOX = 'proxmox';
 
 /** Nothing is known about the rest, so only this is reported. */
 export const lookAtProblem = (problem: Problem): Look => ({
-	findings: [{ key: PROXMOX, kind: 'down', tone: 'bad', title: problem.title, text: 'ProxmoxManager sieht gerade nicht, wie es deinen Diensten geht.', path: '/' }],
+	findings: [{ key: PROXMOX, kind: 'down', tone: 'bad', title: problem.title, text: t().notify.push.noConnection, path: '/' }],
 	absent: () => 'unsure'
 });
 
 /** Turns what the start page knows into findings, and says what has really been fixed. */
 export function lookAtHome({ items, services, overview, backups, unreadableHosts }: LookInput, run: BulkRun | null, own: SelfUpdateView | null = null): Look {
+	const { push } = t().notify;
 	const online = new Set(overview.nodes.filter((node) => node.online).map((node) => node.name));
 	const byVmid = new Map(services.map((service) => [service.vmid, service]));
 	const findings: Finding[] = [];
@@ -336,22 +346,22 @@ export function lookAtHome({ items, services, overview, backups, unreadableHosts
 		if (online.has(node) && (info?.tone === 'bad' || info?.tone === 'warn')) {
 			findings.push({
 				key: `backup-${vmid}`, kind: 'backup', tone: info.tone, path,
-				title: `${title}: ${info.tone === 'bad' ? 'Backup fehlgeschlagen' : info.lastSuccess === null ? 'noch kein Backup' : 'Backup zu alt'}`,
-				text: info.lastSuccess === null ? 'Ein älteres Backup hat die App nicht gefunden.' : 'Ein älteres Backup hat geklappt.'
+				title: info.tone === 'bad' ? push.backupFailed(title) : info.lastSuccess === null ? push.noBackup(title) : push.oldBackup(title),
+				text: info.lastSuccess === null ? push.noOlderBackup : push.olderBackup
 			});
 		}
 		if (update?.state === 'available') {
-			findings.push({ key: `new-app-${vmid}-${update.latest}`, kind: 'newUpdates', tone: 'info', title: `${title} ${update.latest} ist da`, text: `Installiert ist ${update.installed}.`, path });
+			findings.push({ key: `new-app-${vmid}-${update.latest}`, kind: 'newUpdates', tone: 'info', title: push.newVersion(title, String(update.latest)), text: push.installed(String(update.installed)), path });
 		}
 		if (os?.state === 'available') {
-			findings.push({ key: `new-os-${vmid}`, kind: 'newUpdates', tone: 'info', title: `${title}: OS-Update da`, text: `${os.packages} ${os.packages === 1 ? 'Paket wartet' : 'Pakete warten'}.`, path });
+			findings.push({ key: `new-os-${vmid}`, kind: 'newUpdates', tone: 'info', title: push.osUpdate(title), text: push.packages(os.packages), path });
 		}
 	}
 
 	const latest = own?.newer[0];
 	if (own && latest && !own.later) {
-		const helper = own.newer.some((release) => release.helper) ? ' Danach brauchen auch die Update-Helfer ein Update.' : '';
-		findings.push({ key: `new-self-${latest.version}`, kind: 'newVersion', tone: 'info', title: `ProxmoxManager ${latest.version} ist da`, text: `Installiert ist ${own.version}.${helper}`, path: '/' });
+		const helper = own.newer.some((release) => release.helper) ? ` ${push.agentsToo}` : '';
+		findings.push({ key: `new-self-${latest.version}`, kind: 'newVersion', tone: 'info', title: push.newVersion('ProxmoxManager', latest.version), text: `${push.installed(own.version)}${helper}`, path: '/' });
 	}
 
 	function absent(key: string): Absence {
@@ -395,12 +405,13 @@ export function lookAtHome({ items, services, overview, backups, unreadableHosts
 /** What to say about a schedule that has just ended. null if the user stopped it. */
 export function scheduleNews(run: BulkRun, schedule: Schedule | undefined): Omit<Finding, 'key'> | null {
 	if (!run.schedule || run.cancelled) return null;
+	const { push } = t().notify;
 	const failed = run.items.filter((item) => item.state !== 'done');
-	const missed = failed.map((item) => (item.state === 'rolled_back' ? `${item.title} (alte Version läuft wieder)` : item.title));
+	const missed = failed.map((item) => (item.state === 'rolled_back' ? push.oldVersionRuns(item.title) : item.title));
 	const name = `${schedule ? `${scheduleTitle(schedule)} ` : ''}(${t().updates.kinds[run.kind]})`;
 	const base = { text: `${name}: ${resultText(run.items)}.`, path: '/updates' };
-	if (missed.length === 0) return { ...base, kind: 'scheduleOk', tone: 'info', title: 'Geplante Updates sind fertig' };
+	if (missed.length === 0) return { ...base, kind: 'scheduleOk', tone: 'info', title: push.scheduleDone };
 	const [only] = failed;
-	const title = failed.length === 1 && only?.state === 'rolled_back' ? `${only.title}: Update hat nicht geklappt, alte Version läuft wieder` : 'Geplante Updates: nicht alles hat geklappt';
-	return { ...base, kind: 'update', tone: 'warn', title, text: `${base.text} Nicht geklappt: ${missed.join(', ')}.` };
+	const title = failed.length === 1 && only?.state === 'rolled_back' ? push.rolledBack(only.title) : push.scheduleFailed;
+	return { ...base, kind: 'update', tone: 'warn', title, text: `${base.text} ${push.notWorked(missed.join(', '))}` };
 }

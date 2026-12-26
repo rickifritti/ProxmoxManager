@@ -41,7 +41,7 @@ beforeEach(() => {
 const helper = (change: Partial<HelperConfig> = {}) =>
 	createRealHelper({ urls: new Map([['a', url]]), token: TOKEN, ca, ...change });
 
-describe('Anbindung des Helfers', () => {
+describe('Anbindung des Agents', () => {
 	it('schickt den Auftrag mit Token und liest ihn zurück', async () => {
 		answer = { status: 201, body: '{"id":"0123456789abcdef","type":"update","vmid":101,"backup":"none","state":"running","step":"check","startedAt":5}' };
 		const job = await helper().start('a', { type: 'update', vmid: 101, backup: 'none', poolLimit: 85 });
@@ -50,7 +50,7 @@ describe('Anbindung des Helfers', () => {
 			{ method: 'POST', url: '/v1/jobs', auth: `Bearer ${TOKEN}`, body: '{"type":"update","vmid":101,"backup":"none","poolLimit":85}' }
 		]);
 	});
-	it('liest den Stand des Helfers, auch wenn ein alter keinen nennt', async () => {
+	it('liest den Stand des Agents, auch wenn ein alter keinen nennt', async () => {
 		answer = { status: 200, body: '{"version":"1","build":"abc"}' };
 		expect(await helper().build('a')).toBe('abc');
 		answer = { status: 200, body: '{"version":"1"}' };
@@ -65,7 +65,7 @@ describe('Anbindung des Helfers', () => {
 		answer = { status: 200, body: '[]' };
 		await expect(helper().containerLog('a', 101)).rejects.toMatchObject({ kind: 'other' });
 	});
-	it('liest die Pakete des Hosts, und ein alter Helfer kennt die Frage nicht', async () => {
+	it('liest die Pakete des Hosts, und ein alter Agent kennt die Frage nicht', async () => {
 		answer = { status: 200, body: '{"vmid":0,"supported":true,"name":"Debian 13","packages":0,"security":0,"checkedAt":5,"incomplete":true,"restart":true}' };
 		expect(await helper().hostSystem('a')).toMatchObject({ name: 'Debian 13', list: [], checkedAt: 5, incomplete: true, enterprise: false, restart: true });
 		expect(requests).toMatchObject([{ method: 'GET', url: '/v1/host' }]);
@@ -87,13 +87,13 @@ describe('Anbindung des Helfers', () => {
 		await expect(helper({ ca: undefined }).jobs('a')).rejects.toMatchObject({ kind: 'certificate' });
 		expect(requests).toEqual([]);
 	});
-	it('meldet fehlende und ausgefallene Helfer', async () => {
+	it('meldet fehlende und ausgefallene Agents', async () => {
 		await expect(helper().jobs('b')).rejects.toMatchObject({ kind: 'missing' });
 		await expect(helper({ urls: new Map([['a', new URL('https://127.0.0.1:1')]]) }).jobs('a')).rejects.toMatchObject({ kind: 'unreachable', sent: false });
 	});
 });
 
-describe('Einstellungen des Helfers', () => {
+describe('Einstellungen des Agents', () => {
 	const base = {
 		PVE_URLS: 'https://192.168.1.11:8006', PVE_TOKEN_ID: 'app@pve!read',
 		PVE_TOKEN_SECRET: '12345678-1234-1234-1234-123456789abc', OWN_VMID: '150'

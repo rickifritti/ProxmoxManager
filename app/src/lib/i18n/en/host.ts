@@ -20,7 +20,7 @@ export default {
 	swap: 'Swap',
 	noSwap: 'None',
 	kernel: 'Kernel',
-	helper: 'Update helper',
+	helper: 'Update Agent',
 	connected: 'Connected',
 	history: 'History',
 	storage: 'Storage',

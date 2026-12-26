@@ -104,7 +104,7 @@ describe('Gemerkte Texte', () => {
 	it('überstehen die Datenbank', () => {
 		const kept = keep((texts) => texts.updates.queue.waitingFor(inner(keep((texts) => texts.helper.kinds.unreachable.title))));
 		expect(both(unpack(pack(kept)))).toEqual(both(kept));
-		expect(both(kept)[1]).toBe('The update helper does not respond. The queue is waiting.');
+		expect(both(kept)[1]).toBe('The Update Agent does not respond. The queue is waiting.');
 	});
 	it('fertige Sätze von früher bleiben, wie sie sind', () => {
 		for (const old of ['Es lief gerade ein Backup.', '', '{"text":"x"}']) expect(both(unpack(pack(old)))).toEqual([old, old]);

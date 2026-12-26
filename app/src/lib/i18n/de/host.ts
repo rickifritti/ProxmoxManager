@@ -18,7 +18,7 @@ export default {
 	swap: 'Swap',
 	noSwap: 'Keiner',
 	kernel: 'Kernel',
-	helper: 'Update-Helfer',
+	helper: 'Update Agent',
 	connected: 'Verbunden',
 	history: 'Verlauf',
 	storage: 'Speicher',

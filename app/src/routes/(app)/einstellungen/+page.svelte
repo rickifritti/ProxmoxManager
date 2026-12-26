@@ -117,7 +117,7 @@
 		<h2 id="setup" class="group-title">{text.setup}</h2>
 		<div class="card divide-y divide-line overflow-hidden">
 			{@render page(resolve('/(app)/einstellungen/benachrichtigungen'), Bell, text.notifications.title, notifyState, data.notify.enabled && !data.notify.tested)}
-			{@render page(resolve('/(app)/einstellungen/update-helfer'), Update, text.helpers.title, helperText, helperWarns)}
+			{@render page(resolve('/(app)/einstellungen/update-agent'), Update, text.helpers.title, helperText, helperWarns)}
 		</div>
 	</section>
 

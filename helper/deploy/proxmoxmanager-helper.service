@@ -1,5 +1,5 @@
 [Unit]
-Description=ProxmoxManager Update-Helfer
+Description=ProxmoxManager Update Agent
 # The certificate lies in /etc/pve, which pve-cluster provides.
 After=network-online.target pve-cluster.service
 Wants=network-online.target

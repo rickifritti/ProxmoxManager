@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reportTo } from '../../../deploy/container/update.mjs';
+import { show } from '../../src/lib/i18n/kept.ts';
 import { parseNotes } from '../../src/lib/release-notes.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
 import { createSelfUpdate, readReleases, readRepo } from '../../src/lib/server/services/self-update.ts';
@@ -73,7 +74,7 @@ describe('Eigene Version', () => {
 		clock += 90_000;
 		for (const bad of [() => new Response('', { status: 403 }), () => new Response('<html>'), () => { throw new Error('offline'); }]) {
 			answer = bad;
-			expect(await own.check(true)).toMatch(/nicht erreichbar/);
+			expect(show((await own.check(true))!)).toMatch(/nicht erreichbar/);
 		}
 		load.mockClear();
 		expect(await own.check()).toBeNull();
@@ -85,7 +86,7 @@ describe('Eigene Version', () => {
 		expect(readReleases(JSON.stringify(list))).toEqual([{ version: '0.9.0', notes: '', helperBuild: null }]);
 		expect(() => readReleases('{}')).toThrow();
 	});
-	it('markiert genau die Versionen, die einen neuen Helfer mitbringen', async () => {
+	it('markiert genau die Versionen, die einen neuen Agent mitbringen', async () => {
 		const marks = (self = setup()) => Object.fromEntries(self.view().newer.map(({ version, helper }) => [version, helper]));
 		answer = () => Response.json(['v0.7.0', 'v0.7.1', 'v0.8.0', 'v0.8.1'].map((tag) => release(tag)));
 		// Nothing is known about 0.8.0, so the change shows with the next one.

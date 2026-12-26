@@ -132,6 +132,53 @@ test.describe('Browser auf Englisch', () => {
 			await expectEnglish(page);
 		}
 	});
+	test('Update Agent mit Befehlen und Token', async ({ page }) => {
+		await signIn(page, 'old-helper');
+		await page.goto('/');
+		await page.getByRole('link', { name: /Update Agent needs an update: pve-2/ }).click();
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Update Agent');
+		const openAll = async () => {
+			for (const fold of await page.locator('main details:not([open]) > summary').all()) if (await fold.isVisible()) await fold.click();
+		};
+		await openAll();
+		await expectEnglish(page);
+		// The installer only knows its own word for it.
+		await page.getByLabel('VMID of the container').fill('none');
+		await expect(page.getByRole('region', { name: 'Command for pve-2' })).toContainText('192.168.1.100 keine');
+		await page.getByLabel('VMID of the container').fill('x');
+		await expect(page.getByText('Enter the VMID of ProxmoxManager above, for example 150.').first()).toBeVisible();
+		await page.getByRole('button', { name: /Show token/ }).click();
+		const dialog = page.getByRole('dialog');
+		await dialog.getByLabel('Password').fill('wrong');
+		await dialog.getByRole('button', { name: 'Show' }).click();
+		await expect(dialog.getByRole('alert')).toHaveText('Wrong password.');
+		await dialog.getByLabel('Password').fill('demo');
+		await dialog.getByRole('button', { name: 'Show' }).click();
+		await expect(dialog).toContainText(/This window closes in \d+ s\./);
+		await dialog.getByRole('button', { name: 'Close' }).click();
+		for (const scenario of ['no-helper', 'wrong-token', 'node-offline']) {
+			await chooseScenario(page, scenario);
+			await page.goto('/einstellungen/update-agent');
+			await openAll();
+			await expectEnglish(page);
+		}
+	});
+	test('Benachrichtigungen einrichten', async ({ page }) => {
+		await signIn(page, 'healthy');
+		await page.goto('/einstellungen/benachrichtigungen');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Notifications');
+		await expectEnglish(page);
+		await page.getByRole('button', { name: 'Turn on' }).click();
+		await page.getByText('No push on your iPhone?').click();
+		await page.getByLabel(/^Stay silent at night/).check();
+		await page.getByLabel('To', { exact: true }).fill('22:00');
+		await page.getByText('Your own ntfy server').click();
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByText('The quiet hours start and end at the same time.')).toBeVisible();
+		await expectEnglish(page);
+		await page.getByRole('button', { name: 'Send test message' }).click();
+		await expect(page.getByText('The demo only pretended to send it.')).toBeVisible();
+	});
 	test('Zeitpläne: Verlauf, Formular und Ablehnung', async ({ page }) => {
 		await signIn(page, 'healthy');
 		await page.goto('/zeitplaene');

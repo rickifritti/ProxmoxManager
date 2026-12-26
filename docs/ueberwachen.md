@@ -1,6 +1,6 @@
 # Überwachen und steuern
 
-Das alles geht ohne Update-Helfer, nur die Logs der Container brauchen ihn. Die Bilder stammen aus der Demo mit erfundenen Daten.
+Das alles geht ohne Update Agent, nur die Logs der Container brauchen ihn. Die Bilder stammen aus der Demo mit erfundenen Daten.
 
 ## Übersicht
 

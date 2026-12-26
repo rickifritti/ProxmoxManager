@@ -86,7 +86,7 @@ export default {
 		unexpected: 'Beim Start gab es einen unerwarteten Fehler.',
 		otherUpdates: 'Es liefen schon andere Updates.',
 		backup: 'Es lief gerade ein Backup.',
-		noHelper: (hosts: string) => `Der Update-Helfer war nicht erreichbar: ${hosts}.`,
+		noHelper: (hosts: string) => `Der Update Agent war nicht erreichbar: ${hosts}.`,
 		problem: (title: string) => `${title}.`
 	},
 	started: 'Läuft gerade.',

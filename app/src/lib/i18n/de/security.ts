@@ -11,7 +11,7 @@ export default {
 	unknownFor: (count: number) => `Bei ${plural(count, { one: '1 Paket', other: `${count} Paketen` })} unbekannt`,
 	unknown: 'Unbekannt, welche Lücken das schließt',
 	checking: 'Lücken werden nachgeschlagen …',
-	oldHelper: 'Für die Lücken ist der Update-Helfer zu alt.',
+	oldHelper: 'Für die Lücken ist der Update Agent zu alt.',
 	details: (name: string) => `${name}: Pakete und Lücken`,
 	exploited: (count: number) => plural(count, { one: '1 wird schon ausgenutzt', other: `${count} werden schon ausgenutzt` }),
 	isExploited: 'Wird schon ausgenutzt',

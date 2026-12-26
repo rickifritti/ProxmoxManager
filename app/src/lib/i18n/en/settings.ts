@@ -13,7 +13,7 @@ export default {
 	setup: 'Setup',
 	notifications: { title: 'Notifications', off: 'Off', on: 'On', unfinished: 'Setup not finished yet' },
 	helpers: {
-		title: 'Update helper',
+		title: 'Update Agent',
 		commands: 'Commands to install and update it',
 		outdated: (count) => `${count} to update`,
 		missing: (count) => `${count} not set up`,

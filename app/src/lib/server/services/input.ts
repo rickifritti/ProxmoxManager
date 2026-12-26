@@ -134,14 +134,14 @@ export function parseNotify(form: FormData, origin: string): Parsed<Pick<NotifyS
 	const raw = text(form, 'server');
 	const server = raw.length <= 200 && URL.canParse(raw) ? new URL(raw) : null;
 	if (!server || !['http:', 'https:'].includes(server.protocol) || server.username || server.password || server.pathname !== '/' || server.search || server.hash) {
-		return no('Der Server muss so aussehen: https://ntfy.sh');
+		return no(t().notify.refused.server);
 	}
 	const zone = text(form, 'zone') || Intl.DateTimeFormat().resolvedOptions().timeZone;
 	if (!isZone(zone)) return no(t().schedules.refused.unknownZone);
 	const [from, to] = [text(form, 'from'), text(form, 'to')];
 	const isQuiet = form.get('quiet') === 'on';
-	if (isQuiet && ![from, to].every((time) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time))) return no('Gib für die Ruhezeit zwei Uhrzeiten an, zum Beispiel 22:00 und 07:00.');
-	if (isQuiet && from === to) return no('Anfang und Ende der Ruhezeit sind gleich.');
+	if (isQuiet && ![from, to].every((time) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time))) return no(t().notify.refused.quiet);
+	if (isQuiet && from === to) return no(t().notify.refused.sameTime);
 	return {
 		ok: true,
 		value: {

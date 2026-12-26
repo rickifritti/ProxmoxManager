@@ -1,6 +1,6 @@
 # Updates
 
-Dafür muss der [Update-Helfer](update-helfer.md) laufen. Die Bilder stammen aus der Demo mit erfundenen Daten.
+Dafür muss der [Update Agent](update-agent.md) laufen. Die Bilder stammen aus der Demo mit erfundenen Daten.
 
 > [!IMPORTANT]
 > **Updates gehen nur in Containern (LXC), nicht in VMs.**
@@ -74,7 +74,7 @@ Unter „Updates“ > „OS“ steht unterhalb der Container, was auf den Hosts 
 
 - **Ein Host nach dem anderen:** Beim Neustart sind alle Dienste auf ihm kurz weg.
 - **Profi-Ansicht:** Sie zeigt auch hier die geschlossenen Lücken, aber nur für Pakete von Debian. Für die Pakete von Proxmox und den Kernel steht dort „Unbekannt“.
-- **Wie aktuell ist das?** Der Helfer schaut alle 6 Stunden nach, und sofort, wenn du auf dem Host etwas installiert hast.
+- **Wie aktuell ist das?** Der Agent schaut alle 6 Stunden nach, und sofort, wenn du auf dem Host etwas installiert hast.
 
 ## Vorher sichern und zurückrollen
 
@@ -132,9 +132,9 @@ Zu sehen sind bei täglichen Zeitplänen 2 Wochen, bei wöchentlichen 12 Wochen 
 
 Läuft ein Dienst nach einem geplanten Update nicht mehr, holt ProxmoxManager den Snapshot zurück und meldet es dir. Der Schalter steht im Zeitplan und ist am Anfang aus.
 
-1. **Vor dem Update** ruft der Update-Helfer die Adresse des Dienstes auf, so wie dein Browser.
+1. **Vor dem Update** ruft der Update Agent die Adresse des Dienstes auf, so wie dein Browser.
 2. **Nach dem Update** hat der Dienst bis zu 5 Minuten Zeit. Er muss fünfmal hintereinander antworten.
-3. **Antwortet er nicht**, geht es zurück auf den Snapshot. Danach prüft der Helfer noch einmal.
+3. **Antwortet er nicht**, geht es zurück auf den Snapshot. Danach prüft der Agent noch einmal.
 
 - **Welche Container:** alle, die im Zeitplan einen Snapshot bekommen. Bei „Wie beim Dienst“ entscheidet das jeder Container für sich. Container mit „Backup“ oder „Nichts“ rollt die App nie zurück.
 - **Was verloren geht:** alles, was seit dem Snapshot dazukam, also meist ein paar Minuten.
@@ -149,7 +149,7 @@ Läuft ein Dienst nach einem geplanten Update nicht mehr, holt ProxmoxManager de
 |---|---|
 | Der Update-Befehl geht hier nicht | Dem Container fehlt das Tag `community-script`. Stammt er aus den Community Scripts, ergänze es in Proxmox |
 | Bitte selbst machen | Das Update stellt Fragen. Gib in der Konsole des Containers `update` ein |
-| Der Update-Befehl ist veraltet | [So reparierst du ihn](update-helfer.md#der-update-befehl-ist-veraltet) |
+| Der Update-Befehl ist veraltet | [So reparierst du ihn](update-agent.md#der-update-befehl-ist-veraltet) |
 | Nicht alle Paketquellen haben geantwortet | Eine Quelle im Container ist nicht erreichbar oder veraltet. `apt update` in seiner Konsole zeigt, welche |
-| Für die Lücken ist der Update-Helfer zu alt | Aktualisiere ihn unter „Einstellungen“ > „Update-Helfer“ |
-| Meldungen zum Update-Helfer | [Update-Helfer: Wenn etwas nicht klappt](update-helfer.md#wenn-etwas-nicht-klappt) |
+| Für die Lücken ist der Update Agent zu alt | Aktualisiere ihn unter „Einstellungen“ > „Update Agent“ |
+| Meldungen zum Update Agent | [Update Agent: Wenn etwas nicht klappt](update-agent.md#wenn-etwas-nicht-klappt) |

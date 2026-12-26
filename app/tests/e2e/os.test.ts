@@ -53,7 +53,7 @@ test('Profi-Ansicht zeigt die geschlossenen Lücken', async ({ page }) => {
 	await expectNoSidewaysScroll(page);
 	await chooseScenario(page, 'old-helper');
 	await page.goto('/updates?art=os');
-	await expect(page.getByText('Für die Lücken ist der Update-Helfer zu alt.').first()).toBeVisible();
+	await expect(page.getByText('Für die Lücken ist der Update Agent zu alt.').first()).toBeVisible();
 	await chooseScenario(page, 'healthy');
 	await setExpertView(page, false);
 	await expect(page.getByText(/Lücken, höchster Score/)).toHaveCount(0);
@@ -84,8 +84,8 @@ test('Proxmox-Hosts stehen unten, nur zum Ansehen', async ({ page }) => {
 	await setExpertView(page, false);
 	await chooseScenario(page, 'old-helper');
 	await page.goto('/updates?art=os');
-	await expect(row('pve-2')).toContainText('Dafür ist der Update-Helfer zu alt.');
-	await expect(row('pve-3')).toContainText('Dafür fehlt der Update-Helfer auf dem Host.');
+	await expect(row('pve-2')).toContainText('Dafür ist der Update Agent zu alt.');
+	await expect(row('pve-3')).toContainText('Dafür fehlt der Update Agent auf dem Host.');
 	await chooseScenario(page, 'node-offline');
 	await page.goto('/updates?art=os');
 	await expect(row('pve-3')).toContainText('Der Host ist offline.');

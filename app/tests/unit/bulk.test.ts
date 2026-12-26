@@ -139,11 +139,11 @@ describe('Warteschlange', () => {
 		await toEnd();
 		expect(states()).toEqual(['rolled_back', 'skipped']);
 	});
-	it('aktualisiert mit einem zu alten Helfer nicht ohne das Zurückrollen', async () => {
+	it('aktualisiert mit einem zu alten Agent nicht ohne das Zurückrollen', async () => {
 		vi.spyOn(helper, 'start').mockRejectedValue(new HelperError('refused', '400 invalid json', 'invalid'));
 		bulk.start([{ vmid: 203, title: 'T203', choice: 'snapshot' }], 'continue', 'plan', 'app', true);
 		await toEnd();
-		expect(bulk.latest()!.items[0]).toMatchObject({ state: 'skipped', problem: { title: 'Der Update-Helfer ist zu alt' } });
+		expect(bulk.latest()!.items[0]).toMatchObject({ state: 'skipped', problem: { title: 'Der Update Agent ist zu alt' } });
 	});
 	it('arbeitet im ganzen Cluster immer nur an einem Container', async () => {
 		start([203, 103, 303, 105]);
@@ -230,7 +230,7 @@ describe('Neustart und Ausfälle', () => {
 		expect(states()).toEqual(['done']);
 		expect((await helper.jobs('pve-2')).filter((job) => job.vmid === 203)).toHaveLength(1);
 	});
-	it('startet nichts Neues, solange der Helfer schweigt, und gibt erst nach dem Abbrechen auf', async () => {
+	it('startet nichts Neues, solange der Agent schweigt, und gibt erst nach dem Abbrechen auf', async () => {
 		bulk = newBulk({ patienceMs: 0 });
 		start([203, 103]);
 		await until(() => states()[0] === 'running');
@@ -272,7 +272,7 @@ describe('Aufräumen', () => {
 		expect(due([update('a', 7)], ['snap-a'])).toEqual(['a']);
 		expect(due([update('a', 1), update('b', 2), update('c', 3)], ['snap-a', 'snap-b', 'snap-c'])).toEqual(['b', 'c']);
 	});
-	it('fasst nur an, was der Helfer selbst angelegt hat', () => {
+	it('fasst nur an, was der Agent selbst angelegt hat', () => {
 		const jobs = [update('a', 30, { snapshot: null }), update('b', 30, { snapshotDeleted: true }), update('c', 30, { type: 'rollback' })];
 		expect(due(jobs, ['snap-b', 'von-hand', 'vor-update-20200101-0000'])).toEqual([]);
 	});

@@ -53,5 +53,5 @@ systemctl restart proxmoxmanager-helper
 sleep 2
 systemctl is-active -q proxmoxmanager-helper || { journalctl -u proxmoxmanager-helper -n 20 --no-pager; exit 1; }
 
-echo "Der Helfer läuft auf $HOST_IP:$PORT und ist nur für $APP_IP erreichbar."
+echo "Update Agent OK: $HOST_IP:$PORT, nur für $APP_IP erreichbar."
 echo "Der Token liegt in $CONF/token. Alle Hosts brauchen denselben."

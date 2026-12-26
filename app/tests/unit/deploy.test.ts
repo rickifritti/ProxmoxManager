@@ -281,7 +281,7 @@ describe('Befehl „update“', () => {
 		const order = ['systemctl stop', 'cp -a', 'container/apply.sh', 'systemctl daemon-reload', 'systemctl start'].map((part) => commands.findIndex((entry) => entry.includes(part)));
 		expect(order).toEqual([...order].sort((a, b) => a - b));
 		expect(order[0]).toBeGreaterThan(0);
-		expect(said.join()).toContain('Update-Helfer hat sich auch geändert');
+		expect(said.join()).toContain('Update Agent hat sich auch geändert');
 		expect(reported).toEqual(['running download', 'running 1.1.0', 'running backup', 'running restart', 'running verify', 'done']);
 	});
 	it('erkennt über das eigene Zertifikat, dass die App wieder läuft', async () => {

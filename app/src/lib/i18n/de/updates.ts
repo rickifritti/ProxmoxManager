@@ -72,7 +72,7 @@ export default {
 	},
 	/** Why it is unknown whether there is an update */
 	reasons: {
-		noHelper: 'Dafür fehlt der Update-Helfer auf dem Host.',
+		noHelper: 'Dafür fehlt der Update Agent auf dem Host.',
 		notRunning: 'Der Dienst läuft nicht.',
 		nextCheck: 'Die Version wird beim nächsten Abgleich geprüft.',
 		hostOffline: 'Der Host ist offline.',
@@ -140,7 +140,7 @@ export default {
 		stopped: { title: 'Nicht mehr gestartet', hint: 'Davor ist ein Update fehlgeschlagen, und der Lauf sollte dann anhalten.' },
 		cancelledDetail: 'Abgebrochen',
 		stoppedDetail: 'Angehalten nach einem Fehler',
-		lost: { title: 'Das Ergebnis ist unbekannt', hint: 'Der Helfer auf dem Host antwortet nicht. Prüfe, ob der Dienst läuft.' },
+		lost: { title: 'Das Ergebnis ist unbekannt', hint: 'Der Agent auf dem Host antwortet nicht. Prüfe, ob der Dienst läuft.' },
 		notPossible: 'Nicht möglich'
 	},
 	hosts: {
@@ -148,12 +148,12 @@ export default {
 		text: 'Hosts aktualisierst du selbst. Die App zeigt nur, was wartet.',
 		byHand: 'Bitte selbst machen',
 		restartOpen: 'Neustart offen',
-		oldHelper: 'Dafür ist der Update-Helfer zu alt.',
+		oldHelper: 'Dafür ist der Update Agent zu alt.',
 		newKernel: 'Ein neuer Kernel ist dabei. Danach muss der Host neu starten.',
 		kernelWaits: 'Ein neuer Kernel ist schon installiert. Er läuft erst nach einem Neustart.',
 		incomplete: 'Nicht alle Paketquellen haben geantwortet, vielleicht fehlen Pakete.',
 		enterprise: 'Die Enterprise-Quelle braucht ein Abo. Ohne Abo schaltest du sie in Proxmox beim Host unter „Updates“ > „Repositories“ ab und fügst dort „No-Subscription“ hinzu.',
-		updateHelper: 'Update-Helfer aktualisieren',
+		updateHelper: 'Update Agent aktualisieren',
 		current: 'Aktuell',
 		howTo: 'So aktualisierst du einen Host',
 		/** With a link in the middle */

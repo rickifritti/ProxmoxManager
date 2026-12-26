@@ -8,7 +8,7 @@ test('Banner, „Später“ und Einstellungen', async ({ page }) => {
 	await chooseScenario(page, 'healthy');
 	const banner = page.getByRole('region', { name: 'Neue Version' });
 	await expect(banner).toContainText('ProxmoxManager 1.1.0 ist da');
-	await expect(banner).toContainText('Danach auch die Update-Helfer aktualisieren');
+	await expect(banner).toContainText('Danach auch die Update Agents aktualisieren');
 	await expectNoSidewaysScroll(page);
 	await banner.getByRole('button', { name: 'Später' }).click();
 	await expect(banner).toHaveCount(0);
@@ -23,7 +23,7 @@ test('Banner, „Später“ und Einstellungen', async ({ page }) => {
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByRole('region', { name: 'Änderungen' })).toContainText('Findet Container auch über ihre IP.');
 	// Only the version that brings it is marked.
-	await expect(dialog.getByRole('heading', { name: /Neuer Update-Helfer/ })).toHaveText(/^1\.1\.0/);
+	await expect(dialog.getByRole('heading', { name: /Neuer Update Agent/ })).toHaveText(/^1\.1\.0/);
 	await expect(dialog).toContainText('Danach ist noch etwas zu tun');
 	await dialog.getByRole('button', { name: 'Schließen' }).click();
 	await expect(dialog).toHaveCount(0);
@@ -49,7 +49,7 @@ test('Update durchführen', async ({ page, context, baseURL }) => {
 	await page.unroute('**/version');
 	await expect(dialog).toContainText('Fertig, Version 1.1.0 läuft', { timeout: 20_000 });
 	await dialog.getByRole('link', { name: 'Befehle zeigen' }).click();
-	await expect(page).toHaveURL(/\/einstellungen\/update-helfer$/);
+	await expect(page).toHaveURL(/\/einstellungen\/update-agent$/);
 	await page.goto('/');
 	await expect(page.getByRole('region', { name: 'Neue Version' })).toHaveCount(0);
 	await page.goto('/einstellungen');

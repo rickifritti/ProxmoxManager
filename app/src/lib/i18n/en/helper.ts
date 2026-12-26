@@ -3,7 +3,7 @@ import type { Texts } from '../index.ts';
 export default {
 	codes: {
 		needs_input: { title: 'Please do it yourself', hint: 'This update asks questions that only you can answer. Open the console of the container in Proxmox and enter “update” there.' },
-		interrupted: { title: 'The update was interrupted', hint: 'The helper was stopped halfway. Check whether the service is running. The update does not start again by itself.' },
+		interrupted: { title: 'The update was interrupted', hint: 'The agent was stopped halfway. Check whether the service is running. The update does not start again by itself.' },
 		own_container: { title: 'The app itself runs here', hint: 'The app never updates its own container.' },
 		not_here: { title: 'The container is not on this host', hint: 'It may have just moved. Try again in a moment.' },
 		not_community: { title: 'This container cannot be updated', hint: 'It does not come from the community scripts.' },
@@ -15,7 +15,7 @@ export default {
 		pool_full: { title: 'Not enough storage for a safe update', hint: 'The thin pool is above the limit. Free up space first, otherwise all services on it can fail.' },
 		pool_unknown: { title: 'The free storage is unknown', hint: 'The app could not read how full the thin pool is, so nothing has happened.' },
 		no_updater: { title: 'The update command is missing', hint: 'The container has no /usr/bin/update, or it does not respond.' },
-		retired_source: { title: 'The update command is outdated', hint: 'It points to an address that was shut down and would do nothing. How to repair it is explained in docs/update-helfer.md.' },
+		retired_source: { title: 'The update command is outdated', hint: 'It points to an address that was shut down and would do nothing. How to repair it is explained in docs/update-agent.md.' },
 		backup_failed: { title: 'The backup did not work', hint: 'So the update did not start. Nothing has changed in the service.' },
 		too_small: { title: 'The container is too small for this update', hint: 'Give it more RAM or cores in Proxmox and try again.' },
 		disk_full: { title: 'There is hardly any space left in the container', hint: 'Enlarge its disk in Proxmox or clean up.' },
@@ -34,19 +34,19 @@ export default {
 		os_unsupported: { title: 'Not possible here', hint: 'So far the app can only update the OS with Debian and Ubuntu.' },
 		restart_failed: { title: 'The restart did not work', hint: 'The packages are updated. Check whether the container is running, and start it by hand if not.' },
 		sources_failed: { title: 'Not all package sources have answered', hint: 'Everything that was possible is updated. The log says which source is missing.' },
-		outdated: { title: 'The update helper is too old', hint: 'Update it on this host. You find the command under “Settings” > “Update helper”.' },
+		outdated: { title: 'The Update Agent is too old', hint: 'Update it on this host. You find the command under “Settings” > “Update Agent”.' },
 		busy: { title: 'An update is already running on this host', hint: 'Wait until it is done. The app may also just be deleting an old snapshot.' },
-		unknown_job: { title: 'The helper no longer knows this run', hint: 'It removes old logs after a while.' },
-		invalid: { title: 'The helper does not understand the request', hint: 'The app and the helper probably have different versions. Update both to the same one.' }
+		unknown_job: { title: 'The agent no longer knows this run', hint: 'It removes old logs after a while.' },
+		invalid: { title: 'The agent does not understand the request', hint: 'The app and the agent probably have different versions. Update both to the same one.' }
 	},
 	kinds: {
-		missing: { title: 'The update helper is missing', hint: 'Without it, the app cannot update containers or show logs. You find the commands to install it under “Settings” > “Update helper”.' },
-		unreachable: { title: 'The update helper does not respond', hint: 'Check on the host: systemctl status proxmoxmanager-helper' },
-		certificate: { title: 'The certificate of the helper is not trusted', hint: 'Check HELPER_CA_FILE and the address in HELPERS.' },
-		auth: { title: 'The update helper rejects the app', hint: 'The token or the address of the app does not match its settings. You find the commands to repair it under “Settings” > “Update helper”.' }
+		missing: { title: 'The Update Agent is missing', hint: 'Without it, the app cannot update containers or show logs. You find the commands to install it under “Settings” > “Update Agent”.' },
+		unreachable: { title: 'The Update Agent does not respond', hint: 'Check on the host: systemctl status proxmoxmanager-helper' },
+		certificate: { title: 'The certificate of the agent is not trusted', hint: 'Check HELPER_CA_FILE and the address in HELPERS.' },
+		auth: { title: 'The Update Agent rejects the app', hint: 'The token or the address of the app does not match its settings. You find the commands to repair it under “Settings” > “Update Agent”.' }
 	},
-	other: { title: 'Something went wrong in the helper', hint: 'The original message helps to find the cause.' },
-	rollbackInterrupted: { title: 'The rollback was interrupted', hint: 'The helper was stopped halfway. Check in Proxmox whether the service is running.' },
+	other: { title: 'Something went wrong in the agent', hint: 'The original message helps to find the cause.' },
+	rollbackInterrupted: { title: 'The rollback was interrupted', hint: 'The agent was stopped halfway. Check in Proxmox whether the service is running.' },
 	rollbackNotAnswering: { title: 'The service does not respond', hint: 'It was rolled back, but the address for the health check returns nothing useful.' },
 	cleanupInterrupted: { title: 'The cleanup was interrupted', hint: 'The app will try again later.' },
 	maybeSent: 'The request may have arrived anyway. Check again in a moment.',

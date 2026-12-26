@@ -215,7 +215,7 @@ export async function update(options = {}) {
 	const helper = (path) => (existsSync(path) ? read(path) : '');
 	const usesHelper = /^HELPERS=\S/m.test(readFileSync(join(conf, 'env'), 'utf8'));
 	if (usesHelper && helper(join(releases, basename(oldTarget), 'helper.sha256')) !== helper(join(target, 'helper.sha256'))) {
-		say('Der Update-Helfer hat sich auch geändert. Die Befehle für jeden Proxmox-Host findest du in ProxmoxManager unter „Einstellungen“ > „Update-Helfer“.');
+		say('Der Update Agent hat sich auch geändert. Die Befehle für jeden Proxmox-Host findest du in ProxmoxManager unter „Einstellungen“ > „Update Agent“.');
 	}
 	return version;
 }

@@ -11,7 +11,7 @@ export default {
 	setup: 'Einrichtung',
 	notifications: { title: 'Benachrichtigungen', off: 'Aus', on: 'An', unfinished: 'Noch nicht fertig eingerichtet' },
 	helpers: {
-		title: 'Update-Helfer',
+		title: 'Update Agent',
 		commands: 'Befehle zum Einrichten und Aktualisieren',
 		outdated: (count: number) => `${count} Update nötig`,
 		missing: (count: number) => `${count} nicht eingerichtet`,

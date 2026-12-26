@@ -44,7 +44,7 @@
 						{#if (os.state === 'available' || os.state === 'unknown') && os.enterprise}
 							<p class="text-sm text-soft">{text.enterprise}</p>
 						{/if}
-						{#if os.state === 'outdated'}<a class="inline-flex min-h-9 items-center text-sm underline decoration-line underline-offset-4 hover:decoration-soft" href={resolve('/(app)/einstellungen/update-helfer')}>{text.updateHelper}</a>{/if}
+						{#if os.state === 'outdated'}<a class="inline-flex min-h-9 items-center text-sm underline decoration-line underline-offset-4 hover:decoration-soft" href={resolve('/(app)/einstellungen/update-agent')}>{text.updateHelper}</a>{/if}
 					</div>
 					{#if os.state === 'current' && !restart}<Check size={18} class="shrink-0 text-good" aria-label={text.current} />{/if}
 				</div>

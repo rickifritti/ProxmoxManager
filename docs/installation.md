@@ -39,7 +39,7 @@ Hier kommt die IP hin, unter der du **ProxmoxManager** öffnen willst, nicht die
 
 Dann den Container **starten**.
 
-Der Container muss die Proxmox-Hosts auf Port 8006 erreichen, für den Update-Helfer auch auf Port 8010. Liegt er in einem anderen VLAN, muss die Firewall dazwischen das erlauben. Zum ersten Start braucht er kein Internet, später für `update` und den Versionsvergleich schon.
+Der Container muss die Proxmox-Hosts auf Port 8006 erreichen, für den Update Agent auch auf Port 8010. Liegt er in einem anderen VLAN, muss die Firewall dazwischen das erlauben. Zum ersten Start braucht er kein Internet, später für `update` und den Versionsvergleich schon.
 
 Die Konsole in Proxmox fragt nach Name (`root`) und dem Passwort aus Schritt 1. SSH ist standardmäßig aus. Einschalten: `systemctl enable --now ssh`, ausschalten: `systemctl disable --now ssh`. Root meldet sich darüber mit einem Schlüssel an. Passwort vergessen: auf dem Host `pct exec <VMID> -- passwd` ausführen.
 
@@ -61,7 +61,7 @@ https://<IP des Containers>
 
 Die IP steht auch in der Konsole des Containers, sobald du dich dort anmeldest. Der Name ist `admin`, das Passwort steht in der Ausgabe von Schritt 1. Die Warnung vor dem Zertifikat ist normal, du kannst sie bestätigen.
 
-**Mit nur einem Host bist du jetzt fertig.** Willst du Container aus der App heraus updaten oder ihre Logs sehen, richte noch den [Update-Helfer](update-helfer.md) ein.
+**Mit nur einem Host bist du jetzt fertig.** Willst du Container aus der App heraus updaten oder ihre Logs sehen, richte noch den [Update Agent](update-agent.md) ein.
 
 ## 4. Optional: Geräte einrichten
 
@@ -104,7 +104,7 @@ systemctl restart proxmoxmanager
 
 ### 5.3 Container auf diesen Hosts updaten
 
-Dafür braucht jeder Host den Update-Helfer, siehe [In der App einrichten](update-helfer.md#in-der-app-einrichten).
+Dafür braucht jeder Host den Update Agent, siehe [In der App einrichten](update-agent.md#in-der-app-einrichten).
 
 **Hosts ohne gemeinsamen Cluster** kann eine App nicht zusammen verwalten. Installiere sie dort auf jedem Host einzeln.
 
@@ -115,7 +115,7 @@ Die App fragt einmal am Tag bei GitHub nach einer neuen Version. Gibt es eine, s
 1. „Update durchführen“ zeigt, was neu ist.
 2. „Jetzt updaten“ startet es. Lass das Fenster offen, die App ist zwischendurch kurz nicht erreichbar.
 
-Ein oranges Ausrufezeichen heißt: Danach musst du auch den Update-Helfer auf jedem Host aktualisieren. Den Befehl zeigt dir die App am Ende.
+Ein oranges Ausrufezeichen heißt: Danach musst du auch den Update Agent auf jedem Host aktualisieren. Den Befehl zeigt dir die App am Ende.
 
 „Später“ blendet die Meldung bis zur nächsten Version aus. Unter „Einstellungen“ ganz unten findest du das Update trotzdem, und mit „Jetzt prüfen“ sieht die App sofort nach. Auf Wunsch kommt auch ein [Push](benachrichtigungen.md). Laufen gerade Updates von Containern, startet es erst danach.
 
@@ -125,7 +125,7 @@ Ein oranges Ausrufezeichen heißt: Danach musst du auch den Update-Helfer auf je
 update
 ```
 
-Beides holt das neueste Release von GitHub, prüft die Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, kommt die alte samt Datenbank zurück. Laufende Container-Updates stört das nicht. Ist danach ein Update-Helfer veraltet, steht es auf der Startseite, siehe [In der App einrichten](update-helfer.md#in-der-app-einrichten). Debian selbst aktualisierst du wie gewohnt mit `apt update && apt upgrade`.
+Beides holt das neueste Release von GitHub, prüft die Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, kommt die alte samt Datenbank zurück. Laufende Container-Updates stört das nicht. Ist danach ein Update Agent veraltet, steht es auf der Startseite, siehe [In der App einrichten](update-agent.md#in-der-app-einrichten). Debian selbst aktualisierst du wie gewohnt mit `apt update && apt upgrade`.
 
 ## Passwörter und Log
 
@@ -145,7 +145,7 @@ Es gibt zwei Schlüssel. Beide stehen im Container in `/etc/proxmoxmanager/env`.
 | Schlüssel | Wofür | Woher |
 |---|---|---|
 | `PVE_TOKEN_ID` und `PVE_TOKEN_SECRET` | Proxmox-API: lesen, starten und stoppen | legt die Installation an, gelangt nie in den Browser |
-| `HELPER_TOKEN` | [Update-Helfer](update-helfer.md) | vom ersten Host. Die App zeigt ihn nur nach Eingabe deines Passworts |
+| `HELPER_TOKEN` | [Update Agent](update-agent.md) | vom ersten Host. Die App zeigt ihn nur nach Eingabe deines Passworts |
 
 **Den API-Key erneuern**, zum Beispiel wenn er bekannt geworden ist. Auf einem Proxmox-Host, hier für die VMID `150`:
 
@@ -175,7 +175,7 @@ pveum role modify ProxmoxManager --privs "VM.Audit Sys.Audit Datastore.Audit"
 pveum role modify ProxmoxManager --privs "SDN.Audit" --append 1
 ```
 
-**Eigenes Zertifikat:** Nutzt ein Host für die Weboberfläche ein eigenes Zertifikat, zum Beispiel von Let's Encrypt, trage in `PVE_URLS` den Namen aus dem Zertifikat ein. Bei einer öffentlichen CA die Zeile `PVE_CA_FILE` löschen, sonst dort die passende CA angeben. Der Update-Helfer nutzt weiter die CA des Clusters: `HELPER_CA_FILE=/etc/proxmoxmanager/pve-root-ca.pem`.
+**Eigenes Zertifikat:** Nutzt ein Host für die Weboberfläche ein eigenes Zertifikat, zum Beispiel von Let's Encrypt, trage in `PVE_URLS` den Namen aus dem Zertifikat ein. Bei einer öffentlichen CA die Zeile `PVE_CA_FILE` löschen, sonst dort die passende CA angeben. Der Update Agent nutzt weiter die CA des Clusters: `HELPER_CA_FILE=/etc/proxmoxmanager/pve-root-ca.pem`.
 
 ## Entfernen
 
@@ -187,14 +187,14 @@ pct destroy <VMID>
 pveum user token remove proxmoxmanager@pve app-<VMID>
 ```
 
-Hast du den Update-Helfer eingerichtet, entferne ihn auf jedem Host einzeln, siehe [Update-Helfer entfernen](update-helfer.md#entfernen).
+Hast du den Update Agent eingerichtet, entferne ihn auf jedem Host einzeln, siehe [Update Agent entfernen](update-agent.md#entfernen).
 
 ## Wenn etwas nicht klappt
 
 | Problem | Lösung |
 |---|---|
 | Die Seite öffnet sich nicht | Hat der Container eine IP? `journalctl -u proxmoxmanager-setup -n 20` zeigt es |
-| Die IP hat sich geändert | Container neu starten, dann passt das Zertifikat wieder. Danach den Update-Helfer auf jedem Host neu installieren, er kennt nur die alte IP |
+| Die IP hat sich geändert | Container neu starten, dann passt das Zertifikat wieder. Danach den Update Agent auf jedem Host neu installieren, er kennt nur die alte IP |
 | Root-Passwort vergessen | Auf dem Host `pct exec <VMID> -- passwd` ausführen, der Container muss laufen |
 | Die App erreicht Proxmox nicht | Firewall oder VLAN: Port 8006 vom Container zu den Hosts freigeben |
 

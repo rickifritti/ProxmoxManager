@@ -91,7 +91,7 @@ describe('Update starten', () => {
 		await run(203, 'none', { remember: true });
 		expect(getBackupChoice(db, 203)).toBe('none');
 	});
-	it('gibt nur interne Adressen an den Helfer weiter', async () => {
+	it('gibt nur interne Adressen an den Agent weiter', async () => {
 		const spy = vi.spyOn(helper, 'start');
 		await run(203, 'none', { checkUrl: 'https://example.org/' });
 		expect(spy.mock.calls[0]?.[1]).not.toHaveProperty('checkUrl');
@@ -168,12 +168,12 @@ describe('Proxmox-Hosts', () => {
 	});
 });
 
-describe('Ohne Helfer', () => {
+describe('Ohne Agent', () => {
 	it('sagt, was fehlt, und startet nichts', async () => {
 		scenario = 'no-helper';
-		expect(updates.problem('pve-1')?.title).toBe('Der Update-Helfer fehlt');
+		expect(updates.problem('pve-1')?.title).toBe('Der Update Agent fehlt');
 		expect(updates.info(await guest(203))).toMatchObject({ state: 'unknown' });
-		await expect(updates.start(await guest(203), options('snapshot'))).rejects.toThrow(/Update-Helfer fehlt/);
+		await expect(updates.start(await guest(203), options('snapshot'))).rejects.toThrow(/Update Agent fehlt/);
 	});
 	it('behält bei einem Ausfall den letzten Stand und bremst die Seite nicht', async () => {
 		await updates.sync(nodes);
@@ -214,7 +214,7 @@ describe('Speicher für Backups', () => {
 	});
 });
 
-it('vergleicht den Stand der Helfer und rät nie', async () => {
+it('vergleicht den Stand der Agents und rät nie', async () => {
 	const stateWith = async (build: () => Promise<string | null>, helperBuild: string | null = 'neu') => {
 		const some = createUpdates({ helper: { ...helper, build }, releases: createDemoReleases({}), db, ownVmid: 100, helperBuild });
 		expect(some.helperState('pve-1').state).toBe('checking');
@@ -227,7 +227,7 @@ it('vergleicht den Stand der Helfer und rät nie', async () => {
 	expect((await stateWith(() => Promise.resolve(''))).state).toBe('unknown');
 	expect((await stateWith(() => Promise.resolve('neu'), null)).state).toBe('unknown');
 	expect(await stateWith(() => Promise.reject(new HelperError('unreachable', 'weg')))).toMatchObject({
-		state: 'problem', problem: { title: 'Der Update-Helfer antwortet nicht' }
+		state: 'problem', problem: { title: 'Der Update Agent antwortet nicht' }
 	});
 	expect(await stateWith(() => Promise.reject(new HelperError('auth', '401')))).toMatchObject({ state: 'problem', rejected: true });
 	scenario = 'no-helper';

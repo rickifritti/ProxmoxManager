@@ -59,7 +59,7 @@ test('Ohne Sicherung gibt es kein Zurück, Eingaben sind kein Fehler', async ({ 
 	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Alles läuft');
 });
 
-test('Bind-Mount, eigener Container und fehlender Helfer', async ({ page, context, baseURL }) => {
+test('Bind-Mount, eigener Container und fehlender Agent', async ({ page, context, baseURL }) => {
 	await reset(page);
 	await page.goto('/dienst/104');
 	await expect(panel(page).getByRole('radio', { name: 'Snapshot' })).toBeDisabled();
@@ -95,7 +95,7 @@ test('Bind-Mount, eigener Container und fehlender Helfer', async ({ page, contex
 	await page.goto('/');
 	await chooseScenario(page, 'no-helper');
 	await page.goto('/dienst/203');
-	await expect(panel(page)).toContainText('Der Update-Helfer fehlt');
+	await expect(panel(page)).toContainText('Der Update Agent fehlt');
 	await expect(panel(page).getByRole('button', { name: 'Jetzt aktualisieren' })).toHaveCount(0);
 });
 
@@ -117,7 +117,7 @@ test('Letzte Logs eines Containers', async ({ page, context }) => {
 	await page.goto('/');
 	await chooseScenario(page, 'no-helper');
 	await page.goto('/dienst/203');
-	await expect(page.locator('#log')).toContainText('Der Update-Helfer fehlt');
+	await expect(page.locator('#log')).toContainText('Der Update Agent fehlt');
 });
 
 test('Host-Seite und Netzwerk eines Dienstes', async ({ page }) => {

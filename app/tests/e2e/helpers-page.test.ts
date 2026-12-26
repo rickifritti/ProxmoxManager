@@ -5,11 +5,11 @@ watchConsole();
 const card = (page: Page, name: string) =>
 	page.getByRole('list', { name: 'Hosts' }).locator('> li').filter({ has: page.getByRole('heading', { name }) });
 
-test('Veralteter und fehlender Helfer mit fertigen Befehlen', async ({ page }) => {
+test('Veralteter und fehlender Agent mit fertigen Befehlen', async ({ page }) => {
 	await login(page, 'old-helper');
 	await page.goto('/');
-	await page.getByRole('link', { name: /Update-Helfer aktualisieren: pve-2/ }).click();
-	await expect(page.getByRole('heading', { level: 1, name: 'Update-Helfer' })).toBeVisible();
+	await page.getByRole('link', { name: /Update Agent aktualisieren: pve-2/ }).click();
+	await expect(page.getByRole('heading', { level: 1, name: 'Update Agent' })).toBeVisible();
 	await expect(page.getByLabel('IP', { exact: true })).toHaveValue('192.168.1.100');
 	await expect(page.getByLabel('VMID des Containers')).toHaveValue('100');
 
@@ -34,26 +34,33 @@ test('Veralteter und fehlender Helfer mit fertigen Befehlen', async ({ page }) =
 	await expect(card(page, 'pve-2')).toContainText('Trage oben die IP von ProxmoxManager ein');
 });
 
-test('Ohne Helfer kommt erst ein Host dran, danach ist Ruhe', async ({ page }) => {
+test('Ohne Agent kommt erst ein Host dran, danach ist Ruhe', async ({ page }) => {
 	await login(page, 'no-helper');
 	await page.goto('/einstellungen');
-	await page.getByRole('link', { name: /Update-Helfer 3 nicht eingerichtet/ }).click();
+	await page.getByRole('link', { name: /Update Agent 3 nicht eingerichtet/ }).click();
 	await expect(card(page, 'pve-1')).toContainText('3. Host in ProxmoxManager eintragen');
 	await expect(card(page, 'pve-2')).toContainText('Richte zuerst pve-1 ein');
 	await expectNoSidewaysScroll(page);
 
 	await chooseScenario(page, 'healthy');
 	await page.goto('/einstellungen');
-	await expect(page.getByRole('link', { name: /Update-Helfer/ })).toContainText('Auf allen Hosts aktuell');
+	await expect(page.getByRole('link', { name: /Update Agent/ })).toContainText('Auf allen Hosts aktuell');
 	await page.goto('/');
-	await expect(page.getByText('Update-Helfer aktualisieren:')).toHaveCount(0);
+	await expect(page.getByText('Update Agent aktualisieren:')).toHaveCount(0);
+});
+
+test('Die alte Adresse führt zum Update Agent', async ({ page }) => {
+	await login(page, 'healthy');
+	await page.goto('/einstellungen/update-helfer');
+	await expect(page).toHaveURL(/\/einstellungen\/update-agent$/);
+	await expect(page.getByRole('heading', { level: 1, name: 'Update Agent' })).toBeVisible();
 });
 
 test('Falscher Token: Der Befehl holt den richtigen von einem anderen Host', async ({ page }) => {
 	await login(page, 'wrong-token');
-	await page.goto('/einstellungen/update-helfer');
+	await page.goto('/einstellungen/update-agent');
 	const broken = card(page, 'pve-2');
-	await expect(broken).toContainText('Der Update-Helfer lehnt die App ab');
+	await expect(broken).toContainText('Der Update Agent lehnt die App ab');
 	await expect(broken).not.toContainText('Der Auftrag kam vielleicht trotzdem an');
 	await expect(broken).toContainText('scp root@192.168.1.11:');
 	await expectNoSidewaysScroll(page);
@@ -62,7 +69,7 @@ test('Falscher Token: Der Befehl holt den richtigen von einem anderen Host', asy
 test('Token erst nach dem Passwort, danach ist er wieder weg', async ({ page }) => {
 	const token = 'de'.repeat(32);
 	await login(page, 'wrong-token');
-	await page.goto('/einstellungen/update-helfer');
+	await page.goto('/einstellungen/update-agent');
 	expect(await page.content()).not.toContain(token);
 	const open = page.getByRole('button', { name: /Token anzeigen/ });
 	const dialog = page.getByRole('dialog');

@@ -20,9 +20,9 @@ export default {
 			healthy: 'Everything running',
 			'node-offline': 'One host offline',
 			unreachable: 'Proxmox unreachable',
-			'no-helper': 'Without update helper',
-			'old-helper': 'Outdated update helper',
-			'wrong-token': 'Update helper with wrong token'
+			'no-helper': 'Without Update Agent',
+			'old-helper': 'Outdated Update Agent',
+			'wrong-token': 'Update Agent with wrong token'
 		}
 	},
 	search: {

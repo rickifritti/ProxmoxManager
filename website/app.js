@@ -8,7 +8,7 @@
 		start: 'Übersicht mit vier Problemen', gestartet: 'Übersicht, Paperless startet', suche: 'Suche mit dem Treffer „Jellyfin neu starten“',
 		'dienst-103': 'Seite von Vaultwarden', 'dienst-104': 'Seite von Jellyfin', 'dienst-201': 'Seite von Paperless', 'dienst-202': 'Seite von Immich',
 		backups: 'Backups aller Dienste', aufgaben: 'Aufgaben', speicher: 'Speicher mit Prognose', netzwerk: 'Netzwerk mit allen IPs',
-		einstellungen: 'Einstellungen', helfer: 'Update-Helfer', push: 'Benachrichtigungen einrichten', zeitplaene: 'Zeitplan mit Verlauf',
+		einstellungen: 'Einstellungen', helfer: 'Update Agent', push: 'Benachrichtigungen einrichten', zeitplaene: 'Zeitplan mit Verlauf',
 		os: 'OS-Updates', luecken: 'OS-Updates mit den Sicherheitslücken von Grafana', updates: 'Updates für fünf Apps',
 		'gewaehlt-1': 'Mealie ist angehakt', gewaehlt: 'Mealie und Immich sind angehakt', fertig: 'Zwei Apps sind aktualisiert'
 	};
@@ -16,7 +16,7 @@
 	const paths = {
 		'/': () => (started ? 'gestartet' : 'start'), '/updates': 'updates', '/updates?art=os': 'os', '/zeitplaene': 'zeitplaene', '/backups': 'backups',
 		'/aufgaben': 'aufgaben', '/speicher': 'speicher', '/netzwerk': 'netzwerk', '/einstellungen': 'einstellungen',
-		'/einstellungen/update-helfer': 'helfer', '/einstellungen/benachrichtigungen': 'push',
+		'/einstellungen/update-agent': 'helfer', '/einstellungen/benachrichtigungen': 'push',
 		'/dienst/103': 'dienst-103', '/dienst/104': 'dienst-104', '/dienst/201': () => (started ? null : 'dienst-201'), '/dienst/202': 'dienst-202'
 	};
 	/* Buttons without an address: [on which screen, label, where to] */
@@ -304,7 +304,7 @@
 	const cases = [
 		['Nachsehen', 'Du öffnest die Adresse im Browser. ProxmoxManager fragt einen Host, und der kennt den ganzen Cluster. Ist er nicht erreichbar, ist der nächste dran.', ['look'], 'browser pm api1 api2'],
 		['Starten', 'Du startest Grafana auf dem Smartphone. ProxmoxManager gibt das an die Proxmox-API weiter, und die startet den Container.', ['start'], 'phone pm api1 grafana', ['grafana', 'busy', 'startet']],
-		['Aktualisieren', 'Das macht der Update-Helfer auf dem Host, auf dem der Container liegt. Er sichert Immich zuerst, dann läuft das Update im Container.', ['update'], 'browser pm helper2 immich', ['immich', 'busy', 'Update']],
+		['Aktualisieren', 'Das macht der Update Agent auf dem Host, auf dem der Container liegt. Er sichert Immich zuerst, dann läuft das Update im Container.', ['update'], 'browser pm helper2 immich', ['immich', 'busy', 'Update']],
 		['Nachricht', 'Jellyfin fällt aus. ProxmoxManager erfährt das von der Proxmox-API und meldet es über ntfy auf dein Smartphone, auch unterwegs. Am Router musst du nichts öffnen.', ['push'], 'jellyfin api1 pm ntfy phone', ['jellyfin', 'down', 'aus']],
 		['Neue Versionen', 'Danach schaut ProxmoxManager bei GitHub und einigen Paketquellen. Schaltest du die Profi-Ansicht ein, fragt er OSV.dev nach Sicherheitslücken.', ['github', 'osv'], 'pm github osv']
 	];

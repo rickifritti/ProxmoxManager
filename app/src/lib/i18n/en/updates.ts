@@ -66,7 +66,7 @@ export default {
 		otherSystem: 'So far this only works with Debian and Ubuntu.'
 	},
 	reasons: {
-		noHelper: 'This needs the update helper, which is missing on the host.',
+		noHelper: 'This needs the Update Agent, which is missing on the host.',
 		notRunning: 'The service is not running.',
 		nextCheck: 'The version will be looked up at the next check.',
 		hostOffline: 'The host is offline.',
@@ -133,7 +133,7 @@ export default {
 		stopped: { title: 'Not started', hint: 'An earlier update failed, and the run was set to stop then.' },
 		cancelledDetail: 'Cancelled',
 		stoppedDetail: 'Stopped after an error',
-		lost: { title: 'The result is unknown', hint: 'The helper on the host does not respond. Check whether the service is running.' },
+		lost: { title: 'The result is unknown', hint: 'The agent on the host does not respond. Check whether the service is running.' },
 		notPossible: 'Not possible'
 	},
 	hosts: {
@@ -141,12 +141,12 @@ export default {
 		text: 'You update hosts yourself. The app only shows what is waiting.',
 		byHand: 'Please do it yourself',
 		restartOpen: 'Restart pending',
-		oldHelper: 'The update helper is too old for this.',
+		oldHelper: 'The Update Agent is too old for this.',
 		newKernel: 'This includes a new kernel. The host has to restart afterwards.',
 		kernelWaits: 'A new kernel is already installed. It is only used after a restart.',
 		incomplete: 'Not all package sources have answered, so packages may be missing.',
 		enterprise: 'The enterprise source needs a subscription. Without one, disable it in Proxmox on the host under “Updates” > “Repositories” and add “No-Subscription” there.',
-		updateHelper: 'Update the update helper',
+		updateHelper: 'Update the agent',
 		current: 'Up to date',
 		howTo: 'How to update a host',
 		checkBackups: { before: 'Check under ', link: 'Backups', after: ' that all services are backed up. There is no snapshot of the host itself.' },

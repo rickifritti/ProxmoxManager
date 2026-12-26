@@ -176,7 +176,7 @@
 	{#if data.selfUpdate}<SelfUpdateBanner info={data.selfUpdate} csrf={data.csrf} />{/if}
 
 	{#if home.oldHelpers.length > 0}
-		<a class="card mt-6 block px-5 py-3.5 hover:bg-sunken/50" href={resolve('/(app)/einstellungen/update-helfer')}>
+		<a class="card mt-6 block px-5 py-3.5 hover:bg-sunken/50" href={resolve('/(app)/einstellungen/update-agent')}>
 			<span class="block font-medium">{text.updateHelpers(home.oldHelpers.join(', '))}</span>
 			<span class="block text-sm text-soft">{text.showCommand}</span>
 		</a>

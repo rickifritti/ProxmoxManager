@@ -228,7 +228,7 @@ main() {
 		APP_CA_FILE=/etc/proxmoxmanager/certs/ca.crt
 		DATA_DIR=/var/lib/proxmoxmanager
 		PORT=443
-		# Für Updates anderer Container, siehe docs/update-helfer.md
+		# Für Updates anderer Container, siehe docs/update-agent.md
 		# HELPERS=
 		# HELPER_TOKEN=
 	EOF

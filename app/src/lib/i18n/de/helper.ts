@@ -2,7 +2,7 @@
 export default {
 	codes: {
 		needs_input: { title: 'Bitte selbst machen', hint: 'Dieses Update stellt Fragen, die nur du beantworten kannst. Öffne die Konsole des Containers in Proxmox und gib dort „update“ ein.' },
-		interrupted: { title: 'Das Update wurde unterbrochen', hint: 'Der Helfer wurde mittendrin beendet. Prüfe, ob der Dienst läuft. Von selbst startet das Update nicht neu.' },
+		interrupted: { title: 'Das Update wurde unterbrochen', hint: 'Der Agent wurde mittendrin beendet. Prüfe, ob der Dienst läuft. Von selbst startet das Update nicht neu.' },
 		own_container: { title: 'Hier läuft die App selbst', hint: 'Ihren eigenen Container aktualisiert die App nie.' },
 		not_here: { title: 'Der Container ist nicht auf diesem Host', hint: 'Vielleicht ist er gerade umgezogen. Versuche es gleich noch einmal.' },
 		not_community: { title: 'Dieser Container lässt sich nicht aktualisieren', hint: 'Er stammt nicht aus den Community Scripts.' },
@@ -14,7 +14,7 @@ export default {
 		pool_full: { title: 'Zu wenig Speicher für ein sicheres Update', hint: 'Der Thin-Pool liegt über dem Grenzwert. Schaffe erst Platz, sonst können alle Dienste darauf ausfallen.' },
 		pool_unknown: { title: 'Der freie Speicher ist unbekannt', hint: 'Der Füllstand des Thin-Pools war nicht lesbar. Deshalb ist nichts passiert.' },
 		no_updater: { title: 'Der Update-Befehl fehlt', hint: 'Im Container gibt es kein /usr/bin/update, oder er antwortet nicht.' },
-		retired_source: { title: 'Der Update-Befehl ist veraltet', hint: 'Er zeigt auf eine abgeschaltete Adresse und täte nichts. Wie du ihn reparierst, steht in docs/update-helfer.md.' },
+		retired_source: { title: 'Der Update-Befehl ist veraltet', hint: 'Er zeigt auf eine abgeschaltete Adresse und täte nichts. Wie du ihn reparierst, steht in docs/update-agent.md.' },
 		backup_failed: { title: 'Die Sicherung hat nicht geklappt', hint: 'Deshalb ist das Update nicht gestartet. Am Dienst hat sich nichts geändert.' },
 		too_small: { title: 'Der Container ist zu klein für dieses Update', hint: 'Gib ihm in Proxmox mehr RAM oder Kerne und versuche es noch einmal.' },
 		disk_full: { title: 'Im Container ist kaum noch Platz', hint: 'Vergrößere seine Platte in Proxmox oder räume auf.' },
@@ -33,20 +33,20 @@ export default {
 		os_unsupported: { title: 'Das geht hier nicht', hint: 'OS-Updates kann die App bisher nur mit Debian und Ubuntu.' },
 		restart_failed: { title: 'Der Neustart hat nicht geklappt', hint: 'Die Pakete sind aktualisiert. Prüfe, ob der Container läuft, und starte ihn sonst von Hand.' },
 		sources_failed: { title: 'Nicht alle Paketquellen haben geantwortet', hint: 'Was ging, ist aktualisiert. Welche Quelle fehlt, steht im Protokoll.' },
-		outdated: { title: 'Der Update-Helfer ist zu alt', hint: 'Aktualisiere ihn auf diesem Host. Den Befehl dafür findest du unter „Einstellungen“ > „Update-Helfer“.' },
+		outdated: { title: 'Der Update Agent ist zu alt', hint: 'Aktualisiere ihn auf diesem Host. Den Befehl dafür findest du unter „Einstellungen“ > „Update Agent“.' },
 		busy: { title: 'Auf diesem Host läuft schon ein Update', hint: 'Warte, bis es fertig ist. Vielleicht löscht die App auch nur kurz einen alten Snapshot.' },
-		unknown_job: { title: 'Diesen Lauf kennt der Helfer nicht mehr', hint: 'Alte Protokolle räumt er irgendwann weg.' },
-		invalid: { title: 'Der Helfer versteht den Auftrag nicht', hint: 'Vermutlich haben App und Helfer verschiedene Stände. Bringe beide auf denselben.' }
+		unknown_job: { title: 'Diesen Lauf kennt der Agent nicht mehr', hint: 'Alte Protokolle räumt er irgendwann weg.' },
+		invalid: { title: 'Der Agent versteht den Auftrag nicht', hint: 'Vermutlich haben App und Agent verschiedene Stände. Bringe beide auf denselben.' }
 	},
 	/** Why the helper could not be asked */
 	kinds: {
-		missing: { title: 'Der Update-Helfer fehlt', hint: 'Ohne ihn kann die App keine Container aktualisieren und keine Logs zeigen. Die Befehle zum Einrichten findest du unter „Einstellungen“ > „Update-Helfer“.' },
-		unreachable: { title: 'Der Update-Helfer antwortet nicht', hint: 'Prüfe auf dem Host: systemctl status proxmoxmanager-helper' },
-		certificate: { title: 'Das Zertifikat des Helfers ist nicht vertrauenswürdig', hint: 'Prüfe HELPER_CA_FILE und die Adresse in HELPERS.' },
-		auth: { title: 'Der Update-Helfer lehnt die App ab', hint: 'Token oder Adresse der App stimmen nicht mit seinen Einstellungen überein. Die Befehle zur Reparatur findest du unter „Einstellungen“ > „Update-Helfer“.' }
+		missing: { title: 'Der Update Agent fehlt', hint: 'Ohne ihn kann die App keine Container aktualisieren und keine Logs zeigen. Die Befehle zum Einrichten findest du unter „Einstellungen“ > „Update Agent“.' },
+		unreachable: { title: 'Der Update Agent antwortet nicht', hint: 'Prüfe auf dem Host: systemctl status proxmoxmanager-helper' },
+		certificate: { title: 'Das Zertifikat des Agents ist nicht vertrauenswürdig', hint: 'Prüfe HELPER_CA_FILE und die Adresse in HELPERS.' },
+		auth: { title: 'Der Update Agent lehnt die App ab', hint: 'Token oder Adresse der App stimmen nicht mit seinen Einstellungen überein. Die Befehle zur Reparatur findest du unter „Einstellungen“ > „Update Agent“.' }
 	},
-	other: { title: 'Im Helfer ist etwas schiefgegangen', hint: 'Die Originalmeldung hilft bei der Suche nach der Ursache.' },
-	rollbackInterrupted: { title: 'Das Zurückrollen wurde unterbrochen', hint: 'Der Helfer wurde mittendrin beendet. Prüfe in Proxmox, ob der Dienst läuft.' },
+	other: { title: 'Im Agent ist etwas schiefgegangen', hint: 'Die Originalmeldung hilft bei der Suche nach der Ursache.' },
+	rollbackInterrupted: { title: 'Das Zurückrollen wurde unterbrochen', hint: 'Der Agent wurde mittendrin beendet. Prüfe in Proxmox, ob der Dienst läuft.' },
 	rollbackNotAnswering: { title: 'Der Dienst antwortet nicht', hint: 'Zurückgerollt ist er, aber unter der Adresse für den Funktionscheck kommt nichts Brauchbares.' },
 	cleanupInterrupted: { title: 'Das Aufräumen wurde unterbrochen', hint: 'Die App versucht es später noch einmal.' },
 	maybeSent: 'Der Auftrag kam vielleicht trotzdem an. Schau gleich noch einmal nach.',

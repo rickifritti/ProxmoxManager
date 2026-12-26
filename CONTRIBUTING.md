@@ -25,7 +25,7 @@ Schön, dass du helfen willst! *English is fine too.*
    npm run check && npm run lint && npm test
    ```
 
-   Hast du die Oberfläche geändert, auch die Browser-Tests. Beim Update-Helfer (Go) in `helper/`: `go vet ./... && go test -race ./...`
+   Hast du die Oberfläche geändert, auch die Browser-Tests. Beim Update Agent (Go) in `helper/`: `go vet ./... && go test -race ./...`
 5. **Pull Request** öffnen und kurz beschreiben, was sich ändert. Bei der Oberfläche hilft ein Screenshot.
 
 Aufbau des Projekts, alle Befehle und die Browser-Tests: [Entwicklung](docs/entwicklung.md).

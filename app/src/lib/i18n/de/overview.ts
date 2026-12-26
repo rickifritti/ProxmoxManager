@@ -31,7 +31,7 @@ export default {
 	warning: 'Achtung',
 	mayBeOff: 'Darf aus sein',
 	noBackup: 'Kein Backup nötig',
-	updateHelpers: (hosts: string) => `Update-Helfer aktualisieren: ${hosts}`,
+	updateHelpers: (hosts: string) => `Update Agent aktualisieren: ${hosts}`,
 	showCommand: 'Befehl zum Kopieren ansehen',
 	scheduled: { app: (result: string) => `Geplante Updates: ${result}`, os: (result: string) => `Geplante OS-Updates: ${result}` },
 	lookAndHide: 'Ansehen und ausblenden',
@@ -45,7 +45,7 @@ export default {
 		label: 'Neue Version',
 		title: (version: string) => `ProxmoxManager ${version} ist da`,
 		current: (version: string) => `Du hast ${version}.`,
-		helpers: 'Danach auch die Update-Helfer aktualisieren',
+		helpers: 'Danach auch die Update Agents aktualisieren',
 		start: 'Update durchführen'
 	}
 };

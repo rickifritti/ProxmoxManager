@@ -86,7 +86,7 @@ export default {
 		unexpected: 'There was an unexpected error at the start.',
 		otherUpdates: 'Other updates were already running.',
 		backup: 'A backup was running.',
-		noHelper: (hosts) => `The update helper could not be reached: ${hosts}.`,
+		noHelper: (hosts) => `The Update Agent could not be reached: ${hosts}.`,
 		problem: (title) => `${title}.`
 	},
 	started: 'Running now.',

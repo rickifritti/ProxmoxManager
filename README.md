@@ -87,13 +87,13 @@ Nach etwa einer Minute die IP im Browser öffnen, im Beispiel `https://192.168.1
 
 Die Warnung vor dem Zertifikat ist normal, du kannst sie bestätigen. So wirst du sie [ganz los](docs/installation.md#4-optional-geräte-einrichten).
 
-### 4. Update-Helfer einrichten
+### 4. Update Agent einrichten
 
 Übersicht und Steuern gehen schon ohne ihn. Für Updates und die Logs der Container braucht jeder Host dieses kleine Programm.
 
-Öffne „Einstellungen“ > „Update-Helfer“. Dort stehen für jeden Host deines Clusters die fertigen Befehle, du kopierst sie nur noch. Darüber steht jeweils, wo sie hingehören. Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird.
+Öffne „Einstellungen“ > „Update Agent“. Dort stehen für jeden Host deines Clusters die fertigen Befehle, du kopierst sie nur noch. Darüber steht jeweils, wo sie hingehören. Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird.
 
-Mehrere Hosts, VLANs oder eine Fehlermeldung? Das steht in [Installation](docs/installation.md) und [Update-Helfer](docs/update-helfer.md).
+Mehrere Hosts, VLANs oder eine Fehlermeldung? Das steht in [Installation](docs/installation.md) und [Update Agent](docs/update-agent.md).
 
 ## Was es aktualisieren kann
 
@@ -120,7 +120,7 @@ Bis v0.6.3 gibt es den Knopf noch nicht. Dann einmal `update` in der Konsole des
 | [Überwachen](docs/ueberwachen.md) | Übersicht, Dienste, Backups, Aufgaben, Speicher, Netzwerk, Suche |
 | [Updates](docs/updates.md) | Apps, OS, Zeitpläne, Sichern und Zurückrollen |
 | [Benachrichtigungen](docs/benachrichtigungen.md) | Einrichten auf dem iPhone, Auswahl, Hilfe bei fehlendem Push |
-| [Update-Helfer](docs/update-helfer.md) | Einrichten, aktualisieren, Token, von Hand, Entfernen |
+| [Update Agent](docs/update-agent.md) | Einrichten, aktualisieren, Token, von Hand, Entfernen |
 | [Installation](docs/installation.md) | Zertifikat, Passwörter, API-Key, Fehlermeldungen, Entfernen |
 | [Entwicklung](docs/entwicklung.md) | Demo ohne Proxmox, Tests, Stand des Projekts |
 | [Änderungen](CHANGELOG.md) | Was in welcher Version neu ist |

@@ -26,7 +26,7 @@
 	{#if info.state === 'checking'}
 		<p class="pb-2 text-soft">{text.checking}</p>
 	{:else if info.state === 'outdated'}
-		<p class="pb-2 text-soft">{text.oldHelper} <a class="underline decoration-line underline-offset-4 hover:decoration-soft" href={resolve('/(app)/einstellungen/update-helfer')}>{t().updates.hosts.updateHelper}</a></p>
+		<p class="pb-2 text-soft">{text.oldHelper} <a class="underline decoration-line underline-offset-4 hover:decoration-soft" href={resolve('/(app)/einstellungen/update-agent')}>{t().updates.hosts.updateHelper}</a></p>
 	{:else if info.state === 'failed'}
 		<p class="pb-2 text-soft">{text.unknown}.</p>
 	{:else}

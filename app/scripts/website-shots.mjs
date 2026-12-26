@@ -107,7 +107,7 @@ async function take({ name, port, options }) {
 		await open('speicher', '/speicher');
 		await open('netzwerk', '/netzwerk');
 		await open('einstellungen', '/einstellungen');
-		await open('helfer', '/einstellungen/update-helfer');
+		await open('helfer', '/einstellungen/update-agent');
 		await go('/einstellungen/benachrichtigungen');
 		await page.getByRole('button', { name: 'Einschalten' }).click();
 		await page.waitForTimeout(500);

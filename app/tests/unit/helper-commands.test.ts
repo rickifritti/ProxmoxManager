@@ -3,16 +3,18 @@ import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { inputProblem, installWithPastedToken, installWithToken, isIpv4, setupSteps, updateCommand } from '../../src/lib/helper-commands.ts';
+import { inputProblem, installWithPastedToken, installWithToken, isIpv4, readVmid, setupSteps, updateCommand } from '../../src/lib/helper-commands.ts';
+import { languages, type Language } from '../../src/lib/i18n/index.ts';
 import { loadConfig, readRelease } from '../../src/lib/server/config.ts';
+import { withLanguage } from '../../src/lib/server/language.ts';
 
 const input = { host: 'pve-2', hostIp: '192.168.1.12', appIp: '192.168.1.50', ownVmid: '150', version: '1.2.3' };
 let dir: string;
 beforeEach(() => (dir = mkdtempSync(join(tmpdir(), 'proxmoxmanager-commands-'))));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
-describe('Befehle für den Update-Helfer', () => {
-	it('lädt den Helfer passend zur App', () => {
+describe('Befehle für den Update Agent', () => {
+	it('lädt den Agent passend zur App', () => {
 		expect(updateCommand(input)).toContain('/releases/download/v1.2.3/proxmoxmanager-helper.tar.gz');
 		expect(updateCommand(input)).toMatch(/install\.sh 192\.168\.1\.12 192\.168\.1\.50 150$/);
 		expect(updateCommand({ ...input, version: null })).toContain('/releases/latest/download/');
@@ -29,10 +31,17 @@ describe('Befehle für den Update-Helfer', () => {
 		expect(isIpv4('10.0.0.1')).toBe(true);
 		for (const wrong of ['010.0.0.1', '1.2.3.4\n', 'fe80::1', '1.2.3.4/24']) expect(isIpv4(wrong)).toBe(false);
 	});
-	it('besteht aus gültigen Shell-Befehlen', () => {
+	it('gibt dem Installer in jeder Sprache dasselbe Wort für „keine VMID“', () => {
+		for (const id of Object.keys(languages) as Language[]) {
+			expect(withLanguage(id, () => readVmid(languages[id].texts.agent.noVmid))).toBe('keine');
+		}
+		expect(withLanguage('en', () => ['None', 'keine', '150'].map(readVmid))).toEqual(['keine', 'keine', '150']);
+		expect(withLanguage('en', () => inputProblem({ ...input, ownVmid: 'none; ls' }))).toMatch(/VMID/);
+	});
+	it.each(Object.keys(languages) as Language[])('besteht auch auf „%s“ aus gültigen Shell-Befehlen', (id) => withLanguage(id, () => {
 		const commands = [updateCommand(input), ...setupSteps(input, null, true).map((s) => s.command), ...setupSteps(input, '192.168.1.11', false).map((s) => s.command), installWithPastedToken(input).command];
 		for (const command of commands) execFileSync('bash', ['-n', '-c', command]);
-	});
+	}));
 });
 
 /** Runs a step for the console of the app on a copy of its settings. */

@@ -111,7 +111,7 @@
 			<div class="mt-5 grid grid-cols-2 gap-3">
 				<button type="button" class="btn" onclick={() => dialog?.close()}>{general.later}</button>
 				<!-- A full page load, because the scripts of this page still belong to the old version -->
-				<a class="btn btn-main" href={resolve('/(app)/einstellungen/update-helfer')} data-sveltekit-reload>{words.showCommands}</a>
+				<a class="btn btn-main" href={resolve('/(app)/einstellungen/update-agent')} data-sveltekit-reload>{words.showCommands}</a>
 			</div>
 		{:else}
 			<p class="mt-2 text-soft" role="status">{words.nothingLeft}</p>

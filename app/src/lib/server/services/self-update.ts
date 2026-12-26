@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
+import { t } from '../../i18n/index.ts';
+import { keep, type Kept } from '../../i18n/kept.ts';
 import type { SelfRun, SelfStep, SelfUpdateView } from '../../types.ts';
 import { getSetting, setSetting } from '../db/settings.ts';
 import { Refused } from './power.ts';
@@ -15,7 +17,6 @@ const CACHE_KEY = 'self:releases';
 const LATER_KEY = 'self_update_later';
 const VERSION = /^v?(\d+)\.(\d+)\.(\d+)$/;
 const steps: SelfStep[] = ['download', 'backup', 'restart', 'verify', 'back'];
-const CONSOLE = 'Gib in der Konsole des Containers „update“ ein, dann siehst du die Ursache.';
 
 interface Release {
 	version: string;
@@ -33,7 +34,7 @@ function compare(a: string, b: string): number {
 /** Newest first. Drafts, test versions and anything with an odd name are left out. */
 export function readReleases(body: string): Release[] {
 	const list = JSON.parse(body) as unknown;
-	if (!Array.isArray(list)) throw new Error('Keine Liste');
+	if (!Array.isArray(list)) throw new Error('Not a list');
 	return (list as { tag_name?: unknown; body?: unknown; draft?: unknown; prerelease?: unknown }[])
 		.filter((entry) => typeof entry.tag_name === 'string' && VERSION.test(entry.tag_name) && !entry.draft && !entry.prerelease)
 		.map((entry) => ({ version: String(entry.tag_name).replace(/^v/, ''), notes: typeof entry.body === 'string' ? entry.body.slice(0, 10_000) : '', helperBuild: null }))
@@ -53,7 +54,7 @@ export function readRepo(dir = process.cwd()): string {
 
 export interface SelfUpdate {
 	/** Asks GitHub if the last answer is a day old. Returns the problem, or null. */
-	check(force?: boolean): Promise<string | null>;
+	check(force?: boolean): Promise<Kept | null>;
 	view(): SelfUpdateView;
 	/** Hides the banner until the next version. */
 	postpone(): void;
@@ -85,7 +86,7 @@ const isActive = (run: SelfRun | null) => run?.state === 'waiting' || run?.state
 export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, statusFile, unitFile, load = fetch, now = () => Math.floor(Date.now() / 1000) }: SelfUpdateDeps): SelfUpdate {
 	let failedAt = 0;
 	let askedAt = 0;
-	let checking: Promise<string | null> | undefined;
+	let checking: Promise<Kept | null> | undefined;
 	const cached = () => {
 		const row = db.prepare('SELECT value, fetched_at FROM web_cache WHERE key = ?').get(CACHE_KEY) as { value: string; fetched_at: number } | undefined;
 		return row && { releases: JSON.parse(row.value) as Release[], at: Math.floor(row.fetched_at / 1000) };
@@ -119,7 +120,7 @@ export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, 
 		}
 	}
 
-	async function ask(): Promise<string | null> {
+	async function ask(): Promise<Kept | null> {
 		try {
 			const response = await load(`https://api.github.com/repos/${repo}/releases?per_page=20`, {
 				headers: { 'user-agent': 'update-check', accept: 'application/vnd.github+json' },
@@ -132,7 +133,7 @@ export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, 
 			return null;
 		} catch {
 			failedAt = now();
-			return 'GitHub ist gerade nicht erreichbar. Versuche es später noch einmal.';
+			return keep((x) => x.version.refused.github);
 		}
 	}
 
@@ -149,14 +150,14 @@ export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, 
 		if (requested || !status) {
 			if (!since) return null;
 			return now() - since > START_LIMIT
-				? failed(`Das Update ist nicht gestartet. ${CONSOLE}`, since)
+				? failed(t().version.problems.notStarted, since)
 				: { state: 'waiting', step: 'download', to: null, message: null, at: since };
 		}
 		const at = Number(status.at) || 0;
 		const step = steps.find((name) => name === status.step) ?? 'download';
 		const to = typeof status.to === 'string' ? status.to : null;
-		if (status.state === 'running' && now() - at > STEP_LIMIT) return failed(`Das Update wurde unterbrochen. ${CONSOLE}`, at, step, to);
-		if (status.state === 'failed') return failed(String(status.message ?? CONSOLE), at, step, to);
+		if (status.state === 'running' && now() - at > STEP_LIMIT) return failed(t().version.problems.interrupted, at, step, to);
+		if (status.state === 'failed') return failed(String(status.message ?? t().version.problems.unknown), at, step, to);
 		return { state: status.state === 'done' ? 'done' : 'running', step, to, message: null, at };
 	}
 
@@ -177,9 +178,9 @@ export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, 
 			if (latest) setSetting(db, LATER_KEY, latest.version);
 		},
 		start() {
-			if (!existsSync(unitFile)) throw new Refused('Das geht hier nur in der Konsole des Containers, mit „update“.');
-			if (newer().length === 0) throw new Refused('Es gibt gerade keine neuere Version.');
-			if (isActive(currentRun())) throw new Refused('Das Update läuft schon.');
+			if (!existsSync(unitFile)) throw new Refused(keep((x) => x.version.refused.onlyConsole));
+			if (newer().length === 0) throw new Refused(keep((x) => x.version.refused.nothingNew));
+			if (isActive(currentRun())) throw new Refused(keep((x) => x.version.refused.running));
 			askedAt = now();
 			// A new file, so that its age counts from now.
 			rmSync(requestFile, { force: true });
@@ -223,7 +224,7 @@ export function createDemoSelfUpdate(installed: string): SelfUpdate {
 		},
 		postpone: () => void (later = true),
 		start: () => {
-			if (run()) throw new Refused('Das Update läuft schon.');
+			if (run()) throw new Refused(keep((x) => x.version.refused.running));
 			startedAt = Date.now();
 		}
 	};

@@ -2,6 +2,8 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { show, unpack } from '../../src/lib/i18n/kept.ts';
+import { withLanguage } from '../../src/lib/server/language.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
 import { parseNotify } from '../../src/lib/server/services/input.ts';
 import {
@@ -15,6 +17,16 @@ const down = (vmid = 201, extra: Partial<Finding> = {}): Finding => ({
 });
 const backup: Finding = { key: 'backup-202', kind: 'backup', tone: 'warn', title: 'Immich: Backup zu alt', text: 'Alt.', path: '/dienst/202' };
 const look = (findings: Finding[], absent: ReturnType<Look['absent']> = 'fixed'): Look => ({ findings, absent: () => absent });
+
+it('zeigt den Grund eines Fehlers später in der Sprache dessen, der hinsieht', async () => {
+	const db = openDatabase(':memory:');
+	const notifier = createNotifier({ db, send: (settings, message) => sendToNtfy(settings, message, () => Promise.resolve(new Response(null, { status: 418 }))) });
+	expect(await notifier.test()).not.toBeNull();
+	const [entry] = notifier.log();
+	expect(entry!.title).toBe('Testnachricht');
+	expect(show(unpack(entry!.error!))).toBe('Der ntfy-Server hat die Nachricht abgelehnt (Fehler 418).');
+	expect(withLanguage('en', () => show(unpack(entry!.error!)))).toBe('The ntfy server rejected the message (error 418).');
+});
 
 describe('Melden', () => {
 	let db: DatabaseSync;
@@ -230,7 +242,7 @@ describe('Was die Startseite weiß', () => {
 			({ version: '0.7.0', newer: [{ version: '0.8.0', notes: '', helper: false }, { version: '0.7.1', notes: '', helper: true }], later: false, ...change }) as SelfUpdateView;
 		const found = (self: SelfUpdateView | null) => lookAtHome(home(), null, self).findings;
 		expect(found(own())).toEqual([
-			{ key: 'new-self-0.8.0', kind: 'newVersion', tone: 'info', title: 'ProxmoxManager 0.8.0 ist da', text: 'Installiert ist 0.7.0. Danach brauchen auch die Update-Helfer ein Update.', path: '/' }
+			{ key: 'new-self-0.8.0', kind: 'newVersion', tone: 'info', title: 'ProxmoxManager 0.8.0 ist da', text: 'Installiert ist 0.7.0. Danach brauchen auch die Update Agents ein Update.', path: '/' }
 		]);
 		for (const nothing of [null, own({ later: true }), own({ newer: [] })]) expect(found(nothing)).toEqual([]);
 		expect(absent('new-self-0.8.0', {})).toBe('gone');

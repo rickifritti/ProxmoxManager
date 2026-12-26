@@ -11,7 +11,7 @@ export default {
 	stepBack: 'Restore the old version',
 	marks: { done: 'Done:', now: 'Running:', failed: 'Did not work:' },
 	finished: (version) => `Done, version ${version} is running`,
-	helpersLeft: 'Now only the update helpers on the hosts are left.',
+	helpersLeft: 'Now only the Update Agents on the hosts are left.',
 	showCommands: 'Show commands',
 	nothingLeft: 'There is nothing more to do.',
 	next: 'Continue',
@@ -24,14 +24,27 @@ export default {
 	reload: 'Reload page',
 	whatsNew: (version) => `You have ${version}. This is new:`,
 	changes: 'Changes',
-	newHelper: 'New update helper',
+	newHelper: 'New Update Agent',
 	noNotes: 'No description.',
-	afterwards: { title: 'One more thing to do afterwards:', text: 'Update the update helper on every host. The app shows you the command.' },
+	afterwards: { title: 'One more thing to do afterwards:', text: 'Update the agent on every host. The app shows you the command.' },
 	lastTry: (message) => `Last attempt: ${message}`,
 	about: 'Takes about a minute. The database is backed up first. If the new version does not start, the old one comes back by itself.',
 	start: 'Update now',
 	starting: 'Starting …',
 	byHand: 'Enter this in the console of the container:',
 	command: 'Command',
-	current: 'ProxmoxManager is up to date'
+	current: 'ProxmoxManager is up to date',
+	refused: {
+		noRelease: 'This is not a release that can be updated.',
+		busy: 'Containers are still being updated. Wait until they are done.',
+		onlyConsole: 'Here this only works in the console of the container, with “update”.',
+		nothingNew: 'There is no newer version right now.',
+		running: 'The update is already running.',
+		github: 'GitHub cannot be reached right now. Try again later.'
+	},
+	problems: {
+		unknown: 'Enter “update” in the console of the container to see the cause.',
+		notStarted: 'The update did not start. Enter “update” in the console of the container to see the cause.',
+		interrupted: 'The update was interrupted. Enter “update” in the console of the container to see the cause.'
+	}
 } satisfies Texts['version'];

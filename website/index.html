@@ -125,14 +125,14 @@
 				<div class="pve">
 					<h3>pve-1</h3>
 					<div class="node" data-node="api1"><b>Proxmox-API</b><span>Port 8006</span></div>
-					<div class="node" data-node="helper1"><b>Update-Helfer</b><span>Port 8010</span></div>
+					<div class="node" data-node="helper1"><b>Update Agent</b><span>Port 8010</span></div>
 					<div class="node lxc" data-node="grafana"><b>Grafana</b><span>läuft</span></div>
 					<div class="node lxc" data-node="jellyfin"><b>Jellyfin</b><span>läuft</span></div>
 				</div>
 				<div class="pve">
 					<h3>pve-2</h3>
 					<div class="node" data-node="api2"><b>Proxmox-API</b><span>Port 8006</span></div>
-					<div class="node" data-node="helper2"><b>Update-Helfer</b><span>Port 8010</span></div>
+					<div class="node" data-node="helper2"><b>Update Agent</b><span>Port 8010</span></div>
 					<div class="node lxc" data-node="paperless"><b>Paperless</b><span>läuft</span></div>
 					<div class="node lxc" data-node="immich"><b>Immich</b><span>läuft</span></div>
 				</div>
@@ -142,9 +142,9 @@
 	</div>
 	<ul class="safe">
 		<li><h3>Wenige Rechte</h3><p>Der API-Key darf lesen und Dienste schalten, sonst nichts. Er liegt im Container und gelangt nie in den Browser.</p></li>
-		<li><h3>Keine freien Befehle</h3><p>Der Helfer läuft als root, kennt aber nur vier feste Aufträge rund um Updates und ihre Snapshots.</p></li>
-		<li><h3>Nur für die App</h3><p>Der Helfer antwortet nur der IP von ProxmoxManager, nur mit Token und nur verschlüsselt.</p></li>
-		<li><h3>Deine Backups bleiben</h3><p>Gelöscht werden nur Snapshots, die der Helfer selbst vor einem Update angelegt hat.</p></li>
+		<li><h3>Keine freien Befehle</h3><p>Der Agent läuft als root, kennt aber nur vier feste Aufträge rund um Updates und ihre Snapshots.</p></li>
+		<li><h3>Nur für die App</h3><p>Der Agent antwortet nur der IP von ProxmoxManager, nur mit Token und nur verschlüsselt.</p></li>
+		<li><h3>Deine Backups bleiben</h3><p>Gelöscht werden nur Snapshots, die der Agent selbst vor einem Update angelegt hat.</p></li>
 	</ul>
 </section>
 
@@ -168,7 +168,7 @@
 			<p>Nach etwa einer Minute die IP im Browser öffnen. Der Name ist <code>admin</code>. Übersicht und Steuern gehen jetzt schon.</p>
 		</li>
 		<li>
-			<h3>Update-Helfer einrichten</h3>
+			<h3>Update Agent einrichten</h3>
 			<p>Er führt die Updates auf dem Host aus. Die App zeigt dir die fertigen Befehle zum Kopieren, für jeden Host im Cluster.</p>
 		</li>
 	</ol>
@@ -191,7 +191,7 @@
 		</details>
 		<details>
 			<summary>Geht das auch mit mehreren Hosts?</summary>
-			<p>Ja. Im Cluster installierst du ProxmoxManager einmal, er kennt dann alle Hosts. Für Updates bekommt jeder Host den Update-Helfer. Hosts außerhalb des Clusters sieht er nicht.</p>
+			<p>Ja. Im Cluster installierst du ProxmoxManager einmal, er kennt dann alle Hosts. Für Updates bekommt jeder Host den Update Agent. Hosts außerhalb des Clusters sieht er nicht.</p>
 		</details>
 		<details>
 			<summary>Wie kommen die Nachrichten aufs iPhone?</summary>
