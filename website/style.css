@@ -234,7 +234,7 @@ footer { background: var(--orange); color: var(--dark); --ink: var(--dark); }
 .lines text { fill: var(--soft); stroke: none; font-size: 14px; font-weight: 600; }
 .lines .loud { fill: #ffb066; }
 .safe p { color: var(--soft); font-size: 1rem; }
-.safe { list-style: none; margin: 52px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 32px; }
+.safe { list-style: none; margin: 52px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 28px 32px; }
 .safe li { padding-top: 18px; border-top: 1px solid var(--line); }
 .safe h3 { font-size: 1.125rem; margin-bottom: 6px; }
 

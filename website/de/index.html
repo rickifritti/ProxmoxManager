@@ -147,8 +147,10 @@
 	<ul class="safe">
 		<li><h3>Wenige Rechte</h3><p>Der API-Key darf lesen und Dienste schalten, sonst nichts. Er liegt im Container und gelangt nie in den Browser.</p></li>
 		<li><h3>Keine freien Befehle</h3><p>Der Agent läuft als root, kennt aber nur vier feste Aufträge rund um Updates und ihre Snapshots.</p></li>
-		<li><h3>Nur für die App</h3><p>Der Agent antwortet nur der IP von ProxmoxManager, nur mit Token und nur verschlüsselt.</p></li>
+		<li><h3>Nur für die App</h3><p>Der Agent antwortet nur der IP von ProxmoxManager, nur verschlüsselt und nur mit Token. Jeder Host hat seinen eigenen.</p></li>
 		<li><h3>Deine Backups bleiben</h3><p>Gelöscht werden nur Snapshots, die der Agent selbst vor einem Update angelegt hat.</p></li>
+		<li><h3>Zwei-Faktor-Anmeldung</h3><p>Schaltest du sie ein, fragt die App noch nach einem Code vom Handy. Du siehst, welche Geräte angemeldet sind, und kannst sie abmelden.</p></li>
+		<li><h3>Signierte Releases</h3><p>Der Schlüssel dafür liegt nicht auf GitHub. Die App installiert nur neue Versionen mit gültiger Unterschrift.</p></li>
 	</ul>
 </section>
 
@@ -207,7 +209,7 @@
 		</details>
 		<details>
 			<summary>Wie halte ich ProxmoxManager selbst aktuell?</summary>
-			<p>Die App prüft einmal am Tag, ob es eine neue Version gibt, und zeigt sie auf der Startseite. Du liest, was neu ist, und startest das Update mit einem Klick. Von selbst installiert sich nichts.</p>
+			<p>Die App prüft einmal am Tag, ob es eine neue Version gibt, und zeigt sie auf der Startseite. Du liest, was neu ist, und startest das Update mit einem Klick. Von selbst installiert sich nichts. Für Debian in seinem Container zeigt die App, was wartet, und den Befehl zum Installieren.</p>
 		</details>
 	</div>
 </section>

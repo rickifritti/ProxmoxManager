@@ -43,6 +43,7 @@ To see the vulnerabilities, turn on the [expert view](docs/updates.md#profi-ansi
 - **[Tasks](docs/ueberwachen.md#aufgaben):** what Proxmox is doing right now and why something failed
 - **[Search](docs/ueberwachen.md#suche)** with Cmd+K or Ctrl+K, for actions too: “restart jelly” restarts Jellyfin
 - **Logs, snapshots and history** on the page of every service
+- **[Two-factor sign-in](docs/installation.md#passwörter-und-log)** with any authenticator app, and a list of the devices that are signed in
 - **Light and dark design**, the dark one in four colors
 - **English and German**, chosen by your browser or in the settings
 
@@ -113,6 +114,10 @@ Several hosts, VLANs or an error message? See [Installation](docs/installation.m
 ## New versions
 
 When there is a new version, the start page tells you. “Update now” shows what is new and lets you start it. If the new version does not start, the old one comes back.
+
+Every release is signed with a key that is not on GitHub. The app only installs new versions with a valid signature.
+
+The container of ProxmoxManager needs updates for Debian too. “Updates” > “OS” shows how many are waiting and the command for them. You install them [yourself](docs/updates.md#container-von-proxmoxmanager).
 
 ## Read more
 

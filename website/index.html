@@ -161,8 +161,10 @@
 	<ul class="safe">
 		<li><h3>Few rights</h3><p>The API key may read and switch services, nothing else. It stays in the container and never reaches the browser.</p></li>
 		<li><h3>No free commands</h3><p>The agent runs as root, but only knows four fixed jobs around updates and their snapshots.</p></li>
-		<li><h3>Only for the app</h3><p>The agent only answers the IP of ProxmoxManager, only with a token and only encrypted.</p></li>
+		<li><h3>Only for the app</h3><p>The agent only answers the IP of ProxmoxManager, only encrypted and only with a token. Every host has its own.</p></li>
 		<li><h3>Your backups stay</h3><p>Only snapshots that the agent itself created before an update are deleted.</p></li>
+		<li><h3>Two-factor sign-in</h3><p>If you turn it on, the app also asks for a code from your phone. You see which devices are signed in and can sign them out.</p></li>
+		<li><h3>Signed releases</h3><p>The key for them is not on GitHub. The app only installs new versions with a valid signature.</p></li>
 	</ul>
 </section>
 
@@ -221,7 +223,7 @@
 		</details>
 		<details>
 			<summary>How do I keep ProxmoxManager itself up to date?</summary>
-			<p>The app checks once a day for a new version and shows it on the start page. You read what is new and start the update with one click. Nothing installs itself.</p>
+			<p>The app checks once a day for a new version and shows it on the start page. You read what is new and start the update with one click. Nothing installs itself. For Debian in its container, the app shows what is waiting and the command to install it.</p>
 		</details>
 	</div>
 </section>

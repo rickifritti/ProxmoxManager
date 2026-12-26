@@ -43,6 +43,7 @@ Die Sicherheitslücken siehst du, wenn du in den Einstellungen die [Profi-Ansich
 - **[Aufgaben](docs/ueberwachen.md#aufgaben):** was Proxmox gerade tut und warum etwas fehlgeschlagen ist
 - **[Suche](docs/ueberwachen.md#suche)** mit Cmd+K oder Strg+K, auch für Aktionen: „jelly neu“ startet Jellyfin neu
 - **Logs, Snapshots und Verlauf** auf der Seite jedes Dienstes
+- **[Zwei-Faktor-Anmeldung](docs/installation.md#passwörter-und-log)** mit jeder Authenticator-App, dazu eine Liste der angemeldeten Geräte
 - **Helles und dunkles Design**, das dunkle in vier Farben
 - **Deutsch und Englisch**, nach der Sprache deines Browsers oder in den Einstellungen gewählt
 
@@ -113,6 +114,10 @@ Mehrere Hosts, VLANs oder eine Fehlermeldung? Das steht in [Installation](docs/i
 ## Neue Versionen
 
 Gibt es eine neue Version, steht es auf der Startseite. Mit „Update durchführen“ siehst du, was neu ist, und startest es. Startet die neue Version nicht, kommt die alte zurück.
+
+Jedes Release ist mit einem Schlüssel unterschrieben, der nicht auf GitHub liegt. Die App installiert nur neue Versionen mit gültiger Unterschrift.
+
+Auch der Container von ProxmoxManager braucht Updates für Debian. Unter „Updates“ > „OS“ steht, wie viele warten, mit dem Befehl dafür. Installieren musst du sie [selbst](docs/updates.md#container-von-proxmoxmanager).
 
 Bis v0.6.3 gibt es den Knopf noch nicht. Dann einmal `update` in der Konsole des Containers `proxmoxmanager` eingeben.
 
