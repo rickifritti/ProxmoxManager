@@ -1,6 +1,6 @@
 # Installation im Detail
 
-Die kurze Fassung steht in der [README](../README.md#einrichten). Hier findest du alle Einzelheiten.
+Die kurze Fassung steht in der [README](../README.de.md#einrichten). Hier findest du alle Einzelheiten.
 
 Die App läuft in einem eigenen kleinen Container (Debian 13, 1 Kern, 1 GB RAM, 8 GB Platte). Ein Befehl legt ihn fertig eingerichtet an und lässt ihn **ausgeschaltet**, damit du zuerst Netzwerk und VLAN einstellen kannst.
 

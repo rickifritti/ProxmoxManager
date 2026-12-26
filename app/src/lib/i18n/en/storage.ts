@@ -4,7 +4,7 @@ export default {
 	title: 'Storage',
 	status: 'Status',
 	headline: {
-		low: (host) => `Storage on ${host} is running low`,
+		low: (host) => `${host} is running low on storage`,
 		unread: (hosts) => `Cannot be read right now: ${hosts}`,
 		none: 'No thin pools found',
 		good: 'Enough space for your services'

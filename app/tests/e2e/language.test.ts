@@ -85,7 +85,7 @@ test.describe('Browser auf Englisch', () => {
 		await expect(page.getByText('Loading log …')).toHaveCount(0);
 		await expectEnglish(page);
 		await page.goto('/speicher');
-		await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Storage on pve-2 is running low');
+		await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('pve-2 is running low on storage');
 		await expect(page.getByText(/free of/).first()).toBeVisible();
 		await expectEnglish(page);
 		await chooseScenario(page, 'node-offline');

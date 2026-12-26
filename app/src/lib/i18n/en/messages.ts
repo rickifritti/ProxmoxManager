@@ -22,7 +22,7 @@ export default {
 	down: { title: (service) => `${service} is not running`, text: 'The service should start automatically, but it is off.' },
 	disk: { title: (service) => `${service}: disk almost full`, text: (share) => `${share} is in use. When the disk is full, the service can fail.` },
 	pool: {
-		title: (host) => `Storage on ${host} is running low`,
+		title: (host) => `${host} is running low on storage`,
 		data: (share) => `${share} of the storage is in use. When the pool is full, all services on it can fail.`,
 		meta: (share) => `${share} of the metadata is in use. When the pool is full, all services on it can fail.`
 	},

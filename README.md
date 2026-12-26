@@ -1,143 +1,146 @@
 <div align="center">
 
-<img src="docs/bilder/readme/icon.svg" width="96" alt="App-Icon">
+<img src="docs/bilder/readme/icon.svg" width="96" alt="App icon">
 
 # ProxmoxManager
 
-**Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause.**<br>Sie zeigt, ob alles läuft, und aktualisiert deine Container, mit Snapshot davor.
+**A simple web interface for your Proxmox cluster at home.**<br>It shows whether everything is running and updates your containers, with a snapshot first.
 
-### [▶ Demo ausprobieren](https://rickifritti.github.io/ProxmoxManager/)
+**English** · [Deutsch](README.de.md)
 
-[Einrichten](#einrichten) · [iPhone](#auf-dem-iphone) · [Anleitungen](#mehr-dazu) · [Versionen](https://github.com/rickifritti/ProxmoxManager/releases)
+### [▶ Try the demo](https://rickifritti.github.io/ProxmoxManager/)
 
-<a href="https://rickifritti.github.io/ProxmoxManager/"><img src="docs/bilder/readme/update.webp" alt="Ein Update im Zeitraffer: zwei Container auswählen, Snapshot, Update, Funktionscheck, fertig"></a>
+[Set up](#set-up) · [iPhone](#on-your-iphone) · [Guides](#read-more) · [Releases](https://github.com/rickifritti/ProxmoxManager/releases)
+
+<a href="https://rickifritti.github.io/ProxmoxManager/"><img src="docs/bilder/readme/en/update.webp" alt="An update in fast motion: select two containers, snapshot, update, health check, done"></a>
 
 </div>
 
-## Erst der Snapshot, dann das Update
+## First the snapshot, then the update
 
-Wähle aus, was neu werden soll, und tippe auf **Jetzt aktualisieren**. Die Container kommen nacheinander dran: prüfen, sichern, aktualisieren, nachsehen, ob der Dienst noch läuft.
+Select what you want to update and press **Update now**. The containers take turns: check, back up, update, then see whether the service still runs.
 
-Hat etwas nicht geklappt, holst du mit **Zurückrollen** den Stand von vorher zurück. Das geht mit [Apps und mit den Paketen von Debian und Ubuntu](docs/updates.md), einzeln oder zusammen.
+If something went wrong, **Roll back** brings back the state from before. This works for [apps and for the packages of Debian and Ubuntu](docs/updates.md), separately or together.
 
-<a href="docs/updates.md#profi-ansicht"><img src="docs/bilder/readme/cve.webp" alt="Sicherheitslücken, die ein Update von Grafana schließt, mit Score und der Markierung „Wird schon ausgenutzt“"></a>
+<a href="docs/updates.md#profi-ansicht"><img src="docs/bilder/readme/en/cve.webp" alt="Vulnerabilities that an update of Grafana fixes, with their scores and the mark “Already exploited”"></a>
 
-Die Sicherheitslücken siehst du, wenn du in den Einstellungen die [Profi-Ansicht](docs/updates.md#profi-ansicht) einschaltest.
+To see the vulnerabilities, turn on the [expert view](docs/updates.md#profi-ansicht) in the settings.
 
-## Was drinsteckt
+## What is inside
 
 <p align="center">
-  <a href="docs/ueberwachen.md#übersicht"><img src="docs/bilder/readme/kachel-uebersicht.webp" width="404" alt="Übersicht: vier Probleme gefunden, dazu Updates, Backups und Speicher auf einen Blick"></a>
-  <a href="docs/ueberwachen.md#backups"><img src="docs/bilder/readme/kachel-backups.webp" width="404" alt="Backups: 12 von 14 Diensten gesichert, mit Zeitstrahl der letzten zwei Wochen"></a>
-  <a href="docs/updates.md#zeitpläne"><img src="docs/bilder/readme/kachel-zeitplaene.webp" width="404" alt="Zeitpläne: jeden Sonntag um 4 Uhr, mit Snapshot und automatischem Zurückrollen"></a>
-  <a href="docs/ueberwachen.md#speicher"><img src="docs/bilder/readme/kachel-speicher.webp" width="404" alt="Speicher: pve-2 ist zu 88 Prozent belegt und in etwa 6 Wochen voll"></a>
-  <a href="docs/ueberwachen.md#netzwerk"><img src="docs/bilder/readme/kachel-netzwerk.webp" width="404" alt="Netzwerk: Warnung vor einer doppelt vergebenen IP"></a>
-  <a href="docs/ueberwachen.md#ein-dienst-im-detail"><img src="docs/bilder/readme/kachel-dienste.webp" width="404" alt="Dienste: Zustand, Neu starten, Herunterfahren und Auslastung"></a>
+  <a href="docs/ueberwachen.md#übersicht"><img src="docs/bilder/readme/en/kachel-uebersicht.webp" width="404" alt="Overview: four problems found, with updates, backups and storage at a glance"></a>
+  <a href="docs/ueberwachen.md#backups"><img src="docs/bilder/readme/en/kachel-backups.webp" width="404" alt="Backups: 12 of 14 services backed up, with a timeline of the last two weeks"></a>
+  <a href="docs/updates.md#zeitpläne"><img src="docs/bilder/readme/en/kachel-zeitplaene.webp" width="404" alt="Schedules: every Sunday at 4 am, with snapshot and automatic rollback"></a>
+  <a href="docs/ueberwachen.md#speicher"><img src="docs/bilder/readme/en/kachel-speicher.webp" width="404" alt="Storage: pve-2 is 88 percent full and will run out in about 6 weeks"></a>
+  <a href="docs/ueberwachen.md#netzwerk"><img src="docs/bilder/readme/en/kachel-netzwerk.webp" width="404" alt="Network: warning about an IP that is used more than once"></a>
+  <a href="docs/ueberwachen.md#ein-dienst-im-detail"><img src="docs/bilder/readme/en/kachel-dienste.webp" width="404" alt="Services: status, restart, shut down and load"></a>
 </p>
 
-**Und außerdem:**
+**And also:**
 
-- **[Nachricht aufs iPhone](docs/benachrichtigungen.md)**, wenn ein Dienst ausfällt oder ein Backup fehlschlägt
-- **[Aufgaben](docs/ueberwachen.md#aufgaben):** was Proxmox gerade tut und warum etwas fehlgeschlagen ist
-- **[Suche](docs/ueberwachen.md#suche)** mit Cmd+K oder Strg+K, auch für Aktionen: „jelly neu“ startet Jellyfin neu
-- **Logs, Snapshots und Verlauf** auf der Seite jedes Dienstes
-- **Helles und dunkles Design**
+- **[Messages on your iPhone](docs/benachrichtigungen.md)** when a service goes down or a backup fails
+- **[Tasks](docs/ueberwachen.md#aufgaben):** what Proxmox is doing right now and why something failed
+- **[Search](docs/ueberwachen.md#suche)** with Cmd+K or Ctrl+K, for actions too: “restart jelly” restarts Jellyfin
+- **Logs, snapshots and history** on the page of every service
+- **Light and dark design**
+- **English and German**, chosen by your browser or in the settings
 
-## Auf dem iPhone
+## On your iPhone
 
-<img src="docs/bilder/readme/iphone.webp" alt="ProxmoxManager auf zwei iPhones: die Übersicht und die Seite von Jellyfin">
+<img src="docs/bilder/readme/en/iphone.webp" alt="ProxmoxManager on two iPhones: the overview and the page of Jellyfin">
 
-1. Die Adresse von ProxmoxManager in Safari öffnen.
-2. Auf **Teilen** tippen und **Zum Home-Bildschirm** wählen.
-3. Mit **Hinzufügen** bestätigen.
+1. Open the address of ProxmoxManager in Safari.
+2. Tap **Share** and choose **Add to Home Screen**.
+3. Confirm with **Add**.
 
-Damit das iPhone dem Zertifikat vertraut, [richtest du es einmal ein](docs/installation.md#4-optional-geräte-einrichten). Nachrichten kommen über die kostenlose App ntfy, [so geht es](docs/benachrichtigungen.md#einrichten).
+To make the iPhone trust the certificate, follow “Settings” > “Get rid of the browser warning” in ProxmoxManager once. Messages arrive through the free app ntfy. You set it up under “Settings” > “Notifications”.
 
-## Einrichten
+## Set up
 
-Du brauchst Proxmox VE 9 und einen Host mit Internet. ProxmoxManager läuft dort in einem eigenen kleinen Container. Auf deinen Geräten öffnest du nur die Adresse im Browser.
+You need Proxmox VE 9 and a host with internet access. ProxmoxManager runs there in its own small container. On your devices you only open its address in the browser.
 
-### 1. Installieren
+### 1. Install
 
-In Proxmox einen **Host** anklicken, „Shell“ öffnen und einfügen. Im Cluster ist egal, welchen:
+In Proxmox, click a **host**, open “Shell” and paste this. In a cluster, any host will do:
 
 ```sh
 bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
 ```
 
-Bei der Nummer des Containers reicht Enter. Das Root-Passwort denkst du dir aus, mindestens 8 Zeichen. Beim Tippen siehst du nichts.
+For the number of the container, just press Enter. Make up a root password with at least 8 characters. You will not see anything while you type it.
 
-**Notiere dir am Ende das Passwort für ProxmoxManager.** Es wird nur dieses eine Mal angezeigt.
+**Write down the password for ProxmoxManager at the end.** It is shown only this once.
 
-### 2. Feste IP geben und starten
+### 2. Give it a fixed IP and start it
 
-Den neuen **Container** `proxmoxmanager` anklicken, dann „Netzwerk“ > `net0` > „Bearbeiten“:
+Click the new **container** `proxmoxmanager`, then “Network” > `net0` > “Edit”:
 
-| Feld | Wert |
+| Field | Value |
 |---|---|
-| IPv4 | Statisch, eine freie IP, zum Beispiel `192.168.1.50/24` |
-| Gateway | IP deines Routers, zum Beispiel `192.168.1.1` |
-| VLAN-Tag | leer, oder deine VLAN-Nummer |
+| IPv4 | Static, a free IP, for example `192.168.1.50/24` |
+| Gateway | IP of your router, for example `192.168.1.1` |
+| VLAN Tag | empty, or the number of your VLAN |
 
-Danach den Container **starten**.
+Then **start** the container.
 
-### 3. Anmelden
+### 3. Sign in
 
-Nach etwa einer Minute die IP im Browser öffnen, im Beispiel `https://192.168.1.50`. Der Name ist `admin`, das Passwort hast du dir notiert.
+After about a minute, open the IP in your browser, in this example `https://192.168.1.50`. The name is `admin`, and you wrote down the password.
 
-Die Warnung vor dem Zertifikat ist normal, du kannst sie bestätigen. So wirst du sie [ganz los](docs/installation.md#4-optional-geräte-einrichten).
+The warning about the certificate is normal, you can accept it. To get rid of it, see “Settings” > “Get rid of the browser warning” in ProxmoxManager.
 
-### 4. Update Agent einrichten
+### 4. Set up the Update Agent
 
-Übersicht und Steuern gehen schon ohne ihn. Für Updates und die Logs der Container braucht jeder Host dieses kleine Programm.
+The overview and the controls already work without it. For updates and the logs of the containers, every host needs this small program.
 
-Öffne „Einstellungen“ > „Update Agent“. Dort stehen für jeden Host deines Clusters die fertigen Befehle, du kopierst sie nur noch. Darüber steht jeweils, wo sie hingehören. Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird.
+Open “Settings” > “Update Agent”. There you find the finished commands for every host of your cluster, you only copy them. Above each one it says where it belongs. Installing can take up to 3 minutes without showing anything.
 
-Mehrere Hosts, VLANs oder eine Fehlermeldung? Das steht in [Installation](docs/installation.md) und [Update Agent](docs/update-agent.md).
+Several hosts, VLANs or an error message? See [Installation](docs/installation.md) and [Update Agent](docs/update-agent.md).
 
-## Was es aktualisieren kann
+## What it can update
 
-| | Geht das? |
+| | Does it work? |
 |---|---|
-| **Apps in Containern (LXC)** | Ja, wenn der Container aus den [Community Scripts](https://community-scripts.org) stammt |
-| **Debian und Ubuntu in Containern** | Ja, bei allen |
-| **Proxmox-Hosts** | Du siehst, was wartet. Aktualisieren musst du sie selbst |
-| **VMs** | Nein |
+| **Apps in containers (LXC)** | Yes, if the container comes from the [Community Scripts](https://community-scripts.org) |
+| **Debian and Ubuntu in containers** | Yes, in all of them |
+| **Proxmox hosts** | You see what is waiting. You have to update them yourself |
+| **VMs** | No |
 
 > [!TIP]
-> Probiere Updates zuerst an einem unwichtigen Container, dann weißt du, wie es abläuft.
+> Try updates on an unimportant container first, then you know how it goes.
 
-## Neue Versionen
+## New versions
 
-Gibt es eine neue Version, steht es auf der Startseite. Mit „Update durchführen“ siehst du, was neu ist, und startest es. Startet die neue Version nicht, kommt die alte zurück.
+When there is a new version, the start page tells you. “Update now” shows what is new and lets you start it. If the new version does not start, the old one comes back.
 
-Bis v0.6.3 gibt es den Knopf noch nicht. Dann einmal `update` in der Konsole des Containers `proxmoxmanager` eingeben.
+## Read more
 
-## Mehr dazu
+The guides and the demo page are only in German so far. The app itself speaks English.
 
-| Seite | Inhalt |
+| Page | Content |
 |---|---|
-| [Überwachen](docs/ueberwachen.md) | Übersicht, Dienste, Backups, Aufgaben, Speicher, Netzwerk, Suche |
-| [Updates](docs/updates.md) | Apps, OS, Zeitpläne, Sichern und Zurückrollen |
-| [Benachrichtigungen](docs/benachrichtigungen.md) | Einrichten auf dem iPhone, Auswahl, Hilfe bei fehlendem Push |
-| [Update Agent](docs/update-agent.md) | Einrichten, aktualisieren, Token, von Hand, Entfernen |
-| [Installation](docs/installation.md) | Zertifikat, Passwörter, API-Key, Fehlermeldungen, Entfernen |
-| [Entwicklung](docs/entwicklung.md) | Demo ohne Proxmox, Tests, Stand des Projekts |
-| [Änderungen](CHANGELOG.md) | Was in welcher Version neu ist |
+| [Monitoring](docs/ueberwachen.md) | Overview, services, backups, tasks, storage, network, search |
+| [Updates](docs/updates.md) | Apps, OS, schedules, backing up and rolling back |
+| [Notifications](docs/benachrichtigungen.md) | Setup on the iPhone, what to choose, help if no push arrives |
+| [Update Agent](docs/update-agent.md) | Set up, update, token, by hand, remove |
+| [Installation](docs/installation.md) | Certificate, passwords, API key, error messages, remove |
+| [Development](docs/entwicklung.md) | Demo without Proxmox, tests, state of the project |
+| [Changes](CHANGELOG.md) | What is new in which version |
 
 <details>
-<summary><b>Bekannte Grenzen</b></summary>
+<summary><b>Known limits</b></summary>
 
-- VMs und die Proxmox-Hosts selbst aktualisiert ProxmoxManager nicht.
-- Container mit einem Ordner vom Host können keinen Snapshot. Dort nimmst du ein Backup, zurück geht es dann nur in Proxmox.
-- Zurückrollen löscht, was seit dem Update dazugekommen ist, und geht nur für das letzte Update.
-- Die IP von VMs ist nicht zu sehen.
-- Fällt der Host mit ProxmoxManager oder dein Internet aus, kommt keine Nachricht.
+- ProxmoxManager does not update VMs or the Proxmox hosts themselves.
+- Containers with a folder from the host cannot have a snapshot. Use a backup there, which can only be restored in Proxmox.
+- Rolling back deletes everything that was added since the update, and only works for the latest update.
+- The IP of VMs is not visible.
+- If the host with ProxmoxManager or your internet goes down, no message arrives.
 
 </details>
 
-Die Bilder zeigen die echte App mit erfundenen Daten aus der Demo.
+The pictures show the real app with made-up data from the demo.
 
-## Lizenz
+## License
 
 [MIT](LICENSE)

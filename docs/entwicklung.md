@@ -1,6 +1,6 @@
 # Entwicklung
 
-Für alle, die am Code arbeiten. Zum Benutzen der App reicht die [README](../README.md).
+Für alle, die am Code arbeiten. Zum Benutzen der App reicht die [README](../README.de.md). `README.md` ist dieselbe Seite auf Englisch, ändere immer beide.
 
 ## Demo auf dem MacBook
 
@@ -109,6 +109,16 @@ Die Vorschau zum Anklicken besteht aus Bildern der Demo. Sieht die App anders au
 npm run build && node scripts/website-shots.mjs
 ```
 
+## Bilder der README
+
+Sie liegen je Sprache in `docs/bilder/readme/`. Ein Skript nimmt sie auf dem Mac aus der Demo auf, in `app/`, das dauert etwa eine halbe Minute:
+
+```sh
+npm run build && npm install --no-save sharp && node scripts/readme-shots.mjs en
+```
+
+Ohne `en` am Ende macht es die Bilder aller Sprachen. Die Überschriften auf den Kacheln stehen oben im Skript.
+
 ## Stand und nächste Schritte
 
 Stand vom 26.12.2026 (v1.0.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
@@ -152,8 +162,10 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Protokolle, Fehlerdetails und Snapshot-Beschreibung des Agents. Er schreibt sie immer auf Deutsch, die App übersetzt sie beim Anzeigen (`agent-text.ts`) | Fertig |
 | Meldungen aus dem Container beim Update der App und die Beschreibungen der Releases | Fertig |
 | Eintrag für v1.1.0 in `CHANGELOG.md`, auch mit dem neuen Namen Update Agent | Offen |
-| README, danach Installer | Offen |
-| Bilder in README, Doku und auf der Website neu machen, sie zeigen noch „Update-Helfer“ | Offen |
+| README auf Englisch (`README.md`) mit eigenen Bildern, Deutsch in `README.de.md` | Fertig |
+| Installer | Offen |
+| Bilder in der Doku und auf der Website neu machen, sie zeigen noch „Update-Helfer“ | Offen |
+| Website mit Demo und Anleitungen in `docs/` auf Englisch | Offen, noch nicht entschieden |
 
 Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code und in allem, was auf den Hosts schon eingerichtet ist, bleibt der alte Name: `helper/`, `proxmoxmanager-helper`, `HELPERS`, `HELPER_TOKEN`, `helper.sha256`. Die alte Adresse `/einstellungen/update-helfer` leitet weiter, weil v1.0.0 nach dem Update noch dorthin führt. In `helper/main.go` steht der alte Name noch in einer Logzeile: Jede Änderung dort verlangt ein Update auf allen Hosts, deshalb wartet sie, bis der Agent sowieso ein Update braucht.
 
