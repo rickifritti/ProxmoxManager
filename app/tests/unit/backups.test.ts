@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { backupDays, backupNights, backupReason, backupText, forecastText } from '../../src/lib/backups.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
 import { createDemoSource, type DemoScenario } from '../../src/lib/server/proxmox/demo.ts';
@@ -199,6 +199,23 @@ describe('Lesen der Protokolle', () => {
 		};
 		expect(new Set(Object.values(await tones('healthy')))).toEqual(new Set(['good', 'off']));
 		expect(await tones('problems')).toMatchObject({ 202: 'bad', 205: 'warn', 201: 'good' });
+	});
+	it('legt eine Backup-Nacht der Demo zu jeder Uhrzeit auf einen einzigen Tag', async () => {
+		vi.useFakeTimers({ toFake: ['Date'] });
+		try {
+			for (let hour = 0; hour < 24; hour++) {
+				vi.setSystemTime(new Date(2026, 11, 26, hour, 45));
+				const tasks = await createDemoSource(() => 'problems').nodeTasks('pve-1', Date.now() / 1000 - 5 * DAY);
+				const jobs = tasks.filter(({ type, vmid }) => type === 'vzdump' && !vmid);
+				expect(jobs.length).toBeGreaterThan(3);
+				for (const { startedAt, endedAt } of jobs) {
+					expect(new Date(startedAt * 1000).toDateString()).toBe(new Date(endedAt! * 1000).toDateString());
+					expect(endedAt! * 1000).toBeLessThan(Date.now());
+				}
+			}
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
 

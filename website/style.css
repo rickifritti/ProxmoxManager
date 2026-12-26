@@ -73,10 +73,10 @@ footer { background: var(--orange); color: var(--dark); --ink: var(--dark); }
 .top { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 24px; padding-block: 12px; transition: box-shadow 200ms; }
 .away { box-shadow: 0 1px 0 var(--line); }
 .name { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 750; font-size: 1.125rem; text-decoration: none; }
-.name img { border-radius: 9px; }
+.name img { flex: none; border-radius: 9px; }
 .top nav { display: flex; gap: 4px; margin-left: auto; }
-.top nav a { padding: 10px 12px; border-radius: 12px; text-decoration: none; font-weight: 550; }
-.top nav a:hover { background: var(--button); }
+.top nav a, .lang { padding: 10px 12px; border-radius: 12px; text-decoration: none; font-weight: 550; }
+.top nav a:hover, .lang:hover { background: var(--button); }
 .top nav [aria-current] { box-shadow: inset 0 -3px 0 -1px var(--orange); border-radius: 0; }
 .top nav [aria-current]:hover { border-radius: 12px 12px 0 0; }
 .hero { padding-top: clamp(24px, 3.5vw, 52px); padding-bottom: clamp(28px, 3vw, 44px); overflow: clip; }
@@ -297,13 +297,14 @@ footer nav a { min-height: 44px; display: flex; align-items: center; font-weight
 	.grid .wide, .grid .solid { grid-column: 1 / -1; }
 	.safe { grid-template-columns: 1fr 1fr; }
 	.top nav { display: none; }
-	.top .btn { margin-left: auto; }
+	.lang { margin-left: auto; }
 }
 @media (max-width: 760px) {
 	.mac { display: none; }
 	.stage { grid-template-columns: minmax(0, 350px); justify-content: center; }
 	.phone { border-radius: 48px; }
 	.phone .glass { border-radius: 40px; }
+	.top { gap: 8px; }
 	.tasks { flex-wrap: nowrap; overflow-x: auto; margin-inline: -18px; padding: 4px 18px; scrollbar-width: none; }
 	.bar { display: block; }
 	.large, #theme { display: none; } /* The colours can be changed in the settings of the app */
@@ -339,6 +340,16 @@ footer nav a { min-height: 44px; display: flex; align-items: center; font-weight
 	.todo { grid-template-columns: 1fr; }
 	.code { flex-direction: column; align-items: stretch; padding: 14px; }
 	footer { grid-template-columns: 1fr; }
+}
+@media (max-width: 440px) {
+	.top { gap: 4px; }
+	.top .btn span { display: none; }
+	.top .btn { padding-inline: 13px; }
+	.lang { padding-inline: 8px; }
+	.name { gap: 8px; }
+}
+@media (max-width: 350px) {
+	.name img { display: none; }
 }
 @media (max-width: 380px) {
 	.net { margin-inline: -18px; padding-inline: 6px; border-radius: 24px; }

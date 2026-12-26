@@ -8,11 +8,11 @@
 
 [English](README.md) · **Deutsch**
 
-### [▶ Demo ausprobieren](https://rickifritti.github.io/ProxmoxManager/)
+### [▶ Demo ausprobieren](https://rickifritti.github.io/ProxmoxManager/de/)
 
 [Einrichten](#einrichten) · [iPhone](#auf-dem-iphone) · [Anleitungen](#mehr-dazu) · [Versionen](https://github.com/rickifritti/ProxmoxManager/releases)
 
-<a href="https://rickifritti.github.io/ProxmoxManager/"><img src="docs/bilder/readme/de/update.webp" alt="Ein Update im Zeitraffer: zwei Container auswählen, Snapshot, Update, Funktionscheck, fertig"></a>
+<a href="https://rickifritti.github.io/ProxmoxManager/de/"><img src="docs/bilder/readme/de/update.webp" alt="Ein Update im Zeitraffer: zwei Container auswählen, Snapshot, Update, Funktionscheck, fertig"></a>
 
 </div>
 

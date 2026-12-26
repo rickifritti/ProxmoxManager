@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ProxmoxManager</title>
-<meta name="description" content="Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause. Sie zeigt, ob alles läuft, und aktualisiert deine Container, mit Snapshot davor.">
+<meta name="description" content="A simple web interface for your Proxmox cluster at home. It shows whether everything is running and updates your containers, with a snapshot first.">
 <meta property="og:title" content="ProxmoxManager">
-<meta property="og:description" content="Zeigt, ob in deinem Proxmox zu Hause alles läuft, und aktualisiert deine Container, mit Snapshot davor.">
+<meta property="og:description" content="Shows whether everything is running in your Proxmox at home and updates your containers, with a snapshot first.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://rickifritti.github.io/ProxmoxManager/">
 <meta property="og:image" content="https://rickifritti.github.io/ProxmoxManager/vorschau.png">
@@ -14,196 +14,214 @@
 <meta name="theme-color" content="#f1f1f3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1b1b1c" media="(prefers-color-scheme: dark)">
 <link rel="canonical" href="https://rickifritti.github.io/ProxmoxManager/">
+<link rel="alternate" hreflang="en" href="https://rickifritti.github.io/ProxmoxManager/">
+<link rel="alternate" hreflang="de" href="https://rickifritti.github.io/ProxmoxManager/de/">
+<link rel="alternate" hreflang="x-default" href="https://rickifritti.github.io/ProxmoxManager/">
+<script>
+	/* Whoever comes here gets a page in their own language, unless they have chosen one. */
+	{
+		let chosen;
+		try {
+			chosen = localStorage.getItem('language');
+		} catch {
+			/* No storage */
+		}
+		const all = [...document.querySelectorAll('link[hreflang]')].map((link) => link.hreflang);
+		const wanted = [chosen, ...navigator.languages].map((language) => language?.split('-')[0]).find((language) => all.includes(language));
+		if (wanted && wanted !== 'en') location.replace(`${wanted}/${location.protocol === 'file:' ? 'index.html' : ''}${location.hash}`);
+	}
+</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="schrift/figtree.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<a class="skip" href="#inhalt">Zum Inhalt</a>
+<a class="skip" href="#content">Skip to content</a>
 
 <header class="band top">
 	<a class="name" href="#start"><img src="icon.svg" alt="" width="32" height="32">ProxmoxManager</a>
-	<nav aria-label="Seite">
-		<a href="#ausprobieren">Ausprobieren</a>
+	<nav aria-label="Page">
+		<a href="#try">Try it</a>
 		<a href="#updates">Updates</a>
-		<a href="#funktionen">Funktionen</a>
-		<a href="#technik">Technik</a>
-		<a href="#installieren">Installieren</a>
+		<a href="#features">Features</a>
+		<a href="#tech">How it works</a>
+		<a href="#install">Install</a>
 	</nav>
-	<a class="btn dark" href="https://github.com/rickifritti/ProxmoxManager"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>GitHub</a>
+	<a class="lang" href="de/" hreflang="de" lang="de">Deutsch</a>
+	<a class="btn dark" href="https://github.com/rickifritti/ProxmoxManager"><svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg><span>GitHub</span></a>
 </header>
 
-<main id="inhalt">
+<main id="content">
 <section class="band hero" id="start">
 	<div class="intro">
-		<h1>Eine einfache Oberfläche für dein Proxmox zu Hause</h1>
+		<h1>A simple interface for your Proxmox at home</h1>
 		<div>
 			<div class="row">
-				<a class="btn orange" href="#installieren">Installieren</a>
-				<a class="btn clear" href="#ausprobieren">Hier ausprobieren</a>
+				<a class="btn orange" href="#install">Install</a>
+				<a class="btn clear" href="#try">Try it here</a>
 			</div>
 			<ul class="facts">
-				<li><a class="version" href="https://github.com/rickifritti/ProxmoxManager/releases/latest">Neueste Version</a></li>
+				<li><a class="version" href="https://github.com/rickifritti/ProxmoxManager/releases/latest">Latest version</a></li>
 				<li>Open Source (MIT)</li>
-				<li>Für Proxmox VE 9</li>
+				<li>For Proxmox VE 9</li>
 			</ul>
 		</div>
 	</div>
 
-	<div class="try" id="ausprobieren">
+	<div class="try" id="try">
 		<div class="bar">
-			<div class="tasks" id="tasks" role="group" aria-label="Was möchtest du ausprobieren?"></div>
-			<button class="btn clear" id="theme" type="button">Dunkel</button>
+			<div class="tasks" id="tasks" role="group" aria-label="What would you like to try?"></div>
+			<button class="btn clear" id="theme" type="button">Dark</button>
 		</div>
-		<p class="unseen" id="hint" aria-live="polite">Klick dich durch die App.</p>
+		<p class="unseen" id="hint" aria-live="polite">Click through the app.</p>
 		<div class="stage">
 			<div class="mac" id="mac">
 				<div class="frame" aria-hidden="true"><i></i><i></i><i></i><span id="address">https://192.168.1.50</span></div>
-				<div class="screen"><img src="bilder/mac-hell/start.avif" width="1280" height="800" alt="Übersicht mit vier Problemen und den Karten der Dienste"></div>
+				<div class="screen"><img src="bilder/en/mac-hell/start.avif" width="1280" height="800" alt="Overview with four problems and the cards of the services"></div>
 			</div>
 			<div class="phone" id="phone">
-				<div class="glass"><div class="status" aria-hidden="true"><b>9:41</b><i></i><u></u></div><div class="screen"><img src="bilder/iphone-hell/start.avif" width="390" height="780" alt="Dieselbe Seite auf dem iPhone"></div></div>
+				<div class="glass"><div class="status" aria-hidden="true"><b>9:41</b><i></i><u></u></div><div class="screen"><img src="bilder/en/iphone-hell/start.avif" width="390" height="780" alt="The same page on the iPhone"></div></div>
 			</div>
 		</div>
-		<p class="small">Das sind echte Bilder der App mit erfundenen Daten. Hier wird nichts wirklich gestartet oder aktualisiert.</p>
+		<p class="small">These are real pictures of the app with made-up data. Nothing is really started or updated here.</p>
 	</div>
 </section>
 
 <section class="band flow" id="updates">
 	<div class="head">
-		<h2>Erst sichern, dann aktualisieren</h2>
-		<p>Die Container kommen nacheinander dran, nie zwei gleichzeitig. Geht dabei etwas schief, kommt der Stand von vorher zurück. Sieh dir beides an.</p>
+		<h2>First back up, then update</h2>
+		<p>The containers take turns, never two at once. If something goes wrong, the state from before comes back. Have a look at both.</p>
 	</div>
-	<div class="choice" role="group" aria-label="Wie geht das Update aus?">
-		<button type="button" data-end="good" aria-pressed="true">Alles klappt</button>
-		<button type="button" data-end="bad" aria-pressed="false">Etwas geht schief</button>
+	<div class="choice" role="group" aria-label="How does the update end?">
+		<button type="button" data-end="good" aria-pressed="true">All goes well</button>
+		<button type="button" data-end="bad" aria-pressed="false">Something goes wrong</button>
 	</div>
 	<p class="way" id="result" aria-live="polite"></p>
 	<div class="net run-net" id="run">
 		<p class="who" id="who"><b>Paperless</b><span></span></p>
 		<ol class="steps" id="steps">
-		<li><i></i><div><b>Prüfen</b><em></em><span>Gibt es eine neue Version, und ist genug Platz da? Ist der Speicher zu voll, startet kein Update.</span></div></li>
-		<li><i></i><div><b>Sichern</b><em></em><span>Ein Snapshot dauert nur Sekunden. Wo keiner geht, nimmst du ein Backup.</span></div></li>
-		<li><i></i><div><b>Update</b><em></em><span>Im Container läuft das Update. Du siehst jeden Schritt und das Protokoll live.</span></div></li>
-		<li><i></i><div><b>Funktionscheck</b><em></em><span>Läuft der Dienst wieder? Geplante Updates fragen ihn fünfmal hintereinander.</span></div></li>
+		<li><i></i><div><b>Check</b><em></em><span>Is there a new version, and is there enough space? If the storage is too full, no update starts.</span></div></li>
+		<li><i></i><div><b>Back up</b><em></em><span>A snapshot only takes seconds. Where none is possible, you use a backup.</span></div></li>
+		<li><i></i><div><b>Update</b><em></em><span>The update runs inside the container. You see every step and the log live.</span></div></li>
+		<li><i></i><div><b>Health check</b><em></em><span>Is the service running again? Scheduled updates ask it five times in a row.</span></div></li>
 		</ol>
 		<svg class="lines" id="loop" aria-hidden="true"></svg>
 	</div>
 </section>
 
-<section class="band more" id="funktionen">
+<section class="band more" id="features">
 	<div class="head">
-		<h2>Was noch drinsteckt</h2>
-		<p>Ein Klick auf ein Bild öffnet die Seite oben in der Vorschau.</p>
+		<h2>What else is inside</h2>
+		<p>Click a picture to open its page in the preview above.</p>
 	</div>
 	<div class="grid" id="grid"></div>
 </section>
 
-<section class="band tech" id="technik">
+<section class="band tech" id="tech">
 	<div class="head">
-		<h2>So hängt alles zusammen</h2>
-		<p>Auf deinen Geräten installierst du nichts, der Browser reicht. Wähle aus, was passieren soll, und sieh dir den Weg an.</p>
+		<h2>How it all works together</h2>
+		<p>You install nothing on your devices, the browser is enough. Choose what should happen and watch the way it takes.</p>
 	</div>
-	<div class="tasks cases" id="cases" role="group" aria-label="Welchen Weg möchtest du sehen?"></div>
-	<p class="way" id="way" aria-live="polite">Du öffnest die Adresse im Browser. ProxmoxManager fragt einen Host, und der kennt den ganzen Cluster. Ist er nicht erreichbar, ist der nächste dran.</p>
+	<div class="tasks cases" id="cases" role="group" aria-label="Which way would you like to see?"></div>
+	<p class="way" id="way" aria-live="polite">You open the address in your browser. ProxmoxManager asks one host, which knows the whole cluster. If it cannot be reached, the next one is asked.</p>
 	<div class="net" id="net">
 		<div class="web">
 			<p class="zone">Internet</p>
-			<div class="node" data-node="ntfy"><b>ntfy</b><span>Nachrichten</span></div>
-			<div class="node" data-node="github"><b>GitHub</b><span>Versionen</span></div>
-			<div class="node" data-node="osv"><b>OSV.dev</b><span>Lücken</span></div>
+			<div class="node" data-node="ntfy"><b>ntfy</b><span>Messages</span></div>
+			<div class="node" data-node="github"><b>GitHub</b><span>Versions</span></div>
+			<div class="node" data-node="osv"><b>OSV.dev</b><span>CVEs</span></div>
 		</div>
 		<div class="home">
-			<p class="zone">Dein Heimnetz</p>
+			<p class="zone">Your home network</p>
 			<div class="gear">
-				<div class="node" data-node="phone"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/></svg><b>Smartphone</b></div>
+				<div class="node" data-node="phone"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/></svg><b>Phone</b></div>
 				<div class="node" data-node="browser"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 9h20M6 6.5h.01M9 6.5h.01"/></svg><b>Browser</b></div>
 			</div>
-			<div class="node pm" data-node="pm"><img src="icon.svg" alt="" width="44" height="44"><h3>ProxmoxManager</h3><p>Ein kleiner Container auf einem deiner Hosts: 1&nbsp;Kern, 1&nbsp;GB RAM, 8&nbsp;GB Platte.</p></div>
+			<div class="node pm" data-node="pm"><img src="icon.svg" alt="" width="44" height="44"><h3>ProxmoxManager</h3><p>A small container on one of your hosts: 1&nbsp;core, 1&nbsp;GB RAM, 8&nbsp;GB disk.</p></div>
 			<div class="cluster">
 				<div class="pve">
 					<h3>pve-1</h3>
-					<div class="node" data-node="api1"><b>Proxmox-API</b><span>Port 8006</span></div>
+					<div class="node" data-node="api1"><b>Proxmox API</b><span>Port 8006</span></div>
 					<div class="node" data-node="helper1"><b>Update Agent</b><span>Port 8010</span></div>
-					<div class="node lxc" data-node="grafana"><b>Grafana</b><span>läuft</span></div>
-					<div class="node lxc" data-node="jellyfin"><b>Jellyfin</b><span>läuft</span></div>
+					<div class="node lxc" data-node="grafana"><b>Grafana</b><span>running</span></div>
+					<div class="node lxc" data-node="jellyfin"><b>Jellyfin</b><span>running</span></div>
 				</div>
 				<div class="pve">
 					<h3>pve-2</h3>
-					<div class="node" data-node="api2"><b>Proxmox-API</b><span>Port 8006</span></div>
+					<div class="node" data-node="api2"><b>Proxmox API</b><span>Port 8006</span></div>
 					<div class="node" data-node="helper2"><b>Update Agent</b><span>Port 8010</span></div>
-					<div class="node lxc" data-node="paperless"><b>Paperless</b><span>läuft</span></div>
-					<div class="node lxc" data-node="immich"><b>Immich</b><span>läuft</span></div>
+					<div class="node lxc" data-node="paperless"><b>Paperless</b><span>running</span></div>
+					<div class="node lxc" data-node="immich"><b>Immich</b><span>running</span></div>
 				</div>
 			</div>
 		</div>
 		<svg class="lines" id="lines" aria-hidden="true"></svg>
 	</div>
 	<ul class="safe">
-		<li><h3>Wenige Rechte</h3><p>Der API-Key darf lesen und Dienste schalten, sonst nichts. Er liegt im Container und gelangt nie in den Browser.</p></li>
-		<li><h3>Keine freien Befehle</h3><p>Der Agent läuft als root, kennt aber nur vier feste Aufträge rund um Updates und ihre Snapshots.</p></li>
-		<li><h3>Nur für die App</h3><p>Der Agent antwortet nur der IP von ProxmoxManager, nur mit Token und nur verschlüsselt.</p></li>
-		<li><h3>Deine Backups bleiben</h3><p>Gelöscht werden nur Snapshots, die der Agent selbst vor einem Update angelegt hat.</p></li>
+		<li><h3>Few rights</h3><p>The API key may read and switch services, nothing else. It stays in the container and never reaches the browser.</p></li>
+		<li><h3>No free commands</h3><p>The agent runs as root, but only knows four fixed jobs around updates and their snapshots.</p></li>
+		<li><h3>Only for the app</h3><p>The agent only answers the IP of ProxmoxManager, only with a token and only encrypted.</p></li>
+		<li><h3>Your backups stay</h3><p>Only snapshots that the agent itself created before an update are deleted.</p></li>
 	</ul>
 </section>
 
-<section class="band install" id="installieren">
+<section class="band install" id="install">
 	<div class="head">
-		<h2>In vier Schritten eingerichtet</h2>
-		<p>Du brauchst Proxmox VE 9 und einen Host mit Internet. ProxmoxManager läuft in einem eigenen kleinen Container.</p>
+		<h2>Set up in four steps</h2>
+		<p>You need Proxmox VE 9 and a host with internet access. ProxmoxManager runs in its own small container.</p>
 	</div>
 	<ol class="todo">
 		<li>
-			<h3>Installieren</h3>
-			<p>In Proxmox einen Host anklicken, „Shell“ öffnen und einfügen. Notiere dir das Passwort aus der Ausgabe, es wird nur einmal angezeigt.</p>
-			<div class="code"><pre tabindex="0" aria-label="Befehl zum Installieren"><code id="command">bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager</code></pre><button class="btn" id="copy" type="button">Kopieren</button></div>
+			<h3>Install</h3>
+			<p>In Proxmox, click a host, open “Shell” and paste this. Write down the password from the output, it is shown only once.</p>
+			<div class="code"><pre tabindex="0" aria-label="Command to install"><code id="command">bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager</code></pre><button class="btn" id="copy" type="button">Copy</button></div>
 		</li>
 		<li>
-			<h3>Netzwerk einstellen und starten</h3>
-			<p>Dem neuen Container <code>proxmoxmanager</code> eine freie IP geben und ihn starten.</p>
+			<h3>Set up the network and start</h3>
+			<p>Give the new container <code>proxmoxmanager</code> a free IP and start it.</p>
 		</li>
 		<li>
-			<h3>Anmelden</h3>
-			<p>Nach etwa einer Minute die IP im Browser öffnen. Der Name ist <code>admin</code>. Übersicht und Steuern gehen jetzt schon.</p>
+			<h3>Sign in</h3>
+			<p>After about a minute, open the IP in your browser. The name is <code>admin</code>. The overview and the controls already work now.</p>
 		</li>
 		<li>
-			<h3>Update Agent einrichten</h3>
-			<p>Er führt die Updates auf dem Host aus. Die App zeigt dir die fertigen Befehle zum Kopieren, für jeden Host im Cluster.</p>
+			<h3>Set up the Update Agent</h3>
+			<p>It runs the updates on the host. The app shows you the finished commands to copy, for every host in the cluster.</p>
 		</li>
 	</ol>
 	<div class="row">
-		<a class="btn orange" href="https://github.com/rickifritti/ProxmoxManager#einrichten">Ganze Anleitung lesen</a>
-		<a class="btn clear" href="https://github.com/rickifritti/ProxmoxManager/blob/main/deploy/install.sh">Skript vorher ansehen</a>
+		<a class="btn orange" href="https://github.com/rickifritti/ProxmoxManager#set-up">Read the full guide</a>
+		<a class="btn clear" href="https://github.com/rickifritti/ProxmoxManager/blob/main/deploy/install.sh">Read the script first</a>
 	</div>
 </section>
 
-<section class="band ask" id="fragen">
-	<h2>Gut zu wissen</h2>
+<section class="band ask" id="questions">
+	<h2>Good to know</h2>
 	<div>
 		<details open>
-			<summary>Was kann ProxmoxManager aktualisieren?</summary>
-			<p>Nur Container (LXC), keine VMs. <b>App-Updates</b> gehen bei Containern aus den <a href="https://community-scripts.org">Proxmox VE Community Scripts</a>. <b>OS-Updates</b> gehen bei allen Containern mit Debian oder Ubuntu.</p>
+			<summary>What can ProxmoxManager update?</summary>
+			<p>Only containers (LXC), no VMs. <b>App updates</b> work for containers from the <a href="https://community-scripts.org">Proxmox VE Community Scripts</a>. <b>OS updates</b> work for all containers with Debian or Ubuntu.</p>
 		</details>
 		<details>
-			<summary>Wie ausgereift ist das Projekt?</summary>
-			<p>ProxmoxManager ist auf einem echten Cluster mit zwei Hosts im Einsatz. Probiere Updates zuerst an einem unwichtigen Container.</p>
+			<summary>How mature is the project?</summary>
+			<p>ProxmoxManager is in use on a real cluster with two hosts. Try updates on an unimportant container first.</p>
 		</details>
 		<details>
-			<summary>Geht das auch mit mehreren Hosts?</summary>
-			<p>Ja. Im Cluster installierst du ProxmoxManager einmal, er kennt dann alle Hosts. Für Updates bekommt jeder Host den Update Agent. Hosts außerhalb des Clusters sieht er nicht.</p>
+			<summary>Does it work with several hosts?</summary>
+			<p>Yes. In a cluster you install ProxmoxManager once, and it knows all hosts. For updates, every host gets the Update Agent. It does not see hosts outside the cluster.</p>
 		</details>
 		<details>
-			<summary>Wie kommen die Nachrichten aufs iPhone?</summary>
-			<p>Über die kostenlose App <a href="https://ntfy.sh">ntfy</a>, ohne Konto. Am Router musst du nichts öffnen. Die Nachrichten laufen über den Server ntfy.sh, auf Wunsch ohne die Namen deiner Dienste. Am Anfang ist das aus.</p>
+			<summary>How do the messages get to my iPhone?</summary>
+			<p>Through the free app <a href="https://ntfy.sh">ntfy</a>, without an account. You do not have to open anything on your router. The messages go through the server ntfy.sh, without the names of your services if you like. This is off at first.</p>
 		</details>
 		<details>
-			<summary>Welche Daten verlassen mein Netz?</summary>
-			<p>Für den Versionsvergleich fragt die App bei GitHub und einigen Paketquellen nach und überträgt dabei nur die Namen der Projekte. Schaltest du die Profi-Ansicht ein, gehen Namen und Versionen der Pakete an <a href="https://osv.dev">OSV.dev</a>. Die Namen und Adressen deiner Container nicht.</p>
+			<summary>Which data leaves my network?</summary>
+			<p>To compare versions, the app asks GitHub and some package sources and only sends the names of the projects. If you turn on the expert view, names and versions of the packages go to <a href="https://osv.dev">OSV.dev</a>. The names and addresses of your containers do not.</p>
 		</details>
 		<details>
-			<summary>Wie halte ich ProxmoxManager selbst aktuell?</summary>
-			<p>Die App prüft einmal am Tag, ob es eine neue Version gibt, und zeigt sie auf der Startseite. Du liest, was neu ist, und startest das Update mit einem Klick. Von selbst installiert sich nichts.</p>
+			<summary>How do I keep ProxmoxManager itself up to date?</summary>
+			<p>The app checks once a day for a new version and shows it on the start page. You read what is new and start the update with one click. Nothing installs itself.</p>
 		</details>
 	</div>
 </section>
@@ -212,19 +230,20 @@
 <footer class="band">
 	<div>
 		<a class="name" href="#start"><img src="icon.svg" alt="" width="32" height="32">ProxmoxManager</a>
-		<p>Ein privates Projekt. Es gehört nicht zu Proxmox und wird nicht von Proxmox unterstützt. Proxmox ist eine Marke der Proxmox Server Solutions GmbH.</p>
+		<p>A private project. It is not part of Proxmox and not supported by Proxmox. Proxmox is a trademark of Proxmox Server Solutions GmbH.</p>
 	</div>
-	<nav aria-label="Mehr">
-		<a class="version" href="https://github.com/rickifritti/ProxmoxManager/releases/latest">Neueste Version</a>
-		<a href="https://github.com/rickifritti/ProxmoxManager/blob/main/CHANGELOG.md">Änderungen</a>
-		<a href="https://github.com/rickifritti/ProxmoxManager#mehr-dazu">Dokumentation</a>
-		<a href="https://github.com/rickifritti/ProxmoxManager/issues">Fehler melden</a>
-		<a href="https://github.com/rickifritti/ProxmoxManager">Quellcode</a>
-		<a href="https://github.com/rickifritti/ProxmoxManager/blob/main/LICENSE">MIT-Lizenz</a>
+	<nav aria-label="More">
+		<a class="version" href="https://github.com/rickifritti/ProxmoxManager/releases/latest">Latest version</a>
+		<a href="https://github.com/rickifritti/ProxmoxManager/blob/main/CHANGELOG.md">Changes</a>
+		<a href="https://github.com/rickifritti/ProxmoxManager#read-more">Documentation</a>
+		<a href="https://github.com/rickifritti/ProxmoxManager/issues">Report a problem</a>
+		<a href="https://github.com/rickifritti/ProxmoxManager">Source code</a>
+		<a href="https://github.com/rickifritti/ProxmoxManager/blob/main/LICENSE">MIT license</a>
 	</nav>
 </footer>
 
-<script src="screens.js"></script>
+<script src="screens/en.js"></script>
+<script src="texts/en.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

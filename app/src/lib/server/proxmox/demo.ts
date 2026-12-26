@@ -137,9 +137,11 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 		past(147, 6, 'pve-1', 'vzreboot', '104')
 	];
 
+	/** At two in the morning. A job that ran past midnight would be spread over two days. */
+	const lastNight = new Date((start - 4 * 3600) * 1000).setHours(2, 0, 0, 0) / 1000;
 	/** The backup job of one night on one host, with a log like the one of vzdump. */
 	function nightly(node: string, night: number, scenario: DemoScenario): DemoTask {
-		const startedAt = start - (14 + 24 * night) * 3600;
+		const startedAt = lastNight - night * 24 * 3600;
 		const problems = scenario === 'problems';
 		const lines = ['INFO: starting new backup job: vzdump --all 1 --storage backup-nas --mode snapshot'];
 		let at = startedAt;

@@ -2,69 +2,51 @@
 	const $ = (id) => document.getElementById(id);
 	const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 	const night = matchMedia('(prefers-color-scheme: dark)');
+	/* This file serves every language. TEXTS and SCREENS come from the files of the page's own language. */
+	const base = new URL('.', document.currentScript.src).href;
+	const pictures = `${base}bilder/${document.documentElement.lang}`;
 
 	/* Preview: pictures of the demo, the places to click come from screens.js */
-	const names = {
-		start: 'Übersicht mit vier Problemen', gestartet: 'Übersicht, Paperless startet', suche: 'Suche mit dem Treffer „Jellyfin neu starten“',
-		'dienst-103': 'Seite von Vaultwarden', 'dienst-104': 'Seite von Jellyfin', 'dienst-201': 'Seite von Paperless', 'dienst-202': 'Seite von Immich',
-		backups: 'Backups aller Dienste', aufgaben: 'Aufgaben', speicher: 'Speicher mit Prognose', netzwerk: 'Netzwerk mit allen IPs',
-		einstellungen: 'Einstellungen', helfer: 'Update Agent', push: 'Benachrichtigungen einrichten', zeitplaene: 'Zeitplan mit Verlauf',
-		os: 'OS-Updates', luecken: 'OS-Updates mit den Sicherheitslücken von Grafana', updates: 'Updates für fünf Apps',
-		'gewaehlt-1': 'Mealie ist angehakt', gewaehlt: 'Mealie und Immich sind angehakt', fertig: 'Zwei Apps sind aktualisiert'
-	};
-	const runs = Object.keys(SCREENS['mac-hell']).filter((id) => id.startsWith('lauf-')).length;
+	const runs = Math.min(...Object.values(SCREENS).map((screens) => Object.keys(screens).filter((id) => id.startsWith('lauf-')).length));
 	const paths = {
 		'/': () => (started ? 'gestartet' : 'start'), '/updates': 'updates', '/updates?art=os': 'os', '/zeitplaene': 'zeitplaene', '/backups': 'backups',
 		'/aufgaben': 'aufgaben', '/speicher': 'speicher', '/netzwerk': 'netzwerk', '/einstellungen': 'einstellungen',
 		'/einstellungen/update-agent': 'helfer', '/einstellungen/benachrichtigungen': 'push',
 		'/dienst/103': 'dienst-103', '/dienst/104': 'dienst-104', '/dienst/201': () => (started ? null : 'dienst-201'), '/dienst/202': 'dienst-202'
 	};
-	/* Buttons without an address: [on which screen, label, where to] */
+	/* Buttons without an address: [on which screen, key from app/scripts/website-shots.mjs, where to] */
 	const buttons = [
-		[/./, /^Suchen$/, 'suche'],
-		[/^suche$/, /^Schließen$/, () => before],
-		[/^suche$/, /^Jellyfin neu/, 'dienst-104'],
-		[/^start$/, /^Paperless starten$/, 'gestartet'],
-		[/^dienst-201$/, /^Starten$/, 'gestartet'],
-		[/^(updates|fertig)$/, /^Mealie 203/, 'gewaehlt-1'],
-		[/^gewaehlt-1$/, /^Mealie 203/, 'updates'],
-		[/^gewaehlt-1$/, /^Immich 202/, 'gewaehlt'],
-		[/^gewaehlt$/, /^Immich 202/, 'gewaehlt-1'],
-		[/^gewaehlt$/, /^Jetzt aktualisieren$/, 'lauf-1'],
-		[/^os$/, /^Grafana: Pakete/, 'luecken'],
-		[/^luecken$/, /^Grafana: Pakete/, 'os'],
-		[/^einstellungen$/, /^Hell$/, () => (setTheme('hell'), 'einstellungen')],
-		[/^einstellungen$/, /^Dunkel, Orange$/, () => (setTheme('dunkel'), 'einstellungen')]
+		[/./, 'search', 'suche'],
+		[/^suche$/, 'close', () => before],
+		[/^suche$/, 'rebootJellyfin', 'dienst-104'],
+		[/^start$/, 'startPaperless', 'gestartet'],
+		[/^dienst-201$/, 'start', 'gestartet'],
+		[/^(updates|fertig)$/, 'mealie', 'gewaehlt-1'],
+		[/^gewaehlt-1$/, 'mealie', 'updates'],
+		[/^gewaehlt-1$/, 'immich', 'gewaehlt'],
+		[/^gewaehlt$/, 'immich', 'gewaehlt-1'],
+		[/^gewaehlt$/, 'updateNow', 'lauf-1'],
+		[/^os$/, 'holes', 'luecken'],
+		[/^luecken$/, 'holes', 'os'],
+		[/^einstellungen$/, 'light', () => (setTheme('hell'), 'einstellungen')],
+		[/^einstellungen$/, 'dark', () => (setTheme('dunkel'), 'einstellungen')]
 	];
-	/* Guided ways: screen, what to click there (orange frame), what screen readers say */
-	const tasks = [
-		['Apps aktualisieren', [
-			['start', /^Updates$/, 'Öffne „Updates“.'],
-			['updates', /^Mealie 203/, 'Hake Mealie an.'],
-			['gewaehlt-1', /^Immich 202/, 'Jetzt noch Immich. Du siehst, wie vorher gesichert wird.'],
-			['gewaehlt', /^Jetzt aktualisieren/, 'Klick auf „Jetzt aktualisieren“.'],
-			['lauf', null, 'Das Update läuft: prüfen, sichern, aktualisieren, Funktionscheck.'],
-			['fertig', null, 'Fertig, beide Apps sind aktuell. Schau dich gern weiter um.']]],
-		['Dienst starten', [
-			['start', /^Paperless starten$/, 'Paperless ist ausgefallen. Klick auf „Starten“.'],
-			['gestartet', null, 'Paperless startet, ein Problem weniger.']]],
-		['Sicherheitslücken ansehen', [
-			['updates', /^OS · /, 'Öffne den Reiter „OS“.'],
-			['os', /^Grafana: Pakete/, 'Klapp bei Grafana die Lücken auf.'],
-			['luecken', null, 'Jede Lücke mit Score. Eine davon wird schon ausgenutzt.']]],
-		['Zeitplan mit Verlauf', [
-			['start', /^Zeitpläne$/, 'Öffne „Zeitpläne“.'],
-			['zeitplaene', null, 'Jeder Punkt ist ein Lauf: Grün hat geklappt, das rote Kreuz ist fehlgeschlagen.']]],
-		['Push aufs iPhone', [
-			['start', /^Einstellungen$/, 'Öffne oben rechts die Einstellungen.'],
-			['einstellungen', /^Benachrichtigungen/, 'Öffne „Benachrichtigungen“.'],
-			['push', null, 'Drei Schritte, dann kommen die Nachrichten an.']]]
-	];
+	/* Guided ways: screen, what to click there (orange frame). TEXTS has a sentence for each. */
+	const tasks = Object.entries({
+		update: [['start', 'updates'], ['updates', 'mealie'], ['gewaehlt-1', 'immich'], ['gewaehlt', 'updateNow'], ['lauf'], ['fertig']],
+		start: [['start', 'startPaperless'], ['gestartet']],
+		holes: [['updates', 'os'], ['os', 'holes'], ['luecken']],
+		schedule: [['start', 'schedules'], ['zeitplaene']],
+		push: [['start', 'settings'], ['einstellungen', 'notifications'], ['push']]
+	}).map(([name, steps]) => {
+		const [title, ...hints] = TEXTS.tasks[name];
+		return [title, steps.map(([at, key], i) => [at, key, hints[i]])];
+	});
 
 	const views = [['mac', $('mac').querySelector('.screen')], ['iphone', $('phone').querySelector('.screen')]];
 	let screen = 'start', before = 'start', started = false, theme = 'hell', task = 0, timer = 0, turn = 0;
 
-	const file = (device, id) => `bilder/${device}-${theme}/${id}.avif`;
+	const file = (device, id) => `${pictures}/${device}-${theme}/${id}.avif`;
 	/* What the address bar of the Mac shows */
 	const address = (id) => {
 		if (id === 'suche') return address(before);
@@ -75,7 +57,7 @@
 	};
 	const resolve = (value) => (typeof value === 'function' ? value() : value);
 	/* Looks up where a place leads, without following it: a function may change something */
-	const leads = (id, [label, href]) => (href ? paths[href.split('#')[0]] : buttons.find(([on, text]) => on.test(id) && text.test(label))?.[2]);
+	const leads = (id, [, href, , , , , key]) => (href ? paths[href.split('#')[0]] : buttons.find(([on, wanted]) => on.test(id) && wanted === key)?.[2]);
 
 	async function show(id) {
 		const mine = ++turn;
@@ -88,13 +70,13 @@
 		if (mine !== turn) return;
 
 		const step = tasks[task]?.[1].find(([at]) => at === id || (at === 'lauf' && id.startsWith('lauf-')));
-		$('hint').textContent = step ? step[2] : 'Du bist frei unterwegs.';
-		$('ausprobieren').dataset.screen = id;
+		$('hint').textContent = step ? step[2] : TEXTS.free;
+		$('try').dataset.screen = id;
 		$('address').textContent = `https://192.168.1.50${address(id)}`;
 		visible.forEach(([device, box], index) => {
 			const img = box.querySelector('img');
 			box.querySelector('.old')?.remove();
-			if (!calm && img.getAttribute('src') !== file(device, id)) {
+			if (!calm && img.src !== file(device, id)) {
 				/* The last picture fades out above the new one */
 				const old = img.cloneNode();
 				old.className = 'old';
@@ -103,7 +85,7 @@
 				img.after(old);
 			}
 			img.src = file(device, id);
-			img.alt = names[id] ?? 'Das Update läuft';
+			img.alt = TEXTS.names[id] ?? TEXTS.names.lauf;
 			const had = box.contains(document.activeElement);
 			box.querySelectorAll('.spot').forEach((spot) => spot.remove());
 			let marked = false;
@@ -116,7 +98,7 @@
 				spot.setAttribute('aria-label', place[0]);
 				if (index > 0) spot.tabIndex = -1; // The same page a second time
 				['left', 'top', 'width', 'height'].forEach((side, i) => (spot.style[side] = `${place[i + 2]}%`));
-				if (step?.[1]?.test(place[0]) && !marked) {
+				if (step?.[1] && step[1] === place[6] && !marked) {
 					marked = true;
 					spot.classList.add('next');
 				}
@@ -140,9 +122,10 @@
 
 	function setTheme(to) {
 		theme = to;
-		$('ausprobieren').dataset.app = to;
-		$('theme').textContent = to === 'hell' ? 'Dunkel' : 'Hell';
-		$('theme').setAttribute('aria-label', `App ${to === 'hell' ? 'dunkel' : 'hell'} zeigen`);
+		$('try').dataset.app = to;
+		const [label, long] = TEXTS.theme[to === 'hell' ? 'dunkel' : 'hell'];
+		$('theme').textContent = label;
+		$('theme').setAttribute('aria-label', long);
 	}
 
 	function choose(index) {
@@ -205,29 +188,22 @@
 		bad: 'M6 6l12 12M18 6L6 18',
 		back: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3'
 	};
-	const [checked, saved, updated] = [['done', 'Neue Version gefunden'], ['done', 'Snapshot liegt bereit'], ['done', 'Neue Version installiert']];
+	const { run: say, service } = TEXTS;
+	const [checked, saved, updated] = [['done', say.checked], ['done', say.saved], ['done', say.updated]];
 	const [green, amber, red] = ['#3fcf7a', '#ffb14a', '#ff6b66'];
 	const moments = [
-		[[['now', 'Wird geprüft …']], '2.20.1 läuft', green],
-		[[checked, ['now', 'Snapshot wird angelegt …']], '2.20.1 läuft', green],
-		[[checked, saved, ['now', 'Wird aktualisiert …']], 'wird aktualisiert', amber],
-		[[checked, saved, updated, ['now', 'Antwortet der Dienst?']], 'startet', amber]
+		[[['now', say.checking]], service.old, green],
+		[[checked, ['now', say.saving]], service.old, green],
+		[[checked, saved, ['now', say.updating]], service.updating, amber],
+		[[checked, saved, updated, ['now', say.asking]], service.starting, amber]
 	];
 	const ends = {
-		good: {
-			text: 'Der Dienst antwortet, das Update ist fertig. Den Snapshot behält ProxmoxManager noch 7 Tage.',
-			more: 'Fällt dir später etwas auf, rollst du mit einem Klick zurück.',
-			moments: [[[checked, saved, updated, ['done', 'Dienst antwortet']], '2.20.3 läuft', green]]
-		},
-		bad: {
-			text: 'Der Dienst antwortet nicht. ProxmoxManager holt den Snapshot zurück, und du bekommst Bescheid.',
-			more: 'Von selbst geht das bei geplanten App-Updates mit Snapshot, wenn du es im Zeitplan einschaltest. Nach einem Update von Hand reicht ein Klick.',
-			moments: [
-				[[checked, saved, updated, ['bad', 'Keine Antwort']], 'antwortet nicht', red],
-				[[checked, ['now', 'Snapshot wird zurückgeholt …'], ['undone', 'Wird rückgängig gemacht …'], ['bad', 'Keine Antwort']], 'wird zurückgeholt', amber, true],
-				[[checked, ['back', 'Snapshot zurückgeholt'], ['undone', 'Rückgängig gemacht'], ['bad', 'Keine Antwort']], '2.20.1 läuft wieder', green, true]
-			]
-		}
+		good: [[[checked, saved, updated, ['done', say.answers]], service.fresh, green]],
+		bad: [
+			[[checked, saved, updated, ['bad', say.silent]], service.silent, red],
+			[[checked, ['now', say.restoring], ['undone', say.undoing], ['bad', say.silent]], service.restoring, amber, true],
+			[[checked, ['back', say.restored], ['undone', say.undone], ['bad', say.silent]], service.back, green, true]
+		]
 	};
 	const steps = [...$('steps').children];
 	let play = 0, moment;
@@ -254,7 +230,7 @@
 		const [x, y] = way[3];
 		const tip = down ? `M${x + 9} ${y - 8}L${x} ${y}L${x + 9} ${y + 8}` : `M${x - 8} ${y + 9}L${x} ${y}L${x + 8} ${y + 9}`;
 		const back = returns ? [path(line(way), 'glow'), path(line(way), 'hot'), path(tip, 'hot')] : [path(line(way), 'link'), path(tip)];
-		const word = draft('text', returns ? 'loud' : '', returns ? 'Zurück auf den Snapshot' : 'Falls etwas schiefgeht');
+		const word = draft('text', returns ? 'loud' : '', returns ? say.wayBack : say.way);
 		[['x', (safe.x + check.x + check.w) / 2], ['y', check.y + check.h + 64], ['text-anchor', 'middle']].forEach(([name, value]) => word.setAttribute(name, value));
 		$('loop').replaceChildren(...between, ...back, ...(down ? [] : [word]));
 		if (returns) $('loop').append(...light([path(line(way), 'run')]));
@@ -278,8 +254,9 @@
 	}
 	function tell(end) {
 		const more = document.createElement('small');
-		more.textContent = ends[end].more;
-		$('result').replaceChildren(ends[end].text, more);
+		const [text, later] = TEXTS.ends[end];
+		more.textContent = later;
+		$('result').replaceChildren(text, more);
 		document.querySelectorAll('.choice button').forEach((button) => button.setAttribute('aria-pressed', button.dataset.end === end));
 	}
 	document.querySelectorAll('.choice button').forEach((button) => {
@@ -287,7 +264,7 @@
 			clearInterval(play);
 			const end = button.dataset.end;
 			tell(end);
-			const film = [...moments, ...ends[end].moments];
+			const film = [...moments, ...ends[end]];
 			if (calm) return showMoment(film.at(-1));
 			showMoment(film.shift());
 			play = setInterval(() => {
@@ -297,17 +274,20 @@
 		};
 	});
 	tell('good');
-	showMoment(ends.good.moments[0]);
+	showMoment(ends.good[0]);
 	new ResizeObserver(drawRun).observe($('run'));
 
-	/* How it works together: [button, text, ways (see "routes"), nodes that light up, state of a service] */
-	const cases = [
-		['Nachsehen', 'Du öffnest die Adresse im Browser. ProxmoxManager fragt einen Host, und der kennt den ganzen Cluster. Ist er nicht erreichbar, ist der nächste dran.', ['look'], 'browser pm api1 api2'],
-		['Starten', 'Du startest Grafana auf dem Smartphone. ProxmoxManager gibt das an die Proxmox-API weiter, und die startet den Container.', ['start'], 'phone pm api1 grafana', ['grafana', 'busy', 'startet']],
-		['Aktualisieren', 'Das macht der Update Agent auf dem Host, auf dem der Container liegt. Er sichert Immich zuerst, dann läuft das Update im Container.', ['update'], 'browser pm helper2 immich', ['immich', 'busy', 'Update']],
-		['Nachricht', 'Jellyfin fällt aus. ProxmoxManager erfährt das von der Proxmox-API und meldet es über ntfy auf dein Smartphone, auch unterwegs. Am Router musst du nichts öffnen.', ['push'], 'jellyfin api1 pm ntfy phone', ['jellyfin', 'down', 'aus']],
-		['Neue Versionen', 'Danach schaut ProxmoxManager bei GitHub und einigen Paketquellen. Schaltest du die Profi-Ansicht ein, fragt er OSV.dev nach Sicherheitslücken.', ['github', 'osv'], 'pm github osv']
-	];
+	/* How it works together: [ways (see "routes"), nodes that light up, a service and its state] */
+	const cases = Object.entries({
+		look: [['look'], 'browser pm api1 api2'],
+		start: [['start'], 'phone pm api1 grafana', ['grafana', 'busy']],
+		update: [['update'], 'browser pm helper2 immich', ['immich', 'busy']],
+		push: [['push'], 'jellyfin api1 pm ntfy phone', ['jellyfin', 'down']],
+		versions: [['github', 'osv'], 'pm github osv']
+	}).map(([name, [ways, on, state = []]]) => {
+		const [title, text, word] = TEXTS.cases[name];
+		return [title, text, ways, on, [...state, word]];
+	});
 	const net = $('net');
 	const nodes = Object.fromEntries([...net.querySelectorAll('[data-node]')].map((node) => [node.dataset.node, node]));
 	let current = 0;
@@ -388,12 +368,12 @@
 		$('way').textContent = text;
 		[...$('cases').children].forEach((button, i) => button.setAttribute('aria-pressed', i === index));
 		Object.entries(nodes).forEach(([name, node]) => {
-			const [mine, look, word] = state?.[0] === name ? state : [];
+			const [mine, look, word] = state[0] === name ? state : [];
 			node.classList.toggle('on', on.split(' ').includes(name));
 			if (!node.classList.contains('lxc')) return;
 			node.classList.toggle('busy', Boolean(mine) && look === 'busy');
 			node.classList.toggle('down', Boolean(mine) && look === 'down');
-			node.querySelector('span').textContent = word ?? 'läuft';
+			node.querySelector('span').textContent = word ?? TEXTS.running;
 		});
 		draw();
 	}
@@ -409,16 +389,16 @@
 	new ResizeObserver(draw).observe(net);
 	document.fonts.ready.then(draw);
 
-	/* Features: [screen, title, text, colour, pictures, pictures on a phone if others fit better].
-	   A picture is 'phone' (the iPhone with this screen) or a part of a screen: [device, left, top, width, height in percent] */
+	/* Features: [screen, colour, pictures, pictures on a phone if others fit better].
+	   A picture is 'phone' (the iPhone with this screen) or a card on it: [device, which one in "cuts" of screens/*.js] */
 	const features = [
-		['zeitplaene', 'Zeitpläne mit Verlauf', 'Täglich, wöchentlich oder monatlich. Die Zeitachse zeigt jeden Lauf und den nächsten Termin.', 'green wide', [['mac', 6.95, 23.75, 86.1, 59.6]], [['iphone', 4.4, 22.3, 91.2, 70]]],
-		['backups', 'Backup-Ampel', 'Was fehlgeschlagen oder zu alt ist, steht oben.', 'plain', ['phone']],
-		['suche', 'Suche, die auch handelt', '„jelly neu“ eintippen, Enter, Jellyfin startet neu.', 'plain', ['phone']],
-		['luecken', 'Sicherheitslücken im Blick', 'Die Profi-Ansicht zeigt, welche Lücken ein OS-Update schließt und welche schon ausgenutzt werden.', 'red wide', [['mac', 7, 39.7, 59, 60.3]], [['iphone', 4.4, 9.9, 91.2, 82.3]]],
-		['speicher', 'Speicher mit Prognose', 'Du siehst, wann ein Speicher voll sein wird.', 'amber', [['iphone', 4.4, 18.1, 91.2, 21.7], ['iphone', 4.4, 49.1, 91.2, 31.9]]],
-		['netzwerk', 'Alle IPs auf einer Seite', 'Doppelt vergebene fallen sofort auf.', 'plain', [['iphone', 4.4, 30.1, 91.2, 14.9], ['iphone', 4.4, 48, 91.2, 44.3]]],
-		['push', 'Nachricht aufs iPhone', 'Wenn ein Dienst ausfällt oder ein Backup fehlschlägt.', 'solid', ['phone']]
+		['zeitplaene', 'green wide', [['mac', 0]], [['iphone', 0]]],
+		['backups', 'plain', ['phone']],
+		['suche', 'plain', ['phone']],
+		['luecken', 'red wide', [['mac', 0]], [['iphone', 0]]],
+		['speicher', 'amber', [['iphone', 0], ['iphone', 1]]],
+		['netzwerk', 'plain', [['iphone', 0], ['iphone', 1]]],
+		['push', 'solid', ['phone']]
 	];
 	const sizes = { mac: [1280, 800], iphone: [390, 780] };
 	const make = (tag, className, ...inside) => {
@@ -428,12 +408,14 @@
 		return element;
 	};
 	function picture(id, part) {
-		const [device, x, y, width, height] = part === 'phone' ? ['iphone', 0, 0, 100, 100] : part;
+		const look = night.matches ? 'dunkel' : 'hell';
+		const device = part === 'phone' ? 'iphone' : part[0];
+		const [x, y, width, height] = part === 'phone' ? [0, 0, 100, 100] : SCREENS[`${device}-${look}`].cuts[id][part[1]];
 		const img = make('img', '');
 		img.alt = '';
 		img.loading = 'lazy';
 		[img.width, img.height] = sizes[device];
-		img.src = `bilder/${device}-${night.matches ? 'dunkel' : 'hell'}/${id}.avif`;
+		img.src = `${pictures}/${device}-${look}/${id}.avif`;
 		if (part === 'phone') {
 			const status = make('span', 'status', make('b', '', '9:41'), make('i', ''), make('u', ''));
 			return make('span', 'phone', make('span', 'glass', status, make('span', 'screen', img)));
@@ -445,7 +427,8 @@
 		img.style.cssText = `width:${10000 / width}%;left:${(-x / width) * 100}%;top:${(-y / height) * 100}%`;
 		return box;
 	}
-	for (const [id, title, text, look, parts, small] of features) {
+	for (const [id, look, parts, small] of features) {
+		const [title, text] = TEXTS.features[id];
 		const button = make('button', look, make('span', 'text', make('b', '', title), make('span', '', text)));
 		button.type = 'button';
 		button.dataset.screen = id;
@@ -456,7 +439,7 @@
 			choose(-1);
 			if (id === 'suche') screen = 'start';
 			show(id);
-			$('ausprobieren').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+			$('try').scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
 		};
 		$('grid').append(button);
 	}
@@ -465,12 +448,12 @@
 		const text = $('command').textContent;
 		try {
 			await navigator.clipboard.writeText(text);
-			$('copy').textContent = 'Kopiert';
+			$('copy').textContent = TEXTS.copy.done;
 		} catch {
 			getSelection().selectAllChildren($('command'));
-			$('copy').textContent = 'Markiert';
+			$('copy').textContent = TEXTS.copy.marked;
 		}
-		setTimeout(() => ($('copy').textContent = 'Kopieren'), 2000);
+		setTimeout(() => ($('copy').textContent = TEXTS.copy.now), 2000);
 	};
 
 	/* The menu shows where you are */
@@ -485,7 +468,19 @@
 	addEventListener('scroll', mark, { passive: true });
 	mark();
 
-	/* Without an answer the link simply says "Neueste Version" */
+	/* The other languages. Whoever chooses one keeps it, see the head of the first page. */
+	document.querySelectorAll('a[hreflang]').forEach((link) => {
+		if (location.protocol === 'file:') link.href += 'index.html';
+		link.onclick = () => {
+			try {
+				localStorage.setItem('language', link.hreflang);
+			} catch {
+				/* Without storage, the browser decides again next time. */
+			}
+		};
+	});
+
+	/* Without an answer the link simply says "latest version" */
 	fetch('https://api.github.com/repos/rickifritti/ProxmoxManager/releases/latest')
 		.then((answer) => (answer.ok ? answer.json() : null))
 		.then((release) => {

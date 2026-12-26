@@ -116,7 +116,7 @@ When there is a new version, the start page tells you. “Update now” shows wh
 
 ## Read more
 
-The guides and the demo page are only in German so far. The app itself speaks English.
+The guides are only in German so far. The app itself speaks English.
 
 | Page | Content |
 |---|---|
