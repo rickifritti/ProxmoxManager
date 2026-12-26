@@ -206,7 +206,7 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 - GitHub Actions sind auf einen genauen Commit festgelegt. Für eine neue Version den Commit und die Zahl dahinter ändern
 - Die Dateien eines Releases lassen sich nicht mehr austauschen. Stimmt etwas nicht, braucht es eine neue Version
 
-Noch am echten Proxmox zu prüfen: Update per Klick, Agent auf beiden Hosts, Anmeldungen im Log.
+Am echten Proxmox geprüft (26.12.2026): Update per Klick, Agent auf beiden Hosts, Anmeldungen im Log, Updates der Dienste.
 
 ### Neues Design (seit v1.2.0)
 
