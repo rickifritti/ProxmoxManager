@@ -8,11 +8,55 @@ import { basename, join } from 'node:path';
 import process from 'node:process';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { texts } from './texts.mjs';
 
 const ASSET = 'proxmoxmanager-linux-amd64.tar.gz';
 const DB_FILES = ['app.db', 'app.db-wal', 'app.db-shm'];
 /** @param {string} version */
 const parse = (version) => /^v?(\d+)\.(\d+)\.(\d+)$/.exec(version)?.slice(1).map(Number) ?? null;
+
+/**
+ * A problem that the update names itself. `kept` is how the app remembers texts, see app/src/lib/i18n/kept.ts.
+ * @typedef {string | { text: string[], values: Kept[] }} Kept
+ */
+class Problem extends Error {
+	/**
+	 * @param {keyof typeof texts.en.problems} key
+	 * @param {Kept[]} values
+	 */
+	constructor(key, ...values) {
+		const kept = { text: ['version', 'container', key], values };
+		super(explain(kept, 'en'));
+		this.kept = kept;
+	}
+}
+/**
+ * Everything else, such as what a command says, stays as it is.
+ * @param {unknown} error
+ * @returns {Kept}
+ */
+const toKept = (error) => (error instanceof Problem ? error.kept : error instanceof Error ? error.message : String(error));
+/**
+ * @param {Kept} kept
+ * @param {string} language
+ * @returns {string}
+ */
+export function explain(kept, language) {
+	if (typeof kept === 'string') return kept;
+	const problems = /** @type {Record<string, string | ((...values: string[]) => string)>} */ (wordsOf(language).problems);
+	const text = problems[kept.text.at(-1) ?? ''] ?? '';
+	return typeof text === 'string' ? text : text(...kept.values.map((value) => explain(value, language)));
+}
+/** @param {string} language */
+const wordsOf = (language) => (Object.hasOwn(texts, language) ? texts[/** @type {keyof typeof texts} */ (language)] : texts.en);
+/**
+ * Chosen at the installation. Up to v1.0.0 there was only German, and nothing was written down.
+ * @param {string} conf
+ */
+function chosenLanguage(conf) {
+	const file = join(conf, 'language');
+	return existsSync(file) ? readFileSync(file, 'utf8').trim() : 'de';
+}
 
 /**
  * True if a is newer than b
@@ -21,7 +65,7 @@ const parse = (version) => /^v?(\d+)\.(\d+)\.(\d+)$/.exec(version)?.slice(1).map
  */
 export function isNewer(a, b) {
 	const [x, y] = [parse(a), parse(b)];
-	if (!x || !y) throw new Error(`Unbekannte Version: ${x ? b : a}`);
+	if (!x || !y) throw new Problem('unknownVersion', x ? b : a);
 	const at = x.findIndex((part, index) => part !== y[index]);
 	return at >= 0 && Number(x[at]) > Number(y[at]);
 }
@@ -46,9 +90,9 @@ const defaults = {
 				const request = get({ host: '127.0.0.1', port, path: '/login', ca, agent: false, timeout: 5_000 }, (response) => {
 					response.resume();
 					if (response.statusCode === 200) resolve();
-					else reject(new Error(`Antwort ${response.statusCode}`));
+					else reject(new Problem('answer', String(response.statusCode)));
 				});
-				request.on('timeout', () => request.destroy(new Error('keine Antwort')));
+				request.on('timeout', () => request.destroy(new Problem('noAnswer')));
 				request.on('error', reject);
 			}));
 		for (let tries = 1; ; tries++) {
@@ -64,7 +108,7 @@ const defaults = {
 	say: (text) => console.log(text),
 	/**
 	 * Tells the app how far it is.
-	 * @type {(state: 'running' | 'done' | 'failed', change: { step?: string, to?: string, message?: string }) => void}
+	 * @type {(state: 'running' | 'done' | 'failed', change: { step?: string, to?: string, message?: Kept }) => void}
 	 */
 	report: () => {}
 };
@@ -87,9 +131,9 @@ export function reportTo(file) {
 /** @param {string} url */
 async function load(url) {
 	const response = await fetch(url, { headers: { 'user-agent': 'proxmoxmanager-update' }, signal: AbortSignal.timeout(300_000) });
-	if (response.status === 404) throw new Error('Auf GitHub gibt es kein passendes Release, oder das Projekt ist nicht öffentlich.');
-	if (response.status === 403 || response.status === 429) throw new Error('GitHub lässt gerade keine weiteren Anfragen zu. Versuche es in einer Stunde noch einmal.');
-	if (!response.ok || !response.body) throw new Error(`GitHub antwortet mit ${response.status}.`);
+	if (response.status === 404) throw new Problem('noRelease');
+	if (response.status === 403 || response.status === 429) throw new Problem('limit');
+	if (!response.ok || !response.body) throw new Problem('github', String(response.status));
 	return { response, body: response.body };
 }
 
@@ -119,6 +163,7 @@ async function download(url, target) {
  */
 export async function update(options = {}) {
 	const { base, conf, data, api, web, run, healthy, say, report } = { ...defaults, ...options };
+	const words = wordsOf(chosenLanguage(conf));
 	const releases = join(base, 'releases');
 	const current = join(base, 'current');
 	/** @param {string} file */
@@ -126,18 +171,18 @@ export async function update(options = {}) {
 	report('running', { step: 'download' });
 	const oldVersion = read(join(current, 'VERSION'));
 	const repo = read(join(conf, 'repo'));
-	if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repo)) throw new Error(`${conf}/repo ist ungültig.`);
+	if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repo)) throw new Problem('repo', conf);
 
 	const { tag_name: tag } = await (await load(`${api}/repos/${repo}/releases/latest`)).response.json();
 	const version = parse(String(tag))?.join('.');
-	if (!version) throw new Error(`Das neueste Release hat keine gültige Version: ${tag}`);
+	if (!version) throw new Problem('tag', String(tag));
 	if (!isNewer(version, oldVersion)) {
-		say(`ProxmoxManager ist aktuell (${oldVersion}).`);
+		say(words.current(oldVersion));
 		report('done', { to: oldVersion });
 		return oldVersion;
 	}
 
-	say(`Update von ${oldVersion} auf ${version}`);
+	say(words.updating(oldVersion, version));
 	report('running', { to: version });
 	mkdirSync(releases, { recursive: true });
 	const staging = join(releases, '.neu');
@@ -146,17 +191,17 @@ export async function update(options = {}) {
 	rmSync(staging, { recursive: true, force: true });
 	mkdirSync(staging);
 	try {
-		say('Herunterladen und prüfen …');
+		say(words.download);
 		const url = `${web}/${repo}/releases/download/${tag}/${ASSET}`;
 		const archive = join(releases, '.paket.tar.gz');
 		try {
 			const expected = (await (await load(`${url}.sha256`)).response.text()).trim().split(/\s+/)[0];
-			if ((await download(url, archive)) !== expected) throw new Error('Die Prüfsumme stimmt nicht. Es wurde nichts geändert.');
+			if ((await download(url, archive)) !== expected) throw new Problem('checksum');
 			run('tar', '-xzf', archive, '-C', staging, '--strip-components=1', '--no-same-owner');
 		} finally {
 			rmSync(archive, { force: true });
 		}
-		if (read(join(staging, 'VERSION')) !== version) throw new Error('Das Paket enthält eine andere Version. Es wurde nichts geändert.');
+		if (read(join(staging, 'VERSION')) !== version) throw new Problem('content');
 		run(join(staging, 'node/bin/node'), '--version');
 	} catch (error) {
 		rmSync(staging, { recursive: true, force: true });
@@ -181,7 +226,7 @@ export async function update(options = {}) {
 	};
 	let saved = false;
 	try {
-		say('Datenbank sichern und neu starten …');
+		say(words.backup);
 		report('running', { step: 'backup' });
 		run('systemctl', 'stop', 'proxmoxmanager.service');
 		rmSync(backup, { recursive: true, force: true });
@@ -194,7 +239,7 @@ export async function update(options = {}) {
 		report('running', { step: 'verify' });
 		await healthy(conf);
 	} catch (error) {
-		say(`Version ${version} startet nicht. Zurück auf ${oldVersion} …`);
+		say(words.back(version, oldVersion));
 		report('running', { step: 'back' });
 		run('systemctl', 'stop', 'proxmoxmanager.service');
 		if (saved) {
@@ -204,18 +249,18 @@ export async function update(options = {}) {
 		point(oldTarget);
 		run('systemctl', 'start', 'proxmoxmanager.service');
 		await healthy(conf);
-		throw new Error(`Das Update hat nicht geklappt, Version ${oldVersion} läuft wieder. Ursache: ${error instanceof Error ? error.message : error}. Mehr zeigt: journalctl -u proxmoxmanager -n 50`);
+		throw new Problem('back', oldVersion, toKept(error));
 	}
 
 	const keep = new Set([version, basename(oldTarget)]);
 	for (const name of readdirSync(releases)) if (!keep.has(name)) rmSync(join(releases, name), { recursive: true, force: true });
-	say(`Fertig. ProxmoxManager ${version} läuft.`);
+	say(words.finished(version));
 	report('done', {});
 	/** @param {string} path */
 	const helper = (path) => (existsSync(path) ? read(path) : '');
 	const usesHelper = /^HELPERS=\S/m.test(readFileSync(join(conf, 'env'), 'utf8'));
 	if (usesHelper && helper(join(releases, basename(oldTarget), 'helper.sha256')) !== helper(join(target, 'helper.sha256'))) {
-		say('Der Update Agent hat sich auch geändert. Die Befehle für jeden Proxmox-Host findest du in ProxmoxManager unter „Einstellungen“ > „Update Agent“.');
+		say(words.agent);
 	}
 	return version;
 }
@@ -223,8 +268,9 @@ export async function update(options = {}) {
 if (import.meta.main) {
 	const report = process.env.STATUS_FILE ? reportTo(process.env.STATUS_FILE) : defaults.report;
 	update({ report }).catch((error) => {
-		report('failed', { message: error.message });
-		console.error(`Abbruch: ${error.message}`);
+		report('failed', { message: toKept(error) });
+		const language = chosenLanguage(defaults.conf);
+		console.error(wordsOf(language).aborted(explain(toKept(error), language)));
 		process.exitCode = 1;
 	});
 }

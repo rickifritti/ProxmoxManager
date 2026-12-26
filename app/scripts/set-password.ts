@@ -3,9 +3,14 @@ import { resolve } from 'node:path';
 import process from 'node:process';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
+import { BACKGROUND, languages, toLanguage } from '../src/lib/i18n/index.ts';
 import { MIN_PASSWORD_LENGTH } from '../src/lib/server/auth/password.ts';
 import { setPassword } from '../src/lib/server/auth/users.ts';
 import { openDatabase } from '../src/lib/server/db/index.ts';
+
+// deploy/container/password.sh passes the language on.
+const { login } = languages[toLanguage(process.env.APP_LANGUAGE) ?? BACKGROUND].texts;
+const text = login.console;
 
 let hidden = false;
 const output = new Writable({
@@ -31,15 +36,15 @@ function stop(message: string): never {
 	process.exit(1);
 }
 
-const name = (await ask('Name: ')).trim();
-if (!name || name.length > 100) stop('Der Name fehlt oder ist zu lang.');
-const password = await ask(`Passwort (mindestens ${MIN_PASSWORD_LENGTH} Zeichen): `, true);
-if (password.length < MIN_PASSWORD_LENGTH) stop('Das Passwort ist zu kurz.');
-if (password.length > 200) stop('Das Passwort ist zu lang.');
-if ((await ask('Passwort wiederholen: ', true)) !== password) stop('Die Passwörter sind verschieden.');
+const name = (await ask(`${login.name}: `)).trim();
+if (!name || name.length > 100) stop(text.noName);
+const password = await ask(text.password(MIN_PASSWORD_LENGTH), true);
+if (password.length < MIN_PASSWORD_LENGTH) stop(text.short);
+if (password.length > 200) stop(text.long);
+if ((await ask(text.again, true)) !== password) stop(text.different);
 prompt.close();
 
 const db = openDatabase(resolve(process.env.DATA_DIR?.trim() || 'data', 'app.db'));
 await setPassword(db, name, password);
 db.close();
-console.log(`Fertig. ${name} kann sich jetzt anmelden.`);
+console.log(text.finished(name));

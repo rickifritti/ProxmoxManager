@@ -28,5 +28,6 @@ activate proxmoxmanager-setup.service multi-user.target
 activate proxmoxmanager-setup.timer timers.target
 dir "$ROOT/usr/local/bin"
 put 755 "$HERE/update.sh" "$ROOT/usr/local/bin/update"
-put 755 "$HERE/proxmoxmanager-passwort.sh" "$ROOT/usr/local/bin/proxmoxmanager-passwort"
+# The same command under its German name, which came first
+for name in proxmoxmanager-password proxmoxmanager-passwort; do put 755 "$HERE/password.sh" "$ROOT/usr/local/bin/$name"; done
 put 644 "$HERE/profile.sh" "$ROOT/etc/profile.d/proxmoxmanager.sh"

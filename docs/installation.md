@@ -14,7 +14,7 @@ In Proxmox den **Host** anklicken, „Shell“ öffnen und als root ausführen. 
 bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
 ```
 
-Das Skript fragt nach der VMID (Enter nimmt die nächste freie im Cluster) und zweimal nach einem Root-Passwort für den Container. Den Speicher wählt es selbst. Vorgeben geht mit `--vmid 150`, `--storage local-lvm` oder `--bridge vmbr1` am Ende.
+Das Skript fragt nach der Sprache, nach der VMID (Enter nimmt die nächste freie im Cluster) und zweimal nach einem Root-Passwort für den Container. Den Speicher wählt es selbst. Vorgeben geht mit `--lang de`, `--vmid 150`, `--storage local-lvm` oder `--bridge vmbr1` am Ende.
 
 | Was es anlegt | Einzelheiten |
 |---|---|
@@ -135,6 +135,7 @@ Alles in der Konsole des Containers, angemeldet als `root`:
 |---|---|
 | Passwort für die Anmeldung im Browser ändern, der Name ist `admin` | `proxmoxmanager-passwort` |
 | Root-Passwort ändern | `passwd` |
+| Sprache dieser Befehle ändern, `de` oder `en` | `echo en > /etc/proxmoxmanager/language` |
 | Einstellungen ändern | `nano /etc/proxmoxmanager/env`, danach `systemctl restart proxmoxmanager` |
 | Log ansehen | `journalctl -u proxmoxmanager -n 50` |
 

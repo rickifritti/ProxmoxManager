@@ -76,13 +76,14 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 	});
 	const PASSWORD = ' Gehe1m & $(x) ';
 	const install = (...args: string[]) => installWith(`${args.includes('--vmid') ? '' : '\n'}${PASSWORD}\n${PASSWORD}\n`, ...args);
-	const installWith = (input: string, ...args: string[]) => {
+	const installWith = (input: string, ...args: string[]) => run(input, ['--lang', 'de', ...args]);
+	const run = (input: string, args: string[], env: Record<string, string> = {}) => {
 		// The same way as in the instructions
 		const script = readFileSync(join(REPO, 'deploy/install.sh'), 'utf8');
 		return spawnSync('bash', ['-c', `umask 077\n${script}`, '--', ...args], {
 			encoding: 'utf8',
 			input,
-			env: { ...process.env, PATH: `${at('bin')}:${process.env.PATH}`, PVE_DIR: at('pve') }
+			env: { ...process.env, PATH: `${at('bin')}:${process.env.PATH}`, PVE_DIR: at('pve'), ...env }
 		});
 	};
 
@@ -153,7 +154,7 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		expect(install().stderr).toContain('Ist das Projekt öffentlich');
 		expect(calls()).not.toMatch(/pct|pveum/);
 	});
-	it.each([[['--vmid', '1; reboot']], [['https://github.com/a/b/c']], [['https://example.org/a/b']], [['--storage', '$(x)']], [['--loeschen']]])('lehnt %j ab', (args) => {
+	it.each([[['--vmid', '1; reboot']], [['https://github.com/a/b/c']], [['https://example.org/a/b']], [['--storage', '$(x)']], [['--loeschen']], [['--lang', 'xx']], [['--lang', 'en de']], [['--lang']]])('lehnt %j ab', (args) => {
 		expect(install(...args).status).toBe(1);
 		expect(existsSync(at('calls'))).toBe(false);
 	});
@@ -188,6 +189,31 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		expect(calls()).toMatch(/pct create 150 /);
 		expect(readFileSync(at('rootfs/etc/proxmoxmanager/env'), 'utf8')).toContain('OWN_VMID=150\n');
 	});
+	it('fragt zuerst nach der Sprache und merkt sie sich im Container', () => {
+		const list = 'Language:\n  1  English\n  2  Deutsch\n';
+		const kept = () => readFileSync(at('rootfs/etc/proxmoxmanager/language'), 'utf8');
+		// Anything else is asked again.
+		const german = run(`3\nde\n2\n\n${PASSWORD}\n${PASSWORD}\n`, [], { LC_ALL: 'en_US.UTF-8' });
+		expect(german.stdout.startsWith(`${list}[1]: [1]: [1]: Nummer des Containers`)).toBe(true);
+		expect(german.status).toBe(0);
+		expect(kept()).toBe('de\n');
+
+		rmSync(at('rootfs/opt/proxmoxmanager'), { recursive: true });
+		const english = run(`\n\n${PASSWORD}\n${PASSWORD}\n`, [], { LC_ALL: 'C' });
+		expect(english.stderr).toBe('Downloading the Debian template …\n');
+		expect(english.stdout).toContain('SWITCHED OFF');
+		expect(english.stdout).toContain(`Password:  ${readFileSync(at('rootfs/etc/proxmoxmanager/first-login'), 'utf8')}\n`);
+		expect(english.stdout).not.toMatch(/[äöüß„]|\b(Passwort|und|wird)\b/);
+		expect(kept()).toBe('en\n');
+		// Both names of the command are there.
+		for (const name of ['password', 'passwort']) expect(statSync(at(`rootfs/usr/local/bin/proxmoxmanager-${name}`)).mode & 0o777).toBe(0o755);
+	});
+	it('schlägt die Sprache der Shell vor, sonst Englisch', () => {
+		for (const [LC_ALL, number] of [['de_DE.UTF-8', 2], ['en_US.UTF-8', 1], ['fr_FR.UTF-8', 1], ['C.UTF-8', 1]] as const) {
+			expect(run('', [], { LC_ALL }).stdout).toContain(`[${number}]: `);
+		}
+		expect(run('', ['--foo'], { LC_ALL: 'de_DE.UTF-8' }).stderr).toBe('Abbruch: Unbekannte Angabe: --foo\n');
+	});
 	it('legt ohne Eingabe oder mit vergebener Nummer nichts an', () => {
 		for (const input of ['', '\n', '\nlanggenug1\n']) {
 			const result = installWith(input);
@@ -196,6 +222,37 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		}
 		expect(install('--vmid', '104').stderr).toContain('schon vergeben');
 		expect(calls()).not.toMatch(/pct|pveum|curl/);
+	});
+});
+
+describe('Texte in der Konsole', () => {
+	const scripts = { 'deploy/install.sh': 'text|stop', 'helper/deploy/install.sh': 'text|stop', 'deploy/container/texts.sh': 'text' };
+	it.each(Object.entries(scripts))('%s hat in jeder Sprache der App alle Texte', (file, callers) => {
+		const code = readFileSync(join(REPO, file), 'utf8');
+		const users = file.endsWith('texts.sh') ? ['profile', 'password', 'update'].map((name) => readFileSync(join(REPO, `deploy/container/${name}.sh`), 'utf8')).join('\n') : code;
+		const used = [...users.matchAll(new RegExp(`\\b(?:${callers}) ([a-z_]+)`, 'g'))].map((match) => match[1]!).filter((name) => name !== 'abort' || code.includes('abort)'));
+		expect(used.length).toBeGreaterThan(4);
+		const of = Object.fromEntries([...code.matchAll(/^text_(\w+)\(\) \{.*\n([^]*?)\n\}$/gm)].map(([, id, body]) => [id, [...body!.matchAll(/^\t([a-z_]+)\)/gm)].map((match) => match[1]!)]));
+		expect(Object.keys(of).sort()).toEqual(languageList.map(({ id }) => id).sort());
+		for (const { id } of languageList) {
+			expect(code).toMatch(new RegExp(`^LANGUAGES=.*\\b${id}\\b`, 'm'));
+			expect(of[id]).toEqual(of.de);
+			for (const name of used) expect(of[id], name).toContain(name);
+		}
+	});
+	it('folgt im Container der Sprache der Installation, ohne Angabe bleibt es Deutsch', () => {
+		const code = readFileSync(join(REPO, 'deploy/container/texts.sh'), 'utf8').replace('/etc/proxmoxmanager/language', join(dir, 'language'));
+		const said = () => execFileSync('sh', ['-c', `${code}\ntext running 1.1.0 192.168.1.50; text commands`], { encoding: 'utf8' });
+		expect(said()).toMatch(/^ProxmoxManager 1\.1\.0 läuft unter https:\/\/192\.168\.1\.50\n[^]*proxmoxmanager-passwort/);
+		write(join(dir, 'language'), 'en\n');
+		expect(said()).toMatch(/ is running at [^]*proxmoxmanager-password/);
+		write(join(dir, 'language'), 'xx; reboot\n');
+		expect(said()).toContain('is running at');
+	});
+	it.each([['en', 'Done. admin can sign in now.', 'The passwords are different.'], ['de', 'Fertig. admin kann sich jetzt anmelden.', 'Die Passwörter sind verschieden.'], ['', 'Fertig.', 'verschieden']])('setzt das Passwort der App, Sprache „%s“', (APP_LANGUAGE, done, different) => {
+		const set = (again: string) => spawnSync(process.execPath, ['scripts/set-password.ts'], { encoding: 'utf8', input: `admin\nlang-genug-1234\n${again}\n`, env: { ...process.env, DATA_DIR: dir, APP_LANGUAGE } });
+		expect(set('lang-genug-1235').stderr).toContain(different);
+		expect(set('lang-genug-1234').stdout).toContain(done);
 	});
 });
 
@@ -328,6 +385,17 @@ describe('Befehl „update“', () => {
 			app.close();
 		}
 	});
+	it('spricht die Sprache der Installation', async () => {
+		write(join(dir, 'conf/language'), 'en\n');
+		publish('v1.1.0');
+		expect(await run()).toBe('1.1.0');
+		expect(said).toEqual(['Updating from 1.0.0 to 1.1.0', 'Downloading and checking …', 'Backing up the database and restarting …', 'Done. ProxmoxManager 1.1.0 is running.', expect.stringContaining('The Update Agent has changed too.')]);
+		// Written by hand, so it can be anything.
+		write(join(dir, 'conf/language'), 'constructor');
+		said = [];
+		await run();
+		expect(said).toEqual(['ProxmoxManager is up to date (1.1.0).']);
+	});
 	it('ändert nichts, wenn es nichts Neueres gibt', async () => {
 		for (const tag of ['v1.0.0', 'v0.9.9']) {
 			latest = { tag };
@@ -343,9 +411,9 @@ describe('Befehl „update“', () => {
 			first = false;
 			writeFileSync(join(dir, 'data/app.db'), 'umgebaut');
 			writeFileSync(join(dir, 'data/app.db-shm'), 'neu');
-			return Promise.reject(new Error('keine Antwort'));
+			return Promise.reject(new Error('no response'));
 		};
-		await expect(run(healthy)).rejects.toThrow(/1\.0\.0 läuft wieder.*keine Antwort/);
+		await expect(run(healthy)).rejects.toThrow(/1\.0\.0 is running again.*no response/);
 		expect(version()).toBe('1.0.0');
 		expect(readFileSync(join(dir, 'data/app.db'), 'utf8')).toBe('alte Daten');
 		expect(existsSync(join(dir, 'data/app.db-shm'))).toBe(false);
@@ -356,13 +424,13 @@ describe('Befehl „update“', () => {
 		['falscher Prüfsumme', () => {
 			publish('v1.1.0');
 			files.set(`/a/b/releases/download/v1.1.0/${ASSET}.sha256`, '0'.repeat(64));
-		}, /Prüfsumme/],
-		['falschem Inhalt', () => publish('v1.1.0', 'v1.0.5'), /andere Version/],
+		}, /checksum/],
+		['falschem Inhalt', () => publish('v1.1.0', 'v1.0.5'), /different version/],
 		['kaputtem Node.js', () => publish('v1.1.0', 'v1.1.0', false), /./],
-		['fehlendem Paket', () => void (latest = { tag: 'v1.1.0' }), /kein passendes Release/],
-		['privatem Projekt', () => void (latest = { tag: '', status: 404 }), /nicht öffentlich/],
-		['GitHub-Limit', () => void (latest = { tag: '', status: 403 }), /in einer Stunde/],
-		['seltsamem Tag', () => void (latest = { tag: '../../etc' }), /gültige Version/]
+		['fehlendem Paket', () => void (latest = { tag: 'v1.1.0' }), /no matching release/],
+		['privatem Projekt', () => void (latest = { tag: '', status: 404 }), /not public/],
+		['GitHub-Limit', () => void (latest = { tag: '', status: 403 }), /in an hour/],
+		['seltsamem Tag', () => void (latest = { tag: '../../etc' }), /no valid version/]
 	])('lässt bei %s alles, wie es ist', async (_name, prepare, message) => {
 		prepare();
 		await expect(run()).rejects.toThrow(message);

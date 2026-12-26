@@ -50,12 +50,14 @@ So kommt eine Sprache dazu:
 1. Ordner `en` kopieren, zum Beispiel nach `fr`, und die Texte darin übersetzen.
 2. In `fr/index.ts` Name, `locale` und Monatsform anpassen, in den Dateien mit Mehrzahl `pluralOf('fr')`.
 3. In `i18n/index.ts` bei `languages` eintragen.
+4. Dasselbe für die Konsole: in `deploy/install.sh`, `deploy/container/texts.sh`, `deploy/container/texts.mjs` und `helper/deploy/install.sh` die englischen Texte kopieren, übersetzen und die Sprache oben eintragen.
 
-Auswahl in den Einstellungen, Erkennung über den Browser, Zahlen und Daten folgen von selbst. Fehlt ein Text, meldet es `npm run check`.
+Auswahl in den Einstellungen, Erkennung über den Browser, Zahlen und Daten folgen von selbst. Fehlt ein Text, meldet es `npm run check`, bei der Konsole `npm test`.
 
 - **Neuer Text:** erst in `de`, dann in jeder anderen Sprache. Im Code mit `t()` holen, nie fest oben in einem Modul, sonst gilt auf dem Server eine Sprache für alle.
 - **Ganze Sätze:** Texte mit Werten sind Funktionen, weil die Reihenfolge der Wörter je Sprache anders ist. Mehrzahl mit `pluralOf`, es kann auch mehr als zwei Formen.
 - **Text zum Merken:** Was in der Datenbank oder länger im Speicher liegt, nie als fertigen Satz ablegen. `keep((texts) => …)` aus `i18n/kept.ts` merkt sich Stelle und Werte, `show()` übersetzt erst beim Anzeigen. Wer eine so gemerkte Stelle umbenennt, macht alte Einträge zu „unbekannt“.
+- **Sprache in der Konsole:** Der Installer fragt danach und legt sie im Container in `/etc/proxmoxmanager/language` ab. Fehlt die Datei, ist es Deutsch, denn bis v1.0.0 gab es nichts anderes. Beim Update Agent gibt die App sie im Befehl mit (`APP_LANGUAGE`). Einträge im Systemlog sind immer Englisch.
 - **Sprache pro Anfrage:** `app/src/lib/server/language.ts`. Arbeit im Hintergrund läuft mit `inBackground` in einer festen Sprache.
 
 ## Update Agent in `helper/`
@@ -163,13 +165,13 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Meldungen aus dem Container beim Update der App und die Beschreibungen der Releases | Fertig |
 | Eintrag für v1.1.0 in `CHANGELOG.md`, auch mit dem neuen Namen Update Agent | Offen |
 | README auf Englisch (`README.md`) mit eigenen Bildern, Deutsch in `README.de.md` | Fertig |
-| Installer | Offen |
+| Installer, Befehle im Container und Installer des Update Agents | Fertig, am echten Proxmox noch zu prüfen |
 | Bilder in der Doku und auf der Website neu machen, sie zeigen noch „Update-Helfer“ | Offen |
 | Website mit Demo und Anleitungen in `docs/` auf Englisch | Offen, noch nicht entschieden |
 
 Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code und in allem, was auf den Hosts schon eingerichtet ist, bleibt der alte Name: `helper/`, `proxmoxmanager-helper`, `HELPERS`, `HELPER_TOKEN`, `helper.sha256`. Die alte Adresse `/einstellungen/update-helfer` leitet weiter, weil v1.0.0 nach dem Update noch dorthin führt. In `helper/main.go` steht der alte Name noch in einer Logzeile: Jede Änderung dort verlangt ein Update auf allen Hosts, deshalb wartet sie, bis der Agent sowieso ein Update braucht.
 
-**Feste Zeilen des Agents ändern:** Die App erkennt sie an den deutschen Texten in `i18n/de/helper.ts` (`log`, `details`). Ändere immer beide Stellen. `agent-text.test.ts` vergleicht sie mit dem Go-Code. Frühere Fassungen einer Zeile bleiben sonst unübersetzt. Genauso ist es mit den Fehlermeldungen in `deploy/container/update.mjs` und den Texten in `i18n/de/version.ts` (`container`), geprüft in `self-update.test.ts`.
+**Feste Zeilen des Agents ändern:** Die App erkennt sie an den deutschen Texten in `i18n/de/helper.ts` (`log`, `details`). Ändere immer beide Stellen. `agent-text.test.ts` vergleicht sie mit dem Go-Code. Frühere Fassungen einer Zeile bleiben sonst unübersetzt.
 
 ### So aktualisiert sich die App selbst
 
@@ -181,7 +183,7 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 | Das Update selbst, auch für den Befehl `update` | `deploy/container/update.mjs` |
 
 - **Die App hat keine Rechte dafür.** Sie legt nur die leere Datei `update-request` in ihren Datenordner. Der Systemdienst löscht sie und holt immer das neueste Release. Eine Version oder Adresse kann die App nicht vorgeben.
-- **Stand:** steht in `/run/proxmoxmanager-update/status.json`. Die App darf die Datei nur lesen.
+- **Stand:** steht in `/run/proxmoxmanager-update/status.json`. Die App darf die Datei nur lesen. Geht etwas schief, steht dort nur, welcher Text es ist, und die App zeigt ihn in der Sprache des Lesers. Die Texte gibt es deshalb zweimal, in `i18n/*/version.ts` (`container`) und in `deploy/container/texts.mjs`. `self-update.test.ts` vergleicht sie.
 - **Während des Neustarts** fragt das Fenster weiter unter `/version` nach. Dort antwortet dann schon die neue Version, deshalb muss die Antwort ihre Form behalten.
 - **Oranges Ausrufezeichen:** Jedes Release enthält `helper.sha256`. Die App vergleicht damit, welche Version einen neuen Agent mitbringt.
 - **Projekt:** Die Datei `REPO` im Paket nennt es.

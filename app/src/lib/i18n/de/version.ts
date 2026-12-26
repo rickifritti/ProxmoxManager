@@ -49,7 +49,7 @@ export default {
 		notStarted: 'Das Update ist nicht gestartet. Gib in der Konsole des Containers „update“ ein, dann siehst du die Ursache.',
 		interrupted: 'Das Update wurde unterbrochen. Gib in der Konsole des Containers „update“ ein, dann siehst du die Ursache.'
 	},
-	/** Written by deploy/container/update.mjs, always in German. The app recognises them by these texts, so change both together. */
+	/** Problems that deploy/container/update.mjs names. The same texts are in texts.mjs there, for the console. */
 	container: {
 		unknownVersion: (version: string) => `Unbekannte Version: ${version}`,
 		noRelease: 'Auf GitHub gibt es kein passendes Release, oder das Projekt ist nicht öffentlich.',

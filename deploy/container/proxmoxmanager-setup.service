@@ -1,5 +1,5 @@
 [Unit]
-Description=ProxmoxManager: Zertifikat und erster Login
+Description=ProxmoxManager: certificate and first login
 After=network-online.target
 Wants=network-online.target
 

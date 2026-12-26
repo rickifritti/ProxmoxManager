@@ -5,7 +5,6 @@ import { t } from '../../i18n/index.ts';
 import { keep, show, type Kept } from '../../i18n/kept.ts';
 import type { SelfRun, SelfStep, SelfUpdateView } from '../../types.ts';
 import { getSetting, setSetting } from '../db/settings.ts';
-import { recogniser } from '../recognise.ts';
 import { Refused } from './power.ts';
 
 const DAY = 86_400;
@@ -78,14 +77,8 @@ export interface SelfUpdateDeps {
 	now?: () => number;
 }
 
-const recognise = recogniser('version', 'container');
-/** What the system service wrote about a failed update, in the language of the reader */
-function containerText(message: string): string {
-	const found = recognise(message);
-	if (typeof found === 'string') return found;
-	// The cause can be one of its own texts too.
-	return show({ ...found, values: found.values?.map((value) => (typeof value === 'string' ? recognise(value) : value)) });
-}
+/** What deploy/container/update.mjs writes. Its message is only there if the update failed. */
+type Status = Partial<Omit<SelfRun, 'message'>> & { message?: Kept };
 
 const isActive = (run: SelfRun | null) => run?.state === 'waiting' || run?.state === 'running';
 
@@ -151,9 +144,9 @@ export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, 
 	function currentRun(): SelfRun | null {
 		const requested = statSync(requestFile, { throwIfNoEntry: false });
 		const since = requested ? Math.floor(requested.mtimeMs / 1000) : askedAt;
-		let status: Partial<SelfRun> | null = null;
+		let status: Status | null = null;
 		try {
-			status = JSON.parse(readFileSync(statusFile, 'utf8')) as Partial<SelfRun>;
+			status = JSON.parse(readFileSync(statusFile, 'utf8')) as Status;
 		} catch {
 			// There has been no update since the container started.
 		}
@@ -167,7 +160,7 @@ export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, 
 		const step = steps.find((name) => name === status.step) ?? 'download';
 		const to = typeof status.to === 'string' ? status.to : null;
 		if (status.state === 'running' && now() - at > STEP_LIMIT) return failed(t().version.problems.interrupted, at, step, to);
-		if (status.state === 'failed') return failed(status.message ? containerText(String(status.message)) : t().version.problems.unknown, at, step, to);
+		if (status.state === 'failed') return failed(status.message ? show(status.message) : t().version.problems.unknown, at, step, to);
 		return { state: status.state === 'done' ? 'done' : 'running', step, to, message: null, at };
 	}
 

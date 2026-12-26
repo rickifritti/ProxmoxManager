@@ -1,5 +1,5 @@
 [Unit]
-Description=ProxmoxManager: auf das neueste Release bringen
+Description=ProxmoxManager: update to the latest release
 # The app can only ask for this. It has no say in what is installed.
 
 [Service]

@@ -1,4 +1,4 @@
-import { t } from './i18n/index.ts';
+import { language, t } from './i18n/index.ts';
 
 /** Fixed in helper/deploy/install.sh */
 const PORT = 8010;
@@ -54,7 +54,7 @@ const download = (version: string | null) => {
 	const path = version && /^\d+\.\d+\.\d+$/.test(version) ? `download/v${version}` : 'latest/download';
 	return `mkdir -p ${DIR} &&\ncurl -fsSL ${RELEASES}/${path}/proxmoxmanager-helper.tar.gz | tar -xz -C ${DIR} &&\n`;
 };
-const install = ({ hostIp, appIp, ownVmid }: CommandInput) => `sh ${DIR}/install.sh ${hostIp} ${appIp} ${ownVmid}`;
+const install = ({ hostIp, appIp, ownVmid }: CommandInput) => `APP_LANGUAGE=${language()} sh ${DIR}/install.sh ${hostIp} ${appIp} ${ownVmid}`;
 
 /** Installs the helper over the old one. Its token stays. Throws if inputProblem finds something. */
 export function updateCommand(input: CommandInput): string {

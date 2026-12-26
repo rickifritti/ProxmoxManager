@@ -85,7 +85,7 @@ describe('Eintragen in ProxmoxManager', () => {
 	});
 	it('holt den Token von einem Host, der läuft', () => {
 		// The installer takes the file next to it instead of making a new token.
-		expect(installWithToken(input, '192.168.1.11').command).toMatch(/scp root@192\.168\.1\.11:\S+ \S+\/token &&\nsh \S+install\.sh/);
+		expect(installWithToken(input, '192.168.1.11').command).toMatch(/scp root@192\.168\.1\.11:\S+ \S+\/token &&\nAPP_LANGUAGE=de sh \S+install\.sh/);
 		expect(() => installWithToken(input, 'x; ls')).toThrow();
 	});
 	it.each([['ab'.repeat(32), true], ['falsch', false]])('installiert mit eingefügtem Token %s: %s', (typed, works) => {
@@ -98,6 +98,14 @@ describe('Eintragen in ProxmoxManager', () => {
 		else expect(stdout).toContain('nichts geändert');
 		// It does not stay behind.
 		expect(existsSync(join(dir, 'token'))).toBe(false);
+	});
+	it.each(Object.keys(languages) as Language[])('der Installer antwortet auch auf „%s“', (id) => {
+		const { command } = withLanguage(id, () => ({ command: updateCommand(input).split('\n').at(-1)! }));
+		// Not on a Proxmox host, so it stops before it changes anything.
+		const { status, stdout, stderr } = spawnSync('sh', ['-c', command.replace('/root/proxmoxmanager-helper', '../helper/deploy')], { encoding: 'utf8' });
+		expect(status).toBe(1);
+		expect(stdout).toBe('');
+		expect(stderr).toMatch({ de: /^Abbruch: (Bitte als root|Das ist kein Proxmox)/, en: /^Stopped: (Please run this as root|This is not a Proxmox)/ }[id]);
 	});
 	it('hängt weitere Hosts an, auch mehrmals', () => {
 		const command = setupSteps(input, '192.168.1.11', false).at(-1)!.command;

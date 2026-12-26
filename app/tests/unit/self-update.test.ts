@@ -2,7 +2,9 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, utimesSync, wr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { texts } from '../../../deploy/container/texts.mjs';
 import { reportTo } from '../../../deploy/container/update.mjs';
+import { languages, type Language } from '../../src/lib/i18n/index.ts';
 import { show } from '../../src/lib/i18n/kept.ts';
 import { withLanguage } from '../../src/lib/server/language.ts';
 import { notesFor, parseNotes } from '../../src/lib/release-notes.ts';
@@ -180,22 +182,18 @@ describe('Eigene Version', () => {
 		expect(notesFor('Text\n\n### Neu\n- Eins', 'en')).toBe('Text\n\n### Neu\n- Eins');
 	});
 	it('zeigt die Meldungen des Systemdienstes in der eigenen Sprache', () => {
-		const shown = (message: string, language: 'de' | 'en') => {
-			status({ state: 'failed', message, at: clock });
-			return withLanguage(language, () => setup().view().run?.message);
-		};
-		const code = readFileSync('../deploy/container/update.mjs', 'utf8');
-		const written = [...code.matchAll(/new Error\((['`])(.+?)\1\)/g)].map((match) => match[2]!.replace(/\$\{[^}]*\}/g, 'x1'));
-		expect(written).toHaveLength(11);
-		for (const message of written) {
-			expect(shown(message, 'de'), message).toBe(message);
-			expect(shown(message, 'en'), message).not.toBe(message);
-			expect(shown(message, 'en')).not.toMatch(/[äöüß]|\b(Das|Die|kein|keine|mit|nicht|Antwort)\b/);
-		}
-		const back = (cause: string) => `Das Update hat nicht geklappt, Version 1.1.0 läuft wieder. Ursache: ${cause}. Mehr zeigt: journalctl -u proxmoxmanager -n 50`;
-		expect(shown(back('Antwort 500'), 'en')).toBe('The update did not work, version 1.1.0 is running again. Cause: response 500. To see more: journalctl -u proxmoxmanager -n 50');
-		// What a command says stays as it is, also over several lines.
-		expect(shown(back('Command failed: tar\nEnde. Aus'), 'en')).toContain('Cause: Command failed: tar\nEnde. Aus. To see more');
-		expect(shown('fetch failed', 'en')).toBe('fetch failed');
+		const shown = (language: Language) => withLanguage(language, () => setup().view().run?.message);
+		status({ state: 'failed', message: { text: ['version', 'container', 'back'], values: ['1.1.0', { text: ['version', 'container', 'answer'], values: ['500'] }] }, at: clock });
+		expect(shown('en')).toBe('The update did not work, version 1.1.0 is running again. Cause: response 500. To see more: journalctl -u proxmoxmanager -n 50');
+		expect(shown('de')).toContain('Version 1.1.0 läuft wieder. Ursache: Antwort 500.');
+		// What a command says stays as it is.
+		status({ state: 'failed', message: 'Command failed: tar', at: clock });
+		expect(shown('en')).toBe('Command failed: tar');
 	});
+	it('nennt Probleme in der Konsole genauso wie in der App', () => {
+		expect(Object.keys(texts).sort()).toEqual(Object.keys(languages).sort());
+		const filled = (all: object) => Object.fromEntries(Object.entries(all).map(([key, text]) => [key, typeof text === 'function' ? (text as (...values: string[]) => string)('x1', 'x2') : (text as string)]));
+		for (const id of Object.keys(languages) as Language[]) expect(filled(texts[id].problems)).toEqual(filled(languages[id].texts.version.container));
+	});
+
 });

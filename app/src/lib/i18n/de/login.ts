@@ -8,5 +8,15 @@ export default {
 	demo: 'Demo-Modus mit Beispieldaten.',
 	missing: 'Gib Name und Passwort ein.',
 	locked: (minutes: number) => `Zu viele Fehlversuche. Versuche es in ${minutes} Min. wieder.`,
-	wrong: 'Name oder Passwort stimmt nicht.'
+	wrong: 'Name oder Passwort stimmt nicht.',
+	/** scripts/set-password.ts, in the console */
+	console: {
+		password: (min: number) => `Passwort (mindestens ${min} Zeichen): `,
+		again: 'Passwort wiederholen: ',
+		noName: 'Der Name fehlt oder ist zu lang.',
+		short: 'Das Passwort ist zu kurz.',
+		long: 'Das Passwort ist zu lang.',
+		different: 'Die Passwörter sind verschieden.',
+		finished: (name: string) => `Fertig. ${name} kann sich jetzt anmelden.`
+	}
 };

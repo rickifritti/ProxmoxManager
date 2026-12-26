@@ -68,7 +68,7 @@ In Proxmox, click a **host**, open “Shell” and paste this. In a cluster, any
 bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
 ```
 
-For the number of the container, just press Enter. Make up a root password with at least 8 characters. You will not see anything while you type it.
+Choose your language first. For the number of the container, just press Enter. Make up a root password with at least 8 characters. You will not see anything while you type it.
 
 **Write down the password for ProxmoxManager at the end.** It is shown only this once.
 

@@ -20,7 +20,7 @@ if [ -z "$names" ]; then
 fi
 printf '%s\n' "$names" | while IFS= read -r name; do
 	if ! printf '%s\n' "$notes" | grep -Fqx "### $name"; then
-		echo "In CHANGELOG.md fehlt bei $version der Teil „### ${name}“" >&2
+		echo "In CHANGELOG.md fehlt bei $version der Teil ### $name" >&2
 		exit 1
 	fi
 done

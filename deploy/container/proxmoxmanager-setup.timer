@@ -1,5 +1,5 @@
 [Unit]
-Description=ProxmoxManager: Zertifikat rechtzeitig erneuern
+Description=ProxmoxManager: renew the certificate in time
 
 [Timer]
 OnCalendar=weekly

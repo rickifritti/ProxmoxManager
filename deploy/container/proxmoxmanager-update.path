@@ -1,5 +1,5 @@
 [Unit]
-Description=ProxmoxManager: wartet auf den Knopf „Update durchführen“
+Description=ProxmoxManager: wait for the update button in the app
 
 [Path]
 PathExists=/var/lib/proxmoxmanager/update-request

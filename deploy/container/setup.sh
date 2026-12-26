@@ -1,7 +1,6 @@
 #!/bin/sh
 # Runs at every start and once a week: creates the user, the certificate and the
 # first login. Whatever is already there and still fits stays as it is.
-# shellcheck disable=SC1111 # German quotes
 set -eu
 APP=${APP:-/opt/proxmoxmanager/current}
 CONF=${CONF:-/etc/proxmoxmanager}
@@ -22,7 +21,7 @@ while [ -z "$IP" ] && [ "$tries" -lt 30 ]; do
 	sleep 2
 	IP=$(address)
 done
-[ -n "$IP" ] || { echo "Keine IPv4-Adresse. Prüfe das Netzwerk des Containers in Proxmox." >&2; exit 1; }
+[ -n "$IP" ] || { echo "No IPv4 address. Check the network of the container in Proxmox." >&2; exit 1; }
 
 id proxmoxmanager > /dev/null 2>&1 || adduser --system --group --no-create-home --home "$DATA" proxmoxmanager
 install -d -m 750 -g proxmoxmanager "$CONF" "$CERTS"
@@ -34,7 +33,7 @@ chmod 600 "$CONF/env"
 action=start
 if [ "$(cat "$CERTS/ip" 2>/dev/null || true)" != "$IP" ] ||
 	! openssl x509 -in "$CERTS/app.crt" -noout -checkend "$RENEW_SECONDS" > /dev/null 2>&1; then
-	echo "Zertifikat für $IP wird erstellt"
+	echo "Creating the certificate for $IP"
 	sh "$APP/scripts/make-cert.sh" "$IP" "$CERTS" > /dev/null
 	chgrp proxmoxmanager "$CERTS/app.key" "$CERTS/app.crt" "$CERTS/ca.crt"
 	chmod 640 "$CERTS/app.key" "$CERTS/app.crt" "$CERTS/ca.crt"
@@ -51,7 +50,7 @@ if [ -f "$CONF/first-login" ]; then
 			runuser -u proxmoxmanager -- env "DATA_DIR=$DATA" node/bin/node scripts/set-password.ts > /dev/null
 	)
 	rm "$CONF/first-login"
-	echo "Login „admin“ ist angelegt"
+	echo "The login admin has been created"
 fi
 
 # The app waits for the end of this script, so do not wait for the app.
