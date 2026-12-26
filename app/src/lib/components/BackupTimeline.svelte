@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
+	import { dayMonth, locale } from '#lib/i18n/index.ts';
 	import { backupNights, backupReason, type BackupNight, type BackupRow } from '#lib/backups.ts';
 	import { beamOf, outcomeColor } from '#lib/timeline.ts';
 	import type { FailedJob } from '#lib/types.ts';
@@ -25,7 +26,7 @@
 	const place = (index: number) => `${(middle(index) * 100).toFixed(2)}%`;
 	const beam = $derived(beamOf(nights.map(({ outcome }, index) => ({ color: outcome === 'nothing' ? 'var(--line)' : outcomeColor[outcome], place: middle(index) }))));
 
-	const date = new Intl.DateTimeFormat('de-DE', { weekday: 'long', day: 'numeric', month: 'numeric' });
+	const date = new Intl.DateTimeFormat(locale(), { weekday: 'long', ...dayMonth() });
 	const nameOf = (night: BackupNight) =>
 		night === today ? 'Heute' : night === nights.at(-2) ? 'Gestern' : date.format(night.at * 1000);
 	function text({ good, failed, jobs, unsure }: BackupNight): string {

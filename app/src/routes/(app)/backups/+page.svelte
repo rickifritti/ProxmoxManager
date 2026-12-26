@@ -7,6 +7,7 @@
 	import Warn from '@lucide/svelte/icons/triangle-alert';
 	import X from '@lucide/svelte/icons/circle-x';
 	import { resolve } from '$app/paths';
+	import { locale, t } from '#lib/i18n/index.ts';
 	import { BACKUP_DAYS, backupReason, backupText, byBackupUrgency } from '#lib/backups.ts';
 	import BackupBar from '#lib/components/BackupBar.svelte';
 	import BackupDays from '#lib/components/BackupDays.svelte';
@@ -37,7 +38,7 @@
 	const troubled = $derived(wanted.filter(({ info }) => info.tone === 'bad' || info.tone === 'warn'));
 	const unclear = $derived(wanted.filter(({ info }) => info.tone === 'unknown'));
 	// In the order of the names, so that a service is easy to find.
-	const good = $derived(wanted.filter(({ info }) => info.tone === 'good').sort((a, b) => a.service.title.localeCompare(b.service.title, 'de')));
+	const good = $derived(wanted.filter(({ info }) => info.tone === 'good').sort((a, b) => a.service.title.localeCompare(b.service.title, locale())));
 	const newest = $derived(Math.max(0, ...wanted.map(({ info }) => info.lastSuccess ?? 0)));
 	const failedJobs = $derived(home?.failedJobs ?? []);
 
@@ -75,7 +76,7 @@
 
 		<section class="card lit mt-5 p-5 sm:p-6" aria-label="Stand" style:--glow={state.color}>
 			<div class="flex items-center gap-5 sm:gap-6">
-				{#if wanted.length > 0}<ServiceRing tones={wanted.map(({ info }) => info.tone)} word="gesichert" />{/if}
+				{#if wanted.length > 0}<ServiceRing tones={wanted.map(({ info }) => info.tone)} label={t().overview.ring.saved} />{/if}
 				<div>
 					<h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight text-balance sm:text-2xl"><state.icon size={24} class="shrink-0 {state.css} max-sm:hidden" aria-hidden="true" />{state.title}</h2>
 					{#if newest > 0}<p class="mt-0.5 text-soft">Letztes Backup {formatMoment(newest)}</p>{/if}

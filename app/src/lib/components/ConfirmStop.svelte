@@ -1,7 +1,9 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	import { getControl } from '#lib/control.svelte.ts';
 
 	const control = getControl();
+	const names = t().services;
 	let dialog = $state<HTMLDialogElement>();
 
 	$effect(() => {
@@ -18,15 +20,14 @@
 	onclose={() => (control.confirming = null)}
 >
 	<h2 id="stop-title" class="text-xl font-semibold wrap-anywhere">
-		{control.confirming?.title} hart stoppen?
+		{names.confirmStop.title(control.confirming?.title ?? '')}
 	</h2>
 	<p id="stop-text" class="mt-2 text-soft">
-		Das wirkt wie Stecker ziehen. Was gerade nicht gespeichert ist, geht verloren, und Datenbanken können
-		beschädigt werden. Sicherer ist Herunterfahren.
+		{names.confirmStop.text}
 	</p>
 	<div class="mt-6 grid grid-cols-2 gap-3">
 		<!-- svelte-ignore a11y_autofocus -->
-		<button class="btn" autofocus onclick={() => (control.confirming = null)}>Abbrechen</button>
-		<button class="btn btn-bad" onclick={() => control.confirmStop()}>Hart stoppen</button>
+		<button class="btn" autofocus onclick={() => (control.confirming = null)}>{t().general.cancel}</button>
+		<button class="btn btn-bad" onclick={() => control.confirmStop()}>{names.power.stop.label}</button>
 	</div>
 </dialog>

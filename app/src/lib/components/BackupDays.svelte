@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { dayMonth, locale } from '#lib/i18n/index.ts';
 	import { backupDays, BACKUP_DAYS, type BackupDay } from '#lib/backups.ts';
 	import type { Attempt } from '#lib/types.ts';
 	import BackupBar from './BackupBar.svelte';
@@ -16,7 +17,7 @@
 	const summary = $derived(
 		`Letzte ${BACKUP_DAYS} Tage: an ${count(true)} geklappt, an ${count(false)} fehlgeschlagen${unsure ? ', der Rest ist gerade unbekannt' : ''}`
 	);
-	const date = new Intl.DateTimeFormat('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+	const date = new Intl.DateTimeFormat(locale(), { weekday: 'short', ...dayMonth() });
 	const text = ({ at, last }: BackupDay) =>
 		`${date.format(at * 1000)}: ${last === null ? (unsure ? 'gerade unbekannt' : 'kein Backup gefunden') : last.ok ? 'geklappt' : 'fehlgeschlagen'}`;
 </script>

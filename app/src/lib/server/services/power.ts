@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import { t } from '../../i18n/index.ts';
 import { availableActions } from '../../power.ts';
 import { lockText } from '../../tasks.ts';
 import type { Guest, Operation, PowerAction, Problem } from '../../types.ts';
@@ -19,40 +20,23 @@ export function explainFailure(
 	error: unknown
 ): { problem: Problem; offer: PowerAction | null } {
 	const detail = error instanceof Error ? error.message : String(error);
-	const as = (title: string, hint: string, offer: PowerAction | null = null) => ({
+	const text = t().messages.power;
+	const as = ({ title, hint }: Pick<Problem, 'title' | 'hint'>, offer: PowerAction | null = null) => ({
 		problem: { title, hint, detail },
 		offer
 	});
 	const lock = /is locked \(([\w-]+)\)/.exec(detail)?.[1];
-	if (lock) return as('Der Dienst ist gerade gesperrt', `${lockText(lock)} Versuche es danach noch einmal.`);
-	if (/did not stop|powerdown failed/.test(detail) && action !== 'stop') {
-		return as(
-			'Der Dienst reagiert nicht auf das Herunterfahren',
-			'Er läuft weiter. Warte noch etwas, oder stoppe ihn hart.',
-			'stop'
-		);
-	}
-	if (/already running|not running/.test(detail)) {
-		return as('Der Zustand hat sich schon geändert', 'Jemand anderes war schneller. Es ist nichts passiert.');
-	}
-	if (/no quorum/i.test(detail)) {
-		return as('Der Cluster hat keine Mehrheit', 'Zu viele Hosts fehlen. Bis sie zurück sind, geht das nicht.');
-	}
-	if (/cannot allocate memory|not enough memory/i.test(detail)) {
-		return as('Auf dem Host ist zu wenig RAM frei', 'Stoppe einen anderen Dienst und versuche es noch einmal.', action);
-	}
+	if (lock) return as({ title: text.locked.title, hint: text.locked.hint(lockText(lock)) });
+	if (/did not stop|powerdown failed/.test(detail) && action !== 'stop') return as(text.noShutdown, 'stop');
+	if (/already running|not running/.test(detail)) return as(text.changed);
+	if (/no quorum/i.test(detail)) return as(text.quorum);
+	if (/cannot allocate memory|not enough memory/i.test(detail)) return as(text.memory, action);
 	if (error instanceof ProxmoxError && error.kind !== 'other') {
+		if (error.kind === 'forbidden') return as(text.forbidden);
 		const problem = toProblem(error);
-		if (error.kind === 'forbidden') {
-			return as('Dem API-Token fehlt das Recht zum Steuern', 'Gib der Rolle zusätzlich VM.PowerMgmt.');
-		}
-		return error.sent
-			? { problem: { ...problem, hint: 'Der Auftrag kam vielleicht trotzdem an. Prüfe den Zustand.' }, offer: null }
-			: { problem, offer: null };
+		return { problem: error.sent ? { ...problem, hint: text.maybeSent } : problem, offer: null };
 	}
-	return action === 'stop' || action === 'shutdown'
-		? as('Das Stoppen hat nicht geklappt', 'Die Originalmeldung hilft bei der Suche nach der Ursache.')
-		: as('Der Dienst konnte nicht starten', 'Die Ursache steht meist im Protokoll unter „Aufgaben“.', 'start');
+	return action === 'stop' || action === 'shutdown' ? as(text.noStop) : as(text.noStart, 'start');
 }
 
 export interface PowerDeps {
@@ -67,6 +51,8 @@ export interface PowerDeps {
 /** Runs power actions and follows them on the server, so closing the browser changes nothing. */
 export function createPower({ source, db, ownVmid, onChange, pollMs = 1000 }: PowerDeps) {
 	let operations: Operation[] = [];
+	/** Explained only when someone looks, because each device can have its own language. */
+	const failures = new WeakMap<Operation, unknown>();
 	const sleep = () => new Promise((resolve) => setTimeout(resolve, pollMs));
 
 	const active = (vmid: number) =>
@@ -129,7 +115,8 @@ export function createPower({ source, db, ownVmid, onChange, pollMs = 1000 }: Po
 			if (action === 'shutdown' && replaced) {
 				operations = operations.filter((op) => op !== operation);
 			} else {
-				Object.assign(operation, { state: 'failed', ...explainFailure(action, error) });
+				operation.state = 'failed';
+				failures.set(operation, error);
 				if (!replaced) setTurnedOff(guest.vmid, false);
 			}
 		}
@@ -141,12 +128,12 @@ export function createPower({ source, db, ownVmid, onChange, pollMs = 1000 }: Po
 		/** Starts an action. `guest` has to be current. Throws Refused if it is not allowed. */
 		run(guest: Guest, action: PowerAction, nodeOnline: boolean): Operation {
 			if (guest.vmid === ownVmid) {
-				throw new Refused('In diesem Container läuft die App selbst. Er lässt sich nur in Proxmox steuern.');
+				throw new Refused(t().services.refused.own);
 			}
 			const busy = active(guest.vmid)?.action ?? null;
 			if (!availableActions({ status: guest.status, isOwn: false, nodeOnline, busy }).includes(action)) {
 				throw new Refused(
-					busy ? 'Für diesen Dienst läuft schon eine Aktion.' : 'Das geht im aktuellen Zustand nicht.'
+					busy ? t().services.refused.busy : t().services.refused.state
 				);
 			}
 			const operation: Operation = {
@@ -170,7 +157,7 @@ export function createPower({ source, db, ownVmid, onChange, pollMs = 1000 }: Po
 		list(): Operation[] {
 			const oldest = Date.now() - KEEP_MS;
 			operations = operations.filter((op) => op.endedAt === null || op.endedAt > oldest);
-			return operations.map((op) => ({ ...op }));
+			return operations.map((op) => ({ ...op, ...(op.state === 'failed' ? explainFailure(op.action, failures.get(op)) : {}) }));
 		},
 		dismiss(id: string) {
 			operations = operations.filter((op) => op.id !== id || op.state === 'running');

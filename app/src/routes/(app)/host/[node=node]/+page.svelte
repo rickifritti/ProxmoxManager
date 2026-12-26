@@ -2,6 +2,7 @@
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Server from '@lucide/svelte/icons/server';
 	import { resolve } from '$app/paths';
+	import { locale } from '#lib/i18n/index.ts';
 	import Meter from '#lib/components/Meter.svelte';
 	import NetworkCharts from '#lib/components/NetworkCharts.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
@@ -19,7 +20,7 @@
 	const kinds: Record<string, string> = {
 		bridge: 'Bridge', OVSBridge: 'Bridge', bond: 'Bündel', OVSBond: 'Bündel', eth: 'Netzwerkkarte', vlan: 'VLAN'
 	};
-	const load = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+	const load = new Intl.NumberFormat(locale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 </script>
 
 <svelte:head><title>{data.found ? data.node.name : 'Keine Verbindung'} · ProxmoxManager</title></svelte:head>

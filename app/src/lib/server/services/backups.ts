@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { listed, t } from '../../i18n/index.ts';
 import type { Attempt, AttentionItem, BackupInfo, FailedJob, Guest, Service, Task, TaskResults } from '../../types.ts';
 import { ProxmoxError, type ProxmoxSource } from '../proxmox/source.ts';
 
@@ -293,7 +294,7 @@ export type Backups = ReturnType<typeof createBackups>;
 const listNames = (services: Pick<Service, 'title'>[]): string => {
 	const names = services.slice(0, 3).map((service) => service.title);
 	const more = services.length - names.length;
-	return more > 0 ? `${names.join(', ')} und ${more} weitere` : names.join(', ').replace(/, ([^,]*)$/, ' und $1');
+	return listed(more > 0 ? [...names, t().general.more(more)] : names);
 };
 
 /** One message per kind of problem, so that a broken storage does not fill the start page. */
@@ -302,11 +303,12 @@ export function backupAttention(
 	infos: Record<number, BackupInfo>,
 	failedJobs: FailedJob[]
 ): AttentionItem[] {
+	const { backupJob, backupFailed, backupMissing } = t().messages;
 	const items: AttentionItem[] = failedJobs.map(({ node }) => ({
 		id: `backup-job-${node}`,
 		tone: 'bad',
-		title: `Der Backup-Auftrag auf ${node} ist gescheitert`,
-		text: 'Er ist abgebrochen, bevor ein Dienst gesichert wurde.',
+		title: backupJob.title(node),
+		text: backupJob.text,
 		target: { kind: 'backups' }
 	}));
 	const failed = services.filter((service) => infos[service.vmid]?.tone === 'bad');
@@ -317,8 +319,8 @@ export function backupAttention(
 		items.push({
 			id: 'backup-failed',
 			tone: 'bad',
-			title: `${onlyFailed.title}: Backup fehlgeschlagen`,
-			text: infos[onlyFailed.vmid]!.lastSuccess === null ? 'Ein älteres Backup hat die App nicht gefunden.' : 'Ein älteres Backup hat geklappt.',
+			title: backupFailed.one(onlyFailed.title),
+			text: infos[onlyFailed.vmid]!.lastSuccess === null ? backupFailed.noneBefore : backupFailed.goodBefore,
 			target: { kind: 'service', vmid: onlyFailed.vmid },
 			quiet: quiet(failed)
 		});
@@ -326,7 +328,7 @@ export function backupAttention(
 		items.push({
 			id: 'backup-failed',
 			tone: 'bad',
-			title: `${failed.length} Backups sind fehlgeschlagen`,
+			title: backupFailed.many(failed.length),
 			text: `${listNames(failed)}.`,
 			target: { kind: 'backups' },
 			quiet: quiet(failed)
@@ -337,11 +339,11 @@ export function backupAttention(
 		items.push({
 			id: 'backup-missing',
 			tone: 'warn',
-			title: `${onlyMissing.title}: ${lastSuccess === null ? 'noch kein Backup' : 'Backup zu alt'}`,
+			title: lastSuccess === null ? backupMissing.none(onlyMissing.title) : backupMissing.old(onlyMissing.title),
 			text:
 				lastSuccess === null
-					? 'In den Protokollen von Proxmox steht keins.'
-					: `Das letzte ist ${Math.floor((Date.now() / 1000 - lastSuccess) / DAY)} Tage alt.`,
+					? backupMissing.notInLogs
+					: backupMissing.age(Math.floor((Date.now() / 1000 - lastSuccess) / DAY)),
 			target: { kind: 'service', vmid: onlyMissing.vmid },
 			quiet: quiet(missing)
 		});
@@ -349,7 +351,7 @@ export function backupAttention(
 		items.push({
 			id: 'backup-missing',
 			tone: 'warn',
-			title: `${missing.length} Dienste ohne aktuelles Backup`,
+			title: backupMissing.many(missing.length),
 			text: `${listNames(missing)}.`,
 			target: { kind: 'backups' },
 			quiet: quiet(missing)

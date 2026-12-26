@@ -1,3 +1,4 @@
+import { t } from '../../i18n/index.ts';
 import { isIconName } from '../../icon-names.ts';
 import { isBackupChoice, isUpdateKind } from '../../updates.ts';
 import { isNotifyKind, type NotifySettings } from '../../notifications.ts';
@@ -19,8 +20,8 @@ export function parseVmid(raw: string): number | undefined {
 export function parseQuiet(form: FormData): Parsed<{ kind: QuietKind; vmids: number[]; on: boolean }> {
 	const kind = form.get('quiet');
 	const vmids = form.getAll('vmid').map((raw) => parseVmid(String(raw)));
-	if (kind !== 'mayBeOff' && kind !== 'noBackup') return { ok: false, message: 'Diese Einstellung gibt es nicht.' };
-	if (vmids.length === 0 || vmids.includes(undefined)) return { ok: false, message: 'Wähle mindestens einen Dienst.' };
+	if (kind !== 'mayBeOff' && kind !== 'noBackup') return { ok: false, message: t().services.refused.noSetting };
+	if (vmids.length === 0 || vmids.includes(undefined)) return { ok: false, message: t().services.refused.pickOne };
 	return { ok: true, value: { kind, vmids: vmids as number[], on: form.get('on') === '1' } };
 }
 
@@ -189,7 +190,7 @@ export function parsePoolLimit(form: FormData): Parsed<number> {
 	const raw = text(form, 'poolLimit');
 	const value = Number(raw);
 	if (!/^\d{2}$/.test(raw) || value < 50 || value > 95) {
-		return { ok: false, message: 'Der Grenzwert muss zwischen 50 und 95 Prozent liegen.' };
+		return { ok: false, message: t().settings.poolLimit.wrong };
 	}
 	return { ok: true, value };
 }
@@ -198,7 +199,7 @@ export function parseDays(form: FormData, name: 'snapshotDays' | 'backupDays'): 
 	const raw = text(form, name);
 	const value = Number(raw);
 	if (!/^\d{1,2}$/.test(raw) || value < 1 || value > 90) {
-		return { ok: false, message: 'Wähle zwischen 1 und 90 Tagen.' };
+		return { ok: false, message: t().settings.wrongDays };
 	}
 	return { ok: true, value };
 }

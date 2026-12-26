@@ -1,14 +1,8 @@
 import type { GuestStatus, PowerAction } from './types.ts';
 
-export const powerText: Record<PowerAction, { label: string; busy: string; done: string }> = {
-	start: { label: 'Starten', busy: 'Startet', done: 'läuft' },
-	reboot: { label: 'Neu starten', busy: 'Startet neu', done: 'ist neu gestartet' },
-	shutdown: { label: 'Herunterfahren', busy: 'Fährt herunter', done: 'ist heruntergefahren' },
-	stop: { label: 'Hart stoppen', busy: 'Wird gestoppt', done: 'ist gestoppt' }
-};
+const actions: PowerAction[] = ['start', 'reboot', 'shutdown', 'stop'];
 
-export const isPowerAction = (value: unknown): value is PowerAction =>
-	typeof value === 'string' && Object.hasOwn(powerText, value);
+export const isPowerAction = (value: unknown): value is PowerAction => actions.some((action) => action === value);
 
 export function availableActions(guest: {
 	status: GuestStatus;

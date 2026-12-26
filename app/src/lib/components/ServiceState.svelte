@@ -1,6 +1,6 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	import { getControl } from '#lib/control.svelte.ts';
-	import { powerText } from '#lib/power.ts';
 	import type { Service } from '#lib/types.ts';
 	import StatusPill from './StatusPill.svelte';
 
@@ -10,7 +10,7 @@
 </script>
 
 {#if pending}
-	<StatusPill tone="off" label="{powerText[pending].busy} …" busy />
+	<StatusPill tone="off" label="{t().services.power[pending].busy} …" busy />
 {:else}
 	<StatusPill tone={service.tone} label={service.stateLabel} busy={service.busy !== null || service.updating !== null} {quiet} />
 {/if}

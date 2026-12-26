@@ -83,7 +83,7 @@ test('Lauf mit Sicherung, Ergebnis auf der Startseite', async ({ page, context, 
 	await open(page);
 	const csrf = await page.locator('input[name=csrf]').first().inputValue();
 	const post = async (form: Record<string, string>) =>
-		(await context.request.post('/zeitplaene?/save', { headers: { origin: baseURL!, accept: 'application/json', 'x-sveltekit-action': 'true' }, form })).text();
+		(await context.request.post('/zeitplaene?/save', { headers: { origin: baseURL!, accept: 'application/json', 'accept-language': 'de', 'x-sveltekit-action': 'true' }, form })).text();
 	const rest = { kind: 'app', repeat: 'daily', time: '03:00', zone: 'Europe/Berlin', scope: 'some', backup: 'snapshot', onError: 'stop' };
 	// The app itself can never be part of a schedule.
 	expect(await post({ csrf, ...rest, vmid: '100' })).toContain('kann die App nicht aktualisieren');

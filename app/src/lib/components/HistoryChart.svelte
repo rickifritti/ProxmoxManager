@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { dayMonth, locale } from '#lib/i18n/index.ts';
 	import type { HistoryRange } from '#lib/types.ts';
 
 	let {
@@ -47,9 +48,9 @@
 
 	const timeLabel = (time: number) =>
 		new Intl.DateTimeFormat(
-			'de-DE',
+			locale(),
 			range === 'week'
-				? { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }
+				? { weekday: 'short', ...dayMonth(), hour: '2-digit', minute: '2-digit' }
 				: range === 'day'
 					? { weekday: 'short', hour: '2-digit', minute: '2-digit' }
 					: { hour: '2-digit', minute: '2-digit' }

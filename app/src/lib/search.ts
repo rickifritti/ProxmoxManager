@@ -1,4 +1,4 @@
-import { powerText } from './power.ts';
+import { t } from './i18n/index.ts';
 import type { PowerAction, Service } from './types.ts';
 
 export type SearchEntry = {
@@ -17,14 +17,6 @@ export type SearchEntry = {
 	| { kind: 'page'; path: 'start' | 'updates' | 'zeitplaene' | 'backups' | 'aufgaben' | 'speicher' | 'netzwerk' | 'einstellungen' }
 );
 
-/** Other words people type for the same thing */
-const synonyms: Record<PowerAction, string> = {
-	start: 'an einschalten anschalten hochfahren',
-	reboot: 'neustart neustarten restart reboot',
-	shutdown: 'aus ausschalten ausmachen beenden shutdown',
-	stop: 'aus abbrechen kill erzwingen'
-};
-
 export function normalize(text: string): string {
 	return text
 		.toLowerCase()
@@ -35,15 +27,19 @@ export function normalize(text: string): string {
 }
 
 export function buildEntries(services: Service[], hosts: string[] = []): SearchEntry[] {
-	const pages: SearchEntry[] = [
-		{ kind: 'page', path: 'start', id: 'p-start', label: 'Übersicht', hint: 'Seite', icon: 'home', words: 'start startseite' },
-		{ kind: 'page', path: 'updates', id: 'p-updates', label: 'Updates', hint: 'Seite', icon: 'box', words: 'alle aktualisieren bulk upgrade mehrere' },
-		{ kind: 'page', path: 'zeitplaene', id: 'p-schedules', label: 'Zeitpläne', hint: 'Seite', icon: 'box', words: 'automatisch geplant nachts cron updates' },
-		{ kind: 'page', path: 'backups', id: 'p-backups', label: 'Backups', hint: 'Seite', icon: 'shield', words: 'sicherung ampel snapshot vzdump' },
-		{ kind: 'page', path: 'aufgaben', id: 'p-tasks', label: 'Aufgaben', hint: 'Seite', icon: 'activity', words: 'tasks protokoll log verlauf' },
-		{ kind: 'page', path: 'speicher', id: 'p-storage', label: 'Speicher', hint: 'Seite', icon: 'drive', words: 'platte pool festplatte storage' },
-		{ kind: 'page', path: 'netzwerk', id: 'p-network', label: 'Netzwerk', hint: 'Seite', icon: 'network', words: 'netzplan ip adresse mac vlan bridge lan' },
-		{ kind: 'page', path: 'einstellungen', id: 'p-settings', label: 'Einstellungen', hint: 'Seite', icon: 'box', words: 'dunkel hell technik abmelden settings benachrichtigungen ntfy push handy iphone' }
+	const { menu, services: names } = t();
+	const { words, ...text } = menu.search;
+	const page = (path: Extract<SearchEntry, { kind: 'page' }>['path'], name: 'overview' | 'updates' | 'schedules' | 'backups' | 'tasks' | 'storage' | 'network' | 'settings', icon: string): SearchEntry =>
+		({ kind: 'page', path, id: `p-${name}`, label: menu[name], hint: text.page, icon, words: words[name] });
+	const pages = [
+		page('start', 'overview', 'home'),
+		page('updates', 'updates', 'box'),
+		page('zeitplaene', 'schedules', 'box'),
+		page('backups', 'backups', 'shield'),
+		page('aufgaben', 'tasks', 'activity'),
+		page('speicher', 'storage', 'drive'),
+		page('netzwerk', 'network', 'network'),
+		page('einstellungen', 'settings', 'box')
 	];
 	return [
 		...services.map((s): SearchEntry => ({
@@ -52,19 +48,19 @@ export function buildEntries(services: Service[], hosts: string[] = []): SearchE
 		})),
 		...services.flatMap((s) => [
 			...(s.link
-				? [{ kind: 'link', url: s.link, id: `l-${s.vmid}`, label: `${s.title} öffnen`, hint: 'Neuer Tab', icon: s.icon, words: s.name } as const]
+				? [{ kind: 'link', url: s.link, id: `l-${s.vmid}`, label: names.card.openNamed(s.title), hint: text.newTab, icon: s.icon, words: s.name } as const]
 				: []),
 			...(s.update && !s.updating
-				? [{ kind: 'update', vmid: s.vmid, id: `u-${s.vmid}`, label: `${s.title} aktualisieren`, hint: s.update.state === 'available' ? 'Update da' : 'Update', icon: s.icon, words: `${s.name} update upgrade updaten` } as const]
+				? [{ kind: 'update', vmid: s.vmid, id: `u-${s.vmid}`, label: names.card.updateNamed(s.title), hint: s.update.state === 'available' ? text.updateReady : text.update, icon: s.icon, words: `${s.name} ${words.update}` } as const]
 				: []),
 			...s.actions.map((action): SearchEntry => ({
 				kind: 'action', vmid: s.vmid, title: s.title, action, id: `a-${s.vmid}-${action}`,
-				label: `${s.title} ${powerText[action].label.toLowerCase()}`, hint: 'Aktion', icon: s.icon,
-				words: `${s.name} ${synonyms[action]}`
+				label: names.power[action].of(s.title), hint: text.action, icon: s.icon,
+				words: `${s.name} ${words[action]}`
 			}))
 		]),
 		...hosts.map((name): SearchEntry => ({
-			kind: 'host', name, id: `h-${name}`, label: name, hint: 'Host', icon: 'drive', words: 'host server proxmox netzwerk cpu ram'
+			kind: 'host', name, id: `h-${name}`, label: name, hint: text.host, icon: 'drive', words: words.host
 		})),
 		...pages
 	];

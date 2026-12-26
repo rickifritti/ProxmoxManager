@@ -1,4 +1,5 @@
-import { availableActions, powerText } from '../../power.ts';
+import { t } from '../../i18n/index.ts';
+import { availableActions } from '../../power.ts';
 import type {
 	AttentionItem,
 	Guest,
@@ -11,7 +12,6 @@ import type {
 	Tone,
 	UpdateInfo
 } from '../../types.ts';
-import { jobText } from '../../updates.ts';
 import { formatPercent } from '../../format.ts';
 import { POOL_BAD, poolShare } from '../../storage.ts';
 import { guessApp } from './known-apps.ts';
@@ -23,17 +23,18 @@ export const diskShare = (guest: Guest): number | null =>
 	guest.disk !== null && guest.maxDisk ? guest.disk / guest.maxDisk : null;
 
 function state(guest: Guest, mayBeOff: boolean): { tone: Tone; stateLabel: string } {
-	if (guest.status === 'unknown') return { tone: 'unknown', stateLabel: 'Unbekannt' };
+	const names = t().services.state;
+	if (guest.status === 'unknown') return { tone: 'unknown', stateLabel: names.unknown };
 	if (guest.status === 'stopped') {
 		return guest.autostart && !mayBeOff
-			? { tone: 'bad', stateLabel: 'Ausgefallen' }
-			: { tone: 'off', stateLabel: 'Aus' };
+			? { tone: 'bad', stateLabel: names.down }
+			: { tone: 'off', stateLabel: names.off };
 	}
 	const disk = diskShare(guest);
 	if (disk !== null && disk >= DISK_WARN) {
-		return { tone: disk >= DISK_BAD ? 'bad' : 'warn', stateLabel: 'Läuft, Platte fast voll' };
+		return { tone: disk >= DISK_BAD ? 'bad' : 'warn', stateLabel: names.diskFull };
 	}
-	return { tone: 'good', stateLabel: 'Läuft' };
+	return { tone: 'good', stateLabel: names.running };
 }
 
 export interface ServiceContext {
@@ -72,7 +73,7 @@ export function toService(
 		// Stopping a container in the middle of an update could break it.
 		actions: updating ? [] : availableActions({ status: guest.status, ...context }),
 		...(busy || updating
-			? { tone: 'off' as const, stateLabel: `${busy ? powerText[busy].busy : jobText[updating!].busy} …` }
+			? { tone: 'off' as const, stateLabel: `${(busy ? t().services.power[busy] : t().services.jobs[updating!]).busy} …` }
 			: state(guest, mayBeOff || turnedOff))
 	};
 }
@@ -83,6 +84,7 @@ export function assess(
 	services: Service[],
 	poolLimitPercent: number
 ): AttentionItem[] {
+	const text = t().messages;
 	const items: AttentionItem[] = [];
 	const offline = new Set(overview.nodes.filter((node) => !node.online).map((node) => node.name));
 
@@ -90,8 +92,7 @@ export function assess(
 		items.push({
 			id: 'quorum',
 			tone: 'bad',
-			title: 'Der Cluster hat keine Mehrheit',
-			text: 'Zu viele Hosts fehlen. Bis sie zurück sind, lässt sich nichts starten oder ändern.',
+			...text.quorum,
 			target: { kind: 'proxmox' }
 		});
 	}
@@ -100,13 +101,8 @@ export function assess(
 		items.push({
 			id: `node-${name}`,
 			tone: 'bad',
-			title: `Host ${name} ist offline`,
-			text:
-				affected === 0
-					? 'Darauf liegt kein Dienst.'
-					: affected === 1
-						? 'Ein Dienst darauf ist vermutlich nicht erreichbar.'
-						: `${affected} Dienste darauf sind vermutlich nicht erreichbar.`,
+			title: text.hostOffline.title(name),
+			text: text.hostOffline.text(affected),
 			target: { kind: 'proxmox' }
 		});
 	}
@@ -119,16 +115,16 @@ export function assess(
 			items.push({
 				id,
 				tone: 'warn',
-				title: `${service.title}: Zustand unbekannt`,
-				text: `Host ${service.node} ist da, meldet aber keinen Zustand für diesen Dienst.`,
+				title: text.unknown.title(service.title),
+				text: text.unknown.text(service.node),
 				target
 			});
 		} else if (service.status === 'stopped' && service.tone === 'bad') {
 			items.push({
 				id,
 				tone: 'bad',
-				title: `${service.title} läuft nicht`,
-				text: 'Der Dienst soll automatisch starten, ist aber aus.',
+				title: text.down.title(service.title),
+				text: text.down.text,
 				target,
 				quiet: { kind: 'mayBeOff', vmids: [service.vmid] }
 			});
@@ -136,8 +132,8 @@ export function assess(
 			items.push({
 				id,
 				tone: service.tone,
-				title: `${service.title}: Platte fast voll`,
-				text: `${formatPercent(diskShare(service) ?? 0)} sind belegt. Ist sie voll, kann der Dienst ausfallen.`,
+				title: text.disk.title(service.title),
+				text: text.disk.text(formatPercent(diskShare(service) ?? 0)),
 				target
 			});
 		}
@@ -145,12 +141,11 @@ export function assess(
 	for (const pool of overview.pools) {
 		const { share: highest, meta } = poolShare(pool);
 		if (highest * 100 < poolLimitPercent) continue;
-		const what = meta ? 'Die Metadaten sind' : 'Der Speicher ist';
 		items.push({
 			id: `pool-${pool.node}-${pool.vg}-${pool.name}`,
 			tone: highest >= POOL_BAD ? 'bad' : 'warn',
-			title: `Speicher auf ${pool.node} wird knapp`,
-			text: `${what} zu ${formatPercent(highest)} belegt. Ist der Pool voll, können alle Dienste darauf ausfallen.`,
+			title: text.pool.title(pool.node),
+			text: text.pool[meta ? 'meta' : 'data'](formatPercent(highest)),
 			target: { kind: 'storage' }
 		});
 	}
@@ -158,8 +153,8 @@ export function assess(
 		items.push({
 			id: `pool-error-${node}`,
 			tone: 'warn',
-			title: `Speicher auf ${node} nicht lesbar`,
-			text: 'Der Füllstand des Thin-Pools ist gerade unbekannt.',
+			title: text.poolError.title(node),
+			text: text.poolError.text,
 			target: { kind: 'storage' }
 		});
 	}
@@ -171,12 +166,11 @@ export const byUrgency = (items: AttentionItem[]) =>
 
 /** One entry per problem: the VMID of the service it is about, or null for a host, a storage and the like. */
 export function problemsText(vmids: (number | null)[]): string {
-	if (vmids.includes(null)) return vmids.length === 1 ? 'Ein Problem gefunden' : `${vmids.length} Probleme gefunden`;
-	const count = new Set(vmids).size;
-	return count === 1 ? 'Ein Dienst braucht dich' : `${count} Dienste brauchen dich`;
+	const { problems, services } = t().messages.headline;
+	return vmids.includes(null) ? problems(vmids.length) : services(new Set(vmids).size);
 }
 
 export function headline(items: AttentionItem[], serviceCount: number): string {
 	if (items.length > 0) return problemsText(items.map(({ target }) => (target.kind === 'service' ? target.vmid : null)));
-	return serviceCount === 0 ? 'Keine Dienste sichtbar' : 'Alles läuft';
+	return serviceCount === 0 ? t().messages.headline.nothing : t().messages.headline.good;
 }

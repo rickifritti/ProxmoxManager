@@ -8,6 +8,7 @@
 	import { enhance } from '$app/forms';
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { t } from '#lib/i18n/index.ts';
 	import HostUpdates from '#lib/components/HostUpdates.svelte';
 	import BulkRunCard from '#lib/components/BulkRunCard.svelte';
 	import SecurityDetails from '#lib/components/SecurityDetails.svelte';
@@ -134,7 +135,7 @@
 			<section class="card lit mt-5" aria-label="Stand" style:--glow={now.color}>
 				<div class="flex flex-wrap items-center gap-x-6 gap-y-4 p-5 sm:p-6">
 					<div class="flex min-w-0 flex-1 basis-64 items-center gap-5 sm:gap-6">
-						<ServiceRing {tones} word="aktuell" count={waiting.length || undefined} />
+						<ServiceRing {tones} label={t().overview.ring.current} count={waiting.length || undefined} />
 						<div class="min-w-0">
 							<h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight text-balance sm:text-2xl"><now.icon size={24} class="shrink-0 {now.css} max-sm:hidden" aria-hidden="true" />{now.title}</h2>
 							<p class="mt-0.5 text-soft">{summary}</p>

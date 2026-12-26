@@ -1,3 +1,4 @@
+import { t } from '../../i18n/index.ts';
 import type {
 	BackupJob,
 	Guest,
@@ -59,37 +60,6 @@ export type ProxmoxErrorKind =
 	| 'node'
 	| 'other';
 
-const explanations: Record<ProxmoxErrorKind, { title: string; hint: string }> = {
-	unreachable: {
-		title: 'Proxmox ist nicht erreichbar',
-		hint: 'Prüfe, ob die Hosts eingeschaltet sind und im Netz antworten.'
-	},
-	certificate: {
-		title: 'Das Zertifikat von Proxmox ist nicht vertrauenswürdig',
-		hint: 'Hinterlege die CA deines Clusters. Die Anleitung steht in docs/installation.md.'
-	},
-	auth: {
-		title: 'Proxmox lehnt den API-Token ab',
-		hint: 'Der Token ist falsch, abgelaufen oder gelöscht. Lege ihn neu an.'
-	},
-	forbidden: {
-		title: 'Dem API-Token fehlen Rechte',
-		hint: 'Nötig sind VM.Audit, Sys.Audit und Datastore.Audit, zum Steuern auch VM.PowerMgmt.'
-	},
-	timeout: {
-		title: 'Proxmox antwortet zu langsam',
-		hint: 'Die Hosts sind vielleicht stark ausgelastet. Versuche es gleich noch einmal.'
-	},
-	node: {
-		title: 'Der Host antwortet nicht',
-		hint: 'Der Cluster ist da, aber dieser eine Host ist nicht erreichbar.'
-	},
-	other: {
-		title: 'Proxmox meldet einen Fehler',
-		hint: 'Die Originalmeldung hilft bei der Suche nach der Ursache.'
-	}
-};
-
 export class ProxmoxError extends Error {
 	readonly kind: ProxmoxErrorKind;
 	/** The request may have reached Proxmox before it failed */
@@ -105,8 +75,8 @@ export class ProxmoxError extends Error {
 
 export function toProblem(error: unknown): Problem {
 	if (error instanceof ProxmoxError) {
-		return { ...explanations[error.kind], detail: error.message };
+		return { ...t().messages.proxmox[error.kind], detail: error.message };
 	}
 	console.error(error);
-	return { ...explanations.other, detail: 'Interner Fehler, siehe Log der App.' };
+	return { ...t().messages.proxmox.other, detail: t().messages.internal };
 }

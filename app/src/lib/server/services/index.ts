@@ -36,7 +36,9 @@ import type {
 import { networkInterfaces } from 'node:os';
 import { dirname, join } from 'node:path';
 import { BACKUP_DAYS } from '../../backups.ts';
+import { locale, t } from '../../i18n/index.ts';
 import { cached } from '../cache.ts';
+import { inBackground } from '../language.ts';
 import { getConfig } from '../config.ts';
 import { getDb, openDatabase } from '../db/index.ts';
 import { getAllServiceSettings, getBackupChoice, getBackupDays, getPoolLimit, getSkippedVersion, getSnapshotDays } from '../db/settings.ts';
@@ -201,7 +203,7 @@ function getBulk(): Bulk {
 		lookup: bulkTarget,
 		onEnd: (run) => {
 			if (!run.schedule) return;
-			getSchedules().record(run.schedule, 'done', resultText(run.items), run.startedAt, toRunItems(run.items));
+			getSchedules().record(run.schedule, 'done', inBackground(() => resultText(run.items)), run.startedAt, toRunItems(run.items));
 			const news = scheduleNews(run, getSchedules().list().find((entry) => entry.id === run.schedule));
 			if (news) getNotifier().event(news);
 		}
@@ -310,7 +312,7 @@ export function loadHome(): Promise<Result<HomeData>> {
 					updating: getUpdates().active(guest)?.type ?? null
 				});
 			})
-			.sort((a, b) => a.title.localeCompare(b.title, 'de'));
+			.sort((a, b) => a.title.localeCompare(b.title, locale()));
 		const backupDays = getBackupDays(db);
 		const infos = Object.fromEntries(
 			overview.guests.map((guest) => [
@@ -406,9 +408,9 @@ export async function runPower(vmid: number, action: PowerAction): Promise<Opera
 	forget();
 	const overview = await currentOverview();
 	const guest = overview.guests.find((entry) => entry.vmid === vmid);
-	if (!guest) throw new Refused('Diesen Dienst gibt es nicht.');
+	if (!guest) throw new Refused(t().services.refused.noService);
 	await getUpdates().sync([guest.node]);
-	if (getUpdates().active(guest)) throw new Refused('Der Dienst wird gerade aktualisiert. Warte, bis das fertig ist.');
+	if (getUpdates().active(guest)) throw new Refused(t().services.refused.updating);
 	const nodeOnline = overview.nodes.some((node) => node.name === guest.node && node.online);
 	return getPower().run(guest, action, nodeOnline);
 }
@@ -748,7 +750,7 @@ let tidyAt = 0;
 
 function schedule(ms: number) {
 	clearTimeout(timer);
-	timer = setTimeout(work, ms);
+	timer = setTimeout(() => inBackground(work), ms);
 	timer.unref();
 }
 
@@ -803,7 +805,7 @@ let watching = false;
 
 function watchSoon(ms = 0) {
 	clearTimeout(watchTimer);
-	watchTimer = setTimeout(watch, ms);
+	watchTimer = setTimeout(() => inBackground(watch), ms);
 	watchTimer.unref();
 }
 

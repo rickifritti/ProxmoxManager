@@ -10,6 +10,7 @@
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
+	import { t } from '#lib/i18n/index.ts';
 	import ConfirmStop from '#lib/components/ConfirmStop.svelte';
 	import Notices from '#lib/components/Notices.svelte';
 	import SelfUpdateDialog from '#lib/components/SelfUpdateDialog.svelte';
@@ -21,13 +22,14 @@
 	let { data, children }: LayoutProps = $props();
 	const control = setControl(new Control(() => data.csrf));
 
+	const { menu } = t();
 	const links = [
-		{ href: resolve('/(app)'), label: 'Übersicht', icon: Grid },
-		{ href: resolve('/(app)/updates'), label: 'Updates', icon: Update },
-		{ href: resolve('/(app)/zeitplaene'), label: 'Zeitpläne', icon: CalendarClock },
-		{ href: resolve('/(app)/backups'), label: 'Backups', icon: Shield },
-		{ href: resolve('/(app)/aufgaben'), label: 'Aufgaben', icon: Activity },
-		{ href: resolve('/(app)/speicher'), label: 'Speicher', icon: Drive }
+		{ id: 'overview', href: resolve('/(app)'), label: menu.overview, icon: Grid },
+		{ id: 'updates', href: resolve('/(app)/updates'), label: menu.updates, icon: Update },
+		{ id: 'schedules', href: resolve('/(app)/zeitplaene'), label: menu.schedules, icon: CalendarClock },
+		{ id: 'backups', href: resolve('/(app)/backups'), label: menu.backups, icon: Shield },
+		{ id: 'tasks', href: resolve('/(app)/aufgaben'), label: menu.tasks, icon: Activity },
+		{ id: 'storage', href: resolve('/(app)/speicher'), label: menu.storage, icon: Drive }
 	];
 	const isCurrent = (href: string) =>
 		href === '/'
@@ -60,17 +62,17 @@
 </script>
 
 {#snippet nav(css: string, linkCss: string, size: number)}
-	<nav class={css} aria-label="Hauptmenü">
-		{#each links as { href, label, icon: Icon } (href)}
+	<nav class={css} aria-label={menu.label}>
+		{#each links as { id, href, label, icon: Icon } (id)}
 			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
 			<a {href} aria-current={isCurrent(href) ? 'page' : undefined} class="{linkCss} {isCurrent(href) ? 'text-ink' : 'text-soft hover:text-ink'}">
 				<span class="relative {isCurrent(href) ? 'text-accent' : ''}">
 					<Icon {size} aria-hidden="true" />
-					{#if (label === 'Aufgaben' && data.runningTasks > 0) || (label === 'Updates' && data.bulkActive)}
+					{#if (id === 'tasks' && data.runningTasks > 0) || (id === 'updates' && data.bulkActive)}
 						<span class="absolute -top-1 -right-1 size-2 rounded-full bg-accent ring-2 ring-page"></span>
 					{/if}
 				</span>
-				{label}{#if label === 'Aufgaben' && data.runningTasks > 0}<span class="sr-only">, {data.runningTasks} laufen</span>{/if}{#if label === 'Updates' && data.bulkActive}<span class="sr-only">, ein Lauf ist aktiv</span>{/if}
+				{label}{#if id === 'tasks' && data.runningTasks > 0}<span class="sr-only">, {menu.tasksRunning(data.runningTasks)}</span>{/if}{#if id === 'updates' && data.bulkActive}<span class="sr-only">, {menu.runActive}</span>{/if}
 			</a>
 		{/each}
 	</nav>
@@ -80,13 +82,13 @@
 	<form method="POST" action={resolve('/(app)/demo')} class="border-b border-line pt-[env(safe-area-inset-top)]">
 		<div class="mx-auto flex max-w-6xl items-center gap-2 px-4 py-1 text-sm text-soft sm:px-6">
 			<input type="hidden" name="csrf" value={data.csrf} />
-			<label for="scenario" class="shrink-0">Demo</label>
+			<label for="scenario" class="shrink-0">{menu.demo.label}</label>
 			<select id="scenario" name="scenario" class="min-h-9 min-w-0 bg-transparent text-base font-medium text-ink sm:text-sm" value={data.demo.current} onchange={(event) => event.currentTarget.form?.requestSubmit()}>
 				{#each data.demo.scenarios as scenario (scenario.id)}
 					<option value={scenario.id}>{scenario.label}</option>
 				{/each}
 			</select>
-			<noscript><button class="btn">Zeigen</button></noscript>
+			<noscript><button class="btn">{menu.demo.show}</button></noscript>
 		</div>
 	</form>
 {/if}
@@ -95,12 +97,12 @@
 	<div class="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 sm:px-6 sm:py-3">
 		<a href={resolve('/(app)')} class="mr-auto text-lg font-semibold tracking-tight lg:mr-6">Proxmox<span class="text-accent">Manager</span></a>
 		{@render nav('mr-auto hidden lg:flex xl:gap-1', 'flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-[0.9375rem] xl:px-3 font-medium', 18)}
-		<button class="btn min-h-10 px-3 font-normal text-soft" onclick={() => (control.searching = true)} aria-label="Suchen">
+		<button class="btn min-h-10 px-3 font-normal text-soft" onclick={() => (control.searching = true)} aria-label={menu.search.button}>
 			<Search size={18} aria-hidden="true" />
-			<span class="hidden sm:inline lg:hidden xl:inline">Suchen</span>
+			<span class="hidden sm:inline lg:hidden xl:inline">{menu.search.button}</span>
 			<kbd class="hidden font-sans text-xs sm:inline" aria-hidden="true">⌘K</kbd>
 		</button>
-		<a class="icon-btn {isCurrent(resolve('/(app)/einstellungen')) ? 'text-accent' : ''}" href={resolve('/(app)/einstellungen')} aria-label="Einstellungen" title="Einstellungen" aria-current={isCurrent(resolve('/(app)/einstellungen')) ? 'page' : undefined}>
+		<a class="icon-btn {isCurrent(resolve('/(app)/einstellungen')) ? 'text-accent' : ''}" href={resolve('/(app)/einstellungen')} aria-label={menu.settings} title={menu.settings} aria-current={isCurrent(resolve('/(app)/einstellungen')) ? 'page' : undefined}>
 			<Settings size={20} aria-hidden="true" />
 		</a>
 	</div>

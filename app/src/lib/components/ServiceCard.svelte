@@ -6,10 +6,10 @@
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { t } from '#lib/i18n/index.ts';
 	import { getControl } from '#lib/control.svelte.ts';
 	import type { FormSubmit } from '#lib/forms.ts';
 	import { formatPercent, share } from '#lib/format.ts';
-	import { powerText } from '#lib/power.ts';
 	import type { Service } from '#lib/types.ts';
 	import PowerIcon from './PowerIcon.svelte';
 	import ServiceIcon from './ServiceIcon.svelte';
@@ -17,6 +17,7 @@
 
 	let { service, tech, csrf }: { service: Service; tech: boolean; csrf: string } = $props();
 	const control = getControl();
+	const { card, power } = t().services;
 	const actions = $derived(control.pending[service.vmid] ? [] : service.actions);
 
 	let open = $state(false);
@@ -57,34 +58,34 @@
 			<div class="flex flex-wrap items-center gap-x-3">
 				<ServiceState {service} quiet />
 				{#if service.update?.state === 'available' && !service.updating}
-					<span class="inline-flex items-center gap-1 text-sm text-soft"><Update size={15} aria-hidden="true" />Update</span>
+					<span class="inline-flex items-center gap-1 text-sm text-soft"><Update size={15} aria-hidden="true" />{card.update}</span>
 				{/if}
 			</div>
 		</div>
 		<div class="relative -mr-1.5 flex">
 			{#if service.link}
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- external address -->
-				<a class="icon-btn" href={service.link} target="_blank" rel="noopener noreferrer" aria-label="{service.title} öffnen" title="Öffnen">
+				<a class="icon-btn" href={service.link} target="_blank" rel="noopener noreferrer" aria-label={card.openNamed(service.title)} title={card.openLink}>
 					<ExternalLink size={19} aria-hidden="true" />
 				</a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 			{/if}
-			<button bind:this={toggle} class="icon-btn" aria-expanded={open} aria-label="Aktionen für {service.title}" onclick={() => (open = !open)}>
+			<button bind:this={toggle} class="icon-btn" aria-expanded={open} aria-label={card.actions(service.title)} onclick={() => (open = !open)}>
 				<Ellipsis size={20} aria-hidden="true" />
 			</button>
 			{#if open}
-				<div bind:this={menu} class="floating absolute top-12 right-0 w-60 p-1.5" role="group" aria-label="Aktionen für {service.title}">
+				<div bind:this={menu} class="floating absolute top-12 right-0 w-60 p-1.5" role="group" aria-label={card.actions(service.title)}>
 					{#each actions as action (action)}
 						<button
 							class="menu-item {action === 'stop' ? 'text-bad' : ''}"
 							onclick={() => {
 								open = false;
 								control.run(service, action);
-							}}><PowerIcon {action} />{powerText[action].label}{action === 'stop' ? ' …' : ''}</button
+							}}><PowerIcon {action} />{power[action].label}{action === 'stop' ? ' …' : ''}</button
 						>
 					{/each}
 					{#if service.isOwn}
-						<p class="px-3 py-2 text-sm text-soft">Hier läuft diese App. Deshalb lässt sie sich nicht stoppen.</p>
+						<p class="px-3 py-2 text-sm text-soft">{card.own}</p>
 					{/if}
 					<form method="POST" action="/?/favorite" {@attach fromAction(enhance, () => submitFavorite)}>
 						<input type="hidden" name="csrf" value={csrf} />
@@ -92,7 +93,7 @@
 						<input type="hidden" name="favorite" value={service.favorite ? '0' : '1'} />
 						<button class="menu-item">
 							<Star size={18} fill={service.favorite ? 'currentColor' : 'none'} aria-hidden="true" />
-							{service.favorite ? 'Aus Favoriten entfernen' : 'Zu Favoriten'}
+							{service.favorite ? card.removeFavorite : card.addFavorite}
 						</button>
 					</form>
 				</div>
@@ -102,7 +103,7 @@
 
 	{#if tech}
 		<dl class="mt-3 grid grid-cols-4 gap-2 border-t border-line pt-3 text-sm">
-			{#each [['CPU', service.cpu], ['RAM', share(service.mem, service.maxMem)], ['Platte', share(service.disk, service.maxDisk)]] as const as [label, value] (label)}
+			{#each [[card.cpu, service.cpu], [card.ram, share(service.mem, service.maxMem)], [card.disk, share(service.disk, service.maxDisk)]] as const as [label, value] (label)}
 				<div>
 					<dt class="text-soft">{label}</dt>
 					<dd class="font-medium tabular-nums">{value === null ? '–' : formatPercent(value)}</dd>

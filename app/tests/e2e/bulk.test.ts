@@ -73,7 +73,7 @@ test('Abbrechen, Sperren und Einstellung', async ({ page, context, baseURL }) =>
 	await open(page);
 	const csrf = await page.locator('input[name=csrf]').first().inputValue();
 	const post = async (form: Record<string, string>) =>
-		(await context.request.post('/updates?/start', { headers: { origin: baseURL!, accept: 'application/json', 'x-sveltekit-action': 'true' }, form })).text();
+		(await context.request.post('/updates?/start', { headers: { origin: baseURL!, accept: 'application/json', 'accept-language': 'de', 'x-sveltekit-action': 'true' }, form })).text();
 	expect(await post({ csrf, kind: 'app', vmid: '100', 'backup-100': 'none', onError: 'stop' })).toContain('App selbst');
 	expect(await post({ csrf, kind: 'app', vmid: '202', 'backup-202': 'snapshot', onError: 'stop' })).toContain('Snapshot geht hier nicht');
 	expect(await post({ kind: 'app', vmid: '203', 'backup-203': 'none', onError: 'stop' })).toContain('Ungültige Anfrage');

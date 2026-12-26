@@ -1,0 +1,58 @@
+import type { Texts } from '../index.ts';
+
+export default {
+	label: 'Main menu',
+	overview: 'Overview',
+	updates: 'Updates',
+	schedules: 'Schedules',
+	backups: 'Backups',
+	tasks: 'Tasks',
+	storage: 'Storage',
+	network: 'Network',
+	settings: 'Settings',
+	tasksRunning: (count) => `${count} running`,
+	runActive: 'a run is active',
+	demo: {
+		label: 'Demo',
+		show: 'Show',
+		scenarios: {
+			problems: 'Several problems',
+			healthy: 'Everything running',
+			'node-offline': 'One host offline',
+			unreachable: 'Proxmox unreachable',
+			'no-helper': 'Without update helper',
+			'old-helper': 'Outdated update helper',
+			'wrong-token': 'Update helper with wrong token'
+		}
+	},
+	search: {
+		button: 'Search',
+		title: 'Search',
+		label: 'Search for a service or action',
+		placeholder: 'Service or action, e.g. “restart jelly”',
+		results: 'Results',
+		nothing: 'Nothing found.',
+		page: 'Page',
+		action: 'Action',
+		host: 'Host',
+		newTab: 'New tab',
+		update: 'Update',
+		updateReady: 'Update available',
+		words: {
+			overview: 'start home dashboard',
+			updates: 'all bulk upgrade several',
+			schedules: 'automatic planned nightly cron updates',
+			backups: 'snapshot vzdump restore',
+			tasks: 'log history jobs',
+			storage: 'disk drive pool space',
+			network: 'ip address mac vlan bridge lan',
+			settings: 'dark light theme sign out logout preferences notifications ntfy push phone iphone language',
+			host: 'host node server proxmox network cpu ram',
+			update: 'update upgrade',
+			start: 'on power boot turn',
+			reboot: 'reboot',
+			shutdown: 'off power turn halt',
+			stop: 'off kill force'
+		}
+	}
+} satisfies Texts['menu'];

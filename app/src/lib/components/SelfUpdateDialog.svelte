@@ -6,6 +6,7 @@
 	import X from '@lucide/svelte/icons/circle-x';
 	import { resolve } from '$app/paths';
 	import { getControl } from '#lib/control.svelte.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import { parseNotes } from '#lib/release-notes.ts';
 	import { sendSelfUpdate } from '#lib/self-update.ts';
 	import type { SelfRun, SelfStep, SelfUpdateView } from '#lib/types.ts';
@@ -14,9 +15,10 @@
 
 	let { info, csrf }: { info: SelfUpdateView; csrf: string } = $props();
 	const control = getControl();
+	const { general, version: words } = t();
 	/** Longer than a failed start and the way back take together */
 	const PATIENCE_MS = 5 * 60_000;
-	const steps: [SelfStep, string][] = [['download', 'Herunterladen'], ['backup', 'Sichern'], ['restart', 'Neustart'], ['verify', 'Prüfen']];
+	const steps = (['download', 'backup', 'restart', 'verify'] as const satisfies SelfStep[]).map((step) => [step, words.steps[step]] as const);
 
 	let dialog = $state<HTMLDialogElement>();
 	/** The update this window is following. The data of the page stands still meanwhile. */
@@ -102,90 +104,90 @@
 	{#if run?.state === 'done'}
 		<div class="flex items-center gap-3">
 			<Check size={28} class="shrink-0 text-good" aria-hidden="true" />
-			<h2 id="self-update-title" class="text-xl font-semibold">Fertig, Version {run.to} läuft</h2>
+			<h2 id="self-update-title" class="text-xl font-semibold">{words.finished(run.to ?? latest?.version ?? '')}</h2>
 		</div>
 		{#if helper}
-			<p class="mt-3 flex gap-2" role="status"><span class="mt-1 flex"><HelperMark /></span>Jetzt fehlen noch die Update-Helfer auf den Hosts.</p>
+			<p class="mt-3 flex gap-2" role="status"><span class="mt-1 flex"><HelperMark /></span>{words.helpersLeft}</p>
 			<div class="mt-5 grid grid-cols-2 gap-3">
-				<button type="button" class="btn" onclick={() => dialog?.close()}>Später</button>
+				<button type="button" class="btn" onclick={() => dialog?.close()}>{general.later}</button>
 				<!-- A full page load, because the scripts of this page still belong to the old version -->
-				<a class="btn btn-main" href={resolve('/(app)/einstellungen/update-helfer')} data-sveltekit-reload>Befehle zeigen</a>
+				<a class="btn btn-main" href={resolve('/(app)/einstellungen/update-helfer')} data-sveltekit-reload>{words.showCommands}</a>
 			</div>
 		{:else}
-			<p class="mt-2 text-soft" role="status">Mehr ist nicht zu tun.</p>
-			<button type="button" class="btn btn-main mt-5 w-full" onclick={() => dialog?.close()}>Weiter</button>
+			<p class="mt-2 text-soft" role="status">{words.nothingLeft}</p>
+			<button type="button" class="btn btn-main mt-5 w-full" onclick={() => dialog?.close()}>{words.next}</button>
 		{/if}
 	{:else if run?.state === 'failed'}
 		<div class="flex items-center gap-3">
 			<X size={28} class="shrink-0 text-bad" aria-hidden="true" />
-			<h2 id="self-update-title" class="text-xl font-semibold">Das Update hat nicht geklappt</h2>
+			<h2 id="self-update-title" class="text-xl font-semibold">{words.failed}</h2>
 		</div>
 		<p class="mt-2 wrap-anywhere text-soft" role="alert">{run.message}</p>
-		<button type="button" class="btn mt-5 w-full" onclick={() => dialog?.close()}>Schließen</button>
+		<button type="button" class="btn mt-5 w-full" onclick={() => dialog?.close()}>{general.close}</button>
 	{:else if run}
-		<h2 id="self-update-title" class="text-xl font-semibold">Update auf {run.to ?? latest?.version}</h2>
+		<h2 id="self-update-title" class="text-xl font-semibold">{words.updatingTo(run.to ?? latest?.version ?? '')}</h2>
 		<p class="mt-1 text-soft" role="status">
-			{#if lost}Die App antwortet nicht mehr. In der Konsole des Containers zeigt <code>journalctl -u proxmoxmanager -n 50</code>, woran es liegt.
-			{:else if back}Die neue Version startet nicht. Die alte kommt gerade zurück.
-			{:else if away}Die App startet neu und ist gleich wieder da.
-			{:else}Lass das Fenster offen. Die App ist zwischendurch kurz nicht erreichbar.{/if}
+			{#if lost}{words.lost} <code>journalctl -u proxmoxmanager -n 50</code>
+			{:else if back}{words.goingBack}
+			{:else if away}{words.away}
+			{:else}{words.keepOpen}{/if}
 		</p>
 		<ol class="mt-5 grid gap-3">
 			{#each steps as [step, label], index (step)}
 				{const state = $derived(back ? (index < 2 ? 'done' : 'failed') : index < now ? 'done' : index === now ? 'now' : 'open')}
 				<li class="flex items-center gap-3 {state === 'open' ? 'text-soft' : 'font-medium'}" aria-current={state === 'now' ? 'step' : undefined}>
-					{#if state === 'done'}<Check size={20} class="shrink-0 text-good" aria-label="Erledigt:" />
-					{:else if state === 'now'}<Loader size={20} class="shrink-0 animate-spin text-accent" aria-label="Läuft:" />
-					{:else if state === 'failed'}<X size={20} class="shrink-0 text-bad" aria-label="Hat nicht geklappt:" />
+					{#if state === 'done'}<Check size={20} class="shrink-0 text-good" aria-label={words.marks.done} />
+					{:else if state === 'now'}<Loader size={20} class="shrink-0 animate-spin text-accent" aria-label={words.marks.now} />
+					{:else if state === 'failed'}<X size={20} class="shrink-0 text-bad" aria-label={words.marks.failed} />
 					{:else}<Dot size={20} class="shrink-0 opacity-40" aria-hidden="true" />{/if}
 					{label}
 				</li>
 			{/each}
-			{#if back}<li class="flex items-center gap-3 font-medium" aria-current="step"><Loader size={20} class="shrink-0 animate-spin text-accent" aria-label="Läuft:" />Alte Version zurückholen</li>{/if}
+			{#if back}<li class="flex items-center gap-3 font-medium" aria-current="step"><Loader size={20} class="shrink-0 animate-spin text-accent" aria-label={words.marks.now} />{words.stepBack}</li>{/if}
 		</ol>
-		{#if lost}<button type="button" class="btn mt-5 w-full" onclick={() => dialog?.close()}>Seite neu laden</button>{/if}
+		{#if lost}<button type="button" class="btn mt-5 w-full" onclick={() => dialog?.close()}>{words.reload}</button>{/if}
 	{:else if latest}
 		<h2 id="self-update-title" class="text-xl font-semibold">ProxmoxManager {latest.version}</h2>
-		<p class="mt-1 text-soft">Du hast {info.version}. Das ist neu:</p>
+		<p class="mt-1 text-soft">{words.whatsNew(info.version)}</p>
 		<!-- Can be scrolled with the keyboard too -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-		<div class="mt-4 grid max-h-[45dvh] gap-5 overflow-y-auto rounded-xl bg-sunken px-4 py-3" role="region" aria-label="Änderungen" tabindex="0">
+		<div class="mt-4 grid max-h-[45dvh] gap-5 overflow-y-auto rounded-xl bg-sunken px-4 py-3" role="region" aria-label={words.changes} tabindex="0">
 			{#each info.newer as release (release.version)}
 				<div>
 					{#if info.newer.length > 1 || release.helper}
 						<h3 class="flex flex-wrap items-center gap-x-2 font-semibold">
 							{release.version}
-							{#if release.helper}<span class="flex items-center gap-1.5 text-sm font-medium text-notice"><HelperMark />Neuer Update-Helfer</span>{/if}
+							{#if release.helper}<span class="flex items-center gap-1.5 text-sm font-medium text-notice"><HelperMark />{words.newHelper}</span>{/if}
 						</h3>
 					{/if}
 					{#each parseNotes(release.notes) as { kind, parts }, index (index)}
 						<p class={kind === 'title' ? 'mt-2 text-sm font-medium text-soft first:mt-0' : kind === 'item' ? 'relative mt-1 pl-4 before:absolute before:left-0 before:text-soft before:content-["•"]' : 'mt-1'}>
 							{#each parts as { text, style }, at (at)}{#if style === 'bold'}<strong class="font-medium">{text}</strong>{:else if style === 'code'}<code>{text}</code>{:else}{text}{/if}{/each}
 						</p>
-					{:else}<p class="text-soft">Ohne Beschreibung.</p>{/each}
+					{:else}<p class="text-soft">{words.noNotes}</p>{/each}
 				</div>
 			{/each}
 		</div>
 		{#if helper}
-			<p class="mt-4 flex gap-2 text-sm"><span class="mt-0.5 flex"><HelperMark /></span><span><strong class="font-medium">Danach ist noch etwas zu tun:</strong> Aktualisiere auf jedem Host den Update-Helfer. Den Befehl zeigt dir die App.</span></p>
+			<p class="mt-4 flex gap-2 text-sm"><span class="mt-0.5 flex"><HelperMark /></span><span><strong class="font-medium">{words.afterwards.title}</strong> {words.afterwards.text}</span></p>
 		{/if}
 		{#if lastTry}
-			<p class="mt-4 flex gap-2 text-sm wrap-anywhere"><Warn size={18} class="mt-0.5 shrink-0 text-warn" aria-hidden="true" />Letzter Versuch: {lastTry.message}</p>
+			<p class="mt-4 flex gap-2 text-sm wrap-anywhere"><Warn size={18} class="mt-0.5 shrink-0 text-warn" aria-hidden="true" />{words.lastTry(lastTry.message ?? '')}</p>
 		{/if}
 		{#if info.canStart}
-			<p class="mt-4 text-sm text-soft">Dauert etwa eine Minute. Die Datenbank wird vorher gesichert. Startet die neue Version nicht, kommt die alte von selbst zurück.</p>
+			<p class="mt-4 text-sm text-soft">{words.about}</p>
 			<p class="min-h-6 text-sm text-bad" role="alert">{message}</p>
 			<div class="mt-1 grid grid-cols-2 gap-3">
-				<button type="button" class="btn" onclick={() => dialog?.close()}>Schließen</button>
-				<button type="button" class="btn btn-main" disabled={starting} onclick={start}>{starting ? 'Startet …' : 'Jetzt updaten'}</button>
+				<button type="button" class="btn" onclick={() => dialog?.close()}>{general.close}</button>
+				<button type="button" class="btn btn-main" disabled={starting} onclick={start}>{starting ? words.starting : words.start}</button>
 			</div>
 		{:else}
-			<p class="mt-4 text-soft">Gib in der Konsole des Containers ein:</p>
-			<CommandBox command="update" label="Befehl" />
-			<button type="button" class="btn mt-4 w-full" onclick={() => dialog?.close()}>Schließen</button>
+			<p class="mt-4 text-soft">{words.byHand}</p>
+			<CommandBox command="update" label={words.command} />
+			<button type="button" class="btn mt-4 w-full" onclick={() => dialog?.close()}>{general.close}</button>
 		{/if}
 	{:else}
-		<h2 id="self-update-title" class="text-xl font-semibold">ProxmoxManager ist aktuell</h2>
-		<button type="button" class="btn mt-5 w-full" onclick={() => dialog?.close()}>Schließen</button>
+		<h2 id="self-update-title" class="text-xl font-semibold">{words.current}</h2>
+		<button type="button" class="btn mt-5 w-full" onclick={() => dialog?.close()}>{general.close}</button>
 	{/if}
 </dialog>

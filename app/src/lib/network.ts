@@ -1,3 +1,4 @@
+import { locale } from './i18n/index.ts';
 import type { GuestInterface, GuestNet, NodeInterface, Service } from './types.ts';
 
 /** What is known about the network of one service. null: could not be read. */
@@ -166,7 +167,7 @@ export function planNetwork(services: ServiceNetwork[], hosts: { name: string; i
 		}
 		group.subnets = [...new Set(group.addresses.map(subnetOf).filter((subnet) => subnet !== null))].sort(compareSubnet);
 		group.gateways = [...new Set(group.gateways)].sort(compareIp);
-		group.rows.sort((a, b) => compareIp(a.ip, b.ip) || a.title.localeCompare(b.title, 'de'));
+		group.rows.sort((a, b) => compareIp(a.ip, b.ip) || a.title.localeCompare(b.title, locale()));
 	}
 
 	return {

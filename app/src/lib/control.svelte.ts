@@ -1,6 +1,7 @@
 import { createContext } from 'svelte';
 import { refreshAll } from '$app/navigation';
 import { resolve } from '$app/paths';
+import { t } from './i18n/index.ts';
 import type { AttentionItem, PowerAction, QuietKind, Service } from './types.ts';
 
 type Target = Pick<Service, 'vmid' | 'title'>;
@@ -92,11 +93,11 @@ export class Control {
 				const isJson = response.headers.get('content-type')?.includes('json');
 				this.error = isJson
 					? ((await response.json()) as { message: string }).message
-					: 'Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.';
+					: t().general.failure.reload;
 			}
 			return response.ok && !response.redirected;
 		} catch {
-			this.error = 'Die App ist gerade nicht erreichbar. Prüfe deine Verbindung.';
+			this.error = t().general.failure.offline;
 			return false;
 		}
 	}

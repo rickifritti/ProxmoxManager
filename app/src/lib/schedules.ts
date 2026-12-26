@@ -1,3 +1,4 @@
+import { dayMonth, locale } from './i18n/index.ts';
 import type { ScheduleSpec } from './types.ts';
 
 export const weekdays = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
@@ -41,4 +42,4 @@ export function nextRun(spec: Pick<ScheduleSpec, 'repeat' | 'weekday' | 'monthda
 
 /** "So., 27.12., 04:00", on the clock of the schedule */
 export const formatRun = (at: number, zone: string): string =>
-	new Intl.DateTimeFormat('de-DE', { timeZone: zone, weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' }).format(at * 1000);
+	new Intl.DateTimeFormat(locale(), { timeZone: zone, weekday: 'short', ...dayMonth(), hour: '2-digit', minute: '2-digit' }).format(at * 1000);

@@ -1,4 +1,5 @@
 import { redirect } from '@sveltejs/kit';
+import { t, toLanguage } from '#lib/i18n/index.ts';
 import { getConfig } from '#lib/server/config.ts';
 import { demoScenarios } from '#lib/server/proxmox/demo.ts';
 import { getDemoScenario, isBulkActive, listOperations, loadHome, loadSelfUpdate } from '#lib/server/services/index.ts';
@@ -11,6 +12,8 @@ export const load: LayoutServerLoad = async ({ locals, cookies }) => {
 	return {
 		userName: locals.session.userName,
 		csrf: locals.session.csrfToken,
+		/** null: follows the browser */
+		language: toLanguage(cookies.get('language')),
 		theme: toTheme(cookies.get('theme')),
 		services: home.ok ? home.value.services : [],
 		hosts: home.ok ? home.value.overview.nodes.map((node) => node.name) : [],
@@ -25,7 +28,7 @@ export const load: LayoutServerLoad = async ({ locals, cookies }) => {
 		demo: getConfig().demo
 			? {
 					current: getDemoScenario(),
-					scenarios: Object.entries(demoScenarios).map(([id, label]) => ({ id, label }))
+					scenarios: demoScenarios.map((id) => ({ id, label: t().menu.demo.scenarios[id] }))
 				}
 			: null
 	};

@@ -1,3 +1,4 @@
+import { t } from '#lib/i18n/index.ts';
 import { isPowerAction } from '#lib/power.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { setQuiet } from '#lib/server/db/settings.ts';
@@ -22,23 +23,23 @@ export const POST: RequestHandler = async ({ request }) => {
 		if (!parsed.ok) return refuse(400, parsed.message);
 		const { kind, vmids, on } = parsed.value;
 		const home = await loadHome();
-		if (!home.ok) return refuse(503, `Nicht gespeichert. ${home.problem.title}.`);
+		if (!home.ok) return refuse(503, t().services.refused.notSaved(home.problem.title));
 		const known = new Set(home.value.services.map((service) => service.vmid));
-		if (!vmids.every((entry) => known.has(entry))) return refuse(404, 'Diesen Dienst gibt es nicht.');
+		if (!vmids.every((entry) => known.has(entry))) return refuse(404, t().services.refused.noService);
 		for (const entry of vmids) setQuiet(getDb(), entry, kind, on);
 		return Response.json({});
 	}
 	const vmid = parseVmid(String(form.get('vmid') ?? ''));
 	const action = form.get('action');
-	if (!vmid || !isPowerAction(action)) return refuse(400, 'Diese Aktion gibt es nicht.');
+	if (!vmid || !isPowerAction(action)) return refuse(400, t().services.refused.noAction);
 	if (action === 'stop' && form.get('confirmed') !== '1') {
-		return refuse(400, 'Hartes Stoppen braucht eine Bestätigung.');
+		return refuse(400, t().services.refused.confirmStop);
 	}
 	try {
 		await runPower(vmid, action);
 		return Response.json({});
 	} catch (error) {
 		if (error instanceof Refused) return refuse(409, error.message);
-		return refuse(503, `${toProblem(error).title}. Es ist nichts passiert.`);
+		return refuse(503, t().services.refused.nothingHappened(toProblem(error).title));
 	}
 };

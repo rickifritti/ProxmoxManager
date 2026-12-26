@@ -3,6 +3,7 @@
 	import Search from '@lucide/svelte/icons/search';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { t } from '#lib/i18n/index.ts';
 	import { getControl } from '#lib/control.svelte.ts';
 	import { buildEntries, search, type SearchEntry } from '#lib/search.ts';
 	import type { Service } from '#lib/types.ts';
@@ -11,6 +12,7 @@
 
 	let { services, hosts }: { services: Service[]; hosts: string[] } = $props();
 	const control = getControl();
+	const text = t().menu.search;
 	let dialog = $state<HTMLDialogElement>();
 	let query = $state('');
 	/** The chosen entry is kept by id, so fresh data cannot move the selection to another action. */
@@ -82,7 +84,7 @@
 <dialog
 	bind:this={dialog}
 	class="floating mx-auto mt-[max(1rem,env(safe-area-inset-top))] w-[calc(100%-2rem)] max-w-xl overflow-hidden sm:mt-[14vh]"
-	aria-label="Suche"
+	aria-label={text.title}
 	onclose={close}
 	onclick={(event) => event.target === dialog && close()}
 >
@@ -96,8 +98,8 @@
 			aria-expanded="true"
 			aria-controls="search-results"
 			aria-activedescendant={active ? `search-${active.id}` : undefined}
-			aria-label="Dienst oder Aktion suchen"
-			placeholder="Dienst oder Aktion, z. B. „jelly neu“"
+			aria-label={text.label}
+			placeholder={text.placeholder}
 			autocomplete="off"
 			autocapitalize="none"
 			autocorrect="off"
@@ -106,9 +108,9 @@
 			bind:value={() => query, select}
 			onkeydown={keys}
 		/>
-		<button class="btn min-h-9 px-3 text-sm" onclick={close}>Schließen</button>
+		<button class="btn min-h-9 px-3 text-sm" onclick={close}>{t().general.close}</button>
 	</div>
-	<ul id="search-results" role="listbox" aria-label="Treffer" class="max-h-[min(24rem,50dvh)] overflow-y-auto p-2">
+	<ul id="search-results" role="listbox" aria-label={text.results} class="max-h-[min(24rem,50dvh)] overflow-y-auto p-2">
 		{#each results as entry (entry.id)}
 			<!-- Keys are handled in the input. -->
 			<!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -129,5 +131,5 @@
 			</li>
 		{/each}
 	</ul>
-	{#if results.length === 0}<p class="px-5 pb-5 text-soft">Nichts gefunden.</p>{/if}
+	{#if results.length === 0}<p class="px-5 pb-5 text-soft">{text.nothing}</p>{/if}
 </dialog>

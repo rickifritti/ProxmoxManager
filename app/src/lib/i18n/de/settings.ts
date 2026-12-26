@@ -1,0 +1,41 @@
+export default {
+	title: 'Einstellungen',
+	device: 'Anzeige auf diesem Gerät',
+	language: 'Sprache',
+	languageAuto: 'Automatisch',
+	languageHint: 'Automatisch nimmt die Sprache des Browsers',
+	colors: 'Farben',
+	themes: { auto: 'Automatisch', light: 'Hell', dark: 'Dunkel, Orange', green: 'Dunkel, Grün' },
+	tech: { label: 'Technik-Ansicht', hint: 'Zeigt mehr Werte, zum Beispiel CPU und RAM auf den Karten' },
+	expert: { label: 'Profi-Ansicht', hint: 'Zeigt bei OS-Updates, welche Sicherheitslücken sie schließen. Dafür gehen Paketnamen und Versionen an OSV.dev.' },
+	setup: 'Einrichtung',
+	notifications: { title: 'Benachrichtigungen', off: 'Aus', on: 'An', unfinished: 'Noch nicht fertig eingerichtet' },
+	helpers: {
+		title: 'Update-Helfer',
+		commands: 'Befehle zum Einrichten und Aktualisieren',
+		outdated: (count: number) => `${count} Update nötig`,
+		missing: (count: number) => `${count} nicht eingerichtet`,
+		problem: (count: number) => `${count} mit Problem`,
+		offline: (count: number) => `${count} offline`,
+		current: 'Auf allen Hosts aktuell'
+	},
+	limits: 'Grenzwerte',
+	percentUnit: '%',
+	daysUnit: 'Tagen',
+	poolLimit: { label: 'Speicher ist knapp ab', hint: 'Dann warnt die App und startet keine Updates', wrong: 'Der Grenzwert muss zwischen 50 und 95 Prozent liegen.' },
+	backupDays: { label: 'Backup ist zu alt nach', hint: 'Dann wird die Ampel gelb' },
+	snapshotDays: { label: 'Update-Snapshots löschen nach', hint: 'Deine eigenen Snapshots bleiben immer' },
+	wrongDays: 'Wähle zwischen 1 und 90 Tagen.',
+	saved: 'Gespeichert.',
+	notSaved: (reason: string) => `Nicht gespeichert. ${reason}`,
+	access: 'Zugang',
+	certificate: {
+		title: 'Warnung im Browser loswerden',
+		text: 'Freiwillig und einmal pro Gerät. Danach gilt die Verbindung als sicher.',
+		mac: 'Datei doppelklicken, in der Schlüsselbundverwaltung „ProxmoxManager CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.',
+		iphone: 'In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein, Info, Zertifikatsvertrauenseinstellungen einschalten.',
+		load: 'Zertifikat laden'
+	},
+	signedInAs: 'Angemeldet als',
+	signOut: 'Abmelden'
+};

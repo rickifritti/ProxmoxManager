@@ -1,3 +1,4 @@
+import { t } from './i18n/index.ts';
 import type { BackupChoice, BulkItem, BulkItemState, BulkRun, HelperJob, JobStep, JobType, OsInfo, UpdateKind, ScheduleBackup } from './types.ts';
 
 export const backupText: Record<BackupChoice, { label: string; hint: string }> = {
@@ -14,12 +15,6 @@ export const scheduleBackupText: Record<ScheduleBackup, { label: string; hint: s
 
 export const isBackupChoice = (value: unknown): value is BackupChoice =>
 	typeof value === 'string' && Object.hasOwn(backupText, value);
-
-export const jobText: Record<JobType, { busy: string; name: string }> = {
-	update: { busy: 'Wird aktualisiert', name: 'Update' },
-	rollback: { busy: 'Wird zurückgerollt', name: 'Zurückrollen' },
-	cleanup: { busy: 'Alter Snapshot wird gelöscht', name: 'Aufräumen' }
-};
 
 export const stepText: Record<JobStep, string> = {
 	check: 'Prüfen',
@@ -62,7 +57,7 @@ export function runShare({ items, kind }: Pick<BulkRun, 'items' | 'kind'>): numb
 	}, 0);
 	return items.length === 0 ? 1 : done / items.length;
 }
-export const jobName = ({ type, kind }: Kinded): string => (type === 'update' && kind === 'os' ? 'OS-Update' : jobText[type].name);
+export const jobName = ({ type, kind }: Kinded): string => (type === 'update' && kind === 'os' ? t().services.osUpdate : t().services.jobs[type].name);
 
 export const isUpdateKind = (value: unknown): value is UpdateKind => value === 'app' || value === 'os';
 export const kindText: Record<UpdateKind, string> = { app: 'Apps', os: 'OS' };
@@ -115,17 +110,11 @@ export function planText(choices: BackupChoice[], kind: UpdateKind = 'app'): str
 
 /** For example "8 aktualisiert, 1 übersprungen, 1 fehlgeschlagen" */
 export function resultText(items: Pick<BulkItem, 'state'>[]): string {
-	const names: [BulkItemState, string][] = [
-		['done', 'aktualisiert'],
-		['skipped', 'übersprungen'],
-		['needs_input', 'bitte selbst machen'],
-		['rolled_back', 'zurückgerollt'],
-		['failed', 'fehlgeschlagen'],
-		['interrupted', 'unterbrochen']
-	];
-	return names
-		.map(([state, name]) => [items.filter((item) => item.state === state).length, name] as const)
-		.filter(([n]) => n > 0)
-		.map(([n, name]) => `${n} ${name}`)
+	const { results } = t().services;
+	const states: BulkItemState[] = ['done', 'skipped', 'needs_input', 'rolled_back', 'failed', 'interrupted'];
+	return states
+		.map((state) => [state, items.filter((item) => item.state === state).length] as const)
+		.filter(([, count]) => count > 0)
+		.map(([state, count]) => results[state as keyof typeof results](count))
 		.join(', ');
 }

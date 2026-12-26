@@ -69,7 +69,7 @@ test('Bind-Mount, eigener Container und fehlender Helfer', async ({ page, contex
 
 	const csrf = await page.locator('input[name=csrf]').first().inputValue();
 	const post = async (path: string, form: Record<string, string>) => {
-		const response = await context.request.post(path, { headers: { origin: baseURL!, accept: 'application/json', 'x-sveltekit-action': 'true' }, form });
+		const response = await context.request.post(path, { headers: { origin: baseURL!, accept: 'application/json', 'accept-language': 'de', 'x-sveltekit-action': 'true' }, form });
 		return response.text();
 	};
 	expect(await post('/dienst/104?/update', { csrf, kind: 'app', backup: 'snapshot' })).toContain('Snapshot geht hier nicht');

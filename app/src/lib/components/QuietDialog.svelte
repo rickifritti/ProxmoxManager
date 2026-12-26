@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	import { getControl } from '#lib/control.svelte.ts';
 	import type { BackupInfo, Service } from '#lib/types.ts';
 	import ServiceIcon from './ServiceIcon.svelte';
 
 	let { services, backups }: { services: Service[]; backups: Record<number, BackupInfo> } = $props();
 	const control = getControl();
+	const { general, services: names } = t();
 	let dialog = $state<HTMLDialogElement>();
 	let picked = $state<number[]>([]);
 	const affected = $derived(services.filter(({ vmid }) => control.choosing?.quiet?.vmids.includes(vmid)));
@@ -31,8 +33,8 @@
 	aria-describedby="quiet-text"
 	onclose={() => (control.choosing = null)}
 >
-	<h2 id="quiet-title" class="text-xl font-semibold">Welche brauchen kein Backup?</h2>
-	<p id="quiet-text" class="mt-2 text-soft">Sie werden dann nicht mehr gemeldet. In Proxmox ändert sich nichts.</p>
+	<h2 id="quiet-title" class="text-xl font-semibold">{names.quiet.title}</h2>
+	<p id="quiet-text" class="mt-2 text-soft">{names.quiet.text}</p>
 	<ul class="-mx-2 mt-4 max-h-[45dvh] overflow-y-auto">
 		{#each affected as service (service.vmid)}
 			<li>
@@ -46,10 +48,10 @@
 		{/each}
 	</ul>
 	<button class="mt-2 min-h-11 text-soft underline decoration-line underline-offset-4 hover:decoration-soft" onclick={() => (picked = all ? [] : affected.map(({ vmid }) => vmid))}>
-		{all ? 'Keinen auswählen' : 'Alle auswählen'}
+		{all ? names.quiet.none : names.quiet.all}
 	</button>
 	<div class="mt-4 grid grid-cols-2 gap-3">
-		<button class="btn" onclick={() => (control.choosing = null)}>Abbrechen</button>
-		<button class="btn btn-main" disabled={picked.length === 0} onclick={save}>Übernehmen</button>
+		<button class="btn" onclick={() => (control.choosing = null)}>{general.cancel}</button>
+		<button class="btn btn-main" disabled={picked.length === 0} onclick={save}>{general.apply}</button>
 	</div>
 </dialog>

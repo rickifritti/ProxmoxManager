@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Warn from '@lucide/svelte/icons/triangle-alert';
 	import { resolve } from '$app/paths';
+	import { listed } from '#lib/i18n/index.ts';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import { matchesMac, matchesNetwork } from '#lib/network.ts';
 	import type { PageProps } from './$types';
@@ -16,7 +17,6 @@
 			.filter((group) => group.found.length > 0)
 	);
 	const count = (number: number, one: string, many: string) => `${number} ${number === 1 ? one : many}`;
-	const listed = (names: string[]) => new Intl.ListFormat('de-DE').format(names);
 	const about = ({ subnets, gateways, rows }: { subnets: string[]; gateways: string[]; rows: { vmid: number }[] }) =>
 		[
 			...subnets,

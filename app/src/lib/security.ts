@@ -1,3 +1,4 @@
+import { locale } from './i18n/index.ts';
 import type { ClosedHole, PackageChange, SecurityInfo } from './types.ts';
 
 type Ready = Extract<SecurityInfo, { state: 'ready' }>;
@@ -10,7 +11,7 @@ export function severity(score: number | null): { label: string; level: 'bad' | 
 	if (score >= 4) return { label: 'Mittel', level: 'low' };
 	return { label: 'Niedrig', level: 'low' };
 }
-export const scoreText = (score: number) => score.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+export const scoreText = (score: number) => score.toLocaleString(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 /** Already exploited first, then by score. An unknown score comes last. */
 export const byDanger = (a: ClosedHole, b: ClosedHole) =>

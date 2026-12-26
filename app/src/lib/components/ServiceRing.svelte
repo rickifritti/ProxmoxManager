@@ -1,8 +1,9 @@
 <script lang="ts">
+	import { t } from '#lib/i18n/index.ts';
 	import type { Tone } from '#lib/types.ts';
 
-	/** One part of the ring per service. The word says what the green ones are. */
-	let { tones, word, count }: { tones: Tone[]; word: string; /** Shown in the middle instead of how many are green */ count?: number } = $props();
+	/** One part of the ring per service. The label says what the green ones are. */
+	let { tones, label, count }: { tones: Tone[]; label: (good: number, all: number) => string; /** Shown in the middle instead of how many are green */ count?: number } = $props();
 
 	const colors: Record<Tone, string> = { good: 'var(--good)', warn: 'var(--warn-fill)', bad: 'var(--bad)', unknown: 'var(--ink-soft)', off: 'var(--line)' };
 	const RADIUS = 40;
@@ -12,7 +13,7 @@
 	const part = $derived(tones.length === 1 ? 100 : Math.max(step - 3.4, 0.1));
 </script>
 
-<span class="relative grid size-24 shrink-0 place-items-center sm:size-28" role="img" aria-label="{good} von {tones.length} Diensten {word}">
+<span class="relative grid size-24 shrink-0 place-items-center sm:size-28" role="img" aria-label={label(good, tones.length)}>
 	<svg viewBox="0 0 100 100" class="absolute inset-0 size-full -rotate-90 overflow-visible">
 		{#each tones as tone, index (index)}
 			<circle
@@ -33,6 +34,6 @@
 	</svg>
 	<span class="text-center leading-none">
 		<span class="block text-3xl font-semibold tracking-tight tabular-nums">{count ?? good}</span>
-		<span class="mt-1 block text-xs text-soft">von {tones.length}</span>
+		<span class="mt-1 block text-xs text-soft">{t().overview.ring.of(tones.length)}</span>
 	</span>
 </span>

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import { t } from '../../i18n/index.ts';
 import { outcomeOf } from '../../schedule-axis.ts';
 import { nextRun, scheduleTitle } from '../../schedules.ts';
 import type { AttentionItem, BackupChoice, BulkItem, Schedule, ScheduleBackup, ScheduleResult, ScheduleRun, ScheduleRunItem, ScheduleSpec } from '../../types.ts';
@@ -164,7 +165,7 @@ export const scheduleAttention = (missed: Schedule[]): AttentionItem[] =>
 	missed.map((schedule) => ({
 		id: `schedule-${schedule.id}`,
 		tone: 'warn',
-		title: 'Geplante Updates sind nicht gestartet',
+		title: t().messages.schedulesMissed,
 		text: `${scheduleTitle(schedule)} (${kindText[schedule.kind]}): ${schedule.last?.text ?? ''}`,
 		target: { kind: 'schedules' }
 	}));

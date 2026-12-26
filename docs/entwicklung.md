@@ -41,6 +41,22 @@ Benachrichtigungen verschickt die Demo nicht wirklich. Mit `DEMO_NTFY=1 npm run 
 | `npm run build && npm run test:e2e` | Browser-Tests, einmalig vorher `npx playwright install webkit` |
 | `npm start` | Echter Betrieb, siehe [Installation](installation.md) |
 
+## Sprachen
+
+Alle Texte liegen in `app/src/lib/i18n/`, ein Ordner pro Sprache. Deutsch ist die Vorlage.
+
+So kommt eine Sprache dazu:
+
+1. Ordner `en` kopieren, zum Beispiel nach `fr`, und die Texte darin übersetzen.
+2. In `fr/index.ts` Name, `locale` und Monatsform anpassen, in den Dateien mit Mehrzahl `pluralOf('fr')`.
+3. In `i18n/index.ts` bei `languages` eintragen.
+
+Auswahl in den Einstellungen, Erkennung über den Browser, Zahlen und Daten folgen von selbst. Fehlt ein Text, meldet es `npm run check`.
+
+- **Neuer Text:** erst in `de`, dann in jeder anderen Sprache. Im Code mit `t()` holen, nie fest oben in einem Modul, sonst gilt auf dem Server eine Sprache für alle.
+- **Ganze Sätze:** Texte mit Werten sind Funktionen, weil die Reihenfolge der Wörter je Sprache anders ist. Mehrzahl mit `pluralOf`, es kann auch mehr als zwei Formen.
+- **Sprache pro Anfrage:** `app/src/lib/server/language.ts`. Arbeit im Hintergrund läuft mit `inBackground` in einer festen Sprache.
+
 ## Update-Helfer in `helper/`
 
 Ein kleines Go-Programm, das auf jedem Proxmox-Host läuft und Container aktualisiert. Die Demo braucht es nicht. Einrichten: [Update-Helfer](update-helfer.md).
@@ -74,7 +90,7 @@ npm run build && node scripts/website-shots.mjs
 
 ## Stand und nächste Schritte
 
-Stand vom 25.12.2026 (v1.0.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 26.12.2026 (v1.0.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -92,15 +108,26 @@ Stand vom 25.12.2026 (v1.0.0). Dieser Abschnitt reicht, um in einem neuen Chat d
 | Alte Update-Snapshots automatisch löschen | Ja, mit der Einstellung 1 Tag |
 | Snapshots von Updates unter „Backups“ | Ja |
 | Seite „Backups“ mit Ring, Zeitstrahl und Strichen pro Tag | Ja |
-| Seite „Aufgaben“ mit Gründen, Filtern und zusammengefassten Backups | Offen, nur in Tests und in der Demo geprüft |
-| Übersicht mit Ring, Feldern und Lichtlinien | Offen, nur in Tests und in der Demo geprüft |
-| „Darf aus sein“ und „Kein Backup nötig“ direkt an der Meldung | Offen, nur in Tests und in der Demo geprüft |
-| „Updates“ und „Speicher“ mit Ring und Lichtlinien | Offen, nur in Tests und in der Demo geprüft |
+| Seite „Aufgaben“ mit Gründen, Filtern und zusammengefassten Backups | Ja |
+| Übersicht mit Ring, Feldern und Lichtlinien | Ja |
+| „Darf aus sein“ und „Kein Backup nötig“ direkt an der Meldung | Ja |
+| „Updates“ und „Speicher“ mit Ring und Lichtlinien | Ja |
 | Neustart eines Containers nach einem OS-Update, Zurückrollen eines OS-Updates | Nicht gezielt geprüft |
 | Benachrichtigungen über ntfy: Einrichten, Testnachricht, Meldung bei einem echten Ausfall | Ja |
 | Zuverlässiger Push über längere Zeit | Bisher ja, mehrere Meldungen angekommen (Stand 23.12.2026) |
 
 Eine Konsole für Container ist bewusst nicht eingebaut.
+
+### Englisch (Branch `englisch`, geplant als v1.1.0)
+
+| Teil | Stand |
+|---|---|
+| Sprachwahl, Login, Menü, Suche, Übersicht, Einstellungen, Update der App | Fertig |
+| Updates, Zeitpläne, Backups, Aufgaben, Speicher, Netzwerk, Host, Dienst | Offen |
+| Unterseiten „Benachrichtigungen“ und „Update-Helfer“ | Offen |
+| Meldungen aus Updates und Zeitplänen. In der Datenbank stehen noch fertige deutsche Sätze | Offen |
+| Eigene Sprache für Push, bis dahin Deutsch | Offen |
+| README, danach Installer | Offen |
 
 ### So aktualisiert sich die App selbst
 

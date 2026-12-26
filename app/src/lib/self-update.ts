@@ -1,4 +1,5 @@
 import { resolve } from '$app/paths';
+import { t } from './i18n/index.ts';
 
 /** Sends a wish about the version of the app. Returns the problem, or null. */
 export async function sendSelfUpdate(action: 'check' | 'later' | 'start', csrf: string): Promise<string | null> {
@@ -11,8 +12,8 @@ export async function sendSelfUpdate(action: 'check' | 'later' | 'start', csrf: 
 		if (response.redirected) location.reload();
 		if (response.ok) return null;
 		const isJson = response.headers.get('content-type')?.includes('json');
-		return isJson ? ((await response.json()) as { message: string }).message : 'Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.';
+		return isJson ? ((await response.json()) as { message: string }).message : t().general.failure.reload;
 	} catch {
-		return 'Die App ist gerade nicht erreichbar. Prüfe deine Verbindung.';
+		return t().general.failure.offline;
 	}
 }

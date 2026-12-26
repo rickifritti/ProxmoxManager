@@ -8,10 +8,11 @@
 	import X from '@lucide/svelte/icons/circle-x';
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
+	import { t } from '#lib/i18n/index.ts';
 	import { getControl } from '#lib/control.svelte.ts';
 	import type { FormSubmit } from '#lib/forms.ts';
 	import { formatShortDate, formatSpan } from '#lib/format.ts';
-	import { backupText, jobName, jobText, noUpdateReason, osResult, osText } from '#lib/updates.ts';
+	import { backupText, jobName, noUpdateReason, osResult, osText } from '#lib/updates.ts';
 	import type { BackupChoice, Job, Problem, Service } from '#lib/types.ts';
 	import JobSteps from './JobSteps.svelte';
 	import JobLog from './JobLog.svelte';
@@ -87,7 +88,7 @@
 		interrupted: { icon: Warn, css: 'text-warn' }
 	};
 	function summary(job: Job): string {
-		if (job.state === 'running') return `${jobText[job.type].busy} …`;
+		if (job.state === 'running') return `${t().services.jobs[job.type].busy} …`;
 		if (job.problem) return job.problem.title;
 		if (job.type === 'rollback') return 'Zurückgerollt';
 		if (job.kind === 'os') return osResult(job);

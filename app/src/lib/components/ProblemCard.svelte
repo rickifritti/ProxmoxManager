@@ -1,9 +1,11 @@
 <script lang="ts">
 	import Unplug from '@lucide/svelte/icons/unplug';
 	import { refreshAll } from '$app/navigation';
+	import { t } from '#lib/i18n/index.ts';
 	import type { Problem } from '#lib/types.ts';
 
 	let { problem, large = false }: { problem: Problem; large?: boolean } = $props();
+	const text = t().general;
 	let busy = $state(false);
 
 	async function retry() {
@@ -22,10 +24,10 @@
 	{/if}
 	<p class="mt-1 text-soft">{problem.hint}</p>
 	<button class="btn mt-4" onclick={retry} disabled={busy}>
-		{busy ? 'Wird geprüft …' : 'Erneut versuchen'}
+		{busy ? text.checking : text.retry}
 	</button>
 	<details class="mt-3 text-sm text-soft">
-		<summary class="py-1">Originalmeldung</summary>
+		<summary class="py-1">{text.original}</summary>
 		<p class="mt-1 rounded-lg bg-sunken p-3 font-mono wrap-anywhere">{problem.detail}</p>
 	</details>
 </div>

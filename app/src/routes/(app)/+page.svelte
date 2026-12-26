@@ -9,6 +9,7 @@
 	import Warn from '@lucide/svelte/icons/triangle-alert';
 	import X from '@lucide/svelte/icons/circle-x';
 	import { resolve } from '$app/paths';
+	import { t } from '#lib/i18n/index.ts';
 	import { formatMoment, formatPercent, share } from '#lib/format.ts';
 	import { getControl } from '#lib/control.svelte.ts';
 	import LightMeter from '#lib/components/LightMeter.svelte';
@@ -25,6 +26,8 @@
 
 	let { data }: PageProps = $props();
 	const control = getControl();
+	const text = t().overview;
+	const { menu, services: names } = t();
 	const home = $derived(data.home.ok ? data.home.value : null);
 	const updates = $derived(home?.services.filter((s) => s.update?.state === 'available').length ?? 0);
 	const favorites = $derived(home?.services.filter((s) => s.favorite) ?? []);
@@ -50,11 +53,11 @@
 		const count = (wanted: Tone) => tones.filter((tone) => tone === wanted).length;
 		const [starting, down, unknown, off] = [count('warn'), count('bad'), count('unknown'), count('off')];
 		return [
-			`${count('good')} ${count('good') === 1 ? 'läuft' : 'laufen'}`,
-			starting > 0 ? `${starting} ${starting === 1 ? 'startet' : 'starten'}` : '',
-			down > 0 ? `${down} ausgefallen` : '',
-			unknown > 0 ? `${unknown} unbekannt` : '',
-			off > 0 ? `${off} aus` : ''
+			text.summary.running(count('good')),
+			starting > 0 ? text.summary.starting(starting) : '',
+			down > 0 ? text.summary.down(down) : '',
+			unknown > 0 ? text.summary.unknown(unknown) : '',
+			off > 0 ? text.summary.off(off) : ''
 		].filter(Boolean).map((part) => part.replace(' ', '\u00a0')).join(', ');
 	});
 	const facts = $derived.by(() => {
@@ -66,9 +69,9 @@
 		const fullest = pool && { node: pool.node, share: poolShare(pool).share };
 		const poolTone = !fullest || fullest.share * 100 < home.poolLimit ? null : fullest.share < POOL_BAD ? 'var(--warn-fill)' : 'var(--bad)';
 		return [
-			{ label: 'Updates', icon: Update, href: resolve('/(app)/updates'), value: String(updates), text: 'verfügbar', color: null },
-			{ label: 'Backups', icon: Shield, href: resolve('/(app)/backups'), value: `${saved}/${backups.length}`, text: 'gesichert', color: backupTone },
-			...(fullest ? [{ label: 'Speicher', icon: Drive, href: resolve('/(app)/speicher'), value: formatPercent(fullest.share), text: home.overview.pools.length > 1 ? `auf ${fullest.node}` : 'belegt', color: poolTone }] : [])
+			{ label: menu.updates, icon: Update, href: resolve('/(app)/updates'), value: String(updates), text: text.facts.available, color: null },
+			{ label: menu.backups, icon: Shield, href: resolve('/(app)/backups'), value: `${saved}/${backups.length}`, text: text.facts.saved, color: backupTone },
+			...(fullest ? [{ label: menu.storage, icon: Drive, href: resolve('/(app)/speicher'), value: formatPercent(fullest.share), text: home.overview.pools.length > 1 ? text.facts.onHost(fullest.node) : text.facts.used, color: poolTone }] : [])
 		];
 	});
 
@@ -93,27 +96,27 @@
 						: null;
 </script>
 
-<svelte:head><title>{home ? home.headline : 'Keine Verbindung'} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{home ? home.headline : t().general.noConnection} · ProxmoxManager</title></svelte:head>
 
 {#if !data.home.ok}
 	<ProblemCard problem={data.home.problem} large />
 	{#if data.selfUpdate}<SelfUpdateBanner info={data.selfUpdate} csrf={data.csrf} />{/if}
 {:else if home}
-	<h1 class="text-3xl font-semibold tracking-tight">Übersicht</h1>
+	<h1 class="text-3xl font-semibold tracking-tight">{text.title}</h1>
 
-	<section class="card lit mt-5" aria-label="Stand" style:--glow={state.color}>
+	<section class="card lit mt-5" aria-label={text.status} style:--glow={state.color}>
 		<div class="flex flex-wrap items-center gap-x-8 gap-y-5 p-5 sm:p-6">
 			<div class="flex min-w-0 flex-1 basis-80 items-center gap-5 sm:gap-6">
-				{#if home.services.length > 0}<ServiceRing {tones} word="laufen" />{/if}
+				{#if home.services.length > 0}<ServiceRing {tones} label={text.ring.running} />{/if}
 				<div class="min-w-0">
 					<h2 class="flex items-center gap-2 text-xl font-semibold tracking-tight text-balance sm:text-2xl"><state.icon size={24} class="shrink-0 {state.css} max-sm:hidden" aria-hidden="true" />{home.headline}</h2>
 					<p class="mt-0.5 text-soft">
-						{#if home.services.length > 0}{summary}{:else}Es gibt keine Dienste, oder dem API-Token fehlt das Recht VM.Audit.{/if}
+						{#if home.services.length > 0}{summary}{:else}{text.nothingVisible}{/if}
 					</p>
 				</div>
 			</div>
 			{#if home.services.length > 0}
-				<ul class="flex gap-2 max-lg:w-full max-[374px]:gap-1.5" aria-label="Auf einen Blick">
+				<ul class="flex gap-2 max-lg:w-full max-[374px]:gap-1.5" aria-label={text.glance}>
 					{#each facts as fact (fact.label)}
 						<li class="flex-1 lg:w-32">
 							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved above -->
@@ -131,13 +134,13 @@
 			{/if}
 		</div>
 		{#if home.items.length > 0}
-			<ul class="divide-y divide-line border-t border-line" aria-label="Braucht dich">
+			<ul class="divide-y divide-line border-t border-line" aria-label={text.needsYou}>
 				{#each home.items as item (item.id)}
 					{const href = $derived(hrefOf(item))}
 					{const service = $derived(serviceOf(item))}
 					<li class="relative flex flex-wrap items-center gap-x-3 gap-y-3 px-4 py-3 sm:flex-nowrap sm:gap-x-4 sm:px-5 {href ? 'hover:bg-sunken/50' : ''}">
 						<div class={item.tone === 'bad' ? 'text-bad' : 'text-warn'}>
-							{#if item.tone === 'bad'}<X size={22} aria-label="Kaputt" />{:else}<Warn size={22} aria-label="Achtung" />{/if}
+							{#if item.tone === 'bad'}<X size={22} aria-label={text.bad} />{:else}<Warn size={22} aria-label={text.warning} />{/if}
 						</div>
 						<div class="min-w-0 flex-1">
 							<h2 class="font-semibold">
@@ -153,12 +156,12 @@
 							<div class="relative order-last flex w-full gap-2 sm:order-none sm:w-auto">
 								{#if item.quiet}
 									{const { kind, vmids } = $derived(item.quiet)}
-									{const label = $derived(kind === 'mayBeOff' ? 'Darf aus sein' : vmids.length > 1 ? 'Kein Backup nötig …' : 'Kein Backup nötig')}
+									{const label = $derived(kind === 'mayBeOff' ? text.mayBeOff : vmids.length > 1 ? `${text.noBackup} …` : text.noBackup)}
 									<button class="btn flex-1 whitespace-nowrap" disabled={control.saving} aria-label={service ? `${service.title}: ${label}` : label} onclick={() => quiet(item)}>{label}</button>
 								{/if}
 								{#if service?.actions.includes('start')}
-									<button class="btn btn-main flex-1" disabled={Boolean(control.pending[service.vmid])} aria-label="{service.title} starten" onclick={() => control.run(service, 'start')}>
-										<PowerIcon action="start" />Starten
+									<button class="btn btn-main flex-1" disabled={Boolean(control.pending[service.vmid])} aria-label={names.power.start.of(service.title)} onclick={() => control.run(service, 'start')}>
+										<PowerIcon action="start" />{names.power.start.label}
 									</button>
 								{/if}
 							</div>
@@ -174,32 +177,32 @@
 
 	{#if home.oldHelpers.length > 0}
 		<a class="card mt-6 block px-5 py-3.5 hover:bg-sunken/50" href={resolve('/(app)/einstellungen/update-helfer')}>
-			<span class="block font-medium">Update-Helfer aktualisieren: {home.oldHelpers.join(', ')}</span>
-			<span class="block text-sm text-soft">Befehl zum Kopieren ansehen</span>
+			<span class="block font-medium">{text.updateHelpers(home.oldHelpers.join(', '))}</span>
+			<span class="block text-sm text-soft">{text.showCommand}</span>
 		</a>
 	{/if}
 
 	{#if home.scheduled}
 		<a class="card mt-6 block px-5 py-3.5 hover:bg-sunken/50" href={home.scheduled.kind === 'os' ? resolve('/(app)/updates?art=os') : resolve('/(app)/updates')}>
-			<span class="block font-medium">Geplante {home.scheduled.kind === 'os' ? 'OS-Updates' : 'Updates'}: {home.scheduled.text}</span>
-			<span class="block text-sm text-soft">{formatMoment(home.scheduled.at)} · Ansehen und ausblenden</span>
+			<span class="block font-medium">{text.scheduled[home.scheduled.kind](home.scheduled.text)}</span>
+			<span class="block text-sm text-soft">{formatMoment(home.scheduled.at)} · {text.lookAndHide}</span>
 		</a>
 	{/if}
 
 	{#if favorites.length > 0}
 		<section class="mt-10">
-			<h2 class="section-title mb-3">Favoriten</h2>
+			<h2 class="section-title mb-3">{text.favorites}</h2>
 			{@render cards(favorites)}
 		</section>
 	{/if}
 	{#if others.length > 0}
 		<section class="mt-10">
-			<h2 class="section-title mb-3">Weitere Dienste</h2>
+			<h2 class="section-title mb-3">{text.others}</h2>
 			{#if shown.length > 0}{@render cards(shown)}{/if}
 			{#if hidden.length > 0}
 				<details class="group {shown.length > 0 ? 'mt-3' : ''}">
 					<summary class="card flex min-h-14 list-none items-center justify-between gap-3 px-4 sm:px-5 [&::-webkit-details-marker]:hidden">
-						<span class="font-medium">Ausgeschaltet <span class="font-normal text-soft">({hidden.length})</span></span>
+						<span class="font-medium">{text.switchedOff} <span class="font-normal text-soft">({hidden.length})</span></span>
 						<ChevronDown size={20} class="shrink-0 text-soft transition-transform group-open:rotate-180" aria-hidden="true" />
 					</summary>
 					<div class="mt-3">{@render cards(hidden)}</div>
@@ -209,19 +212,19 @@
 	{/if}
 
 	<section class="mt-10">
-		<h2 class="section-title mb-3">Hosts</h2>
+		<h2 class="section-title mb-3">{text.hosts}</h2>
 		<ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
 			{#each home.overview.nodes as node (node.name)}
 				<li>
 					<a class="card block h-full px-5 py-4 transition-colors hover:border-soft/50" href={resolve('/(app)/host/[node=node]', { node: node.name })}>
 						<span class="flex items-center justify-between gap-3">
 							<span class="truncate font-semibold">{node.name}</span>
-							<StatusPill tone={node.online ? 'good' : 'bad'} label={node.online ? 'Online' : 'Offline'} quiet />
+							<StatusPill tone={node.online ? 'good' : 'bad'} label={node.online ? text.online : text.offline} quiet />
 						</span>
 						{#if node.online}
 							<span class="mt-2 grid gap-1.5">
-								<LightMeter label="CPU" value={node.cpu} />
-								<LightMeter label="RAM" value={share(node.mem, node.maxMem)} warnAt={0.9} badAt={0.97} />
+								<LightMeter label={names.card.cpu} value={node.cpu} />
+								<LightMeter label={names.card.ram} value={share(node.mem, node.maxMem)} warnAt={0.9} badAt={0.97} />
 							</span>
 						{/if}
 					</a>

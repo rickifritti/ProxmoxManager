@@ -13,20 +13,12 @@ import type {
 } from '../../types.ts';
 import { ProxmoxError, type ProxmoxSource } from './source.ts';
 
-export const demoScenarios = {
-	problems: 'Mehrere Probleme',
-	healthy: 'Alles läuft',
-	'node-offline': 'Ein Host offline',
-	unreachable: 'Proxmox nicht erreichbar',
-	'no-helper': 'Ohne Update-Helfer',
-	'old-helper': 'Update-Helfer veraltet',
-	'wrong-token': 'Update-Helfer mit falschem Token'
-} as const;
+export const demoScenarios = ['problems', 'healthy', 'node-offline', 'unreachable', 'no-helper', 'old-helper', 'wrong-token'] as const;
 
-export type DemoScenario = keyof typeof demoScenarios;
+export type DemoScenario = (typeof demoScenarios)[number];
 
 export const isDemoScenario = (value: unknown): value is DemoScenario =>
-	typeof value === 'string' && Object.hasOwn(demoScenarios, value);
+	demoScenarios.some((scenario) => scenario === value);
 
 const GB = 1024 ** 3;
 const DAY = 86_400;

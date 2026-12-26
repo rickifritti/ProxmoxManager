@@ -1,3 +1,4 @@
+import { locale, t } from './i18n/index.ts';
 import { knownBackupReason } from './backups.ts';
 import type { PowerAction, Task, TaskState } from './types.ts';
 
@@ -79,7 +80,7 @@ export function groupTasks(tasks: Task[]): Task[][] {
 		if (group) group.push(task);
 		else groups.push([task]);
 	}
-	for (const group of groups) group.sort((a, b) => a.node.localeCompare(b.node, 'de', { numeric: true }));
+	for (const group of groups) group.sort((a, b) => a.node.localeCompare(b.node, locale(), { numeric: true }));
 	return groups;
 }
 
@@ -87,14 +88,7 @@ export function groupTasks(tasks: Task[]): Task[][] {
 export const groupState = (group: Task[]): TaskState =>
 	(['running', 'failed', 'warnings'] as const).find((state) => group.some((task) => task.state === state)) ?? 'ok';
 
-const locks: Record<string, string> = {
-	backup: 'Gerade läuft ein Backup.',
-	snapshot: 'Gerade wird ein Snapshot angelegt.',
-	'snapshot-delete': 'Gerade wird ein Snapshot gelöscht.',
-	rollback: 'Gerade wird zurückgerollt.',
-	migrate: 'Der Dienst zieht gerade auf einen anderen Host um.',
-	create: 'Der Dienst wird gerade angelegt.',
-	clone: 'Der Dienst wird gerade kopiert.',
-	disk: 'An der Platte wird gerade gearbeitet.'
-};
-export const lockText = (lock: string) => locks[lock] ?? `Proxmox hat den Dienst gesperrt (${lock}).`;
+export function lockText(lock: string): string {
+	const { locks, otherLock } = t().messages;
+	return Object.hasOwn(locks, lock) ? locks[lock as keyof typeof locks] : otherLock(lock);
+}

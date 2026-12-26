@@ -6,6 +6,7 @@
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { t } from '#lib/i18n/index.ts';
 	import BackupState from '#lib/components/BackupState.svelte';
 	import ContainerLog from '#lib/components/ContainerLog.svelte';
 	import NetworkCharts from '#lib/components/NetworkCharts.svelte';
@@ -19,7 +20,6 @@
 	import ServiceState from '#lib/components/ServiceState.svelte';
 	import TaskRow from '#lib/components/TaskRow.svelte';
 	import { getControl } from '#lib/control.svelte.ts';
-	import { powerText } from '#lib/power.ts';
 	import { lockText } from '#lib/tasks.ts';
 	import { formatBytes, formatDate, formatDuration, guestKind, share } from '#lib/format.ts';
 	import { iconLabels } from '#lib/icon-names.ts';
@@ -92,7 +92,7 @@
 							disabled={Boolean(control.pending[service.vmid])}
 							onclick={() => control.run(service, action)}
 						>
-							<PowerIcon {action} />{powerText[action].label}{action === 'stop' ? ' …' : ''}
+							<PowerIcon {action} />{t().services.power[action].label}{action === 'stop' ? ' …' : ''}
 						</button>
 					{/each}
 				</div>

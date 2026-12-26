@@ -1,0 +1,43 @@
+import type { Texts } from '../index.ts';
+
+export default {
+	title: 'Settings',
+	device: 'Display on this device',
+	language: 'Language',
+	languageAuto: 'Automatic',
+	languageHint: 'Automatic uses the language of the browser',
+	colors: 'Colors',
+	themes: { auto: 'Automatic', light: 'Light', dark: 'Dark, orange', green: 'Dark, green' },
+	tech: { label: 'Technical view', hint: 'Shows more values, for example CPU and RAM on the cards' },
+	expert: { label: 'Expert view', hint: 'Shows which security holes OS updates close. For this, package names and versions are sent to OSV.dev.' },
+	setup: 'Setup',
+	notifications: { title: 'Notifications', off: 'Off', on: 'On', unfinished: 'Setup not finished yet' },
+	helpers: {
+		title: 'Update helper',
+		commands: 'Commands to install and update it',
+		outdated: (count) => `${count} to update`,
+		missing: (count) => `${count} not set up`,
+		problem: (count) => `${count} with a problem`,
+		offline: (count) => `${count} offline`,
+		current: 'Up to date on all hosts'
+	},
+	limits: 'Limits',
+	percentUnit: '%',
+	daysUnit: 'days',
+	poolLimit: { label: 'Storage is low from', hint: 'The app then warns you and starts no updates', wrong: 'The limit must be between 50 and 95 percent.' },
+	backupDays: { label: 'Backup is too old after', hint: 'The backup light then turns yellow' },
+	snapshotDays: { label: 'Delete update snapshots after', hint: 'Your own snapshots are always kept' },
+	wrongDays: 'Choose between 1 and 90 days.',
+	saved: 'Saved.',
+	notSaved: (reason) => `Not saved. ${reason}`,
+	access: 'Access',
+	certificate: {
+		title: 'Get rid of the browser warning',
+		text: 'Optional, once per device. After that the connection counts as secure.',
+		mac: 'Double-click the file, open “ProxmoxManager CA” in Keychain Access and set “Trust” to “Always Trust”.',
+		iphone: 'Download it in Safari and install the profile in Settings. Then switch it on under General, About, Certificate Trust Settings.',
+		load: 'Download certificate'
+	},
+	signedInAs: 'Signed in as',
+	signOut: 'Sign out'
+} satisfies Texts['settings'];

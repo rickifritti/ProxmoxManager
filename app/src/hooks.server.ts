@@ -1,11 +1,13 @@
 import { redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { building, dev } from '$app/env';
+import { pickLanguage, t, type Language } from '#lib/i18n/index.ts';
 import { csrfMatches, findSession } from '#lib/server/auth/sessions.ts';
 import { getConfig } from '#lib/server/config.ts';
 import { sessionCookieName } from '#lib/server/cookies.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { setupDemo } from '#lib/server/demo-setup.ts';
+import { withLanguage } from '#lib/server/language.ts';
 import { startBackground } from '#lib/server/services/index.ts';
 import { toTheme } from '#lib/theme.ts';
 
@@ -28,7 +30,13 @@ async function hasCsrfToken(request: Request, expected: string): Promise<boolean
 	return csrfMatches(expected, form.get('csrf'));
 }
 
-export const handle: Handle = async ({ event, resolve }) => {
+export const handle: Handle = (input) => {
+	const { cookies, request } = input.event;
+	const language = pickLanguage(cookies.get('language'), request.headers.get('accept-language'));
+	return withLanguage(language, () => answer(input, language));
+};
+
+async function answer({ event, resolve }: Parameters<Handle>[0], language: Language): Promise<Response> {
 	const token = event.cookies.get(sessionCookieName());
 	event.locals.session = token ? findSession(getDb(), token) : null;
 
@@ -38,7 +46,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (!event.locals.session && !isLogin) redirect(303, '/login');
 	if (changes && event.locals.session && !isLogin) {
 		if (!(await hasCsrfToken(event.request, event.locals.session.csrfToken))) {
-			return new Response('Ungültige Anfrage. Lade die Seite neu und versuche es noch einmal.', {
+			return new Response(t().general.failure.badRequest, {
 				status: 403
 			});
 		}
@@ -46,8 +54,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 
 	const theme = toTheme(event.cookies.get('theme'));
 	const response = await resolve(event, {
-		transformPageChunk: ({ html }) =>
-			html.replace('%theme%', theme)
+		transformPageChunk: ({ html }) => html.replace('%theme%', theme).replace('%lang%', language)
 	});
 	response.headers.set('cache-control', 'no-store');
 	// Not no-referrer: browsers would then send "Origin: null" and fail the origin check.
@@ -56,10 +63,10 @@ export const handle: Handle = async ({ event, resolve }) => {
 	response.headers.set('x-frame-options', 'DENY');
 	response.headers.set('permissions-policy', 'camera=(), microphone=(), geolocation=()');
 	return response;
-};
+}
 
 export const handleError: HandleServerError = ({ error, kind }) => {
 	if (kind === 'app' || kind === 'framework') return;
 	console.error(error);
-	return { message: 'In der App ist etwas schiefgegangen.' };
+	return { message: t().general.failure.inApp };
 };
