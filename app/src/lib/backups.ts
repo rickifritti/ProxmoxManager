@@ -1,19 +1,19 @@
 import { formatDuration, formatMoment } from './format.ts';
+import { t, type Texts } from './i18n/index.ts';
 import type { Attempt, BackupInfo, FailedJob, Forecast, RunOutcome, Tone } from './types.ts';
 
 /** One sentence about the state of the backups. */
 export function backupText(info: BackupInfo, now = Date.now() / 1000): string {
+	const { about, states } = t().backups;
 	const { last, lastSuccess } = info;
-	if (last && !last.ok) return `Letzter Versuch: ${formatMoment(last.at)}, fehlgeschlagen`;
+	if (last && !last.ok) return about.failed(formatMoment(last.at));
 	if (lastSuccess !== null) {
 		const age = now - lastSuccess;
-		return `Letztes Backup: ${formatMoment(lastSuccess)}, erfolgreich${age >= 2 * 86_400 ? ` (vor ${formatDuration(age)})` : ''}`;
+		return `${about.good(formatMoment(lastSuccess))}${age >= 2 * 86_400 ? ` (${about.ago(formatDuration(age))})` : ''}`;
 	}
-	if (info.exempt) return 'Wird nicht gemeldet, weil du es so eingestellt hast.';
-	if (info.tone === 'unknown') {
-		return info.label === 'Unbekannt' ? 'Der Host gibt seine Protokolle gerade nicht heraus.' : 'Die App liest gerade die Protokolle.';
-	}
-	return 'Noch kein Backup gefunden';
+	if (info.exempt) return about.exempt;
+	if (info.tone === 'unknown') return info.label === states.unknown ? about.unreadable : about.reading;
+	return about.none;
 }
 
 /** So many days are shown as dots */
@@ -78,32 +78,33 @@ export function backupNights(rows: BackupRow[], failedJobs: FailedJob[], now = n
 }
 
 /** null if the message is not known */
-export const knownBackupReason = (error: string): string | null => reasons.find(([pattern]) => pattern.test(error))?.[1] ?? null;
+export function knownBackupReason(error: string): string | null {
+	const key = reasons.find(([pattern]) => pattern.test(error))?.[1];
+	return key ? t().backups.reasons[key] : null;
+}
 
-const reasons: [RegExp, string][] = [
-	[/snapshot feature is not available/i, 'Dieser Dienst kann keine Snapshots, zum Beispiel wegen eines eingebundenen Ordners.'],
-	[/interrupted by signal|aborted|unexpected status/i, 'Der Vorgang wurde abgebrochen.'],
-	[/no space left|not enough (free )?space|out of space|disk quota/i, 'Der Speicher ist voll.'],
-	[/\block(ed)?\b/i, 'Der Dienst war gesperrt, weil gerade etwas anderes lief.'],
+const reasons: [RegExp, keyof Texts['backups']['reasons']][] = [
+	[/snapshot feature is not available/i, 'noSnapshot'],
+	[/interrupted by signal|aborted|unexpected status/i, 'aborted'],
+	[/no space left|not enough (free )?space|out of space|disk quota/i, 'full'],
+	[/\block(ed)?\b/i, 'locked'],
 	[
 		/not online|not available|could not (activate|get) storage|unable to activate|mount error|stale file|no route to host|connection (refused|timed out)|storage .* does not exist/i,
-		'Der Speicher für Backups war nicht erreichbar.'
+		'storage'
 	]
 ];
 
-export const backupReason = (error: string): string =>
-	knownBackupReason(error) ?? 'Proxmox hat einen Fehler gemeldet.';
+export const backupReason = (error: string): string => knownBackupReason(error) ?? t().backups.reasons.other;
 
 const order: Tone[] = ['bad', 'warn', 'unknown', 'good', 'off'];
 export const byBackupUrgency = (a: BackupInfo, b: BackupInfo): number =>
 	order.indexOf(a.tone) - order.indexOf(b.tone) || (a.lastSuccess ?? 0) - (b.lastSuccess ?? 0);
 
 export function forecastText(forecast: Forecast | undefined): string {
-	if (!forecast || forecast.kind === 'unknown') return 'Für eine Prognose fehlen noch Daten.';
-	if (forecast.kind === 'steady') return 'Wird in den nächsten 12 Monaten voraussichtlich nicht voll.';
+	const text = t().storage.forecast;
+	if (!forecast || forecast.kind === 'unknown') return text.unknown;
+	if (forecast.kind === 'steady') return text.steady;
 	const { days } = forecast;
-	if (days < 2) return 'Ist voraussichtlich morgen voll, wenn es so weitergeht.';
-	const span =
-		days < 14 ? `${days} Tagen` : days < 70 ? `${Math.round(days / 7)} Wochen` : `${Math.round(days / 30.4)} Monaten`;
-	return `In etwa ${span} voll, wenn es so weitergeht.`;
+	if (days < 2) return text.tomorrow;
+	return days < 14 ? text.days(days) : days < 70 ? text.weeks(Math.round(days / 7)) : text.months(Math.round(days / 30.4));
 }

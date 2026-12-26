@@ -107,17 +107,18 @@ export interface BackupRules {
 
 /** Only a backup makes it green. A snapshot is lost together with the disk. */
 export function judge(history: History, rules: BackupRules): BackupInfo {
+	const { states } = t().backups;
 	const { backup: last, lastSuccess, snapshot } = history;
 	const info = { last, lastSuccess, lastSnapshot: snapshot, exempt: rules.exempt, running: rules.running };
-	if (rules.exempt) return { ...info, tone: 'off', label: 'Ohne Backup gewollt' };
-	if (last && !last.ok) return { ...info, tone: 'bad', label: 'Fehlgeschlagen' };
+	if (rules.exempt) return { ...info, tone: 'off', label: states.exempt };
+	if (last && !last.ok) return { ...info, tone: 'bad', label: states.failed };
 	if (lastSuccess === null) {
-		if (rules.unreadable) return { ...info, tone: 'unknown', label: 'Unbekannt' };
-		return rules.complete ? { ...info, tone: 'warn', label: 'Kein Backup' } : { ...info, tone: 'unknown', label: 'Wird geprüft' };
+		if (rules.unreadable) return { ...info, tone: 'unknown', label: states.unknown };
+		return rules.complete ? { ...info, tone: 'warn', label: states.none } : { ...info, tone: 'unknown', label: states.checking };
 	}
 	// Half a day extra: a backup that runs every 7 days is not late just because it takes a while.
 	const late = rules.now - lastSuccess > (rules.days + 0.5) * DAY;
-	return late ? { ...info, tone: 'warn', label: 'Zu alt' } : { ...info, tone: 'good', label: 'Gesichert' };
+	return late ? { ...info, tone: 'warn', label: states.old } : { ...info, tone: 'good', label: states.good };
 }
 
 interface NodeState {

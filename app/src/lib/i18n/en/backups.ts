@@ -1,0 +1,103 @@
+import type { Texts } from '../index.ts';
+import { pluralOf } from '../plural.ts';
+
+const plural = pluralOf('en');
+
+export default {
+	title: 'Backups',
+	status: 'Status',
+	headline: {
+		troubled: (count) => plural(count, { one: 'One service needs you', other: `${count} services need you` }),
+		jobFailed: 'The last backup job failed',
+		nothing: 'No services to back up',
+		unclear: (count) => plural(count, { one: 'One service is unknown', other: `${count} services are unknown` }),
+		good: 'Everything backed up'
+	},
+	newest: (moment) => `Last backup ${moment}`,
+	job: {
+		title: (host) => `The backup job on ${host} failed`,
+		text: (moment, reason) => `${moment}: ${reason} No service was backed up.`
+	},
+	unreadable: (hosts) => `Cannot be read right now: the logs of ${hosts}. What you see for them may be out of date.`,
+	groups: { troubled: 'Needs you', unclear: 'Unknown', good: 'Backed up', exempt: 'No backup needed' },
+	lastDays: (days) => `Last ${days} days`,
+	running: 'running now',
+	lastTry: (moment) => `Last attempt: ${moment}`,
+	workedBefore: (moment) => `last success: ${moment}`,
+	lastBackup: (moment) => `Last backup: ${moment}`,
+	legend: { label: 'One bar per day, today is on the right:', ok: 'worked', failed: 'failed', none: 'no backup found' },
+	knows: {
+		title: 'What the traffic light knows and what it does not',
+		limit: {
+			before: (days) => `It turns yellow after ${plural(days, { one: 'one day', other: `${days} days` })} without a backup. You can change this number in the `,
+			link: 'settings',
+			after: '.'
+		},
+		lines: [
+			'It does not know whether a backup file was deleted later. With its privileges, the app cannot see the files themselves.',
+			'Anything more than 90 days before the first use is missing. Proxmox does not keep old logs forever.',
+			'A snapshot does not turn it green. It is on the same disk as the service and is lost together with it.'
+		]
+	},
+	states: {
+		exempt: 'No backup needed',
+		failed: 'Failed',
+		unknown: 'Unknown',
+		none: 'No backup',
+		checking: 'Checking',
+		old: 'Too old',
+		good: 'Backed up'
+	},
+	about: {
+		failed: (moment) => `Last attempt: ${moment}, failed`,
+		good: (moment) => `Last backup: ${moment}, successful`,
+		ago: (duration) => `${duration} ago`,
+		exempt: 'Not reported, because you have set it that way.',
+		unreadable: 'The host does not provide its logs right now.',
+		reading: 'The app is reading the logs.',
+		none: 'No backup found yet'
+	},
+	reasons: {
+		noSnapshot: 'This service does not support snapshots, for example because of a mounted folder.',
+		aborted: 'The operation was aborted.',
+		full: 'The storage is full.',
+		locked: 'The service was locked, because something else was running.',
+		storage: 'The storage for backups could not be reached.',
+		other: 'Proxmox reported an error.'
+	},
+	days: {
+		summary: (days, good, failed, unsure) => `Last ${days} days: worked on ${good}, failed on ${failed}${unsure ? ', the rest is unknown right now' : ''}`,
+		unknown: 'unknown right now'
+	},
+	timeline: {
+		label: 'History',
+		from: '2 weeks ago',
+		today: 'today',
+		allGood: (count) => plural(count, { one: 'worked', other: `all ${count} worked` }),
+		good: (count) => `${count} worked`,
+		failed: (count) => `${count} failed`,
+		jobFailed: 'job failed',
+		job: (host) => `The job on ${host} failed.`,
+		names: (names, more) => `${names} and ${more} more`,
+		withoutToday: (services) => `No backup yet today: ${services}`,
+		without: (services) => `No backup on that day: ${services}`,
+		unsure: (services) => `Unknown right now: ${services}`
+	},
+	service: {
+		running: 'A backup is running.',
+		noneBefore: 'The app has not found an older backup that worked.',
+		workedBefore: (moment) => `Last success: ${moment}`,
+		snapshot: (moment) => `Last snapshot: ${moment}`,
+		timeUnknown: 'time unknown',
+		noSnapshot: 'No snapshot',
+		snapshotsUnknown: 'It is unknown right now whether there are snapshots.',
+		snapshotFailed: (moment, reason) => `The last attempt failed (${moment}). ${reason}`
+	},
+	snapshots: {
+		title: 'Snapshots of updates',
+		before: { app: 'before the app update', os: 'before the OS update' },
+		deletedFrom: (moment) => `Will be deleted after ${moment}`,
+		hint: (days) => `Tap one to go back to the state before the update. The app deletes it after ${plural(days, { one: 'one day', other: `${days} days` })}.`,
+		change: 'Change'
+	}
+} satisfies Texts['backups'];

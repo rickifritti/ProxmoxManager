@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Warn from '@lucide/svelte/icons/triangle-alert';
+	import { t } from '#lib/i18n/index.ts';
 	import { formatPercent } from '#lib/format.ts';
 	import LightLine from './LightLine.svelte';
 
@@ -30,7 +31,7 @@
 		<span class="text-soft">{label}</span>
 		<span class="flex items-center gap-1.5 font-medium">
 			{#if level !== 'normal'}
-				<Warn size={16} class={level === 'bad' ? 'text-bad' : 'text-warn'} aria-label="Fast voll" />
+				<Warn size={16} class={level === 'bad' ? 'text-bad' : 'text-warn'} aria-label={t().storage.almostFull} />
 			{/if}
 			{formatPercent(value)}
 		</span>

@@ -6,6 +6,7 @@
 	import Warn from '@lucide/svelte/icons/triangle-alert';
 	import X from '@lucide/svelte/icons/circle-x';
 	import { resolve } from '$app/paths';
+	import { t } from '#lib/i18n/index.ts';
 	import TaskLog from '#lib/components/TaskLog.svelte';
 	import { formatShortDate, formatSpan, formatTime } from '#lib/format.ts';
 	import { groupState, taskName, taskReason } from '#lib/tasks.ts';
@@ -25,42 +26,44 @@
 		tech?: boolean;
 	}
 	let { tasks, results, services, saving = [], here = null, dated = false, tech = false }: Props = $props();
+	const text = t().tasks;
+	const servicesText = (count: number) => t().general.services(count);
 
 	const looks = {
-		running: { icon: Loader, css: 'animate-spin text-soft', label: 'Läuft' },
-		ok: { icon: Check, css: 'text-good', label: 'Fertig' },
-		warnings: { icon: Warn, css: 'text-warn', label: 'Fertig mit Hinweisen' },
-		failed: { icon: X, css: 'text-bad', label: 'Fehlgeschlagen' }
+		running: { icon: Loader, css: 'animate-spin text-soft' },
+		ok: { icon: Check, css: 'text-good' },
+		warnings: { icon: Warn, css: 'text-warn' },
+		failed: { icon: X, css: 'text-bad' }
 	};
 	let open = $state(false);
 
 	const first = $derived(tasks[0]!);
 	const outcome = $derived(groupState(tasks));
 	const look = $derived(looks[outcome]);
-	const nameOf = (vmid: number) => services.find((service) => service.vmid === vmid)?.title ?? `Dienst ${vmid}`;
+	const nameOf = (vmid: number) => services.find((service) => service.vmid === vmid)?.title ?? t().services.notices.service(vmid);
 	const guests = $derived(first.vmid === null ? tasks.flatMap((task) => results[task.upid] ?? []) : []);
 	const failed = $derived(guests.filter((guest) => !guest.ok));
 
 	const subject = $derived.by(() => {
 		if (first.vmid !== null) return first.vmid === here ? null : nameOf(first.vmid);
 		if (saving.length > 0) return saving.join(', ');
-		return guests.length === 0 ? null : guests.length === 1 ? nameOf(guests[0]!.vmid) : `${guests.length} Dienste`;
+		return guests.length === 0 ? null : guests.length === 1 ? nameOf(guests[0]!.vmid) : servicesText(guests.length);
 	});
 	/** Of a single service, its own message says more than the one of the whole task. */
 	const errorOf = (task: Task) => (task.vmid === null ? null : results[task.upid]?.find((guest) => !guest.ok)?.error) ?? task.result;
 	const summary = $derived.by(() => {
-		if (outcome !== 'failed') return look.label;
+		if (outcome !== 'failed') return text.states[outcome];
 		if (failed.length > 0) {
-			const names = failed.length > 3 ? `${failed.length} Dienste` : failed.map((guest) => nameOf(guest.vmid)).join(', ');
-			return `Fehlgeschlagen: ${names}`;
+			const names = failed.length > 3 ? servicesText(failed.length) : failed.map((guest) => nameOf(guest.vmid)).join(', ');
+			return text.failed(names);
 		}
 		const broken = tasks.find((task) => task.state === 'failed')!;
-		return `Fehlgeschlagen: ${taskReason(broken.type, errorOf(broken)).replace(/\.$/, '')}`;
+		return text.failed(taskReason(broken.type, errorOf(broken)).replace(/\.$/, ''));
 	});
 	const troubleFirst = $derived(tasks.toSorted((a, b) => Number(b.state === 'failed') - Number(a.state === 'failed')));
 	const startedAt = $derived(Math.min(...tasks.map((task) => task.startedAt)));
 	const span = $derived.by(() => {
-		if (outcome === 'running') return `seit ${formatSpan(Math.max(0, Date.now() / 1000 - startedAt))}`;
+		if (outcome === 'running') return text.since(formatSpan(Math.max(0, Date.now() / 1000 - startedAt)));
 		return formatSpan(Math.max(...tasks.map((task) => task.endedAt ?? task.startedAt)) - startedAt);
 	});
 </script>
@@ -104,7 +107,7 @@
 				<X size={18} class="mt-0.75 shrink-0 text-bad" aria-hidden="true" />
 				<div class="min-w-0">
 					<p>{@render link(guest.vmid)}: {taskReason('vzdump', guest.error)}</p>
-					{#if guest.error && taskReason('vzdump', guest.error) !== guest.error}<p class="text-sm wrap-anywhere text-soft">Meldung von Proxmox: {guest.error}</p>{/if}
+					{#if guest.error && taskReason('vzdump', guest.error) !== guest.error}<p class="text-sm wrap-anywhere text-soft">{text.fromProxmox(guest.error)}</p>{/if}
 				</div>
 			</div>
 		{/each}
@@ -114,17 +117,17 @@
 				<p class="min-w-0">{#each good as guest, index (guest.vmid)}{index > 0 ? ', ' : ''}{@render link(guest.vmid)}{/each}</p>
 			</div>
 		{/if}
-		{#if error && taskReason(task.type, error) !== error}<p class="text-sm wrap-anywhere text-soft">Meldung von Proxmox: {error}</p>{/if}
+		{#if error && taskReason(task.type, error) !== error}<p class="text-sm wrap-anywhere text-soft">{text.fromProxmox(error)}</p>{/if}
 		{#if own.length > 0}
 			<details>
-				<summary class="w-fit py-1 text-sm text-soft">Protokoll{tasks.length > 1 ? ` von ${task.node}` : ''}</summary>
+				<summary class="w-fit py-1 text-sm text-soft">{tasks.length > 1 ? text.logOf(task.node) : text.log}</summary>
 				<div class="mt-2"><TaskLog upid={task.upid} running={task.state === 'running'} /></div>
 			</details>
 		{:else}
 			<TaskLog upid={task.upid} running={task.state === 'running'} />
 		{/if}
 		{#if task.vmid !== null && task.vmid !== here && services.some((service) => service.vmid === task.vmid)}
-			<a class="btn w-fit" href={resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(task.vmid) })}>{nameOf(task.vmid)} öffnen<ChevronRight size={18} aria-hidden="true" /></a>
+			<a class="btn w-fit" href={resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(task.vmid) })}>{text.openService(nameOf(task.vmid))}<ChevronRight size={18} aria-hidden="true" /></a>
 		{/if}
 	</div>
 {/snippet}

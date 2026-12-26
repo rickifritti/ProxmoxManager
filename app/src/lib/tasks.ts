@@ -1,47 +1,14 @@
-import { locale, t } from './i18n/index.ts';
+import { locale, t, type Texts } from './i18n/index.ts';
 import { knownBackupReason } from './backups.ts';
 import type { PowerAction, Task, TaskState } from './types.ts';
-
-const names: Record<string, string> = {
-	start: 'Start',
-	stop: 'Harter Stopp',
-	shutdown: 'Herunterfahren',
-	reboot: 'Neustart',
-	reset: 'Harter Neustart',
-	suspend: 'Anhalten',
-	resume: 'Fortsetzen',
-	snapshot: 'Snapshot anlegen',
-	delsnapshot: 'Snapshot löschen',
-	rollback: 'Zurückrollen',
-	migrate: 'Umzug auf anderen Host',
-	create: 'Anlegen',
-	restore: 'Wiederherstellen',
-	destroy: 'Löschen',
-	clone: 'Kopieren',
-	template: 'In Vorlage umwandeln',
-	move: 'Platte verschieben'
-};
-const special: Record<string, string> = {
-	vzdump: 'Backup',
-	aptupdate: 'Paketlisten aktualisieren',
-	startall: 'Alle Dienste starten',
-	stopall: 'Alle Dienste stoppen',
-	migrateall: 'Alle Dienste umziehen',
-	imgdel: 'Datei löschen',
-	imgcopy: 'Datei kopieren',
-	download: 'Download',
-	srvreload: 'Systemdienst neu laden',
-	srvrestart: 'Systemdienst neu starten',
-	move_volume: 'Platte verschieben',
-	resize: 'Platte vergrößern'
-};
 
 /** Opened consoles are listed as tasks too, but they are not work in progress. */
 export const isConsole = (type: string) => /^(vncproxy|vncshell|termproxy|spiceproxy|spiceshell)$/.test(type);
 
+const lookUp = (texts: Record<string, string>, key: string | undefined) => (key !== undefined && Object.hasOwn(texts, key) ? texts[key] : undefined);
 export function taskName(type: string): string {
-	const action = /^(?:vz|qm|ha)(.+)$/.exec(type)?.[1];
-	return special[type] ?? (action && names[action]) ?? type;
+	const { names, special } = t().tasks;
+	return lookUp(special, type) ?? lookUp(names, /^(?:vz|qm|ha)(.+)$/.exec(type)?.[1]) ?? type;
 }
 
 export function powerActionOf(task: Task): PowerAction | null {
@@ -49,20 +16,20 @@ export function powerActionOf(task: Task): PowerAction | null {
 	return (action as PowerAction | undefined) ?? null;
 }
 
-const reasons: [RegExp, string][] = [
-	[/is locked|can't lock file/i, 'Der Dienst war gesperrt, weil gerade etwas anderes lief.'],
-	[/snapshot feature is not available/i, 'Dieser Dienst kann keine Snapshots, zum Beispiel wegen eines eingebundenen Ordners.'],
-	[/^startup for container .* failed|^start failed/i, 'Der Dienst ließ sich nicht starten.'],
-	[/(powerdown|shutdown).*(failed|timeout)/i, 'Der Dienst ist nicht rechtzeitig heruntergefahren.'],
-	[/interrupted by signal|aborted|unexpected status/i, 'Der Vorgang wurde abgebrochen.'],
-	[/no space left|not enough (free )?space|out of space|disk quota/i, 'Der Speicher ist voll.'],
-	[/^job errors$/i, 'Nicht jeder Dienst wurde gesichert.']
+const reasons: [RegExp, (texts: Texts) => string][] = [
+	[/is locked|can't lock file/i, ({ backups }) => backups.reasons.locked],
+	[/snapshot feature is not available/i, ({ backups }) => backups.reasons.noSnapshot],
+	[/^startup for container .* failed|^start failed/i, ({ tasks }) => tasks.reasons.noStart],
+	[/(powerdown|shutdown).*(failed|timeout)/i, ({ tasks }) => tasks.reasons.noShutdown],
+	[/interrupted by signal|aborted|unexpected status/i, ({ backups }) => backups.reasons.aborted],
+	[/no space left|not enough (free )?space|out of space|disk quota/i, ({ backups }) => backups.reasons.full],
+	[/^job errors$/i, ({ tasks }) => tasks.reasons.someBackups]
 ];
 
 /** Why a task failed. Messages that are not known stay as Proxmox wrote them. */
 export function taskReason(type: string, error: string | null): string {
-	if (!error) return 'Proxmox nennt keinen Grund.';
-	const known = reasons.find(([pattern]) => pattern.test(error))?.[1];
+	if (!error) return t().tasks.reasons.none;
+	const known = reasons.find(([pattern]) => pattern.test(error))?.[1](t());
 	return known ?? (type === 'vzdump' ? knownBackupReason(error) : null) ?? error;
 }
 

@@ -5,7 +5,7 @@ watchConsole();
 
 /** Nothing German may be left on the page, also in names that are only read aloud. */
 async function expectEnglish(page: Page) {
-	const german = /[äöüß„]|\b(und|oder|Dienste?|läuft|nicht|ist|kein|wird|Sicherung|aktualisiert)\b/i;
+	const german = /[äöüß„]|\b(und|oder|Dienste?|läuft|nicht|ist|kein|wird|Sicherung|aktualisiert|Letzter?|Stand|geklappt|fehlgeschlagen|Protokoll|frei|von|heute|gestern)\b/i;
 	expect(await page.locator('main').innerText()).not.toMatch(german);
 	const names = await page.locator('main [aria-label], main [title]').evaluateAll((all) => all.map((one) => `${one.getAttribute('aria-label')} ${one.getAttribute('title')}`));
 	expect(names.join('\n')).not.toMatch(german);
@@ -65,6 +65,34 @@ test.describe('Browser auf Englisch', () => {
 		await page.context().addCookies([{ name: 'language', value: 'de', url: page.url() }]);
 		await page.reload();
 		await expect(page.getByRole('region', { name: 'Letzter Lauf' })).toContainText('Dieses Update stellt Fragen');
+	});
+	test('Backups, Aufgaben und Speicher', async ({ page }) => {
+		await signIn(page, 'problems');
+		await page.goto('/backups');
+		await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(/services need you/);
+		await expect(page.getByRole('group', { name: 'History' }).getByRole('button', { name: /^Today: / })).toBeVisible();
+		await expect(page.getByRole('img', { name: /^Last 14 days: worked on \d+, failed on \d+/ }).first()).toBeVisible();
+		for (const night of await page.getByRole('group', { name: 'History' }).getByRole('button').all()) {
+			await night.click();
+			await expectEnglish(page);
+		}
+		await page.getByText('What the traffic light knows').click();
+		await expectEnglish(page);
+		await page.goto('/aufgaben');
+		await expectEnglish(page);
+		await page.getByRole('group', { name: 'Filter tasks' }).getByRole('button', { name: /Failed/ }).click();
+		await page.getByRole('listitem').filter({ hasText: 'Failed: ' }).first().locator('summary').first().click();
+		await expect(page.getByText('Loading log …')).toHaveCount(0);
+		await expectEnglish(page);
+		await page.goto('/speicher');
+		await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Storage on pve-2 is running low');
+		await expect(page.getByText(/free of/).first()).toBeVisible();
+		await expectEnglish(page);
+		await chooseScenario(page, 'node-offline');
+		for (const path of ['/speicher', '/backups', '/aufgaben']) {
+			await page.goto(path);
+			await expectEnglish(page);
+		}
 	});
 	test('Zeitpläne: Verlauf, Formular und Ablehnung', async ({ page }) => {
 		await signIn(page, 'healthy');

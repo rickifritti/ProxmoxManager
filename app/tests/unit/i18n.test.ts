@@ -4,6 +4,8 @@ import { formatDay, formatMoment, formatPercent, formatShortDate } from '../../s
 import { FALLBACK, languages, listed, pickLanguage, t, toLanguage, type Language } from '../../src/lib/i18n/index.ts';
 import { inner, keep, keepProblem, pack, show, showProblem, unpack, type Kept } from '../../src/lib/i18n/kept.ts';
 import { pluralOf } from '../../src/lib/i18n/plural.ts';
+import { backupReason, forecastText } from '../../src/lib/backups.ts';
+import { taskName, taskReason } from '../../src/lib/tasks.ts';
 import { buildEntries, search } from '../../src/lib/search.ts';
 import { inBackground, withLanguage } from '../../src/lib/server/language.ts';
 import { problemsText } from '../../src/lib/server/services/health.ts';
@@ -121,6 +123,13 @@ describe('Englisch', () => {
 		expect(english(() => formatDay(at))).toMatch(/^Wednesday,? 24 Dec$/);
 		expect(english(() => formatMoment(Date.now() / 1000))).toMatch(/^today, \d\d:\d\d$/);
 		expect(english(() => listed(['a', 'b', 'c']))).toBe('a, b and c');
+	});
+	it('erklärt Backups, Aufgaben und Prognosen englisch', () => {
+		expect(english(() => backupReason('CT is locked (snapshot-delete)'))).toBe('The service was locked, because something else was running.');
+		expect(english(() => taskReason('qmshutdown', 'VM quit/powerdown failed - got timeout'))).toBe('The service did not shut down in time.');
+		expect(english(() => taskReason('vzstart', 'something new'))).toBe('something new');
+		expect(english(() => ['vzdump', 'qmreboot', 'constructor', 'vzconstructor'].map(taskName))).toEqual(['Backup', 'Restart', 'constructor', 'vzconstructor']);
+		expect(english(() => forecastText({ kind: 'full', days: 21 }))).toBe('Full in about 3 weeks if this continues.');
 	});
 	it('findet Seiten mit englischen Wörtern', () => {
 		expect(english(() => search(buildEntries([]), 'sched')[0]?.label)).toBe('Schedules');
