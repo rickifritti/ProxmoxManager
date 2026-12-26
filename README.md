@@ -89,6 +89,8 @@ Then **start** the container.
 
 After about a minute, open the IP in your browser, in this example `https://192.168.1.50`. The name is `admin`, and you wrote down the password.
 
+The person icon at the top right opens your account. There you can change the password and turn on two-factor sign-in.
+
 The warning about the certificate is normal, you can accept it. To get rid of it, see “Settings” > “Get rid of the browser warning” in ProxmoxManager.
 
 ### 4. Set up the Update Agent
@@ -129,7 +131,7 @@ The guides are only in German so far. The app itself speaks English.
 | [Updates](docs/updates.md) | Apps, OS, schedules, backing up and rolling back |
 | [Notifications](docs/benachrichtigungen.md) | Setup on the phone, what to choose, help if no push arrives |
 | [Update Agent](docs/update-agent.md) | Set up, update, token, by hand, remove |
-| [Installation](docs/installation.md) | Certificate, passwords, API key, error messages, remove |
+| [Installation](docs/installation.md) | Certificate, passwords, two-factor sign-in, API key, error messages, remove |
 | [Development](docs/entwicklung.md) | Demo without Proxmox, tests, state of the project |
 | [Changes](CHANGELOG.md) | What is new in which version |
 

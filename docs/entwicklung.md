@@ -195,7 +195,7 @@ Geräte merken sich ein Symbol unter seiner Adresse. Ändert es sich, zähle des
 
 ## Stand und nächste Schritte
 
-Stand vom 26.12.2026 (v1.2.1). Die Tabelle gilt für v1.0.0. Was danach kam und noch zu prüfen ist, steht unter [Neues Design](#neues-design-seit-v120) und [Englisch](#englisch-seit-v110). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 26.12.2026 (v1.3.0). Die Tabelle gilt für v1.0.0. Was danach kam und was noch zu prüfen ist, steht in den Abschnitten darunter. Geplant für v1.3.1: [Sicherheitslücken auch beim eigenen Container](https://github.com/rickifritti/ProxmoxManager/issues/8). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -223,7 +223,7 @@ Stand vom 26.12.2026 (v1.2.1). Die Tabelle gilt für v1.0.0. Was danach kam und 
 
 Eine Konsole für Container ist bewusst nicht eingebaut.
 
-### Anmeldung (für v1.3.0, noch nicht veröffentlicht)
+### Anmeldung (seit v1.3.0)
 
 | Teil | Wo |
 |---|---|
@@ -239,17 +239,17 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 - **Der QR-Code** entsteht in der App selbst, mit dem Paket `uqr`.
 - **Demo:** Nach einem Neustart gilt wieder `demo`, ohne zweiten Faktor.
 
-Noch am echten Proxmox zu prüfen: Nach dem Update bleiben alle angemeldet, Einrichten mit einer echten Authenticator-App, Anmelden mit Code und mit Wiederherstellungscode, Ausschalten in der Konsole.
+Am echten Proxmox geprüft (26.12.2026): Zwei-Faktor-Anmeldung mit einer echten Authenticator-App, Geräte abmelden. Nicht gezielt geprüft: Anmelden mit einem Wiederherstellungscode, Ausschalten in der Konsole.
 
-### Token je Host (für v1.3.0, noch nicht veröffentlicht)
+### Token je Host (seit v1.3.0)
 
 - **Jeder Agent macht seinen eigenen Token.** Die App liest sie aus `HELPER_TOKENS`. Hosts ohne Eintrag dort nutzen weiter den gemeinsamen aus `HELPER_TOKEN`.
 - **Eintragen** macht `deploy/container/agent.sh`, im Container der Befehl `proxmoxmanager-agent`. Braucht kein Host den gemeinsamen Token mehr, entfernt er ihn.
 - **Die App zeigt keinen Token mehr an.** Er geht nur vom Host in die Konsole des Containers.
 
-Noch am echten Proxmox zu prüfen: Nach dem Update laufen beide Agents mit dem gemeinsamen Token weiter, beide Hosts nacheinander umstellen, danach fehlt `HELPER_TOKEN` in `/etc/proxmoxmanager/env`.
+Am echten Proxmox geprüft (26.12.2026): Eigener Token je Host. Nicht gezielt geprüft: Danach fehlt `HELPER_TOKEN` in `/etc/proxmoxmanager/env`.
 
-### OS-Updates des eigenen Containers (für v1.3.0, noch nicht veröffentlicht)
+### OS-Updates des eigenen Containers (seit v1.3.0)
 
 | Teil | Wo |
 |---|---|
@@ -262,7 +262,13 @@ Noch am echten Proxmox zu prüfen: Nach dem Update laufen beide Agents mit dem g
 - **Eigenes Feld:** Der Stand steht in `HomeData.ownSystem`, nicht in `service.os`. Alles mit `service.os` kann die App aktualisieren, auch nach Zeitplan.
 - **Eigene Regeln für die Zeilen von `apt-get`:** Sie stehen auch in `helper/system.go`. Ändere immer beide Stellen.
 
-Noch am echten Proxmox zu prüfen: Nach dem Update erscheint die Zahl unter „Updates“ > „OS“, und nach `apt upgrade` in der Konsole wird daraus „aktuell“.
+Am echten Proxmox geprüft (26.12.2026): Die wartenden Pakete stehen unter „Updates“ > „OS“. Nicht gezielt geprüft: Nach `apt upgrade` in der Konsole wird daraus „aktuell“.
+
+### Signierte Releases (seit v1.3.0)
+
+Wie es geht, steht unter [Schlüssel für die Releases](#schlüssel-für-die-releases).
+
+Am echten Proxmox geprüft (26.12.2026): v1.3.0 unterschrieben und veröffentlicht, Update per Klick von v1.2.1. Noch zu prüfen: Die App prüft die Unterschrift zum ersten Mal beim Update auf die Version nach v1.3.0.
 
 ### Härtung (v1.2.1)
 

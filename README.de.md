@@ -89,6 +89,8 @@ Danach den Container **starten**.
 
 Nach etwa einer Minute die IP im Browser öffnen, im Beispiel `https://192.168.1.50`. Der Name ist `admin`, das Passwort hast du dir notiert.
 
+Das Personen-Symbol oben rechts öffnet dein Konto. Dort kannst du das Passwort ändern und die Zwei-Faktor-Anmeldung einschalten.
+
 Die Warnung vor dem Zertifikat ist normal, du kannst sie bestätigen. So wirst du sie [ganz los](docs/installation.md#4-optional-geräte-einrichten).
 
 ### 4. Update Agent einrichten
@@ -129,7 +131,7 @@ Bis v0.6.3 gibt es den Knopf noch nicht. Dann einmal `update` in der Konsole des
 | [Updates](docs/updates.md) | Apps, OS, Zeitpläne, Sichern und Zurückrollen |
 | [Benachrichtigungen](docs/benachrichtigungen.md) | Einrichten auf dem Handy, Auswahl, Hilfe bei fehlendem Push |
 | [Update Agent](docs/update-agent.md) | Einrichten, aktualisieren, Token, von Hand, Entfernen |
-| [Installation](docs/installation.md) | Zertifikat, Passwörter, API-Key, Fehlermeldungen, Entfernen |
+| [Installation](docs/installation.md) | Zertifikat, Passwörter, Zwei-Faktor-Anmeldung, API-Key, Fehlermeldungen, Entfernen |
 | [Entwicklung](docs/entwicklung.md) | Demo ohne Proxmox, Tests, Stand des Projekts |
 | [Änderungen](CHANGELOG.md) | Was in welcher Version neu ist |
 
