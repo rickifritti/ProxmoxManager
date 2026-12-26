@@ -4,7 +4,7 @@ import { formatDay, formatMoment, formatPercent, formatShortDate } from '../../s
 import { FALLBACK, languages, listed, pickLanguage, t, toLanguage, type Language } from '../../src/lib/i18n/index.ts';
 import { inner, keep, keepProblem, pack, show, showProblem, unpack, type Kept } from '../../src/lib/i18n/kept.ts';
 import { pluralOf } from '../../src/lib/i18n/plural.ts';
-import { backupReason, forecastText } from '../../src/lib/backups.ts';
+import { backupReason, forecastText, HELPER_NOTE, snapshotNote } from '../../src/lib/backups.ts';
 import { taskName, taskReason } from '../../src/lib/tasks.ts';
 import { buildEntries, search } from '../../src/lib/search.ts';
 import { inBackground, withLanguage } from '../../src/lib/server/language.ts';
@@ -18,6 +18,11 @@ function flat(value: unknown, path = ''): [string, unknown][] {
 		? Object.entries(value).flatMap(([key, entry]) => flat(entry, path ? `${path}.${key}` : key))
 		: [[path, value]];
 }
+
+it('übersetzt nur die eigene Notiz an Snapshots', () => {
+	expect(ids.map((id) => withLanguage(id, () => snapshotNote(`${HELPER_NOTE}\n`)))).toEqual([HELPER_NOTE, 'Created by ProxmoxManager before the update']);
+	expect(withLanguage('en', () => snapshotNote('Von Hand'))).toBe('Von Hand');
+});
 
 describe('Wahl der Sprache', () => {
 	it.each([

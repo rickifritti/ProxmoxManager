@@ -126,9 +126,10 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Sprachwahl, Login, Menü, Suche, Übersicht, Einstellungen, Update der App | Fertig |
 | Updates und Zeitpläne mit allen Meldungen, Update-Karte beim Dienst | Fertig |
 | Backups, Aufgaben, Speicher | Fertig |
-| Netzwerk, Host, Rest der Dienst-Seite | Offen |
+| Netzwerk, Host, Rest der Dienst-Seite | Fertig |
 | Unterseiten „Benachrichtigungen“ und „Update-Helfer“ | Offen |
 | Eigene Sprache für Push, bis dahin Deutsch | Offen |
+| Protokolle und Snapshot-Beschreibung des Helfers (`helper/`), die App übersetzt bisher nur die Beschreibung | Offen |
 | README, danach Installer | Offen |
 
 ### So aktualisiert sich die App selbst

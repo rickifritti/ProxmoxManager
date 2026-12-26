@@ -127,20 +127,20 @@ export function createRealHelper({ urls, token, ca }: HelperConfig): HelperSourc
 					let size = 0;
 					res.on('data', (chunk: Buffer) => {
 						size += chunk.length;
-						if (size > MAX_BODY_BYTES) fail('other', 'Antwort ist zu groß');
+						if (size > MAX_BODY_BYTES) fail('other', 'Answer is too large');
 						else chunks.push(chunk);
 					});
 					res.on('error', (error) => fail('unreachable', error.message));
 					res.on('end', () => {
 						// Only an old helper does not know one of these addresses.
 						if (res.statusCode === 404 && !res.headers['content-type']?.includes('json')) {
-							return fail('refused', '404 Der Helfer kennt diese Anfrage nicht', 'outdated');
+							return fail('refused', '404 The helper does not know this request', 'outdated');
 						}
 						let answer: unknown;
 						try {
 							answer = JSON.parse(Buffer.concat(chunks).toString('utf8'));
 						} catch {
-							return fail('other', 'Antwort ist kein gültiges JSON');
+							return fail('other', 'Answer is not valid JSON');
 						}
 						const status = res.statusCode ?? 0;
 						if (status === 200 || status === 201) {

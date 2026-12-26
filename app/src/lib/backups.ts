@@ -108,3 +108,7 @@ export function forecastText(forecast: Forecast | undefined): string {
 	if (days < 2) return text.tomorrow;
 	return days < 14 ? text.days(days) : days < 70 ? text.weeks(Math.round(days / 7)) : text.months(Math.round(days / 30.4));
 }
+
+/** The helper writes this to every snapshot, always in German. */
+export const HELPER_NOTE = 'Vor dem Update angelegt von ProxmoxManager';
+export const snapshotNote = (description: string): string => (description.trim() === HELPER_NOTE ? t().service.backups.byHelper : description);

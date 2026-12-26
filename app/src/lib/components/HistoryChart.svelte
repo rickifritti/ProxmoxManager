@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { dayMonth, locale } from '#lib/i18n/index.ts';
+	import { dayMonth, locale, t } from '#lib/i18n/index.ts';
 	import type { HistoryRange } from '#lib/types.ts';
 
 	let {
@@ -17,6 +17,7 @@
 		range: HistoryRange;
 	} = $props();
 
+	const text = t().charts;
 	const HEIGHT = 140;
 	const PAD = 6;
 	let width = $state(320);
@@ -74,15 +75,15 @@
 		<span class="font-medium">{title}</span>
 		<span class="text-sm text-soft tabular-nums" aria-live="polite">
 			{#if point}
-				<strong class="text-ink">{point.value === null ? 'keine Daten' : format(point.value)}</strong>
+				<strong class="text-ink">{point.value === null ? text.noData : format(point.value)}</strong>
 				· {timeLabel(point.time)}
 			{:else if highest !== null}
-				Höchster Wert {format(highest)}
+				{text.highest(format(highest))}
 			{/if}
 		</span>
 	</figcaption>
 	{#if values.length === 0}
-		<p class="mt-2 rounded-xl bg-sunken p-4 text-soft">In diesem Zeitraum gibt es keine Daten.</p>
+		<p class="mt-2 rounded-xl bg-sunken p-4 text-soft">{text.empty}</p>
 	{:else}
 		<div class="mt-2" bind:clientWidth={width}>
 			<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
@@ -91,7 +92,7 @@
 				height={HEIGHT}
 				class="block touch-pan-y"
 				role="img"
-				aria-label="{title}: Verlauf, höchster Wert {format(highest ?? 0)}"
+				aria-label={text.about(title, format(highest ?? 0))}
 				tabindex="0"
 				onpointermove={move}
 				onpointerdown={move}
@@ -118,13 +119,13 @@
 			</svg>
 		</div>
 		<div class="mt-1 flex justify-between text-sm text-soft tabular-nums">
-			<span>{timeLabel(first)}</span><span>Skala bis {format(max)}</span><span>{timeLabel(last)}</span>
+			<span>{timeLabel(first)}</span><span>{text.scale(format(max))}</span><span>{timeLabel(last)}</span>
 		</div>
 		<details class="mt-1 text-sm text-soft">
-			<summary class="py-1">Als Tabelle</summary>
+			<summary class="py-1">{text.table}</summary>
 			<div class="mt-1 max-h-60 overflow-y-auto rounded-lg border border-line">
 				<table class="w-full text-left tabular-nums">
-					<thead><tr><th class="px-3 py-1.5">Zeit</th><th class="px-3 py-1.5">{title}</th></tr></thead>
+					<thead><tr><th class="px-3 py-1.5">{text.time}</th><th class="px-3 py-1.5">{title}</th></tr></thead>
 					<tbody>
 						{#each points as entry (entry.time)}
 							<tr class="border-t border-line">

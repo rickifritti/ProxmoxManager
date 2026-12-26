@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { matchesNetwork, planNetwork, subnetOf, type ServiceNetwork } from '../../src/lib/network.ts';
+import { withLanguage } from '../../src/lib/server/language.ts';
 import type { GuestNet, NodeInterface } from '../../src/lib/types.ts';
 
 const net = (change: Partial<GuestNet> = {}): GuestNet => ({
@@ -68,6 +69,14 @@ describe('Netzwerk', () => {
 		const { groups } = planNetwork([service(1, [net(), net({ name: 'eth1', bridge: 'vmbr1' })])], []);
 		expect(groups.map((group) => group.title)).toEqual(['Ohne VLAN · vmbr0', 'Ohne VLAN · vmbr1']);
 		expect(groups.map((group) => group.rows[0]!.port)).toEqual(['eth0', 'eth1']);
+	});
+	it('benennt Netze und fehlende Adressen auf Englisch', () => {
+		const { groups, hosts } = withLanguage('en', () =>
+			planNetwork([service(1, [net(), net({ name: 'eth1', bridge: null })]), service(2, [net({ ip: '10.0.0.5/8' })], [], { status: 'stopped' }), service(3, [net({ ip: null })], [], { status: 'stopped' })], [{ name: 'pve-1', interfaces: [iface({})] }])
+		);
+		expect(groups.map((group) => group.title)).toEqual(['No VLAN · vmbr0', 'No bridge']);
+		expect(groups[0]!.rows.map(({ ip, noIp, how }) => [ip ?? noIp, how])).toEqual([['10.0.0.5', 'static'], ['No IP', 'DHCP'], ['No IP while off', 'manual']]);
+		expect(hosts[0]!.bridges).toEqual([{ name: 'vmbr0', via: 'no network card' }]);
 	});
 	it('nennt, was nicht lesbar ist oder keine Netzwerkkarte hat', () => {
 		expect(planNetwork([service(1, null), service(2, [])], [])).toMatchObject({ groups: [], unreadable: ['T1'], withoutNet: ['T2'] });

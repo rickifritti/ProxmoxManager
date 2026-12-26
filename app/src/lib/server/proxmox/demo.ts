@@ -11,6 +11,7 @@ import type {
 	Task,
 	ThinPool
 } from '../../types.ts';
+import { HELPER_NOTE } from '../../backups.ts';
 import { ProxmoxError, type ProxmoxSource } from './source.ts';
 
 export const demoScenarios = ['problems', 'healthy', 'node-offline', 'unreachable', 'no-helper', 'old-helper', 'wrong-token'] as const;
@@ -46,10 +47,10 @@ const guests: DemoGuest[] = [
 	{ vmid: 100, type: 'lxc', name: 'proxmoxmanager', node: 'pve-1', cores: 1, memGb: 1, memUse: 0.24, diskGb: 8, diskUse: 0.18, cpu: 0.02, days: 6 },
 	{ vmid: 101, type: 'lxc', name: 'adguard', node: 'pve-1', cores: 1, memGb: 0.5, memUse: 0.31, diskGb: 4, diskUse: 0.42, cpu: 0.02, days: 41, community: true },
 	{ vmid: 102, type: 'lxc', name: 'nginxproxymanager', node: 'pve-1', cores: 2, memGb: 1, memUse: 0.44, diskGb: 8, diskUse: 0.37, cpu: 0.03, days: 41, community: true },
-	{ vmid: 103, type: 'lxc', name: 'vaultwarden', node: 'pve-1', cores: 1, memGb: 0.5, memUse: 0.27, diskGb: 6, diskUse: 0.22, cpu: 0.01, days: 12, community: true, snapshot: 'vor-umbau' },
+	{ vmid: 103, type: 'lxc', name: 'vaultwarden', node: 'pve-1', cores: 1, memGb: 0.5, memUse: 0.27, diskGb: 6, diskUse: 0.22, cpu: 0.01, days: 12, community: true, snapshot: 'debian-12' },
 	{ vmid: 104, type: 'lxc', name: 'jellyfin', node: 'pve-1', cores: 4, memGb: 4, memUse: 0.52, diskGb: 24, diskUse: 0.58, cpu: 0.18, days: 6, community: true, bindMounts: ['/mnt/medien'] },
 	{ vmid: 105, type: 'lxc', name: 'grafana', node: 'pve-1', cores: 1, memGb: 1, memUse: 0.35, diskGb: 6, diskUse: 0.41, cpu: 0.04, days: 41, community: true },
-	{ vmid: 201, type: 'lxc', name: 'paperless-ngx', node: 'pve-2', cores: 2, memGb: 3, memUse: 0.48, diskGb: 16, diskUse: 0.55, cpu: 0.05, days: 9, community: true, snapshot: 'vor-import' },
+	{ vmid: 201, type: 'lxc', name: 'paperless-ngx', node: 'pve-2', cores: 2, memGb: 3, memUse: 0.48, diskGb: 16, diskUse: 0.55, cpu: 0.05, days: 9, community: true, snapshot: 'debian-12' },
 	{ vmid: 202, type: 'lxc', name: 'immich', node: 'pve-2', cores: 4, memGb: 6, memUse: 0.63, diskGb: 60, diskUse: 0.61, cpu: 0.22, days: 9, community: true, bindMounts: ['/mnt/fotos'] },
 	{ vmid: 203, type: 'lxc', name: 'mealie', node: 'pve-2', cores: 1, memGb: 1, memUse: 0.38, diskGb: 8, diskUse: 0.29, cpu: 0.01, days: 23, community: true },
 	{ vmid: 204, type: 'qemu', name: 'windows-11', node: 'pve-2', cores: 6, memGb: 16, memUse: 0.4, diskGb: 120, diskUse: 0, cpu: 0.1, days: 0, off: true, noBackupJob: true },
@@ -434,10 +435,10 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 				...(extraSnapshots.get(vmid) ?? []).map(({ name, at }) => ({
 					name,
 					createdAt: at,
-					description: 'Vor dem Update angelegt von ProxmoxManager'
+					description: HELPER_NOTE
 				})),
 				...(snapshot
-					? [{ name: snapshot, createdAt: start - 17 * DAY, description: 'Von Hand angelegt' }]
+					? [{ name: snapshot, createdAt: start - 17 * DAY, description: 'Debian 12' }]
 					: [])
 			];
 		},
@@ -466,7 +467,7 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 			return [
 				...(bonded ? [{ ...base, name: 'bond0', type: 'bond', ports }] : []),
 				...ports.map((port) => ({ ...base, name: port, type: 'eth' })),
-				{ ...base, name: 'vmbr0', type: 'bridge', addresses: [`${ip}/24`], gateway: '192.168.1.1', ports: bonded ? ['bond0'] : ports, vlanAware: true, comment: 'Heimnetz' },
+				{ ...base, name: 'vmbr0', type: 'bridge', addresses: [`${ip}/24`], gateway: '192.168.1.1', ports: bonded ? ['bond0'] : ports, vlanAware: true, comment: 'LAN' },
 				...(name === 'pve-1' ? [{ ...base, name: 'wlp2s0', type: 'eth', active: false }] : [])
 			];
 		},

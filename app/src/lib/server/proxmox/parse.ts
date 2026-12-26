@@ -122,7 +122,7 @@ export function parseStorages(resources: Raw[]): StorageInfo[] {
 		seen.set(key, {
 			name,
 			node,
-			type: str(row.plugintype) ?? 'unbekannt',
+			type: str(row.plugintype) ?? '?',
 			content: list(row.content, /,/),
 			used: available ? num(row.disk) : null,
 			size: available ? num(row.maxdisk) : null,

@@ -3,9 +3,9 @@ import { chooseScenario, expectNoSidewaysScroll, login, watchConsole } from './h
 
 watchConsole();
 
-/** Nothing German may be left on the page, also in names that are only read aloud. */
+/** Nothing German may be left on the page, also in names that are only read aloud. The helper names its snapshots "vor-update-…". */
 async function expectEnglish(page: Page) {
-	const german = /[äöüß„]|\b(und|oder|Dienste?|läuft|nicht|ist|kein|wird|Sicherung|aktualisiert|Letzter?|Stand|geklappt|fehlgeschlagen|Protokoll|frei|von|heute|gestern)\b/i;
+	const german = /[äöüß„]|\b(und|oder|Dienste?|läuft|nicht|ist|kein|wird|Sicherung|aktualisiert|Letzter?|Stand|geklappt|fehlgeschlagen|Protokoll|frei|von|heute|gestern|vor(?!-update-)|angelegt|gerade|Kerne?)\b/i;
 	expect(await page.locator('main').innerText()).not.toMatch(german);
 	const names = await page.locator('main [aria-label], main [title]').evaluateAll((all) => all.map((one) => `${one.getAttribute('aria-label')} ${one.getAttribute('title')}`));
 	expect(names.join('\n')).not.toMatch(german);
@@ -90,6 +90,44 @@ test.describe('Browser auf Englisch', () => {
 		await expectEnglish(page);
 		await chooseScenario(page, 'node-offline');
 		for (const path of ['/speicher', '/backups', '/aufgaben']) {
+			await page.goto(path);
+			await expectEnglish(page);
+		}
+	});
+	test('Netzwerk, Host und Dienst', async ({ page }) => {
+		test.setTimeout(60_000);
+		await signIn(page, 'problems');
+		await page.context().addCookies([{ name: 'tech', value: '1', url: page.url() }]);
+		await page.goto('/netzwerk');
+		await expect(page.getByText(/^\d+ services in \d networks? on \d hosts$/)).toBeVisible();
+		await expectEnglish(page);
+		await page.getByRole('searchbox', { name: 'Search for a name, IP or MAC' }).fill('nowhere');
+		await expect(page.locator('main').getByRole('status')).toHaveText('Nothing found. The app does not know devices outside of Proxmox.');
+		for (const host of ['pve-1', 'pve-2']) {
+			await page.goto(`/host/${host}?zeitraum=woche`);
+			await expect(page.getByRole('heading', { name: 'Services on this host' })).toBeVisible();
+			await expect(page.getByText('Load (1, 5, 15 min)')).toBeVisible();
+			await expect(page.getByRole('group', { name: 'Time range' }).getByRole('link', { name: 'Week' })).toHaveAttribute('aria-current', 'true');
+			await expect(page.getByRole('img', { name: /^Received: history, highest value / })).toBeVisible();
+			await expectEnglish(page);
+		}
+		await page.goto('/netzwerk');
+		const paths = await page.locator('main a[href*="/dienst/"]').evaluateAll((all) => [...new Set(all.map((one) => one.getAttribute('href')!))]);
+		expect(paths.length).toBeGreaterThan(5);
+		for (const path of paths) {
+			await page.goto(path);
+			await expect(page.getByText('Loading log …')).toHaveCount(0);
+			await page.getByText('Customize service').click();
+			await expectEnglish(page);
+		}
+		await page.getByLabel('Link', { exact: true }).fill('javascript:alert(1)');
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByText('The link must be a web address, for example http://192.168.1.20:8096.')).toBeVisible();
+		await page.goto('/dienst/999');
+		await expect(page.locator('main')).toContainText('This service does not exist (anymore).');
+		await page.goto('/netzwerk');
+		await chooseScenario(page, 'node-offline');
+		for (const path of ['/netzwerk', '/host/pve-1', '/host/pve-2', ...paths.slice(0, 2)]) {
 			await page.goto(path);
 			await expectEnglish(page);
 		}

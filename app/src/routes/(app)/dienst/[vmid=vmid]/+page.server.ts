@@ -34,7 +34,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	const home = await loadHome();
 	if (!home.ok) return { found: false as const, problem: home.problem };
 	const service = home.value.services.find((entry) => entry.vmid === vmid);
-	if (!service) error(404, 'Diesen Dienst gibt es nicht (mehr).');
+	if (!service) error(404, t().service.gone);
 	const details = await loadDetails(service, range);
 	const tasks = home.value.tasks.filter((task) => task.vmid === vmid).slice(0, 5);
 	return {

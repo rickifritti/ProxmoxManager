@@ -1,0 +1,43 @@
+import type { Texts } from '../index.ts';
+
+export default {
+	gone: 'This host does not exist (anymore).',
+	kind: 'Proxmox host',
+	version: (version) => `Version ${version}`,
+	state: 'Status',
+	online: 'Online',
+	offline: 'Offline',
+	since: (duration) => `for ${duration}`,
+	offlineHint: 'Check that it is switched on and connected to the network. There are no values here until it is back.',
+	cpu: 'CPU',
+	ram: 'RAM',
+	systemDisk: 'System disk',
+	threads: (count) => `${count ?? '?'} threads`,
+	processor: 'Processor',
+	cores: 'Cores',
+	coresAndThreads: (cores, threads) => `${cores ?? '?'} cores, ${threads ?? '?'} threads`,
+	load: 'Load (1, 5, 15 min)',
+	swap: 'Swap',
+	noSwap: 'None',
+	kernel: 'Kernel',
+	helper: 'Update helper',
+	connected: 'Connected',
+	history: 'History',
+	storage: 'Storage',
+	pool: (name) => `Thin pool ${name}`,
+	metadata: (share) => `Metadata ${share}`,
+	shared: (name) => `${name} (shared)`,
+	unreachable: 'Cannot be reached right now',
+	kinds: { bridge: 'Bridge', bond: 'Bond', card: 'Network card', vlan: 'VLAN' },
+	over: (kind, ports) => `${kind} via ${ports}`,
+	vlanAware: 'VLAN aware',
+	inactive: 'Not active',
+	noInterfaces: 'No interfaces visible',
+	services: 'Services on this host',
+	noServices: 'None',
+	noUpdate: {
+		own: 'This app, update it in its console',
+		noTag: 'Update command not possible, the tag “community-script” is missing',
+		vm: 'Update command not possible, this is a VM'
+	}
+} satisfies Texts['host'];

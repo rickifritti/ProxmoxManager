@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { formatBytes, formatPercent } from '#lib/format.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import type { HistoryPoint, HistoryRange } from '#lib/types.ts';
 	import HistoryChart from './HistoryChart.svelte';
 
 	let { history, maxMem, range }: { history: HistoryPoint[]; maxMem: number | null; range: HistoryRange } = $props();
+	const text = t().charts;
 
 	// Most services idle at a few percent. A fitting scale keeps their curve readable.
 	const cpuScale = $derived.by(() => {
@@ -12,5 +14,5 @@
 	});
 </script>
 
-<HistoryChart title="CPU" points={history.map((p) => ({ time: p.time, value: p.cpu }))} max={cpuScale} format={formatPercent} {range} />
-<HistoryChart title="RAM" points={history.map((p) => ({ time: p.time, value: p.mem }))} max={maxMem || 1} format={formatBytes} {range} />
+<HistoryChart title={text.cpu} points={history.map((p) => ({ time: p.time, value: p.cpu }))} max={cpuScale} format={formatPercent} {range} />
+<HistoryChart title={text.ram} points={history.map((p) => ({ time: p.time, value: p.mem }))} max={maxMem || 1} format={formatBytes} {range} />

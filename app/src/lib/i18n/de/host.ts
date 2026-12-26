@@ -1,0 +1,43 @@
+export default {
+	gone: 'Diesen Host gibt es nicht (mehr).',
+	kind: 'Proxmox-Host',
+	version: (version: string) => `Version ${version}`,
+	state: 'Zustand',
+	online: 'Online',
+	offline: 'Offline',
+	since: (duration: string) => `seit ${duration}`,
+	offlineHint: 'Prüfe, ob er eingeschaltet ist und im Netz hängt. Bis er zurück ist, gibt es hier keine Werte.',
+	cpu: 'CPU',
+	ram: 'RAM',
+	systemDisk: 'Systemplatte',
+	threads: (count: number | null) => `${count ?? '?'} Threads`,
+	processor: 'Prozessor',
+	cores: 'Kerne',
+	coresAndThreads: (cores: number | null, threads: number | null) => `${cores ?? '?'} Kerne, ${threads ?? '?'} Threads`,
+	load: 'Last (1, 5, 15 Min.)',
+	swap: 'Swap',
+	noSwap: 'Keiner',
+	kernel: 'Kernel',
+	helper: 'Update-Helfer',
+	connected: 'Verbunden',
+	history: 'Verlauf',
+	storage: 'Speicher',
+	pool: (name: string) => `Thin-Pool ${name}`,
+	metadata: (share: string) => `Metadaten ${share}`,
+	shared: (name: string) => `${name} (gemeinsam)`,
+	unreachable: 'Gerade nicht erreichbar',
+	kinds: { bridge: 'Bridge', bond: 'Bündel', card: 'Netzwerkkarte', vlan: 'VLAN' },
+	/** Follows the kind, for example "Bridge über enp2s0" */
+	over: (kind: string, ports: string) => `${kind} über ${ports}`,
+	vlanAware: 'für VLANs eingerichtet',
+	inactive: 'Nicht aktiv',
+	noInterfaces: 'Keine Schnittstellen sichtbar',
+	services: 'Dienste auf diesem Host',
+	noServices: 'Keine',
+	/** Short, because it stands below the name in a list */
+	noUpdate: {
+		own: 'Diese App, Update in ihrer Konsole',
+		noTag: 'Update-Befehl geht nicht, Tag „community-script“ fehlt',
+		vm: 'Update-Befehl geht nicht, ist eine VM'
+	}
+};

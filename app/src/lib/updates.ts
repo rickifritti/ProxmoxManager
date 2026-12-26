@@ -53,7 +53,7 @@ export const isUpdatable = (guest: { type: string; tags: string[] }) =>
 
 type Impossible = keyof Texts['updates']['impossible'];
 /** Why the update command does not work for this service. null if it does. */
-export function noUpdate(guest: { type: string; tags: string[]; isOwn: boolean }): Impossible | null {
+export function noUpdate(guest: { type: string; tags: string[]; isOwn: boolean }): 'own' | 'vm' | 'noTag' | null {
 	if (guest.isOwn) return 'own';
 	if (guest.type !== 'lxc') return 'vm';
 	return isUpdatable(guest) ? null : 'noTag';

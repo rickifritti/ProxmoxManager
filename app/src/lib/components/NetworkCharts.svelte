@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { formatRate } from '#lib/format.ts';
+	import { t } from '#lib/i18n/index.ts';
 	import type { HistoryPoint, HistoryRange } from '#lib/types.ts';
 	import HistoryChart from './HistoryChart.svelte';
 
 	let { history, range }: { history: HistoryPoint[]; range: HistoryRange } = $props();
+	const text = t().charts;
 
 	/** Both charts share one scale, so that they can be compared. */
 	const scale = $derived.by(() => {
@@ -14,5 +16,5 @@
 	});
 </script>
 
-<HistoryChart title="Empfangen" points={history.map((p) => ({ time: p.time, value: p.netIn }))} max={scale} format={formatRate} {range} />
-<HistoryChart title="Gesendet" points={history.map((p) => ({ time: p.time, value: p.netOut }))} max={scale} format={formatRate} {range} />
+<HistoryChart title={text.received} points={history.map((p) => ({ time: p.time, value: p.netIn }))} max={scale} format={formatRate} {range} />
+<HistoryChart title={text.sent} points={history.map((p) => ({ time: p.time, value: p.netOut }))} max={scale} format={formatRate} {range} />

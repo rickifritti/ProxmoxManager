@@ -1,4 +1,4 @@
-import { locale } from './i18n/index.ts';
+import { locale, t } from './i18n/index.ts';
 import type { GuestInterface, GuestNet, NodeInterface, Service } from './types.ts';
 
 /** What is known about the network of one service. null: could not be read. */
@@ -102,7 +102,7 @@ function describeHost(name: string, interfaces: NodeInterface[]): HostNetwork {
 						const parts = interfaces.find((entry) => entry.name === port)?.ports ?? [];
 						return parts.length > 0 ? `${port} (${parts.join(', ')})` : port;
 					})
-					.join(', ') || 'keine Netzwerkkarte'
+					.join(', ') || t().network.noCard
 		}))
 	};
 }
@@ -112,6 +112,7 @@ function describeHost(name: string, interfaces: NodeInterface[]): HostNetwork {
  * taken for the same network on every host, which is what Proxmox expects in a cluster.
  */
 export function planNetwork(services: ServiceNetwork[], hosts: { name: string; interfaces: NodeInterface[] }[]): NetworkPlan {
+	const text = t().network;
 	const groups = new Map<string, NetworkGroup & { bridge: string | null; vlan: number | null; addresses: string[] }>();
 	for (const { service, nets, live } of services) {
 		for (const net of nets ?? []) {
@@ -135,8 +136,8 @@ export function planNetwork(services: ServiceNetwork[], hosts: { name: string; i
 				bridge: net.bridge,
 				mac: net.mac,
 				ip: address && bare(address),
-				noIp: service.type === 'qemu' || live === null ? 'IP unbekannt' : running ? 'Keine IP' : 'Keine IP, solange aus',
-				how: service.type === 'qemu' ? 'VM' : fixed(net.ip) ? 'fest' : net.ip === 'dhcp' ? 'DHCP' : 'selbst',
+				noIp: service.type === 'qemu' || live === null ? text.noIp.unknown : running ? text.noIp.none : text.noIp.off,
+				how: service.type === 'qemu' ? text.how.vm : fixed(net.ip) ? text.how.fixed : net.ip === 'dhcp' ? text.how.dhcp : text.how.own,
 				connected: net.connected,
 				double: false
 			});
@@ -146,8 +147,8 @@ export function planNetwork(services: ServiceNetwork[], hosts: { name: string; i
 	const doubles: NetworkPlan['doubles'] = [];
 	const several = new Set([...groups.values()].map((group) => group.bridge)).size > 1;
 	for (const group of groups.values()) {
-		const vlan = group.vlan === null ? 'Ohne VLAN' : `VLAN ${group.vlan}`;
-		group.title = group.bridge === null ? 'Ohne Bridge' : several ? `${vlan} · ${group.bridge}` : vlan;
+		const vlan = group.vlan === null ? text.group.noVlan : text.group.vlan(group.vlan);
+		group.title = group.bridge === null ? text.group.noBridge : several ? `${vlan} · ${group.bridge}` : vlan;
 		const owners = new Map<string, string[]>();
 		const own = (ip: string, owner: string) => owners.set(ip, [...(owners.get(ip) ?? []), owner]);
 		for (const row of group.rows) if (row.ip) own(row.ip, row.title);
@@ -156,7 +157,7 @@ export function planNetwork(services: ServiceNetwork[], hosts: { name: string; i
 				const bridge = interfaces.find((entry) => isBridge(entry) && entry.name === group.bridge);
 				for (const address of bridge?.addresses ?? []) {
 					group.addresses.push(address);
-					own(bare(address), `Host ${name}`);
+					own(bare(address), text.host(name));
 				}
 				if (bridge?.gateway) group.gateways.push(bridge.gateway);
 			}

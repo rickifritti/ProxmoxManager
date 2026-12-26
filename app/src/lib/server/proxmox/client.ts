@@ -109,7 +109,7 @@ export class ProxmoxClient {
 					let size = 0;
 					res.on('data', (chunk: Buffer) => {
 						size += chunk.length;
-						if (size > MAX_BODY_BYTES) fail('other', 'Antwort ist zu groß');
+						if (size > MAX_BODY_BYTES) fail('other', 'Answer is too large');
 						else chunks.push(chunk);
 					});
 					res.on('error', (error) => fail('unreachable', error.message));
@@ -123,7 +123,7 @@ export class ProxmoxClient {
 							clearTimeout(responseTimer);
 							resolve(body.data);
 						} catch {
-							fail('other', 'Antwort ist kein gültiges JSON');
+							fail('other', 'Answer is not valid JSON');
 						}
 					});
 				}

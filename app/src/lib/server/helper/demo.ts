@@ -345,8 +345,8 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 			const lines: [secondsAgo: number, text: string][] = [
 				[86_400, 'systemd[1]: Starting apt-daily.service - Daily apt download activities...'],
 				[86_390, 'systemd[1]: Finished apt-daily.service - Daily apt download activities.'],
-				[7_260, `${name}[214]: Verbindung zur Datenbank unterbrochen, neuer Versuch in 5 Sekunden`],
-				[7_255, `${name}[214]: Verbindung zur Datenbank steht wieder`],
+				[7_260, `${name}[214]: Lost connection to the database, retrying in 5 seconds`],
+				[7_255, `${name}[214]: Connection to the database restored`],
 				[3_600, 'CRON[1893]: (root) CMD (cd / && run-parts --report /etc/cron.hourly)'],
 				[45, `${name}[214]: GET / 200 in 12 ms`],
 				[3, `${name}[214]: GET /api/health 200 in 2 ms`]

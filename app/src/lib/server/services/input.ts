@@ -31,10 +31,10 @@ export function parseLink(raw: string): Parsed<string | null> {
 	const withScheme = /^[a-z][a-z0-9+.-]*:(?!\d)/i.test(raw) ? raw : `http://${raw}`;
 	const url = URL.canParse(withScheme) ? new URL(withScheme) : null;
 	if (!url || !['http:', 'https:'].includes(url.protocol) || raw.length > 500) {
-		return { ok: false, message: 'Der Link muss eine Webadresse sein, zum Beispiel http://192.168.1.20:8096.' };
+		return { ok: false, message: t().service.refused.link };
 	}
 	if (url.username || url.password) {
-		return { ok: false, message: 'Der Link darf keine Zugangsdaten enthalten.' };
+		return { ok: false, message: t().service.refused.linkLogin };
 	}
 	return { ok: true, value: url.href };
 }
@@ -159,18 +159,15 @@ export function parseNotify(form: FormData, origin: string): Parsed<Pick<NotifyS
 export function parseServiceSettings(form: FormData): Parsed<ServiceSettings> {
 	const displayName = text(form, 'displayName');
 	if (displayName.length > 60) {
-		return { ok: false, message: 'Der Name darf höchstens 60 Zeichen lang sein.' };
+		return { ok: false, message: t().service.refused.name };
 	}
 	const icon = text(form, 'icon');
-	if (icon !== '' && !isIconName(icon)) return { ok: false, message: 'Dieses Icon gibt es nicht.' };
+	if (icon !== '' && !isIconName(icon)) return { ok: false, message: t().service.refused.icon };
 	const link = parseLink(text(form, 'link'));
 	if (!link.ok) return link;
 	const check = parseLink(text(form, 'checkUrl'));
 	if (!check.ok || (check.value && !internalAddress(check.value))) {
-		return {
-			ok: false,
-			message: 'Die Adresse für den Funktionscheck braucht eine IP aus dem Heimnetz, zum Beispiel http://192.168.1.20:8096.'
-		};
+		return { ok: false, message: t().service.refused.check };
 	}
 	return {
 		ok: true,

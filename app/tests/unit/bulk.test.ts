@@ -297,13 +297,13 @@ describe('Aufräumen', () => {
 		expect(await names()).toHaveLength(3);
 		expect(await tidyUp(deps, guests, 7)).toBe(true);
 		await idle();
-		expect(await names()).toEqual(['vor-update-20261221-1000', 'vor-umbau']);
+		expect(await names()).toEqual(['vor-update-20261221-1000', 'debian-12']);
 		expect(await tidyUp(deps, guests, 7)).toBe(false);
 
 		vi.setSystemTime(new Date('2026-12-29T10:00:00'));
 		await tidyUp(deps, guests, 7);
 		await idle();
-		expect(await names()).toEqual(['vor-umbau']);
+		expect(await names()).toEqual(['debian-12']);
 		vi.useRealTimers();
 	});
 });
