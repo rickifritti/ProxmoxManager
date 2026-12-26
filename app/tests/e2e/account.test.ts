@@ -3,7 +3,7 @@ import { codeAt } from '../../src/lib/server/auth/second-factor.ts';
 import { expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
 
 watchConsole();
-const PAGE = '/einstellungen/anmeldung';
+const PAGE = '/konto';
 const NEW_PASSWORD = 'ein-neues-langes-passwort';
 
 async function signIn(page: Page, password = 'demo') {
@@ -15,8 +15,9 @@ async function signIn(page: Page, password = 'demo') {
 
 test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page }) => {
 	await login(page);
-	await page.goto('/einstellungen');
-	await page.getByRole('link', { name: /Anmeldung.*Nur mit Passwort/ }).click();
+	await page.getByRole('link', { name: 'Konto' }).click();
+	await expect(page.getByRole('region', { name: 'Angemeldet als' })).toContainText('demo');
+	await expect(page.getByText('Anmeldung nur mit Passwort')).toBeVisible();
 	await page.getByRole('button', { name: 'Einrichten …' }).click();
 	const dialog = page.getByRole('dialog');
 	await dialog.getByLabel('Jetziges Passwort').fill('falsch');
@@ -44,8 +45,8 @@ test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page })
 	await expect(page.getByText('Noch 10 Wiederherstellungscodes')).toBeVisible();
 	await expectNoSidewaysScroll(page);
 
-	await page.goto('/einstellungen');
-	await page.getByRole('button', { name: 'Abmelden' }).click();
+	await page.goto(PAGE);
+	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
 	await signIn(page);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Code eingeben');
 	// The password alone opens nothing.
@@ -62,8 +63,8 @@ test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page })
 	await page.getByRole('button', { name: 'Anmelden' }).click();
 	await expect(page).toHaveURL('/');
 
-	await page.goto('/einstellungen');
-	await page.getByRole('button', { name: 'Abmelden' }).click();
+	await page.goto(PAGE);
+	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
 	await signIn(page);
 	await page.getByRole('button', { name: 'Handy nicht da?' }).click();
 	await page.getByLabel('Wiederherstellungscode').fill(codes[0]!);
@@ -147,8 +148,8 @@ test('Passwort ändern meldet nur die anderen Geräte ab', async ({ page, browse
 	await other.goto('/speicher');
 	await expect(other).toHaveURL('/login');
 	await other.context().close();
-	await page.goto('/einstellungen');
-	await page.getByRole('button', { name: 'Abmelden' }).click();
+	await page.goto(PAGE);
+	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
 	await signIn(page);
 	await expect(page.getByRole('alert')).toHaveText('Name oder Passwort stimmt nicht.');
 	await signIn(page, NEW_PASSWORD);

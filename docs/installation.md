@@ -133,7 +133,7 @@ Beides holt das neueste Release von GitHub, prüft die Prüfsumme, sichert die D
 
 ## Passwörter und Log
 
-In der App unter „Einstellungen“ > „Anmeldung“:
+In der App unter „Konto“, dem Personen-Symbol oben rechts:
 
 - **Passwort ändern:** Alle anderen Geräte werden dabei abgemeldet.
 - **Zwei-Faktor-Anmeldung:** Nach dem Passwort fragt die App noch nach einem Code vom Handy. Das geht mit jeder Authenticator-App, zum Beispiel Apple Passwörter, Google Authenticator, Aegis oder 2FAS. Beim Einrichten bekommst du 10 Wiederherstellungscodes. Speichere sie nicht auf dem Handy, denn sie helfen, wenn es weg ist.

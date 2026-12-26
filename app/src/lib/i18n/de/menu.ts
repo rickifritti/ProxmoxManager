@@ -8,6 +8,7 @@ export default {
 	storage: 'Speicher',
 	network: 'Netzwerk',
 	settings: 'Einstellungen',
+	account: 'Konto',
 	tasksRunning: (count: number) => `${count} laufen`,
 	runActive: 'ein Lauf ist aktiv',
 	demo: {
@@ -47,7 +48,8 @@ export default {
 			tasks: 'tasks protokoll log verlauf',
 			storage: 'platte pool festplatte storage',
 			network: 'netzplan ip adresse mac vlan bridge lan',
-			settings: 'dunkel hell technik abmelden settings benachrichtigungen ntfy push handy iphone sprache language',
+			settings: 'dunkel hell technik settings benachrichtigungen ntfy push handy iphone sprache language',
+			account: 'abmelden logout passwort benutzer nutzer profil 2fa zwei faktor authenticator geräte anmeldung login',
 			host: 'host server proxmox netzwerk cpu ram',
 			update: 'update upgrade updaten',
 			start: 'an einschalten anschalten hochfahren',

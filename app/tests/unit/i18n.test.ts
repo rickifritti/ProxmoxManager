@@ -138,6 +138,6 @@ describe('Englisch', () => {
 	});
 	it('findet Seiten mit englischen Wörtern', () => {
 		expect(english(() => search(buildEntries([]), 'sched')[0]?.label)).toBe('Schedules');
-		expect(english(() => search(buildEntries([]), 'logout')[0]?.label)).toBe('Settings');
+		expect(english(() => search(buildEntries([]), 'logout')[0]?.label)).toBe('Account');
 	});
 });

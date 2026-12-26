@@ -4,6 +4,7 @@
 	import Update from '@lucide/svelte/icons/circle-arrow-up';
 	import Drive from '@lucide/svelte/icons/hard-drive';
 	import Grid from '@lucide/svelte/icons/layout-grid';
+	import User from '@lucide/svelte/icons/circle-user-round';
 	import Search from '@lucide/svelte/icons/search';
 	import Settings from '@lucide/svelte/icons/settings';
 	import Shield from '@lucide/svelte/icons/shield-check';
@@ -105,16 +106,19 @@
 {/if}
 
 <header class="sticky top-0 z-20 [view-transition-name:header] bg-page/85 backdrop-blur-lg {data.demo ? '' : 'pt-[env(safe-area-inset-top)]'}">
-	<div class="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 sm:px-6 sm:py-3">
+	<div class="mx-auto flex max-w-6xl items-center gap-1 px-4 py-2 min-[360px]:gap-2 sm:px-6 sm:py-3">
 		<a href={resolve('/(app)')} class="mr-auto text-lg font-semibold tracking-tight lg:mr-6">Proxmox<span class="text-accent">Manager</span></a>
-		{@render nav('mr-auto hidden lg:flex xl:gap-1', 'flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-[0.9375rem] xl:px-3 font-medium', 18)}
+		{@render nav('mr-auto hidden lg:flex xl:gap-1', 'flex min-h-11 items-center gap-2 rounded-xl px-2 text-[0.9375rem] xl:px-3 font-medium', 18)}
 		<button class="btn min-h-10 px-3 font-normal text-soft" onclick={() => (control.searching = true)} aria-label={menu.search.button}>
 			<Search size={18} aria-hidden="true" />
 			<span class="hidden sm:inline lg:hidden xl:inline">{menu.search.button}</span>
-			<kbd class="hidden font-sans text-xs sm:inline" aria-hidden="true">{data.apple ? '⌘K' : menu.search.key}</kbd>
+			<kbd class="hidden font-sans text-xs sm:inline lg:hidden xl:inline" aria-hidden="true">{data.apple ? '⌘K' : menu.search.key}</kbd>
 		</button>
 		<a class="icon-btn {isCurrent(resolve('/(app)/einstellungen')) ? 'text-accent' : ''}" href={resolve('/(app)/einstellungen')} aria-label={menu.settings} title={menu.settings} aria-current={isCurrent(resolve('/(app)/einstellungen')) ? 'page' : undefined}>
 			<Settings size={20} aria-hidden="true" />
+		</a>
+		<a class="icon-btn {isCurrent(resolve('/(app)/konto')) ? 'text-accent' : ''}" href={resolve('/(app)/konto')} aria-label={menu.account} title={menu.account} aria-current={isCurrent(resolve('/(app)/konto')) ? 'page' : undefined}>
+			<User size={20} aria-hidden="true" />
 		</a>
 	</div>
 </header>

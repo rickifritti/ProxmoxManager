@@ -10,6 +10,7 @@ export default {
 	storage: 'Storage',
 	network: 'Network',
 	settings: 'Settings',
+	account: 'Account',
 	tasksRunning: (count) => `${count} running`,
 	runActive: 'a run is active',
 	demo: {
@@ -47,7 +48,8 @@ export default {
 			tasks: 'log history jobs',
 			storage: 'disk drive pool space',
 			network: 'ip address mac vlan bridge lan',
-			settings: 'dark light theme sign out logout preferences notifications ntfy push phone iphone language',
+			settings: 'dark light theme preferences notifications ntfy push phone iphone language',
+			account: 'sign out logout password user profile 2fa two factor authenticator devices login',
 			host: 'host node server proxmox network cpu ram',
 			update: 'update upgrade',
 			start: 'on power boot turn',

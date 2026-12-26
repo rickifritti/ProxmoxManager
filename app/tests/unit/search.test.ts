@@ -29,6 +29,9 @@ describe('Suche', () => {
 		expect(find('uebers')).toEqual(['Übersicht']);
 		expect(find('gibtsnicht')).toEqual([]);
 	});
+	it('findet das Konto auch über das, was man dort macht', () => {
+		for (const query of ['abmelden', 'passwort', '2fa', 'konto']) expect(find(query)[0]).toBe('Konto');
+	});
 	it('zeigt ohne Eingabe keine Aktionen', () => {
 		expect(find('')).not.toContain('Jellyfin neu starten');
 	});

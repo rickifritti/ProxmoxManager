@@ -39,7 +39,5 @@ export default {
 			Android: 'Laden, dann in den Einstellungen nach „CA-Zertifikat“ suchen, „Trotzdem installieren“ wählen und die Datei öffnen.'
 		},
 		load: 'Zertifikat laden'
-	},
-	signedInAs: 'Angemeldet als',
-	signOut: 'Abmelden'
+	}
 };

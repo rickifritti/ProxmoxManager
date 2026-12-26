@@ -133,8 +133,8 @@ test('Verlauf, Speicher und Einstellungen', async ({ page }) => {
 	await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 	await expect(page.getByText('RAM').first()).toBeVisible();
 	await expectNoSidewaysScroll(page);
-	await page.goto('/einstellungen');
-	await page.getByRole('button', { name: 'Abmelden' }).click();
+	await page.getByRole('link', { name: 'Konto' }).click();
+	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
 	await expect(page).toHaveURL('/login');
 });
 

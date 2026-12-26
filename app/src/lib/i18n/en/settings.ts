@@ -41,7 +41,5 @@ export default {
 			Android: 'Download it, search the settings for “CA certificate”, choose “Install anyway” and open the file.'
 		},
 		load: 'Download certificate'
-	},
-	signedInAs: 'Signed in as',
-	signOut: 'Sign out'
+	}
 } satisfies Texts['settings'];

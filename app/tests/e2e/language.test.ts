@@ -190,8 +190,8 @@ test.describe('Browser auf Englisch', () => {
 	});
 	test('Update der App zeigt nur die englische Beschreibung', async ({ page }) => {
 		await signIn(page, 'healthy');
-		await page.goto('/einstellungen/anmeldung');
-		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign-in');
+		await page.goto('/konto');
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Account');
 		await expectEnglish(page);
 		await page.goto('/einstellungen');
 		await page.getByRole('button', { name: 'View update' }).click();

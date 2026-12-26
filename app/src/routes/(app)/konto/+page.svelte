@@ -1,6 +1,6 @@
 <script lang="ts">
-	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
 	import Check from '@lucide/svelte/icons/circle-check';
+	import User from '@lucide/svelte/icons/user-round';
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
@@ -21,13 +21,21 @@
 <svelte:head><title>{text.title} · ProxmoxManager</title></svelte:head>
 
 <div>
-	<a href={resolve('/(app)/einstellungen')} class="-ml-2 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-soft hover:bg-sunken">
-		<ArrowLeft size={18} aria-hidden="true" />{t().settings.title}
-	</a>
 	<h1 class="text-3xl font-semibold tracking-tight">{text.title}</h1>
-	<p class="mt-1 text-soft">{text.about}</p>
 
-	<section class="card mt-6 p-5 sm:p-6" aria-labelledby="factor">
+	<section class="card mt-6 flex flex-wrap items-center gap-x-4 gap-y-3 p-5 sm:p-6" aria-label={text.signedInAs}>
+		<span class="grid size-12 shrink-0 place-items-center rounded-full bg-sunken text-accent"><User size={24} aria-hidden="true" /></span>
+		<div class="min-w-0 flex-1">
+			<p class="text-lg leading-snug font-semibold wrap-anywhere">{data.userName}</p>
+			<p class="text-sm text-soft">{data.factor ? text.state.on : text.state.off}</p>
+		</div>
+		<form method="POST" action={resolve('/(app)/abmelden')}>
+			<input type="hidden" name="csrf" value={data.csrf} />
+			<button class="btn">{text.signOut}</button>
+		</form>
+	</section>
+
+	<section class="card mt-4 p-5 sm:p-6" aria-labelledby="factor">
 		<h2 id="factor" class="section-title">{factor.title}</h2>
 		{#if data.factor}
 			<p class="mt-2 flex items-center gap-2 font-medium"><Check size={20} class="shrink-0 text-good" aria-hidden="true" />{factor.since(formatMoment(data.factor.since / 1000))}</p>

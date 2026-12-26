@@ -17,7 +17,7 @@ export type SearchEntry = {
 	| { kind: 'update'; vmid: number }
 	| { kind: 'host'; name: string }
 	| { kind: 'link'; url: string }
-	| { kind: 'page'; path: 'start' | 'updates' | 'zeitplaene' | 'backups' | 'aufgaben' | 'speicher' | 'netzwerk' | 'einstellungen' }
+	| { kind: 'page'; path: 'start' | 'updates' | 'zeitplaene' | 'backups' | 'aufgaben' | 'speicher' | 'netzwerk' | 'einstellungen' | 'konto' }
 );
 
 export function normalize(text: string): string {
@@ -32,7 +32,7 @@ export function normalize(text: string): string {
 export function buildEntries(services: Service[], hosts: string[] = []): SearchEntry[] {
 	const { menu, services: names } = t();
 	const { words, ...text } = menu.search;
-	const page = (path: Extract<SearchEntry, { kind: 'page' }>['path'], name: 'overview' | 'updates' | 'schedules' | 'backups' | 'tasks' | 'storage' | 'network' | 'settings', icon: string): SearchEntry =>
+	const page = (path: Extract<SearchEntry, { kind: 'page' }>['path'], name: 'overview' | 'updates' | 'schedules' | 'backups' | 'tasks' | 'storage' | 'network' | 'settings' | 'account', icon: string): SearchEntry =>
 		({ kind: 'page', path, id: `p-${name}`, label: menu[name], hint: text.page, icon, words: words[name] });
 	const pages = [
 		page('start', 'overview', 'home'),
@@ -42,7 +42,8 @@ export function buildEntries(services: Service[], hosts: string[] = []): SearchE
 		page('aufgaben', 'tasks', 'activity'),
 		page('speicher', 'storage', 'drive'),
 		page('netzwerk', 'network', 'network'),
-		page('einstellungen', 'settings', 'box')
+		page('einstellungen', 'settings', 'box'),
+		page('konto', 'account', 'key')
 	];
 	return [
 		...services.map((s): SearchEntry => ({

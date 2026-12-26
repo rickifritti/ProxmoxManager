@@ -1,7 +1,6 @@
 <script lang="ts">
 	import Bell from '@lucide/svelte/icons/bell';
 	import Update from '@lucide/svelte/icons/circle-arrow-up';
-	import Key from '@lucide/svelte/icons/key-round';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
@@ -143,11 +142,10 @@
 		</div>
 	</section>
 
-	<section class="mt-7" aria-labelledby="access">
-		<h2 id="access" class="group-title">{text.access}</h2>
-		<div class="card divide-y divide-line overflow-hidden">
-			{@render page(resolve('/(app)/einstellungen/anmeldung'), Key, t().account.title, data.secondFactor ? t().account.state.on : t().account.state.off, false)}
-			{#if data.hasCertificate}
+	{#if data.hasCertificate}
+		<section class="mt-7" aria-labelledby="access">
+			<h2 id="access" class="group-title">{text.access}</h2>
+			<div class="card">
 				<details class="px-5 sm:px-6">
 					<summary class="fold py-4 font-medium">{text.certificate.title}</summary>
 					<div class="pb-5">
@@ -160,16 +158,9 @@
 						<a class="btn mt-4" href={resolve('/(app)/einstellungen/zertifikat')} data-sveltekit-reload>{text.certificate.load}</a>
 					</div>
 				</details>
-			{/if}
-			<div class="flex items-center justify-between gap-4 px-5 py-3 sm:px-6">
-				<p class="min-w-0 wrap-anywhere"><span class="text-soft">{text.signedInAs}</span> <span class="font-medium">{data.userName}</span></p>
-				<form method="POST" action={resolve('/(app)/abmelden')}>
-					<input type="hidden" name="csrf" value={data.csrf} />
-					<button class="btn">{text.signOut}</button>
-				</form>
 			</div>
-		</div>
-	</section>
+		</section>
+	{/if}
 
 	{#if data.selfUpdate}
 		<section class="mt-7" aria-labelledby="version">

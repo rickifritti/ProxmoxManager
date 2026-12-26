@@ -204,7 +204,7 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Codes vom Handy und Wiederherstellungscodes | `app/src/lib/server/auth/second-factor.ts` |
 | Ablauf der Anmeldung in zwei Schritten, Sperren, Log | `app/src/lib/server/auth/login.ts` |
 | Sessions, Geräte, Zustand zwischen Passwort und Code | `app/src/lib/server/auth/sessions.ts` |
-| Seite „Anmeldung“ | `app/src/routes/(app)/einstellungen/anmeldung/`, `FactorDialog.svelte`, `PasswordDialog.svelte` |
+| Seite „Konto“ | `app/src/routes/(app)/konto/`, `FactorDialog.svelte`, `PasswordDialog.svelte` |
 
 - **Zwischen Passwort und Code** gibt es noch keine Session, nur ein eigenes Cookie für 10 Minuten.
 - **Falsche Codes** zählen für die Adresse und für den Nutzer. Das richtige Passwort setzt die Zahl nicht zurück.

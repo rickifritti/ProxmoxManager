@@ -1,9 +1,10 @@
 import type { Texts } from '../index.ts';
 
 export default {
-	title: 'Sign-in',
-	about: 'Password, second factor and the devices you are signed in on.',
-	state: { on: 'With password and a code from your phone', off: 'With password only' },
+	title: 'Account',
+	state: { on: 'Signs in with password and a code from the phone', off: 'Signs in with password only' },
+	signedInAs: 'Signed in as',
+	signOut: 'Sign out',
 	currentPassword: 'Current password',
 	failed: 'That did not work. Please try again.',
 	noPassword: 'Enter your current password.',

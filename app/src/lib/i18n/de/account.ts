@@ -1,8 +1,8 @@
 export default {
-	title: 'Anmeldung',
-	about: 'Passwort, zweiter Faktor und die Geräte, auf denen du angemeldet bist.',
-	/** Below the title on the settings page */
-	state: { on: 'Mit Passwort und Code vom Handy', off: 'Nur mit Passwort' },
+	title: 'Konto',
+	state: { on: 'Anmeldung mit Passwort und Code vom Handy', off: 'Anmeldung nur mit Passwort' },
+	signedInAs: 'Angemeldet als',
+	signOut: 'Abmelden',
 	currentPassword: 'Jetziges Passwort',
 	failed: 'Das hat nicht geklappt. Versuche es noch einmal.',
 	noPassword: 'Gib dein jetziges Passwort ein.',
