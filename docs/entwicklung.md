@@ -169,7 +169,7 @@ Geräte merken sich ein Symbol unter seiner Adresse. Ändert es sich, zähle des
 
 ## Stand und nächste Schritte
 
-Stand vom 26.12.2026 (v1.2.0). Die Tabelle gilt für v1.0.0. Was danach kam und noch zu prüfen ist, steht unter [Neues Design](#neues-design-seit-v120) und [Englisch](#englisch-seit-v110). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 26.12.2026 (v1.2.1). Die Tabelle gilt für v1.0.0. Was danach kam und noch zu prüfen ist, steht unter [Neues Design](#neues-design-seit-v120) und [Englisch](#englisch-seit-v110). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -196,6 +196,17 @@ Stand vom 26.12.2026 (v1.2.0). Die Tabelle gilt für v1.0.0. Was danach kam und 
 | Zuverlässiger Push über längere Zeit | Bisher ja, mehrere Meldungen angekommen (Stand 23.12.2026) |
 
 Eine Konsole für Container ist bewusst nicht eingebaut.
+
+### Härtung (v1.2.1)
+
+- Der Agent bricht Befehle ab, die mehr als 16 MB ausgeben (`helper/runner.go`)
+- Der Befehl für den Agent prüft die Prüfsumme des Pakets
+- Anmeldungen und Sperren stehen im Log (`app/src/lib/server/auth/login.ts`), auf Englisch, damit andere Programme sie auswerten können
+- Häufige Passwörter werden abgelehnt (`common-passwords.txt`)
+- GitHub Actions sind auf einen genauen Commit festgelegt. Für eine neue Version den Commit und die Zahl dahinter ändern
+- Die Dateien eines Releases lassen sich nicht mehr austauschen. Stimmt etwas nicht, braucht es eine neue Version
+
+Noch am echten Proxmox zu prüfen: Update per Klick, Agent auf beiden Hosts, Anmeldungen im Log.
 
 ### Neues Design (seit v1.2.0)
 

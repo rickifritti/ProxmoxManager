@@ -61,11 +61,14 @@ Dann in derselben Shell unverändert kopieren:
 
 ```sh
 mkdir -p /root/proxmoxmanager-helper &&
-curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper &&
+(cd /root/proxmoxmanager-helper &&
+curl -fsSL --fail-early -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz.sha256 &&
+sha256sum -c proxmoxmanager-helper.tar.gz.sha256 &&
+tar -xzf proxmoxmanager-helper.tar.gz) &&
 sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID"
 ```
 
-Es hat geklappt, wenn „Update Agent OK“ erscheint.
+Es hat geklappt, wenn „Update Agent OK“ erscheint. Steht dort `FAILED`, stimmt die Prüfsumme nicht, und es wurde nichts installiert. Versuche es dann noch einmal.
 
 Ohne Release geht es auch vom MacBook: `helper/build.sh` legt dieselben Dateien nach `helper/dist`. Kopiere sie auf den Host nach `/root/proxmoxmanager-helper` und starte dort nur `install.sh`.
 
@@ -144,7 +147,10 @@ Dann in derselben Shell unverändert kopieren:
 
 ```sh
 mkdir -p /root/proxmoxmanager-helper &&
-curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper &&
+(cd /root/proxmoxmanager-helper &&
+curl -fsSL --fail-early -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz.sha256 &&
+sha256sum -c proxmoxmanager-helper.tar.gz.sha256 &&
+tar -xzf proxmoxmanager-helper.tar.gz) &&
 scp "root@$HOST1_IP:/etc/proxmoxmanager-helper/token" /root/proxmoxmanager-helper/token &&
 sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID" &&
 rm /root/proxmoxmanager-helper/token
@@ -207,7 +213,10 @@ Dann in derselben Shell unverändert kopieren:
 
 ```sh
 mkdir -p /root/proxmoxmanager-helper &&
-curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz | tar -xz -C /root/proxmoxmanager-helper &&
+(cd /root/proxmoxmanager-helper &&
+curl -fsSL --fail-early -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz.sha256 &&
+sha256sum -c proxmoxmanager-helper.tar.gz.sha256 &&
+tar -xzf proxmoxmanager-helper.tar.gz) &&
 sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID"
 ```
 

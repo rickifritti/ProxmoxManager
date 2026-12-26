@@ -142,6 +142,9 @@ Alles in der Konsole des Containers, angemeldet als `root`:
 | Sprache dieser Befehle ändern, `de` oder `en` | `echo en > /etc/proxmoxmanager/language` |
 | Einstellungen ändern | `nano /etc/proxmoxmanager/env`, danach `systemctl restart proxmoxmanager` |
 | Log ansehen | `journalctl -u proxmoxmanager -n 50` |
+| Anmeldungen und Sperren ansehen | `journalctl -u proxmoxmanager \| grep -E 'Login\|Locked'` |
+
+Ein neues Passwort für den Browser braucht mindestens 12 Zeichen. Sehr häufige Passwörter lehnt der Befehl ab. Nach 5 falschen Anmeldungen ist die Adresse 15 Minuten gesperrt.
 
 ## API-Key
 

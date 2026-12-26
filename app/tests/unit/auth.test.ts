@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
 import { attemptKey, confirmPassword, LOCK_MS, login, MAX_ATTEMPTS } from '../../src/lib/server/auth/login.ts';
+import { isCommon } from '../../src/lib/server/auth/common-passwords.ts';
 import { hashPassword, verifyPassword } from '../../src/lib/server/auth/password.ts';
 import {
 	createSession,
@@ -15,9 +16,11 @@ import { openDatabase } from '../../src/lib/server/db/index.ts';
 const good = { name: 'rick', password: 'richtig-langes-passwort', address: '192.168.1.5' };
 const bad = { ...good, password: 'falsch' };
 let db: DatabaseSync;
+const journal = vi.spyOn(console, 'log');
 
 beforeEach(() => {
 	db = openDatabase(':memory:');
+	journal.mockReset();
 });
 
 describe('Passwort', () => {
@@ -30,6 +33,11 @@ describe('Passwort', () => {
 	it('lehnt beschädigte Hashes ab', async () => {
 		expect(await verifyPassword('x', 'kaputt')).toBe(false);
 	});
+});
+
+it('erkennt häufige Passwörter und den eigenen Namen', () => {
+	for (const common of ['qwerty123456', 'QWERTY123456', 'ProxmoxManager', 'Rick-Der-Admin']) expect(isCommon(common, 'rick-der-admin')).toBe(true);
+	for (const fine of ['richtig-langes-passwort', '3f9c0a7be1d25c48aa10', '']) expect(isCommon(fine, 'admin')).toBe(false);
 });
 
 describe('Session', () => {
@@ -85,6 +93,20 @@ describe('Anmeldung', () => {
 		if (!result.ok) throw new Error('Anmeldung erwartet');
 		await setPassword(db, good.name, 'neues-langes-passwort');
 		expect(findSession(db, result.token)).toBeNull();
+	});
+	it('schreibt Anmeldungen ins Protokoll, aber nie, was getippt wurde', async () => {
+		await login(db, { ...good, address: '::ffff:192.168.1.5' });
+		await login(db, { ...bad, name: 'mein-passwort' });
+		for (let i = 1; i < MAX_ATTEMPTS + 3; i++) await login(db, bad);
+		await confirmPassword(db, { ...good, address: 'fd00:1:2:3::1' });
+		const lines = journal.mock.calls.map(([line]) => String(line));
+		expect(lines).toEqual([
+			'Login successful: name "rick", address 192.168.1.5',
+			'Login failed: unknown name, address 192.168.1.5',
+			...Array<string>(MAX_ATTEMPTS - 1).fill('Login failed: name "rick", address 192.168.1.5'),
+			'Locked for 15 minutes: name "rick", address 192.168.1.5',
+			'Password check successful: name "rick", address fd00:1:2:3::1'
+		]);
 	});
 	it('fasst IPv6-Adressen eines Geräts zusammen', () => {
 		expect(attemptKey('::ffff:192.168.1.5')).toBe('192.168.1.5');

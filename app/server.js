@@ -43,6 +43,8 @@ const { handler } = await import('./build/handler.js').catch((error) => stop(err
 
 const listener = (req, res) => {
 	req.headers['x-app-protocol'] = tls ? 'https' : 'http';
+	// Here and not only in the hooks, because files such as scripts and pictures do not pass those.
+	res.setHeader('x-content-type-options', 'nosniff');
 	handler(req, res, () => {
 		res.statusCode = 404;
 		res.end();

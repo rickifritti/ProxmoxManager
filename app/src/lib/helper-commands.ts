@@ -3,6 +3,7 @@ import { language, t } from './i18n/index.ts';
 /** Fixed in helper/deploy/install.sh */
 const PORT = 8010;
 const DIR = '/root/proxmoxmanager-helper';
+const PACKAGE = 'proxmoxmanager-helper.tar.gz';
 const TOKEN = '/etc/proxmoxmanager-helper/token';
 const ENV = '/etc/proxmoxmanager/env';
 const RELEASES = 'https://github.com/rickifritti/ProxmoxManager/releases';
@@ -52,7 +53,9 @@ export function inputProblem({ host, hostIp, appIp, ownVmid }: CommandInput): st
 
 const download = (version: string | null) => {
 	const path = version && /^\d+\.\d+\.\d+$/.test(version) ? `download/v${version}` : 'latest/download';
-	return `mkdir -p ${DIR} &&\ncurl -fsSL ${RELEASES}/${path}/proxmoxmanager-helper.tar.gz | tar -xz -C ${DIR} &&\n`;
+	const file = `${RELEASES}/${path}/${PACKAGE}`;
+	// Unpacked only if the checksum is right. In brackets, so that the shell stays in its folder.
+	return `mkdir -p ${DIR} &&\n(cd ${DIR} &&\ncurl -fsSL --fail-early -O ${file} -O ${file}.sha256 &&\nsha256sum -c ${PACKAGE}.sha256 &&\ntar -xzf ${PACKAGE}) &&\n`;
 };
 const install = ({ hostIp, appIp, ownVmid }: CommandInput) => `APP_LANGUAGE=${language()} sh ${DIR}/install.sh ${hostIp} ${appIp} ${ownVmid}`;
 

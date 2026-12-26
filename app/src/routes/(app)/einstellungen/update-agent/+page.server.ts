@@ -23,7 +23,7 @@ export const actions: Actions = {
 		const { demo, helper } = getConfig();
 		const token = demo ? DEMO_HELPER_TOKEN : helper?.token;
 		if (!token) return fail(409, { message: text.none });
-		console.log('Der Token des Update Agents wurde in der App angezeigt.');
+		console.log(`Token of the Update Agent shown: name ${JSON.stringify(locals.session.userName)}`);
 		return { token };
 	}
 };

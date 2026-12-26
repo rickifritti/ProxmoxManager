@@ -1,5 +1,6 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -18,6 +19,24 @@ describe('Befehle für den Update Agent', () => {
 		expect(updateCommand(input)).toContain('/releases/download/v1.2.3/proxmoxmanager-helper.tar.gz');
 		expect(updateCommand(input)).toMatch(/install\.sh 192\.168\.1\.12 192\.168\.1\.50 150$/);
 		expect(updateCommand({ ...input, version: null })).toContain('/releases/latest/download/');
+	});
+	it.each([['stimmt', true], ['stimmt nicht', false], ['fehlt', false]])('packt den Agent nur aus, wenn die Prüfsumme passt: %s', (sum, works) => {
+		const from = join(dir, 'release');
+		const target = join(dir, 'host');
+		mkdirSync(from);
+		// The installer of this package only says that it has been started.
+		writeFileSync(join(dir, 'install.sh'), 'echo installiert\n');
+		execFileSync('tar', ['-czf', join(from, 'proxmoxmanager-helper.tar.gz'), '-C', dir, 'install.sh']);
+		const digest = createHash('sha256').update(sum === 'stimmt' ? readFileSync(join(from, 'proxmoxmanager-helper.tar.gz')) : 'x').digest('hex');
+		if (sum !== 'fehlt') writeFileSync(join(from, 'proxmoxmanager-helper.tar.gz.sha256'), `${digest}  proxmoxmanager-helper.tar.gz\n`);
+		const command = updateCommand(input)
+			.replaceAll('https://github.com/rickifritti/ProxmoxManager/releases/download/v1.2.3', `file://${from}`)
+			.replaceAll('/root/proxmoxmanager-helper', target);
+		const { stdout } = spawnSync('bash', ['-c', `cd '${from}' && ${command}; pwd`], { encoding: 'utf8' });
+		expect(stdout.includes('installiert')).toBe(works);
+		expect(existsSync(join(target, 'install.sh'))).toBe(works);
+		// The shell of the user stays where it was.
+		expect(stdout.trim().endsWith('/release')).toBe(true);
 	});
 	it.each([
 		{ hostIp: '' }, { hostIp: '192.168.1.12; ls' }, { hostIp: '192.168.1.999' }, { appIp: '$(ls)' }, { appIp: '192.168.1' },

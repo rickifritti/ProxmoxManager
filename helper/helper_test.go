@@ -838,6 +838,47 @@ func TestRunnerKnowsOnlyItsPrograms(t *testing.T) {
 	}
 }
 
+// A container decides itself what it prints. That must not fill the memory of the host.
+func TestEndlessOutputIsStopped(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	h.program("lvs", "#!/bin/sh\nyes aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\n")
+	h.program("pvesm", "#!/bin/sh\nhead -c 1000000 /dev/zero | tr '\\0' 'e' >&2\necho da\nexit 1\n")
+	h.program("vzdump", "#!/bin/sh\nhead -c "+strconv.Itoa(maxOutput)+" /dev/zero\n")
+	start := time.Now()
+	out, err := h.runner().Output(t.Context(), "lvs")
+	var failed *CommandError
+	if out != "" || !errors.As(err, &failed) || failed.Detail != "Zu viele Daten, abgebrochen" {
+		t.Errorf("%d Zeichen, %v", len(out), err)
+	}
+	if took := time.Since(start); took > 20*time.Second {
+		t.Errorf("Erst nach %v beendet", took)
+	}
+	out, err = h.runner().Output(t.Context(), "pvesm")
+	if out != "da\n" || !errors.As(err, &failed) || failed.Code != 1 || len(failed.Detail) != maxErrors {
+		t.Errorf("Lange Fehlermeldung: %q, %d", out, len(failed.Detail))
+	}
+	if out, err := h.runner().Output(t.Context(), "vzdump"); err != nil || len(out) != maxOutput {
+		t.Errorf("Genau an der Grenze: %d, %v", len(out), err)
+	}
+}
+
+func TestOneContainerCannotBloatTheAnswer(t *testing.T) {
+	t.Parallel()
+	var versions strings.Builder
+	for i := range 5000 {
+		fmt.Fprintf(&versions, "app%d=1.0\n", i)
+	}
+	if got := parseInspection("x\n" + versionMarker + "\n" + versions.String()); len(got.Versions) != maxVersions {
+		t.Errorf("%d Versionen", len(got.Versions))
+	}
+	long := "Inst lang [" + strings.Repeat("1", 100_000) + "] (2 Debian:13/stable [amd64])\n"
+	info := parseSystem("ID=debian\n" + systemMarker + "\n" + long + "Inst kurz [1] (2 Debian:13/stable [amd64])\n" + sourceMarker + "\n")
+	if info.Packages != 1 || info.List[0].Name != "kurz" {
+		t.Errorf("%d Pakete", info.Packages)
+	}
+}
+
 // The real scripts, with only the paths changed, in a real shell.
 func TestScriptsInARealShell(t *testing.T) {
 	t.Parallel()

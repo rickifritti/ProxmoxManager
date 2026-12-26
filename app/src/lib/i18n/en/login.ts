@@ -17,6 +17,7 @@ export default {
 		noName: 'The name is missing or too long.',
 		short: 'The password is too short.',
 		long: 'The password is too long.',
+		common: 'This password is too common and quickly guessed. Choose another one.',
 		different: 'The passwords are different.',
 		finished: (name) => `Done. ${name} can sign in now.`
 	}

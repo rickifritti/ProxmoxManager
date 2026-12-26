@@ -11,6 +11,15 @@ test('ohne Anmeldung ist nichts zu sehen', async ({ page, request }) => {
 	}
 });
 
+test('auch Skripte und Bilder kommen mit dem Schutz vor falschen Dateitypen', async ({ request }) => {
+	const script = /_app\/immutable\/[^"]+\.js/.exec(await (await request.get('/login')).text())![0];
+	for (const path of ['/login', `/${script}`]) {
+		const response = await request.get(path);
+		expect(response.status()).toBe(200);
+		expect(response.headersArray().filter(({ name }) => name.toLowerCase() === 'x-content-type-options').map(({ value }) => value)).toEqual(['nosniff']);
+	}
+});
+
 test('falsches Passwort wird erklärt', async ({ page }) => {
 	await page.goto('/login');
 	await page.getByLabel('Name').fill('demo');

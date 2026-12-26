@@ -16,6 +16,7 @@ export default {
 		noName: 'Der Name fehlt oder ist zu lang.',
 		short: 'Das Passwort ist zu kurz.',
 		long: 'Das Passwort ist zu lang.',
+		common: 'Dieses Passwort ist zu bekannt und schnell erraten. Nimm ein anderes.',
 		different: 'Die Passwörter sind verschieden.',
 		finished: (name: string) => `Fertig. ${name} kann sich jetzt anmelden.`
 	}

@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -51,7 +52,32 @@ func (r Runner) command(ctx context.Context, name string, args []string) (*exec.
 	return cmd, nil
 }
 
+const (
+	// maxOutput is far more than any of these commands has to say. A container decides
+	// itself what it prints, and all of it is kept in memory.
+	maxOutput = 16 << 20
+	maxErrors = 64 << 10
+)
+
+// limited keeps the first bytes and calls full as soon as there are more.
+// The buffer is not embedded: its ReadFrom would be used instead of Write, without a limit.
+type limited struct {
+	kept  bytes.Buffer
+	limit int
+	full  func()
+}
+
+func (l *limited) Write(data []byte) (int, error) {
+	room := l.limit - l.kept.Len()
+	if len(data) > room {
+		l.full()
+	}
+	l.kept.Write(data[:min(len(data), room)])
+	return len(data), nil
+}
+
 // Output returns what a short command prints. The error carries its own message.
+// A command that prints more than maxOutput is stopped, and nothing of it is used.
 func (r Runner) Output(ctx context.Context, name string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, time.Minute)
 	defer cancel()
@@ -59,16 +85,22 @@ func (r Runner) Output(ctx context.Context, name string, args ...string) (string
 	if err != nil {
 		return "", err
 	}
-	var stdout, stderr bytes.Buffer
+	var tooMuch atomic.Bool
+	stdout := limited{limit: maxOutput, full: func() { tooMuch.Store(true); cancel() }}
+	stderr := limited{limit: maxErrors, full: func() {}}
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	if err := cmd.Run(); err != nil {
-		detail := strings.TrimSpace(stderr.String())
+	err = cmd.Run()
+	if tooMuch.Load() {
+		return "", &CommandError{Name: name, Code: -1, Detail: "Zu viele Daten, abgebrochen"}
+	}
+	if err != nil {
+		detail := strings.TrimSpace(strings.ToValidUTF8(stderr.kept.String(), ""))
 		if detail == "" {
 			detail = err.Error()
 		}
-		return stdout.String(), &CommandError{Name: name, Code: exitCode(err), Detail: detail}
+		return stdout.kept.String(), &CommandError{Name: name, Code: exitCode(err), Detail: detail}
 	}
-	return stdout.String(), nil
+	return stdout.kept.String(), nil
 }
 
 // Stream writes everything a long command prints to out and returns its exit code.

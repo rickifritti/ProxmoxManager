@@ -76,7 +76,11 @@ type Package struct {
 	SourceTo   string `json:"sourceTo,omitempty"`
 }
 
-const maxPackages = 1000
+const (
+	maxPackages = 1000
+	// maxLine is longer than any line of apt about a package.
+	maxLine = 2000
+)
 
 var (
 	systemVersion  = regexp.MustCompile(`^[0-9][0-9.]{0,9}$`)
@@ -148,7 +152,7 @@ func parseSystem(output string) SystemInfo {
 	origins := parseSources(sources)
 	for line := range strings.Lines(packages) {
 		match := packageLine.FindStringSubmatch(line)
-		if match == nil {
+		if match == nil || len(line) > maxLine {
 			continue
 		}
 		info.Packages++

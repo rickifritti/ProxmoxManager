@@ -4,6 +4,7 @@ import process from 'node:process';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 import { BACKGROUND, languages, toLanguage } from '../src/lib/i18n/index.ts';
+import { isCommon } from '../src/lib/server/auth/common-passwords.ts';
 import { MIN_PASSWORD_LENGTH } from '../src/lib/server/auth/password.ts';
 import { setPassword } from '../src/lib/server/auth/users.ts';
 import { openDatabase } from '../src/lib/server/db/index.ts';
@@ -41,6 +42,7 @@ if (!name || name.length > 100) stop(text.noName);
 const password = await ask(text.password(MIN_PASSWORD_LENGTH), true);
 if (password.length < MIN_PASSWORD_LENGTH) stop(text.short);
 if (password.length > 200) stop(text.long);
+if (isCommon(password, name)) stop(text.common);
 if ((await ask(text.again, true)) !== password) stop(text.different);
 prompt.close();
 

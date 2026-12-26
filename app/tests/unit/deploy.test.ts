@@ -255,6 +255,12 @@ describe('Texte in der Konsole', () => {
 		expect(set('lang-genug-1235').stderr).toContain(different);
 		expect(set('lang-genug-1234').stdout).toContain(done);
 	});
+	it('lehnt ein häufiges Passwort ab, ohne etwas zu speichern', () => {
+		const { status, stderr } = spawnSync(process.execPath, ['scripts/set-password.ts'], { encoding: 'utf8', input: 'admin\nQwerty123456\nQwerty123456\n', env: { ...process.env, DATA_DIR: dir, APP_LANGUAGE: 'en' } });
+		expect(status).toBe(1);
+		expect(stderr).toContain('too common');
+		expect(existsSync(join(dir, 'app.db'))).toBe(false);
+	});
 });
 
 describe('Zertifikat', () => {

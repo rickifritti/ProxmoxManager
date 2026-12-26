@@ -4,6 +4,42 @@ Newest version first. Each section is also the text of its release on GitHub. Up
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v1.2.1
+
+### English
+
+#### New
+
+- **Sign-ins in the log:** Successful and failed sign-ins and lockouts are now in the log of the container, with time and IP address but never with a password. To see them: `journalctl -u proxmoxmanager | grep -E 'Login|Locked'`
+
+#### Changed
+
+- **Update Agent:** If a command prints far too much, the agent now stops it and reports an error.
+- **Installing the Update Agent:** The command now checks the checksum of the package before unpacking it.
+- **New passwords:** `proxmoxmanager-password` refuses passwords that are very common. Your current password stays valid.
+- Small improvements in how the app delivers its files.
+
+#### Good to know
+
+- **Please also update the Update Agent on every host.** You find the command under “Settings” > “Update Agent”.
+
+### Deutsch
+
+#### Neu
+
+- **Anmeldungen im Log:** Erfolgreiche und falsche Anmeldungen und Sperren stehen jetzt im Log des Containers, mit Zeit und IP-Adresse, aber nie mit Passwort. So siehst du sie: `journalctl -u proxmoxmanager | grep -E 'Login|Locked'`
+
+#### Geändert
+
+- **Update Agent:** Gibt ein Befehl viel zu viel aus, bricht der Agent ihn jetzt ab und meldet einen Fehler.
+- **Update Agent installieren:** Der Befehl prüft jetzt die Prüfsumme des Pakets, bevor er es auspackt.
+- **Neue Passwörter:** `proxmoxmanager-passwort` lehnt sehr häufige Passwörter ab. Dein jetziges Passwort gilt weiter.
+- Kleine Verbesserungen dabei, wie die App ihre Dateien ausliefert.
+
+#### Gut zu wissen
+
+- **Bitte aktualisiere auch den Update Agent auf jedem Host.** Den Befehl findest du unter „Einstellungen“ > „Update Agent“.
+
 ## v1.2.0
 
 ### English

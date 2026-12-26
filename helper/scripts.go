@@ -65,6 +65,9 @@ type Inspection struct {
 	Versions map[string]string `json:"versions"`
 }
 
+// maxVersions is more than any container has. The app refuses an answer that is too long.
+const maxVersions = 100
+
 var (
 	scriptNames = []*regexp.Regexp{
 		regexp.MustCompile(`(?m)^\s*export\s+UPDATE_SCRIPT_NAME=["']?([a-zA-Z0-9._-]+)`),
@@ -90,7 +93,7 @@ func parseInspection(output string) Inspection {
 	for line := range strings.Lines(versions) {
 		name, value, _ := strings.Cut(strings.TrimSpace(line), "=")
 		// Other small files may hold anything, so only real version numbers get through.
-		if versionName.MatchString(name) && versionValue.MatchString(value) {
+		if len(result.Versions) < maxVersions && versionName.MatchString(name) && versionValue.MatchString(value) {
 			result.Versions[name] = strings.TrimPrefix(value, "v")
 		}
 	}
