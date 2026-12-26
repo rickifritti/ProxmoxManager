@@ -4,6 +4,66 @@ Newest version first. Each section is also the text of its release on GitHub. Up
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v1.2.0
+
+### English
+
+#### New
+
+- **Logos of the apps:** About 30 well-known apps such as Immich, Jellyfin and Grafana now show their logo everywhere. The others keep their icon, most of them now in color. If you chose an icon yourself, it stays.
+- **Two new colors:** The dark design now also comes in blue and violet. The settings show a small preview of each color.
+- **Messages on your phone:** You now see what will arrive before you turn them on. The setup has the links for Android too.
+- **Get rid of the browser warning:** The settings now explain this for Windows and Android too.
+
+#### Changed
+
+- **Services and hosts:** Status, usage and buttons are together in one card, as on the overview. The charts now have colors and values.
+- **Network:** This page now also has the card with the ring at the top. A duplicate IP is shown right in it.
+- **The sign-in and error pages** now look like the rest of the app.
+- **Schedules:** “New schedule” is now at the top, next to the title.
+- **New app icon** with the ring from the app.
+- **A little motion:** When you open a page, the ring fills and the pages fade into each other. With “Reduce motion” turned on in your system, neither happens.
+
+#### Fixed
+
+- On Windows and Linux, the search showed “⌘K”. It now says “Ctrl K”.
+- On phones, the hint in the search field was cut off.
+- If a host could not be reached, the page of a service said so in several places. Now it says so once at the top, with a tip.
+
+#### Good to know
+
+- If you come from v0.8.0 or newer, you do not have to update the Update Agent.
+- On the iPhone, the old app icon stays. To get the new one, remove ProxmoxManager from the Home Screen and add it again.
+
+### Deutsch
+
+#### Neu
+
+- **Logos der Apps:** Rund 30 bekannte Apps wie Immich, Jellyfin und Grafana zeigen jetzt überall ihr Logo. Die anderen behalten ihr Symbol, meist jetzt in Farbe. Hast du selbst ein Symbol gewählt, bleibt es.
+- **Zwei neue Farben:** Das dunkle Design gibt es jetzt auch in Blau und Violett. In den Einstellungen siehst du jede Farbe als kleine Vorschau.
+- **Nachrichten aufs Handy:** Schon vor dem Einschalten siehst du, was ankommt. Beim Einrichten stehen jetzt auch die Links für Android.
+- **Warnung im Browser loswerden:** Die Einstellungen erklären das jetzt auch für Windows und Android.
+
+#### Geändert
+
+- **Dienst und Host:** Zustand, Auslastung und Knöpfe stehen zusammen in einer Karte, wie auf der Übersicht. Die Kurven haben jetzt Farbe und Werte.
+- **Netzwerk:** Auch diese Seite hat jetzt oben die Karte mit Ring. Eine doppelte IP steht direkt darin.
+- **Anmeldung und Fehlerseite** sehen jetzt aus wie der Rest der App.
+- **Zeitpläne:** „Neuer Zeitplan“ steht jetzt oben neben dem Titel.
+- **Neues App-Symbol** mit dem Ring aus der App.
+- **Etwas Bewegung:** Beim Öffnen füllt sich der Ring, und die Seiten blenden kurz ineinander über. Mit „Bewegung reduzieren“ im System gibt es beides nicht.
+
+#### Behoben
+
+- Unter Windows und Linux zeigte die Suche „⌘K“. Jetzt steht dort „Strg K“.
+- Auf dem Handy war der Hinweis im Suchfeld abgeschnitten.
+- War ein Host nicht erreichbar, stand das beim Dienst an mehreren Stellen. Jetzt steht es einmal oben, mit einem Tipp.
+
+#### Gut zu wissen
+
+- Kommst du von v0.8.0 oder neuer, musst du den Update Agent nicht aktualisieren.
+- Auf dem iPhone bleibt das alte App-Symbol. Das neue kommt, wenn du ProxmoxManager vom Home-Bildschirm entfernst und neu hinzufügst.
+
 ## v1.1.0
 
 ### English

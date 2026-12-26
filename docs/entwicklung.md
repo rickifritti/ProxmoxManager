@@ -165,9 +165,11 @@ Hat ein Logo eine eigene Lizenz, bricht das Skript ab, bis unter `makers` steht,
 
 Vom App-Symbol gibt es zwei Fassungen: `docs/bilder/readme/icon.svg` mit Ring ist die Vorlage für die PNG-Dateien in `app/static/`. `app/static/icon.svg` ohne Ring ist für den kleinen Tab im Browser. In `website/` liegen Kopien.
 
+Geräte merken sich ein Symbol unter seiner Adresse. Ändert es sich, zähle deshalb in `app/src/app.html` und `app/static/manifest.webmanifest` die Zahl hinter `?v=` hoch.
+
 ## Stand und nächste Schritte
 
-Stand vom 26.12.2026 (v1.1.0). Die Tabelle gilt für v1.0.0, was in v1.1.0 am echten Proxmox noch zu prüfen ist, steht unter [Englisch](#englisch-seit-v110). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 26.12.2026 (v1.2.0). Die Tabelle gilt für v1.0.0. Was danach kam und noch zu prüfen ist, steht unter [Neues Design](#neues-design-seit-v120) und [Englisch](#englisch-seit-v110). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -195,9 +197,7 @@ Stand vom 26.12.2026 (v1.1.0). Die Tabelle gilt für v1.0.0, was in v1.1.0 am ec
 
 Eine Konsole für Container ist bewusst nicht eingebaut.
 
-### Neues Design (noch nicht veröffentlicht)
-
-Fertig auf dem Branch `design-ideen`, gedacht für die nächste Version:
+### Neues Design (seit v1.2.0)
 
 - Logos der Apps, Dienst und Host als eine Karte, Netzwerk und Anmeldung im selben Stil
 - Farben mit kleiner Vorschau, neu sind Blau und Violett
@@ -205,10 +205,12 @@ Fertig auf dem Branch `design-ideen`, gedacht für die nächste Version:
 - Neues App-Symbol, der Ring füllt sich beim Öffnen
 - Neue Bilder für Website, README und Anleitungen
 
-Offen:
+Noch zu prüfen:
 
-- Eintrag in `CHANGELOG.md`, dann das Release. Die Website zeigt schon das neue Design, sie soll deshalb erst zusammen mit der Version online gehen.
-- An echten Geräten prüfen: Android mit Zertifikat, Startbildschirm und ntfy, Windows mit Zertifikat. In Firefox ist das neue Design nicht getestet.
+- Am echten Proxmox: Update per Klick auf v1.2.0, danach die Seiten mit echten Daten.
+- An echten Geräten: Android mit Zertifikat, Startbildschirm und ntfy, Windows mit Zertifikat. In Firefox ist das neue Design nicht getestet.
+
+Zeigen Website und README etwas, das erst mit der nächsten Version kommt, lade zuerst den Tag hoch und `main` erst, wenn das Release da ist.
 
 ### Englisch (seit v1.1.0)
 

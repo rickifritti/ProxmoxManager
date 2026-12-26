@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { guessApp } from '../../src/lib/server/services/known-apps.ts';
@@ -35,5 +35,14 @@ describe('Logos der Dienste', () => {
 	it('ein selbst gewähltes Zeichen ersetzt das Logo', () => {
 		expect(toService(guest('jellyfin'), settings).logo).toBe('jellyfin');
 		expect(toService(guest('jellyfin'), { ...settings, icon: 'home' })).toMatchObject({ icon: 'home', logo: null });
+	});
+});
+
+describe('App-Symbol', () => {
+	it('alle Adressen führen zu einer Datei und haben dieselbe Version', () => {
+		const icons = [...`${read('src/app.html')}${read('static/manifest.webmanifest')}`.matchAll(/\/((?:apple-touch-)?icon[^"?]*)\?v=(\d+)"/g)];
+		expect(icons.map(([, file]) => file).sort()).toEqual(['apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-512.png', 'icon.svg']);
+		expect(icons.filter(([, file]) => !existsSync(resolve('static', file!)))).toEqual([]);
+		expect(new Set(icons.map(([, , version]) => version)).size).toBe(1);
 	});
 });
