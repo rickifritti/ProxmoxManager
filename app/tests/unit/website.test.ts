@@ -26,7 +26,7 @@ const steps = [...ways.matchAll(/\['([\w-]+)', '(\w+)'\]/g)].map(([, screen, key
 describe('website', () => {
 	it('has a page in the fallback language and finds the guided ways', () => {
 		expect(pages).toContain(FALLBACK);
-		expect(steps.length).toBe(10);
+		expect(steps.length).toBe(11);
 	});
 
 	it.each(pages)('%s: the page has the same parts as the others and links to all of them', (id) => {

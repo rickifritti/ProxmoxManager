@@ -151,8 +151,9 @@
 					<div class="pb-5">
 						<p class="text-soft">{text.certificate.text}</p>
 						<ul class="mt-3 grid gap-1.5 text-soft">
-							<li><strong class="font-medium text-ink">Mac:</strong> {text.certificate.mac}</li>
-							<li><strong class="font-medium text-ink">iPhone:</strong> {text.certificate.iphone}</li>
+							{#each Object.entries(text.certificate.devices) as [device, how] (device)}
+								<li><strong class="font-medium text-ink">{device}:</strong> {how}</li>
+							{/each}
 						</ul>
 						<a class="btn mt-4" href={resolve('/(app)/einstellungen/zertifikat')} data-sveltekit-reload>{text.certificate.load}</a>
 					</div>

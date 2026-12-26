@@ -5,7 +5,7 @@ window.TEXTS = {
 		start: 'Overview with four problems', gestartet: 'Overview, Paperless is starting', suche: 'Search with the result “Restart Jellyfin”',
 		'dienst-103': 'Page of Vaultwarden', 'dienst-104': 'Page of Jellyfin', 'dienst-201': 'Page of Paperless', 'dienst-202': 'Page of Immich',
 		backups: 'Backups of all services', aufgaben: 'Tasks', speicher: 'Storage with forecast', netzwerk: 'Network with all IPs',
-		einstellungen: 'Settings', helfer: 'Update Agent', push: 'Setting up notifications', zeitplaene: 'Schedule with history',
+		einstellungen: 'Settings', helfer: 'Update Agent', push: 'Examples of messages on the phone', 'push-an': 'Setting up notifications', zeitplaene: 'Schedule with history',
 		os: 'OS updates', luecken: 'OS updates with the vulnerabilities of Grafana', updates: 'Updates for five apps',
 		'gewaehlt-1': 'Mealie is selected', gewaehlt: 'Mealie and Immich are selected', lauf: 'The update is running', fertig: 'Two apps have been updated'
 	},
@@ -15,7 +15,7 @@ window.TEXTS = {
 		start: ['Start a service', 'Paperless is down. Click “Start”.', 'Paperless is starting, one problem less.'],
 		holes: ['See vulnerabilities', 'Open the “OS” tab.', 'Expand the vulnerabilities of Grafana.', 'Every vulnerability with its score. One of them is already being exploited.'],
 		schedule: ['Schedule with history', 'Open “Schedules”.', 'Every dot is a run: green worked, the red cross failed.'],
-		push: ['Push to your iPhone', 'Open the settings at the top right.', 'Open “Notifications”.', 'Three steps, then the messages arrive.']
+		push: ['Push to your phone', 'Open the settings at the top right.', 'Open “Notifications”.', 'This is what the messages look like. Click “Turn on”.', 'Three steps, then they arrive.']
 	},
 	free: 'You are free to explore.',
 	/* The button shows what you get */
@@ -49,7 +49,7 @@ window.TEXTS = {
 		luecken: ['Vulnerabilities in view', 'The expert view shows which vulnerabilities an OS update fixes and which are already being exploited.'],
 		speicher: ['Storage with forecast', 'You see when a storage will be full.'],
 		netzwerk: ['All IPs on one page', 'Duplicate ones stand out at once.'],
-		push: ['Messages on your iPhone', 'When a service goes down or a backup fails.']
+		push: ['Messages on your phone', 'When a service goes down or a backup fails.']
 	},
 	copy: { now: 'Copy', done: 'Copied', marked: 'Selected' }
 };

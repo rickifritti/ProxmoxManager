@@ -34,8 +34,12 @@ export default {
 	certificate: {
 		title: 'Get rid of the browser warning',
 		text: 'Optional, once per device. After that the connection counts as secure.',
-		mac: 'Double-click the file, open “ProxmoxManager CA” in Keychain Access and set “Trust” to “Always Trust”.',
-		iphone: 'Download it in Safari and install the profile in Settings. Then switch it on under General, About, Certificate Trust Settings.',
+		devices: {
+			Mac: 'Double-click the file, open “ProxmoxManager CA” in Keychain Access and set “Trust” to “Always Trust”.',
+			Windows: 'Double-click the file and choose “Install Certificate”. Pick the store “Trusted Root Certification Authorities”, not the automatic choice.',
+			iPhone: 'Download it in Safari and install the profile in Settings. Then switch it on under General, About, Certificate Trust Settings.',
+			Android: 'Download it, search the settings for “CA certificate”, choose “Install anyway” and open the file.'
+		},
 		load: 'Download certificate'
 	},
 	signedInAs: 'Signed in as',

@@ -1,15 +1,15 @@
 # Benachrichtigungen
 
-ProxmoxManager schickt dir eine Nachricht aufs iPhone, wenn dich etwas braucht, auch unterwegs. Das läuft über die kostenlose App [ntfy](https://ntfy.sh), ohne Konto. An deinem Router musst du nichts öffnen.
+ProxmoxManager schickt dir eine Nachricht aufs Handy, wenn dich etwas braucht, auch unterwegs. Das läuft über die kostenlose App [ntfy](https://ntfy.sh), ohne Konto. An deinem Router musst du nichts öffnen.
 
 <img src="bilder/anleitungen/de/benachrichtigungen.webp" width="640" alt="Seite Benachrichtigungen mit den drei Schritten zum Einrichten">
 
 ## Einrichten
 
 1. In ProxmoxManager „Einstellungen“ > „Benachrichtigungen“ öffnen, „Einschalten“.
-2. Auf dem iPhone die App [ntfy](https://apps.apple.com/app/ntfy/id1625396347) laden und Mitteilungen erlauben.
+2. Auf dem Handy die App ntfy laden und Mitteilungen erlauben: [App Store](https://apps.apple.com/app/ntfy/id1625396347), [Google Play](https://play.google.com/store/apps/details?id=io.heckel.ntfy) oder [F-Droid](https://f-droid.org/packages/io.heckel.ntfy/).
 3. In ProxmoxManager das Thema kopieren. In ntfy auf das Plus tippen und es einfügen.
-4. „Testnachricht senden“, am besten bei gesperrtem iPhone.
+4. „Testnachricht senden“, am besten bei gesperrtem Handy.
 
 Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte abonnieren einfach dasselbe Thema.
 
@@ -37,7 +37,7 @@ Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte ab
 - **„Antippen öffnet ProxmoxManager“** schickt dessen Adresse mit und geht nur im Heimnetz oder mit VPN. Voreingestellt ist es aus.
 - **Eigener ntfy-Server:** geht auch, aber nur ohne Anmeldung. Für das iPhone braucht er die Einstellung [`upstream-base-url`](https://docs.ntfy.sh/config/#ios-instant-notifications).
 
-## Kein Push?
+## Kein Push auf dem iPhone?
 
 Steht die Nachricht in der ntfy-App, aber das iPhone bleibt still, ist ProxmoxManager in Ordnung. Das ist ein [bekanntes Problem von ntfy auf dem iPhone](https://github.com/binwiederhier/ntfy/issues/2217). Der Reihe nach probieren:
 

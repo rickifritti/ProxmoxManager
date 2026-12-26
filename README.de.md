@@ -10,7 +10,7 @@
 
 ### [▶ Demo ausprobieren](https://rickifritti.github.io/ProxmoxManager/de/)
 
-[Einrichten](#einrichten) · [iPhone](#auf-dem-iphone) · [Anleitungen](#mehr-dazu) · [Versionen](https://github.com/rickifritti/ProxmoxManager/releases)
+[Einrichten](#einrichten) · [Handy](#auf-dem-handy) · [Anleitungen](#mehr-dazu) · [Versionen](https://github.com/rickifritti/ProxmoxManager/releases)
 
 <a href="https://rickifritti.github.io/ProxmoxManager/de/"><img src="docs/bilder/readme/de/update.webp" alt="Ein Update im Zeitraffer: zwei Container auswählen, Snapshot, Update, Funktionscheck, fertig"></a>
 
@@ -34,27 +34,27 @@ Die Sicherheitslücken siehst du, wenn du in den Einstellungen die [Profi-Ansich
   <a href="docs/updates.md#zeitpläne"><img src="docs/bilder/readme/de/kachel-zeitplaene.webp" width="404" alt="Zeitpläne: jeden Sonntag um 4 Uhr, mit Snapshot und automatischem Zurückrollen"></a>
   <a href="docs/ueberwachen.md#speicher"><img src="docs/bilder/readme/de/kachel-speicher.webp" width="404" alt="Speicher: pve-2 ist zu 88 Prozent belegt und in etwa 6 Wochen voll"></a>
   <a href="docs/ueberwachen.md#netzwerk"><img src="docs/bilder/readme/de/kachel-netzwerk.webp" width="404" alt="Netzwerk: Warnung vor einer doppelt vergebenen IP"></a>
-  <a href="docs/ueberwachen.md#ein-dienst-im-detail"><img src="docs/bilder/readme/de/kachel-dienste.webp" width="404" alt="Dienste: Zustand, Neu starten, Herunterfahren und Auslastung"></a>
+  <a href="docs/ueberwachen.md#ein-dienst-im-detail"><img src="docs/bilder/readme/de/kachel-dienste.webp" width="404" alt="Dienste: Immich und Jellyfin laufen, Paperless ist ausgefallen"></a>
 </p>
 
 **Und außerdem:**
 
-- **[Nachricht aufs iPhone](docs/benachrichtigungen.md)**, wenn ein Dienst ausfällt oder ein Backup fehlschlägt
+- **[Nachricht aufs Handy](docs/benachrichtigungen.md)**, wenn ein Dienst ausfällt oder ein Backup fehlschlägt
 - **[Aufgaben](docs/ueberwachen.md#aufgaben):** was Proxmox gerade tut und warum etwas fehlgeschlagen ist
 - **[Suche](docs/ueberwachen.md#suche)** mit Cmd+K oder Strg+K, auch für Aktionen: „jelly neu“ startet Jellyfin neu
 - **Logs, Snapshots und Verlauf** auf der Seite jedes Dienstes
-- **Helles und dunkles Design**
+- **Helles und dunkles Design**, das dunkle in vier Farben
 - **Deutsch und Englisch**, nach der Sprache deines Browsers oder in den Einstellungen gewählt
 
-## Auf dem iPhone
+## Auf dem Handy
 
-<img src="docs/bilder/readme/de/iphone.webp" alt="ProxmoxManager auf zwei iPhones: die Übersicht und die Seite von Jellyfin">
+<p><img src="docs/bilder/readme/de/iphone.webp" alt="ProxmoxManager auf zwei Handys: die Übersicht und die Seite von Jellyfin"></p>
 
-1. Die Adresse von ProxmoxManager in Safari öffnen.
-2. Auf **Teilen** tippen und **Zum Home-Bildschirm** wählen.
-3. Mit **Hinzufügen** bestätigen.
-
-Damit das iPhone dem Zertifikat vertraut, [richtest du es einmal ein](docs/installation.md#4-optional-geräte-einrichten). Nachrichten kommen über die kostenlose App ntfy, [so geht es](docs/benachrichtigungen.md#einrichten).
+1. Richte das [Zertifikat auf dem Handy ein](docs/installation.md#4-optional-geräte-einrichten), dann warnt der Browser nicht mehr.
+2. Leg ProxmoxManager auf den Startbildschirm:
+   - **iPhone:** in Safari auf **Teilen** tippen, dann auf **Zum Home-Bildschirm**.
+   - **Android:** in Chrome auf **⋮** tippen, dann auf **Installieren und Verknüpfung erstellen**. In älteren Versionen heißt es **Zum Startbildschirm hinzufügen**.
+3. Für Nachrichten lädst du die kostenlose App ntfy, [so geht es](docs/benachrichtigungen.md#einrichten).
 
 ## Einrichten
 
@@ -122,7 +122,7 @@ Bis v0.6.3 gibt es den Knopf noch nicht. Dann einmal `update` in der Konsole des
 |---|---|
 | [Überwachen](docs/ueberwachen.md) | Übersicht, Dienste, Backups, Aufgaben, Speicher, Netzwerk, Suche |
 | [Updates](docs/updates.md) | Apps, OS, Zeitpläne, Sichern und Zurückrollen |
-| [Benachrichtigungen](docs/benachrichtigungen.md) | Einrichten auf dem iPhone, Auswahl, Hilfe bei fehlendem Push |
+| [Benachrichtigungen](docs/benachrichtigungen.md) | Einrichten auf dem Handy, Auswahl, Hilfe bei fehlendem Push |
 | [Update Agent](docs/update-agent.md) | Einrichten, aktualisieren, Token, von Hand, Entfernen |
 | [Installation](docs/installation.md) | Zertifikat, Passwörter, API-Key, Fehlermeldungen, Entfernen |
 | [Entwicklung](docs/entwicklung.md) | Demo ohne Proxmox, Tests, Stand des Projekts |
@@ -144,3 +144,5 @@ Die Bilder zeigen die echte App mit erfundenen Daten aus der Demo.
 ## Lizenz
 
 [MIT](LICENSE)
+
+Die Logos der Apps gehören ihren Projekten und zeigen nur, um welche App es geht. Ihre Formen stammen von [Simple Icons](https://simpleicons.org). Die Logos von [Forgejo](https://codeberg.org/forgejo/meta/src/branch/readme/branding/README.md#logo), gemacht von Caesar Schinas, und [Jellyfin](https://github.com/jellyfin/jellyfin-ux) stehen unter [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.de).

@@ -65,12 +65,16 @@ Die IP steht auch in der Konsole des Containers, sobald du dich dort anmeldest. 
 
 ## 4. Optional: Geräte einrichten
 
-Auf Mac und iPhone wird nichts installiert. Der Container erstellt beim ersten Start sein eigenes Zertifikat. Bis ein Gerät es kennt, warnt der Browser.
+Auf deinen Geräten wird kein Programm installiert. Der Container erstellt beim ersten Start sein eigenes Zertifikat. Bis ein Gerät es kennt, warnt der Browser.
 
 In der App unter „Einstellungen“ > „Warnung im Browser loswerden“ auf „Zertifikat laden“ tippen, dann:
 
 - **Mac:** Datei doppelklicken, in der Schlüsselbundverwaltung „ProxmoxManager CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.
-- **iPhone:** In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein > Info > Zertifikatsvertrauenseinstellungen einschalten. In Safari „Teilen“ und „Zum Home-Bildschirm“ wählen.
+- **Windows:** Datei doppelklicken und „Zertifikat installieren“ wählen. Im Assistenten „Alle Zertifikate in folgendem Speicher speichern“ > „Durchsuchen“ > „Vertrauenswürdige Stammzertifizierungsstellen“. Danach den Browser neu öffnen.
+- **iPhone:** In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein > Info > Zertifikatsvertrauenseinstellungen einschalten.
+- **Android:** Laden, dann in den Einstellungen nach „CA-Zertifikat“ suchen, „Trotzdem installieren“ wählen und die Datei öffnen. Beim Pixel liegt es unter „Sicherheit & Datenschutz“ > „Weitere Sicherheitseinstellungen“ > „Verschlüsselung & Anmeldedaten“ > „Ein Zertifikat installieren“, andere Hersteller nennen es anders.
+
+Danach kannst du ProxmoxManager [wie eine App auf den Startbildschirm legen](../README.de.md#auf-dem-handy).
 
 Die CA gilt nur für private IP-Adressen, nie für Seiten im Internet. Ihr Schlüssel bleibt im Container. Ändert sich die IP, erstellt der Container beim nächsten Start ein neues Zertifikat, die Geräte musst du nicht neu einrichten. Vor dem Ablauf erneuert er es selbst.
 

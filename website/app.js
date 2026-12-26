@@ -26,6 +26,7 @@
 		[/^gewaehlt-1$/, 'immich', 'gewaehlt'],
 		[/^gewaehlt$/, 'immich', 'gewaehlt-1'],
 		[/^gewaehlt$/, 'updateNow', 'lauf-1'],
+		[/^push$/, 'turnOn', 'push-an'],
 		[/^os$/, 'holes', 'luecken'],
 		[/^luecken$/, 'holes', 'os'],
 		[/^einstellungen$/, 'light', () => (setTheme('hell'), 'einstellungen')],
@@ -37,7 +38,7 @@
 		start: [['start', 'startPaperless'], ['gestartet']],
 		holes: [['updates', 'os'], ['os', 'holes'], ['luecken']],
 		schedule: [['start', 'schedules'], ['zeitplaene']],
-		push: [['start', 'settings'], ['einstellungen', 'notifications'], ['push']]
+		push: [['start', 'settings'], ['einstellungen', 'notifications'], ['push', 'turnOn'], ['push-an']]
 	}).map(([name, steps]) => {
 		const [title, ...hints] = TEXTS.tasks[name];
 		return [title, steps.map(([at, key], i) => [at, key, hints[i]])];
@@ -52,6 +53,7 @@
 		if (id === 'suche') return address(before);
 		if (/^(lauf|gewaehlt|fertig)/.test(id)) return '/updates';
 		if (id === 'luecken') return '/updates?art=os';
+		if (id === 'push-an') return address('push');
 		if (id === 'dienst-201') return '/dienst/201';
 		return Object.keys(paths).find((path) => path !== '/' && paths[path] === id) ?? '';
 	};

@@ -1,8 +1,8 @@
 import type { IconName } from './icon-names.ts';
 
 /**
- * Apps with a logo in assets/logos.svg, and the colour of each. The shapes are from simpleicons.org (CC0),
- * the logos themselves belong to their projects. Black ones follow the colour of the text.
+ * Apps with a logo in assets/logos.svg, and the colour of each. Black ones follow the colour of the text.
+ * The logos belong to their projects, who made them stands in the file.
  */
 export const logoColors = {
 	proxmoxmanager: 'var(--accent)',

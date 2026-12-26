@@ -5,7 +5,7 @@ window.TEXTS = {
 		start: 'Übersicht mit vier Problemen', gestartet: 'Übersicht, Paperless startet', suche: 'Suche mit dem Treffer „Jellyfin neu starten“',
 		'dienst-103': 'Seite von Vaultwarden', 'dienst-104': 'Seite von Jellyfin', 'dienst-201': 'Seite von Paperless', 'dienst-202': 'Seite von Immich',
 		backups: 'Backups aller Dienste', aufgaben: 'Aufgaben', speicher: 'Speicher mit Prognose', netzwerk: 'Netzwerk mit allen IPs',
-		einstellungen: 'Einstellungen', helfer: 'Update Agent', push: 'Benachrichtigungen einrichten', zeitplaene: 'Zeitplan mit Verlauf',
+		einstellungen: 'Einstellungen', helfer: 'Update Agent', push: 'Beispiele für Nachrichten auf dem Handy', 'push-an': 'Benachrichtigungen einrichten', zeitplaene: 'Zeitplan mit Verlauf',
 		os: 'OS-Updates', luecken: 'OS-Updates mit den Sicherheitslücken von Grafana', updates: 'Updates für fünf Apps',
 		'gewaehlt-1': 'Mealie ist angehakt', gewaehlt: 'Mealie und Immich sind angehakt', lauf: 'Das Update läuft', fertig: 'Zwei Apps sind aktualisiert'
 	},
@@ -15,7 +15,7 @@ window.TEXTS = {
 		start: ['Dienst starten', 'Paperless ist ausgefallen. Klick auf „Starten“.', 'Paperless startet, ein Problem weniger.'],
 		holes: ['Sicherheitslücken ansehen', 'Öffne den Reiter „OS“.', 'Klapp bei Grafana die Lücken auf.', 'Jede Lücke mit Score. Eine davon wird schon ausgenutzt.'],
 		schedule: ['Zeitplan mit Verlauf', 'Öffne „Zeitpläne“.', 'Jeder Punkt ist ein Lauf: Grün hat geklappt, das rote Kreuz ist fehlgeschlagen.'],
-		push: ['Push aufs iPhone', 'Öffne oben rechts die Einstellungen.', 'Öffne „Benachrichtigungen“.', 'Drei Schritte, dann kommen die Nachrichten an.']
+		push: ['Push aufs Handy', 'Öffne oben rechts die Einstellungen.', 'Öffne „Benachrichtigungen“.', 'So sehen die Nachrichten aus. Klick auf „Einschalten“.', 'Drei Schritte, dann kommen sie an.']
 	},
 	free: 'Du bist frei unterwegs.',
 	/* The button shows what you get */
@@ -36,9 +36,9 @@ window.TEXTS = {
 	/* How it works together: button, text, state of the service that it is about */
 	cases: {
 		look: ['Nachsehen', 'Du öffnest die Adresse im Browser. ProxmoxManager fragt einen Host, und der kennt den ganzen Cluster. Ist er nicht erreichbar, ist der nächste dran.', ''],
-		start: ['Starten', 'Du startest Grafana auf dem Smartphone. ProxmoxManager gibt das an die Proxmox-API weiter, und die startet den Container.', 'startet'],
+		start: ['Starten', 'Du startest Grafana auf dem Handy. ProxmoxManager gibt das an die Proxmox-API weiter, und die startet den Container.', 'startet'],
 		update: ['Aktualisieren', 'Das macht der Update Agent auf dem Host, auf dem der Container liegt. Er sichert Immich zuerst, dann läuft das Update im Container.', 'Update'],
-		push: ['Nachricht', 'Jellyfin fällt aus. ProxmoxManager erfährt das von der Proxmox-API und meldet es über ntfy auf dein Smartphone, auch unterwegs. Am Router musst du nichts öffnen.', 'aus'],
+		push: ['Nachricht', 'Jellyfin fällt aus. ProxmoxManager erfährt das von der Proxmox-API und meldet es über ntfy auf dein Handy, auch unterwegs. Am Router musst du nichts öffnen.', 'aus'],
 		versions: ['Neue Versionen', 'Danach schaut ProxmoxManager bei GitHub und einigen Paketquellen. Schaltest du die Profi-Ansicht ein, fragt er OSV.dev nach Sicherheitslücken.', '']
 	},
 	running: 'läuft',
@@ -49,7 +49,7 @@ window.TEXTS = {
 		luecken: ['Sicherheitslücken im Blick', 'Die Profi-Ansicht zeigt, welche Lücken ein OS-Update schließt und welche schon ausgenutzt werden.'],
 		speicher: ['Speicher mit Prognose', 'Du siehst, wann ein Speicher voll sein wird.'],
 		netzwerk: ['Alle IPs auf einer Seite', 'Doppelt vergebene fallen sofort auf.'],
-		push: ['Nachricht aufs iPhone', 'Wenn ein Dienst ausfällt oder ein Backup fehlschlägt.']
+		push: ['Nachricht aufs Handy', 'Wenn ein Dienst ausfällt oder ein Backup fehlschlägt.']
 	},
 	copy: { now: 'Kopieren', done: 'Kopiert', marked: 'Markiert' }
 };

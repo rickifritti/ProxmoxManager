@@ -45,8 +45,9 @@
 
 <svelte:window onpointerdown={closeOutside} onfocusin={closeOutside} onkeydown={keys} />
 
-<article class="card relative p-4 transition-colors hover:border-soft/50 {open ? 'z-10' : ''}">
-	<div class="flex items-center gap-3">
+<article class="card relative flex flex-col p-4 transition-colors hover:border-soft/50 {open ? 'z-10' : ''}">
+	<!-- Fills the card, so everything stays in the middle when a neighbor in the row is taller -->
+	<div class="flex flex-1 items-center gap-3">
 		<div class="mark-tile size-12 {down ? 'down' : ''}"><ServiceMark icon={service.icon} logo={service.logo} size={24} {down} /></div>
 		<div class="min-w-0 flex-1">
 			<h3 class="truncate font-semibold">

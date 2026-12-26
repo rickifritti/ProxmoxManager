@@ -32,8 +32,12 @@ export default {
 	certificate: {
 		title: 'Warnung im Browser loswerden',
 		text: 'Freiwillig und einmal pro Gerät. Danach gilt die Verbindung als sicher.',
-		mac: 'Datei doppelklicken, in der Schlüsselbundverwaltung „ProxmoxManager CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.',
-		iphone: 'In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein, Info, Zertifikatsvertrauenseinstellungen einschalten.',
+		devices: {
+			Mac: 'Datei doppelklicken, in der Schlüsselbundverwaltung „ProxmoxManager CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.',
+			Windows: 'Datei doppelklicken und „Zertifikat installieren“ wählen. Als Speicher „Vertrauenswürdige Stammzertifizierungsstellen“ nehmen, nicht die automatische Auswahl.',
+			iPhone: 'In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein, Info, Zertifikatsvertrauenseinstellungen einschalten.',
+			Android: 'Laden, dann in den Einstellungen nach „CA-Zertifikat“ suchen, „Trotzdem installieren“ wählen und die Datei öffnen.'
+		},
 		load: 'Zertifikat laden'
 	},
 	signedInAs: 'Angemeldet als',

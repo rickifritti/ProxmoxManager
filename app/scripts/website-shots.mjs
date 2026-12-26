@@ -3,6 +3,7 @@
 // Takes the pictures for the website (folder "website") from the demo, together with the places that can be clicked.
 // For every language of the app that has a page there, or only for the ones given.
 // Only on a Mac (sips writes the AVIF files): npm run build && node scripts/website-shots.mjs [en]
+// All scripts for pictures ask for less motion, so that no ring is caught while it fills.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -28,13 +29,14 @@ const keysOf = (text) => [
 	['search', text.menu.search.button], ['updates', text.menu.updates], ['schedules', text.menu.schedules], ['settings', text.menu.settings], ['close', text.general.close],
 	['start', text.services.power.start.label], ['startPaperless', text.services.power.start.of('Paperless')], ['rebootJellyfin', text.services.power.reboot.of('Jellyfin'), true],
 	['mealie', 'Mealie 203', true], ['immich', 'Immich 202', true], ['updateNow', text.updates.start], ['os', 'OS · ', true], ['holes', text.security.details('Grafana')],
-	['light', text.settings.themes.light], ['dark', text.settings.themes.dark], ['notifications', text.settings.notifications.title, true]
+	['light', text.settings.themes.light], ['dark', text.settings.themes.dark], ['notifications', text.settings.notifications.title, true],
+	['turnOn', text.notify.on]
 ];
 /** The parts of a screen that the website shows on their own: [screen, what it is, how much of its width on the Mac] */
 const cards = [
 	['zeitplaene', () => [document.querySelector('main .card')]],
 	['speicher', () => [document.querySelector('main .card'), [...document.querySelectorAll('main h3, main h2')].find((title) => title.textContent.trim() === 'pve-1')?.closest('.card')]],
-	['netzwerk', () => [document.querySelector('main .card'), document.querySelector('main section.card')]],
+	['netzwerk', () => [...document.querySelectorAll('main section.card')].slice(0, 2)],
 	['luecken', () => [document.querySelector('input[name=vmid][value="105"]')?.closest('li')], 0.68]
 ];
 
@@ -80,7 +82,7 @@ async function take(language, { name, options }, port) {
 			if (await fetch(`${base}/login`).then(() => true, () => false)) break;
 			await new Promise((done) => setTimeout(done, 200));
 		}
-		const context = await browser.newContext({ locale: languages[language].locale, timezoneId: 'Europe/Berlin', ...options });
+		const context = await browser.newContext({ locale: languages[language].locale, timezoneId: 'Europe/Berlin', reducedMotion: 'reduce', ...options });
 		const page = await context.newPage();
 		page.setDefaultTimeout(10_000);
 		await page.goto(`${base}/login`, { waitUntil: 'networkidle' });
@@ -139,15 +141,21 @@ async function take(language, { name, options }, port) {
 		await open('speicher', '/speicher');
 		await open('netzwerk', '/netzwerk');
 		await go('/einstellungen');
-		// Otherwise the menu covers the notifications on the phone
-		await below(page.locator('#look'), 'h2');
+		// From the colours to the notifications, both can be clicked on the website
+		await below(page.locator('input[name=theme]').first(), 'fieldset');
 		await shot('einstellungen');
 		await open('helfer', '/einstellungen/update-agent');
 		await go('/einstellungen/benachrichtigungen');
-		await page.getByRole('button', { name: text.notify.on }).click();
+		const turnOn = page.getByRole('button', { name: text.notify.on });
+		// On the phone, the example messages come below the button
+		await below(turnOn, 'button');
+		await shot('push');
+		await turnOn.click();
+		await page.getByRole('link', { name: 'App Store' }).waitFor();
 		await page.waitForTimeout(500);
 		await hideDemo();
-		await shot('push');
+		await page.evaluate(() => scrollTo(0, 0));
+		await shot('push-an');
 
 		await open('zeitplaene', '/zeitplaene');
 

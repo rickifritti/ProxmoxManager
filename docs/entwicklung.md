@@ -145,6 +145,26 @@ Sie liegen in `docs/bilder/anleitungen/`, bisher nur auf Deutsch. So nimmst du s
 npm run build && npm install --no-save sharp && node scripts/guide-shots.mjs de
 ```
 
+## Logos der Apps und App-Symbol
+
+Bekannte Apps zeigen ihr Logo, alle anderen ein Zeichen. Wählst du beim Dienst selbst ein Zeichen, gilt das.
+
+| Was | Wo |
+|---|---|
+| Welcher Name zu welcher App gehört | `app/src/lib/server/services/known-apps.ts` |
+| Farben der Logos und Zeichen | `app/src/lib/service-marks.ts` |
+| Formen der Logos, die schreibt ein Skript | `app/src/lib/assets/logos.svg` |
+
+So kommt ein Logo dazu:
+
+1. In `app/scripts/make-logos.mjs` bei `wanted` den Namen eintragen, den [Simple Icons](https://simpleicons.org) benutzt.
+2. In einem leeren Ordner `npm pack simple-icons` ausführen und das Paket entpacken. Dann in `app/` das Skript mit diesem Ordner starten: `node scripts/make-logos.mjs <Ordner>`.
+3. Die ausgegebene Farbe in `service-marks.ts` eintragen und die App in `known-apps.ts`, überall mit demselben Namen.
+
+Hat ein Logo eine eigene Lizenz, bricht das Skript ab, bis unter `makers` steht, von wem es ist. Das gehört dann auch in den Abschnitt „Lizenz“ beider README.
+
+Vom App-Symbol gibt es zwei Fassungen: `docs/bilder/readme/icon.svg` mit Ring ist die Vorlage für die PNG-Dateien in `app/static/`. `app/static/icon.svg` ohne Ring ist für den kleinen Tab im Browser. In `website/` liegen Kopien.
+
 ## Stand und nächste Schritte
 
 Stand vom 26.12.2026 (v1.1.0). Die Tabelle gilt für v1.0.0, was in v1.1.0 am echten Proxmox noch zu prüfen ist, steht unter [Englisch](#englisch-seit-v110). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
@@ -174,6 +194,21 @@ Stand vom 26.12.2026 (v1.1.0). Die Tabelle gilt für v1.0.0, was in v1.1.0 am ec
 | Zuverlässiger Push über längere Zeit | Bisher ja, mehrere Meldungen angekommen (Stand 23.12.2026) |
 
 Eine Konsole für Container ist bewusst nicht eingebaut.
+
+### Neues Design (noch nicht veröffentlicht)
+
+Fertig auf dem Branch `design-ideen`, gedacht für die nächste Version:
+
+- Logos der Apps, Dienst und Host als eine Karte, Netzwerk und Anmeldung im selben Stil
+- Farben mit kleiner Vorschau, neu sind Blau und Violett
+- Vorschau der Nachrichten aufs Handy, Hilfe auch für Android und Windows
+- Neues App-Symbol, der Ring füllt sich beim Öffnen
+- Neue Bilder für Website, README und Anleitungen
+
+Offen:
+
+- Eintrag in `CHANGELOG.md`, dann das Release. Die Website zeigt schon das neue Design, sie soll deshalb erst zusammen mit der Version online gehen.
+- An echten Geräten prüfen: Android mit Zertifikat, Startbildschirm und ntfy, Windows mit Zertifikat. In Firefox ist das neue Design nicht getestet.
 
 ### Englisch (seit v1.1.0)
 

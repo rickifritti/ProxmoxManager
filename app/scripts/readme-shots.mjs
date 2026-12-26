@@ -30,9 +30,9 @@ const words = {
 		zeitplaene: ['Zeitpläne', 'Updates laufen von selbst.'],
 		speicher: ['Speicher', 'Warnt, bevor eine Platte vollläuft.'],
 		netzwerk: ['Netzwerk', 'Doppelte IPs fallen sofort auf.'],
-		dienste: ['Dienste', 'Starten, stoppen und Auslastung sehen.'],
+		dienste: ['Dienste', 'Sehen, was läuft, und mit einem Klick öffnen.'],
 		cve: ['Welche Lücken<br>ein Update schließt', 'Jede CVE mit Score. Markiert, wenn<br>Angreifer sie schon ausnutzen.'],
-		iphone: ['Auf dem iPhone<br>wie eine echte App', 'Einmal zum Home-Bildschirm<br>hinzufügen. Kein App Store.']
+		iphone: ['Auf dem Handy<br>wie eine echte App', 'Für iPhone und Android.<br>Kein App Store nötig.']
 	},
 	en: {
 		uebersicht: ['Overview', 'What needs you is at the top.'],
@@ -40,9 +40,9 @@ const words = {
 		zeitplaene: ['Schedules', 'Updates run by themselves.'],
 		speicher: ['Storage', 'Warns before a disk fills up.'],
 		netzwerk: ['Network', 'Duplicate IPs stand out at once.'],
-		dienste: ['Services', 'Start, stop and see the load.'],
+		dienste: ['Services', 'See what is running, open it with one click.'],
 		cve: ['See which CVEs<br>an update fixes', 'Every CVE with its score. Marked if<br>attackers already exploit it.'],
-		iphone: ['On your iPhone<br>like a real app', 'Add it to the Home Screen once.<br>No App Store.']
+		iphone: ['On your phone<br>like a real app', 'For iPhone and Android.<br>No app store needed.']
 	}
 };
 /** Name, app cards on it, colours of the background from top to bottom, colours of the racks far and near */
@@ -52,7 +52,7 @@ const tiles = [
 	['zeitplaene', ['zeitplaene'], '#0f1a2e,#223f69', '#1f375a', '#111f36'],
 	['speicher', ['speicher'], '#251a0b,#553c16', '#483314', '#2a1d0b'],
 	['netzwerk', ['netzwerk-1', 'netzwerk-2'], '#0c2024,#1c484f', '#1b3f45', '#0e2529'],
-	['dienste', ['dienst'], '#1a152c,#3b3063', '#322955', '#1c1733']
+	['dienste', ['dienst-1', 'dienst-2', 'dienst-3', 'dienst-4'], '#1a152c,#3b3063', '#322955', '#1c1733']
 ];
 
 /** Runs the demo, signs in and gives the work a way to open more windows. */
@@ -95,10 +95,10 @@ async function noBanner(page, text) {
 	await later.waitFor({ state: 'hidden' });
 }
 
-/** Single cards of the app, and two whole screens for the iPhones */
+/** Single cards of the app, and two whole screens for the phones */
 const takeCards = (browser, language, port, file) =>
 	withDemo(browser, language, port, async ({ text, signIn, open }) => {
-		const { context } = await signIn({ viewport: { width: 390, height: 1600 }, ...phone });
+		const { context } = await signIn({ viewport: { width: 390, height: 1600 }, reducedMotion: 'reduce', ...phone });
 		const show = async (path, width, height, css) => {
 			const page = await context.newPage();
 			page.setDefaultTimeout(10_000);
@@ -106,7 +106,11 @@ const takeCards = (browser, language, port, file) =>
 			await open(page, path, css);
 			return page;
 		};
-		const card = async (name, path, selector, index = 0, width = 390) => (await show(path, width, 1600, hideBars)).locator(selector).nth(index).screenshot({ path: file(name) });
+		const card = async (name, path, selector, index = 0) => (await show(path, 390, 1600, hideBars)).locator(selector).nth(index).screenshot({ path: file(name) });
+		const services = async () => {
+			const found = (await show('/', 480, 1600, hideBars)).locator('main article.card');
+			for (const index of [0, 1, 2, 3]) await found.nth(index).screenshot({ path: file(`dienst-${index + 1}`) });
+		};
 		const screen = async (name, path) => (await show(path, 390, 780, hideDemo)).screenshot({ path: file(name) });
 		const vulnerabilities = async () => {
 			const page = await show('/updates?art=os', 700, 2200, hideBars);
@@ -121,8 +125,8 @@ const takeCards = (browser, language, port, file) =>
 			card('zeitplaene', '/zeitplaene', 'main .card'),
 			card('speicher', '/speicher', 'main .card'),
 			card('netzwerk-1', '/netzwerk', 'main .card'),
-			card('netzwerk-2', '/netzwerk', 'main section.card'),
-			card('dienst', '/dienst/104', 'main section.card', 0, 480),
+			card('netzwerk-2', '/netzwerk', 'main section.card', 1),
+			services(),
 			screen('iphone-start', '/'),
 			screen('iphone-dienst', '/dienst/104'),
 			vulnerabilities()
@@ -132,8 +136,9 @@ const takeCards = (browser, language, port, file) =>
 /** An update from the first click to the result, as an animated picture */
 async function film(browser, language, port, file, target) {
 	const shots = [];
+	const viewport = { width: 1100, height: 830 };
 	await withDemo(browser, language, port, async ({ text, signIn, open }) => {
-		const { page } = await signIn({ viewport: { width: 1024, height: 760 }, deviceScaleFactor: 1.5 });
+		const { page } = await signIn({ viewport, deviceScaleFactor: 1.5 });
 		// Nothing in the way of an update
 		await Promise.all([page.waitForResponse((response) => response.url().endsWith('/demo')), page.locator('#scenario').selectOption('healthy')]);
 		await page.waitForTimeout(800);
@@ -156,10 +161,12 @@ async function film(browser, language, port, file, target) {
 			await page.screenshot({ path });
 			shots.push({ path, time, kind });
 		};
-		const moveTo = async (locator) => {
+		const middleOf = async (locator) => {
 			const box = await locator.boundingBox();
+			return [box.x + box.width * 0.55, box.y + box.height * 0.6];
+		};
+		const moveTo = async (to) => {
 			const from = at;
-			const to = [box.x + box.width * 0.55, box.y + box.height * 0.6];
 			for (let i = 1; i <= 8; i++) {
 				const eased = 0.5 - Math.cos((Math.PI * i) / 8) / 2;
 				at = [from[0] + (to[0] - from[0]) * eased, from[1] + (to[1] - from[1]) * eased];
@@ -170,23 +177,25 @@ async function film(browser, language, port, file, target) {
 		await open(page, '/', hideDemo);
 		await shot('hold');
 		const link = page.getByRole('link', { name: text.menu.updates, exact: true }).first();
-		await moveTo(link);
+		await moveTo(await middleOf(link));
 		await link.click();
 		await page.getByRole('heading', { name: text.updates.title, level: 1 }).waitFor();
-		await page.waitForTimeout(400);
+		await page.waitForTimeout(900);
 		await shot('hold');
 		for (const vmid of [201, 203]) {
 			const box = page.locator(`input[name=vmid][value="${vmid}"]`);
-			await moveTo(box);
+			await moveTo(await middleOf(box));
 			await box.check();
 			await page.waitForTimeout(350);
 			await shot('hold');
 		}
 		const start = page.getByRole('button', { name: text.updates.start });
-		await moveTo(start);
+		await moveTo(await middleOf(start));
 		await start.click();
 		const running = page.getByRole('region', { name: text.updates.run.active });
 		await running.waitFor();
+		// Out of the way of the result
+		await moveTo([620, 700]);
 		const end = Date.now() + 45_000;
 		while ((await running.isVisible()) && Date.now() < end) {
 			await shot('run');
@@ -206,7 +215,8 @@ async function film(browser, language, port, file, target) {
 		frames.push({ path: shot.path, delay: Math.round(waited) });
 		waited = 0;
 	});
-	const [width, height] = [1360, Math.round((1360 * 760) / 1024)];
+	const width = 1360;
+	const height = Math.round((width * viewport.height) / viewport.width);
 	const input = Buffer.from(`<svg width="${width}" height="${height}"><rect width="${width}" height="${height}" rx="26" fill="#fff"/></svg>`);
 	const pictures = await Promise.all(frames.map(({ path }) => sharp(path).resize(width, height).composite([{ input, blend: 'dest-in' }]).png({ compressionLevel: 1 }).toBuffer()));
 	await sharp(pictures, { join: { animated: true } }).webp({ quality: 80, alphaQuality: 90, loop: 0, delay: frames.map(({ delay }) => delay), effort: 4 }).toFile(target);

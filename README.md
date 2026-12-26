@@ -10,7 +10,7 @@
 
 ### [▶ Try the demo](https://rickifritti.github.io/ProxmoxManager/)
 
-[Set up](#set-up) · [iPhone](#on-your-iphone) · [Guides](#read-more) · [Releases](https://github.com/rickifritti/ProxmoxManager/releases)
+[Set up](#set-up) · [Phone](#on-your-phone) · [Guides](#read-more) · [Releases](https://github.com/rickifritti/ProxmoxManager/releases)
 
 <a href="https://rickifritti.github.io/ProxmoxManager/"><img src="docs/bilder/readme/en/update.webp" alt="An update in fast motion: select two containers, snapshot, update, health check, done"></a>
 
@@ -34,27 +34,27 @@ To see the vulnerabilities, turn on the [expert view](docs/updates.md#profi-ansi
   <a href="docs/updates.md#zeitpläne"><img src="docs/bilder/readme/en/kachel-zeitplaene.webp" width="404" alt="Schedules: every Sunday at 4 am, with snapshot and automatic rollback"></a>
   <a href="docs/ueberwachen.md#speicher"><img src="docs/bilder/readme/en/kachel-speicher.webp" width="404" alt="Storage: pve-2 is 88 percent full and will run out in about 6 weeks"></a>
   <a href="docs/ueberwachen.md#netzwerk"><img src="docs/bilder/readme/en/kachel-netzwerk.webp" width="404" alt="Network: warning about an IP that is used more than once"></a>
-  <a href="docs/ueberwachen.md#ein-dienst-im-detail"><img src="docs/bilder/readme/en/kachel-dienste.webp" width="404" alt="Services: status, restart, shut down and load"></a>
+  <a href="docs/ueberwachen.md#ein-dienst-im-detail"><img src="docs/bilder/readme/en/kachel-dienste.webp" width="404" alt="Services: Immich and Jellyfin are running, Paperless is down"></a>
 </p>
 
 **And also:**
 
-- **[Messages on your iPhone](docs/benachrichtigungen.md)** when a service goes down or a backup fails
+- **[Messages on your phone](docs/benachrichtigungen.md)** when a service goes down or a backup fails
 - **[Tasks](docs/ueberwachen.md#aufgaben):** what Proxmox is doing right now and why something failed
 - **[Search](docs/ueberwachen.md#suche)** with Cmd+K or Ctrl+K, for actions too: “restart jelly” restarts Jellyfin
 - **Logs, snapshots and history** on the page of every service
-- **Light and dark design**
+- **Light and dark design**, the dark one in four colors
 - **English and German**, chosen by your browser or in the settings
 
-## On your iPhone
+## On your phone
 
-<img src="docs/bilder/readme/en/iphone.webp" alt="ProxmoxManager on two iPhones: the overview and the page of Jellyfin">
+<p><img src="docs/bilder/readme/en/iphone.webp" alt="ProxmoxManager on two phones: the overview and the page of Jellyfin"></p>
 
-1. Open the address of ProxmoxManager in Safari.
-2. Tap **Share** and choose **Add to Home Screen**.
-3. Confirm with **Add**.
-
-To make the iPhone trust the certificate, follow “Settings” > “Get rid of the browser warning” in ProxmoxManager once. Messages arrive through the free app ntfy. You set it up under “Settings” > “Notifications”.
+1. Make your phone trust the certificate, then the browser no longer warns you. You find the steps in ProxmoxManager under “Settings” > “Get rid of the browser warning”.
+2. Put ProxmoxManager on your home screen:
+   - **iPhone:** in Safari, tap **Share**, then **Add to Home Screen**.
+   - **Android:** in Chrome, tap **⋮**, then **Install and create shortcut**. Older versions call it **Add to Home screen**.
+3. For messages, get the free app ntfy. You find the steps under “Settings” > “Notifications”.
 
 ## Set up
 
@@ -122,7 +122,7 @@ The guides are only in German so far. The app itself speaks English.
 |---|---|
 | [Monitoring](docs/ueberwachen.md) | Overview, services, backups, tasks, storage, network, search |
 | [Updates](docs/updates.md) | Apps, OS, schedules, backing up and rolling back |
-| [Notifications](docs/benachrichtigungen.md) | Setup on the iPhone, what to choose, help if no push arrives |
+| [Notifications](docs/benachrichtigungen.md) | Setup on the phone, what to choose, help if no push arrives |
 | [Update Agent](docs/update-agent.md) | Set up, update, token, by hand, remove |
 | [Installation](docs/installation.md) | Certificate, passwords, API key, error messages, remove |
 | [Development](docs/entwicklung.md) | Demo without Proxmox, tests, state of the project |
@@ -144,3 +144,5 @@ The pictures show the real app with made-up data from the demo.
 ## License
 
 [MIT](LICENSE)
+
+The logos of the apps belong to their projects and only show which app a service is. Their shapes come from [Simple Icons](https://simpleicons.org). The logos of [Forgejo](https://codeberg.org/forgejo/meta/src/branch/readme/branding/README.md#logo), made by Caesar Schinas, and [Jellyfin](https://github.com/jellyfin/jellyfin-ux) are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).

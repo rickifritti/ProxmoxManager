@@ -74,11 +74,11 @@ Die IP von VMs kann ProxmoxManager nicht sehen.
 
 Mit Cmd+K oder Strg+K, auch für Aktionen: „jelly neu“ startet Jellyfin neu.
 
-## Auf dem iPhone
+## Auf dem Handy
 
 <p>
-  <img src="bilder/anleitungen/de/iphone-uebersicht.webp" width="280" alt="Übersicht auf dem iPhone">
-  <img src="bilder/anleitungen/de/iphone-dienst.webp" width="280" alt="Seite eines Dienstes auf dem iPhone">
+  <img src="bilder/anleitungen/de/iphone-uebersicht.webp" width="280" alt="Übersicht auf dem Handy">
+  <img src="bilder/anleitungen/de/iphone-dienst.webp" width="280" alt="Seite eines Dienstes auf dem Handy">
 </p>
 
-In Safari „Teilen“ > „Zum Home-Bildschirm“ wählen, dann öffnet sich ProxmoxManager wie eine App.
+Leg ProxmoxManager [auf den Startbildschirm](../README.de.md#auf-dem-handy), dann öffnet er sich wie eine App.

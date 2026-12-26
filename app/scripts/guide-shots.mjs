@@ -17,8 +17,8 @@ const app = fileURLToPath(new URL('..', import.meta.url));
 const target = join(app, '../docs/bilder/anleitungen');
 const temp = mkdtempSync(join(tmpdir(), 'guide-shots-'));
 const hideDemo = 'form:has(#scenario) { display: none !important }';
-const mac = { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1.5, colorScheme: 'dark' };
-const phone = { viewport: { width: 390, height: 774 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices['iPhone 15'].userAgent, colorScheme: 'dark' };
+const mac = { viewport: { width: 1280, height: 860 }, deviceScaleFactor: 1.5, colorScheme: 'dark', reducedMotion: 'reduce' };
+const phone = { viewport: { width: 390, height: 774 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: devices['iPhone 15'].userAgent, colorScheme: 'dark', reducedMotion: 'reduce' };
 
 /** Runs a demo with one scenario and takes pictures: [name, address, window, what to do before, what to show] */
 async function take(browser, language, port, scenario, shots) {
