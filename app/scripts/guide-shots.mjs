@@ -92,6 +92,8 @@ const problems = [
 	['os-updates', '/updates?art=os', { ...mac, viewport: { width: 1280, height: 980 } }, selectAll],
 	['profi-ansicht', '/updates?art=os', { ...mac, viewport: { width: 1280, height: 980 }, expert: true }, (page, text) => page.getByLabel(text.security.details('Grafana')).click()],
 	['hosts', '/updates?art=os', { ...mac, viewport: { width: 1280, height: 2400 } }, undefined, (page, text) => page.locator('section').filter({ has: page.getByRole('heading', { name: text.updates.hosts.title }) }).last()],
+	['eigener-container', '/updates?art=os', { ...mac, viewport: { width: 1280, height: 2400 } }, (page) => page.locator('section[aria-labelledby=own] summary').click(), (page) => page.locator('section[aria-labelledby=own]')],
+	['konto', '/konto', { ...mac, viewport: { width: 1280, height: 940 } }],
 	// The last run that did not go well: it shows what schedules do then
 	['zeitplaene', '/zeitplaene', mac, (page, text) => page.getByRole('region', { name: text.schedules.history.title }).getByRole('button').nth(-3).click()],
 	['benachrichtigungen', '/einstellungen/benachrichtigungen', { ...mac, viewport: { width: 880, height: 944 } }, async (page, text) => {

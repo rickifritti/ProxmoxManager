@@ -5,7 +5,7 @@ window.TEXTS = {
 		start: 'Overview with four problems', gestartet: 'Overview, Paperless is starting', suche: 'Search with the result “Restart Jellyfin”',
 		'dienst-103': 'Page of Vaultwarden', 'dienst-104': 'Page of Jellyfin', 'dienst-201': 'Page of Paperless', 'dienst-202': 'Page of Immich',
 		backups: 'Backups of all services', aufgaben: 'Tasks', speicher: 'Storage with forecast', netzwerk: 'Network with all IPs',
-		einstellungen: 'Settings', helfer: 'Update Agent', push: 'Examples of messages on the phone', 'push-an': 'Setting up notifications', zeitplaene: 'Schedule with history',
+		einstellungen: 'Settings', konto: 'Account with two-factor sign-in and devices', helfer: 'Update Agent', push: 'Examples of messages on the phone', 'push-an': 'Setting up notifications', zeitplaene: 'Schedule with history',
 		os: 'OS updates', luecken: 'OS updates with the vulnerabilities of Grafana', updates: 'Updates for five apps',
 		'gewaehlt-1': 'Mealie is selected', gewaehlt: 'Mealie and Immich are selected', lauf: 'The update is running', fertig: 'Two apps have been updated'
 	},

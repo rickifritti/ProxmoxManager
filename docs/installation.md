@@ -135,6 +135,8 @@ Beides holt das neueste Release von GitHub, prüft Signatur und Prüfsumme, sich
 
 In der App unter „Konto“, dem Personen-Symbol oben rechts:
 
+<img src="bilder/anleitungen/de/konto.webp" width="640" alt="Seite Konto mit Passwort, Zwei-Faktor-Anmeldung und angemeldeten Geräten">
+
 - **Passwort ändern:** Alle anderen Geräte werden dabei abgemeldet.
 - **Zwei-Faktor-Anmeldung:** Nach dem Passwort fragt die App noch nach einem Code vom Handy. Das geht mit jeder Authenticator-App, zum Beispiel Apple Passwörter, Google Authenticator, Aegis oder 2FAS. Beim Einrichten bekommst du 10 Wiederherstellungscodes. Speichere sie nicht auf dem Handy, denn sie helfen, wenn es weg ist.
 - **Angemeldete Geräte:** Du siehst, wo du angemeldet bist, und kannst einzelne oder alle anderen Geräte abmelden.

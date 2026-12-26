@@ -43,6 +43,8 @@ Das entspricht `apt update` und `apt upgrade`. Bei jedem Container steht, wie vi
 
 ### Container von ProxmoxManager
 
+<img src="bilder/anleitungen/de/eigener-container.webp" width="640" alt="Abschnitt ProxmoxManager: sechs Pakete warten, darunter der Befehl zum Aktualisieren">
+
 Unter der Liste steht auch, wie viele Pakete im Container von ProxmoxManager warten. **Hier zeigt die App sie nur an**, denn das Update könnte sie mittendrin selbst neu starten. Zeitpläne und „Alle auswählen“ fassen ihn nie an.
 
 1. Warte, bis keine anderen Updates mehr laufen.

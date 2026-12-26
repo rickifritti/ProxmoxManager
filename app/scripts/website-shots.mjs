@@ -144,6 +144,7 @@ async function take(language, { name, options }, port) {
 		// From the colours to the notifications, both can be clicked on the website
 		await below(page.locator('input[name=theme]').first(), 'fieldset');
 		await shot('einstellungen');
+		await open('konto', '/konto');
 		await open('helfer', '/einstellungen/update-agent');
 		await go('/einstellungen/benachrichtigungen');
 		const turnOn = page.getByRole('button', { name: text.notify.on });

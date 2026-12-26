@@ -10,7 +10,7 @@
 	const runs = Math.min(...Object.values(SCREENS).map((screens) => Object.keys(screens).filter((id) => id.startsWith('lauf-')).length));
 	const paths = {
 		'/': () => (started ? 'gestartet' : 'start'), '/updates': 'updates', '/updates?art=os': 'os', '/zeitplaene': 'zeitplaene', '/backups': 'backups',
-		'/aufgaben': 'aufgaben', '/speicher': 'speicher', '/netzwerk': 'netzwerk', '/einstellungen': 'einstellungen',
+		'/aufgaben': 'aufgaben', '/speicher': 'speicher', '/netzwerk': 'netzwerk', '/einstellungen': 'einstellungen', '/konto': 'konto',
 		'/einstellungen/update-agent': 'helfer', '/einstellungen/benachrichtigungen': 'push',
 		'/dienst/103': 'dienst-103', '/dienst/104': 'dienst-104', '/dienst/201': () => (started ? null : 'dienst-201'), '/dienst/202': 'dienst-202'
 	};

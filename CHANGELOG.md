@@ -4,6 +4,46 @@ Newest version first. Each section is also the text of its release on GitHub. Up
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v1.3.0
+
+### English
+
+#### New
+
+- **Two-factor sign-in:** After the password, the app can also ask for a code from your phone. It works with any authenticator app and is off at first. You turn it on in your account.
+- **Account:** The person icon at the top right opens a page of its own. There you change your password, see where you are signed in, and sign out single devices or all others.
+- **OS updates of ProxmoxManager itself:** “Updates” > “OS” now also shows how many packages are waiting in its own container, with the command to install them. You still install them yourself.
+- **Signed releases:** Every release is now signed with a key that is not on GitHub. From this version on, the app only installs new versions with a valid signature, and the command for the Update Agent checks it too.
+
+#### Changed
+
+- **Update Agent:** Every host now gets a token of its own. The app no longer shows tokens, you copy them from the host straight into the console of the container. The new command there is `proxmoxmanager-agent`.
+- **Signing out** has moved from the settings to your account.
+
+#### Good to know
+
+- If you come from v1.2.1, you do not have to update the Update Agent. Hosts that are already set up keep their token. To give each one its own, open “Settings” > “Update Agent”.
+- If you turn on two-factor sign-in, keep the recovery codes somewhere other than your phone. If both are gone, `proxmoxmanager-password` in the console of the container turns it off.
+
+### Deutsch
+
+#### Neu
+
+- **Zwei-Faktor-Anmeldung:** Nach dem Passwort kann die App noch nach einem Code vom Handy fragen. Das geht mit jeder Authenticator-App und ist am Anfang aus. Du schaltest es in deinem Konto ein.
+- **Konto:** Das Personen-Symbol oben rechts öffnet eine eigene Seite. Dort änderst du dein Passwort, siehst, wo du angemeldet bist, und meldest einzelne oder alle anderen Geräte ab.
+- **OS-Updates von ProxmoxManager selbst:** Unter „Updates“ > „OS“ steht jetzt auch, wie viele Pakete in seinem eigenen Container warten, mit dem Befehl zum Installieren. Installieren musst du sie weiter selbst.
+- **Signierte Releases:** Jedes Release ist jetzt mit einem Schlüssel unterschrieben, der nicht auf GitHub liegt. Ab dieser Version installiert die App nur noch neue Versionen mit gültiger Unterschrift, und der Befehl für den Update Agent prüft sie auch.
+
+#### Geändert
+
+- **Update Agent:** Jeder Host bekommt jetzt seinen eigenen Token. Die App zeigt keine Tokens mehr an, du kopierst sie vom Host direkt in die Konsole des Containers. Der neue Befehl dort heißt `proxmoxmanager-agent`.
+- **Abmelden** ist von den Einstellungen ins Konto umgezogen.
+
+#### Gut zu wissen
+
+- Kommst du von v1.2.1, musst du den Update Agent nicht aktualisieren. Schon eingerichtete Hosts behalten ihren Token. Willst du jedem seinen eigenen geben, öffne „Einstellungen“ > „Update Agent“.
+- Schaltest du die Zwei-Faktor-Anmeldung ein, bewahre die Wiederherstellungscodes nicht auf dem Handy auf. Ist beides weg, schaltet `proxmoxmanager-passwort` in der Konsole des Containers sie aus.
+
 ## v1.2.1
 
 ### English

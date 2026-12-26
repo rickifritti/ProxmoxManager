@@ -5,7 +5,7 @@ window.TEXTS = {
 		start: 'Übersicht mit vier Problemen', gestartet: 'Übersicht, Paperless startet', suche: 'Suche mit dem Treffer „Jellyfin neu starten“',
 		'dienst-103': 'Seite von Vaultwarden', 'dienst-104': 'Seite von Jellyfin', 'dienst-201': 'Seite von Paperless', 'dienst-202': 'Seite von Immich',
 		backups: 'Backups aller Dienste', aufgaben: 'Aufgaben', speicher: 'Speicher mit Prognose', netzwerk: 'Netzwerk mit allen IPs',
-		einstellungen: 'Einstellungen', helfer: 'Update Agent', push: 'Beispiele für Nachrichten auf dem Handy', 'push-an': 'Benachrichtigungen einrichten', zeitplaene: 'Zeitplan mit Verlauf',
+		einstellungen: 'Einstellungen', konto: 'Konto mit Zwei-Faktor-Anmeldung und Geräten', helfer: 'Update Agent', push: 'Beispiele für Nachrichten auf dem Handy', 'push-an': 'Benachrichtigungen einrichten', zeitplaene: 'Zeitplan mit Verlauf',
 		os: 'OS-Updates', luecken: 'OS-Updates mit den Sicherheitslücken von Grafana', updates: 'Updates für fünf Apps',
 		'gewaehlt-1': 'Mealie ist angehakt', gewaehlt: 'Mealie und Immich sind angehakt', lauf: 'Das Update läuft', fertig: 'Zwei Apps sind aktualisiert'
 	},
