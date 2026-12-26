@@ -27,7 +27,7 @@
 	const hostIps = $state<Record<string, string>>({});
 
 	const inputOf = (host: HelperHost) => ({
-		host: host.name, hostIp: (hostIps[host.name] ?? host.ip ?? '').trim(), appIp, ownVmid: readVmid(ownVmid), version: view?.version ?? null
+		host: host.name, hostIp: (hostIps[host.name] ?? host.ip ?? '').trim(), appIp, ownVmid: readVmid(ownVmid), release: view?.release ?? null
 	});
 	const looks = {
 		current: { icon: Check, css: 'text-good' },

@@ -61,13 +61,24 @@ Dann in derselben Shell unverändert kopieren:
 ```sh
 mkdir -p /root/proxmoxmanager-helper &&
 (cd /root/proxmoxmanager-helper &&
-curl -fsSL --fail-early -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz.sha256 &&
+curl -fsSL --fail-early -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/SHA256SUMS -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/SHA256SUMS.sig &&
+echo MCowBQYDK2VwAyEA0asDZVonzgz53oC5wrycMiyUhSIq04I/77zT8Puj6oU= | base64 -d > release-key.der &&
+openssl pkeyutl -verify -pubin -keyform DER -inkey release-key.der -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig &&
+grep ' proxmoxmanager-helper.tar.gz$' SHA256SUMS > proxmoxmanager-helper.tar.gz.sha256 &&
 sha256sum -c proxmoxmanager-helper.tar.gz.sha256 &&
 tar -xzf proxmoxmanager-helper.tar.gz) &&
 sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID"
 ```
 
-Es hat geklappt, wenn „Update Agent OK“ erscheint. Steht dort `FAILED`, stimmt die Prüfsumme nicht, und es wurde nichts installiert. Versuche es dann noch einmal.
+Es hat geklappt, wenn „Update Agent OK“ erscheint. Vorher prüft der Befehl, ob das Paket wirklich von ProxmoxManager kommt:
+
+| Meldung | Bedeutung |
+|---|---|
+| `Signature Verified Successfully` | Die Unterschrift stimmt |
+| `Signature Verification Failure` | Die Unterschrift stimmt nicht. Es wurde nichts installiert |
+| `FAILED` | Das Paket ist beschädigt oder verändert. Es wurde nichts installiert |
+
+Bei einem Fehler versuche es noch einmal. Bleibt er, installiere nichts und melde es auf [GitHub](https://github.com/rickifritti/ProxmoxManager/issues). Die lange Zeichenfolge hinter `echo` ist der öffentliche Schlüssel. Er muss derselbe sein wie im Befehl, den dir die App unter „Einstellungen“ > „Update Agent“ zeigt.
 
 Ohne Release geht es auch vom MacBook: `helper/build.sh` legt dieselben Dateien nach `helper/dist`. Kopiere sie auf den Host nach `/root/proxmoxmanager-helper` und starte dort nur `install.sh`.
 
@@ -142,7 +153,10 @@ Dann in derselben Shell unverändert kopieren:
 ```sh
 mkdir -p /root/proxmoxmanager-helper &&
 (cd /root/proxmoxmanager-helper &&
-curl -fsSL --fail-early -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz.sha256 &&
+curl -fsSL --fail-early -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/SHA256SUMS -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/SHA256SUMS.sig &&
+echo MCowBQYDK2VwAyEA0asDZVonzgz53oC5wrycMiyUhSIq04I/77zT8Puj6oU= | base64 -d > release-key.der &&
+openssl pkeyutl -verify -pubin -keyform DER -inkey release-key.der -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig &&
+grep ' proxmoxmanager-helper.tar.gz$' SHA256SUMS > proxmoxmanager-helper.tar.gz.sha256 &&
 sha256sum -c proxmoxmanager-helper.tar.gz.sha256 &&
 tar -xzf proxmoxmanager-helper.tar.gz) &&
 sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID"

@@ -57,6 +57,7 @@ export default {
 		github: (status: string) => `GitHub antwortet mit ${status}.`,
 		repo: (folder: string) => `${folder}/repo ist ungültig.`,
 		tag: (tag: string) => `Das neueste Release hat keine gültige Version: ${tag}`,
+		signature: 'Die Signatur fehlt oder stimmt nicht. Es wurde nichts geändert.',
 		checksum: 'Die Prüfsumme stimmt nicht. Es wurde nichts geändert.',
 		content: 'Das Paket enthält eine andere Version. Es wurde nichts geändert.',
 		/** The cause can be one of these texts too. */

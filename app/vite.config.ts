@@ -12,6 +12,8 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter(),
+			// Otherwise it is the time of the build, and no two builds are the same.
+			...(process.env.RELEASE_VERSION && { version: { name: process.env.RELEASE_VERSION } }),
 			csp: {
 				mode: 'auto',
 				directives: {
@@ -27,5 +29,6 @@ export default defineConfig({
 			}
 		})
 	],
-	test: { include: ['tests/unit/**/*.test.ts'] }
+	// Some start dozens of shell commands, which takes long while the browser tests run too.
+	test: { include: ['tests/unit/**/*.test.ts'], testTimeout: 20_000 }
 });

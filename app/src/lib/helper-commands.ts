@@ -14,6 +14,8 @@ const NO_VMID = 'keine';
 /** The user types it in their own language. */
 export const readVmid = (typed: string): string => (typed.toLowerCase() === t().agent.noVmid ? NO_VMID : typed);
 const isVmid = (value: string) => value === NO_VMID || /^[1-9]\d{2,8}$/.test(value);
+/** An Ed25519 key, always with the same beginning */
+export const isReleaseKey = (value: string) => /^MCowBQYDK2VwAyEA[A-Za-z0-9+/]{43}=$/.test(value);
 const isNode = (value: string) => /^[A-Za-z0-9-]+$/.test(value);
 
 export interface CommandInput {
@@ -21,8 +23,8 @@ export interface CommandInput {
 	hostIp: string;
 	appIp: string;
 	ownVmid: string;
-	/** Release of the app. null: not known, so the newest helper is taken. */
-	version: string | null;
+	/** Release of the app and the key it is signed with. null: built by hand, so the newest helper is taken. */
+	release: { version: string; key: string } | null;
 }
 
 export interface CommandStep {
@@ -46,18 +48,30 @@ export function inputProblem({ host, hostIp, appIp, ownVmid }: CommandInput): st
 	return null;
 }
 
-const download = (version: string | null) => {
-	const path = version && /^\d+\.\d+\.\d+$/.test(version) ? `download/v${version}` : 'latest/download';
-	const file = `${RELEASES}/${path}/${PACKAGE}`;
-	// Unpacked only if the checksum is right. In brackets, so that the shell stays in its folder.
-	return `mkdir -p ${DIR} &&\n(cd ${DIR} &&\ncurl -fsSL --fail-early -O ${file} -O ${file}.sha256 &&\nsha256sum -c ${PACKAGE}.sha256 &&\ntar -xzf ${PACKAGE}) &&\n`;
-};
+/** Loads, checks and unpacks. In brackets, so that the shell stays in its folder. */
+function download(release: CommandInput['release']): string {
+	const steps = (lines: string[]) => `mkdir -p ${DIR} &&\n(cd ${DIR} &&\n${lines.join(' &&\n')}) &&\n`;
+	const load = (folder: string, ...names: string[]) => `curl -fsSL --fail-early ${names.map((name) => `-O ${RELEASES}/${folder}/${name}`).join(' ')}`;
+	const unpack = `tar -xzf ${PACKAGE}`;
+	if (!release) return steps([load('latest/download', PACKAGE, `${PACKAGE}.sha256`), `sha256sum -c ${PACKAGE}.sha256`, unpack]);
+	const { version, key } = release;
+	if (!/^\d+\.\d+\.\d+$/.test(version) || !isReleaseKey(key)) throw new Error('Not a release');
+	return steps([
+		load(`download/v${version}`, PACKAGE, 'SHA256SUMS', 'SHA256SUMS.sig'),
+		`echo ${key} | base64 -d > release-key.der`,
+		'openssl pkeyutl -verify -pubin -keyform DER -inkey release-key.der -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig',
+		`grep -x 'ProxmoxManager ${version}' SHA256SUMS`,
+		`grep ' ${PACKAGE}$' SHA256SUMS > ${PACKAGE}.sha256`,
+		`sha256sum -c ${PACKAGE}.sha256`,
+		unpack
+	]);
+}
 const install = ({ hostIp, appIp, ownVmid }: CommandInput) => `APP_LANGUAGE=${language()} sh ${DIR}/install.sh ${hostIp} ${appIp} ${ownVmid}`;
 
 /** Installs the helper over the old one. Its token stays. Throws if inputProblem finds something. */
 export function updateCommand(input: CommandInput): string {
 	check(input);
-	return download(input.version) + install(input);
+	return download(input.release) + install(input);
 }
 
 /** Shown last, so that it is easy to find. */
@@ -88,7 +102,7 @@ export function renewSteps(input: CommandInput): CommandStep[] {
 			where: 'host',
 			title: t().agent.steps.renew,
 			hint: t().agent.steps.showsToken,
-			command: `${download(input.version)}${create}${install(input)} &&\n${showToken}; rm -f ${DIR}/token`
+			command: `${download(input.release)}${create}${install(input)} &&\n${showToken}; rm -f ${DIR}/token`
 		},
 		register(input)
 	];

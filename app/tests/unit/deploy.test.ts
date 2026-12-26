@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { createHash, X509Certificate } from 'node:crypto';
+import { createHash, sign, X509Certificate } from 'node:crypto';
 import { chmodSync, cpSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import { createServer as createHttps } from 'node:https';
@@ -9,11 +9,14 @@ import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { isNewer, update } from '../../../deploy/container/update.mjs';
+import { makeKey, openKey } from '../../../deploy/sign.mjs';
 import { languageList } from '../../src/lib/i18n/index.ts';
 import { loadConfig } from '../../src/lib/server/config.ts';
 
 const REPO = resolve('..');
 const ASSET = 'proxmoxmanager-linux-amd64.tar.gz';
+const key = makeKey('Schlüssel nur für Tests');
+const secretKey = openKey(key.file, 'Schlüssel nur für Tests');
 const uid = String(process.getuid!());
 /** macOS has its own openssl, which cannot make the hashes that Linux uses. */
 const OPENSSL = ['openssl', '/opt/homebrew/bin/openssl', '/usr/local/bin/openssl'].find(
@@ -333,18 +336,26 @@ describe('Befehl „update“', () => {
 		files.clear();
 		for (const old of ['1.0.0', '0.9.0']) write(join(base(), 'releases', old, 'VERSION'), old);
 		write(join(base(), 'releases/1.0.0/helper.sha256'), 'alt');
+		write(join(base(), 'releases/1.0.0/container/release-key.txt'), `# Test\n${key.publicKey}\n`);
 		symlinkSync('releases/1.0.0', join(base(), 'current'));
 		write(join(dir, 'conf/repo'), 'a/b\n');
 		write(join(dir, 'conf/env'), 'PORT=443\nHELPERS=pve-1=https://192.168.1.11:8010\n');
 		write(join(dir, 'data/app.db'), 'alte Daten');
 		write(join(dir, 'data/app.db-wal'), 'alt');
 	});
+	/** Signs like deploy/sign.mjs. */
+	function signSums(tag: string, sum: string, version = tag.replace(/^v/, ''), by = secretKey) {
+		const sums = Buffer.from(`ProxmoxManager ${version}\n${sum}`);
+		files.set(`/a/b/releases/download/${tag}/SHA256SUMS`, sums);
+		files.set(`/a/b/releases/download/${tag}/SHA256SUMS.sig`, sign(null, sums, by));
+	}
 	function publish(tag: string, content = tag, nodeWorks = true) {
 		const archive = join(dir, 'neu.tar.gz');
 		const sum = pack(archive, content.replace(/^v/, ''), nodeWorks);
 		latest = { tag };
 		files.set(`/a/b/releases/download/${tag}/${ASSET}`, readFileSync(archive));
-		files.set(`/a/b/releases/download/${tag}/${ASSET}.sha256`, sum);
+		signSums(tag, sum);
+		return sum;
 	}
 	const run = (healthy: (() => Promise<void>) | null = () => Promise.resolve()) =>
 		update({
@@ -431,11 +442,24 @@ describe('Befehl „update“', () => {
 	it.each<[string, () => void, RegExp]>([
 		['falscher Prüfsumme', () => {
 			publish('v1.1.0');
-			files.set(`/a/b/releases/download/v1.1.0/${ASSET}.sha256`, '0'.repeat(64));
+			signSums('v1.1.0', `${'0'.repeat(64)}  ${ASSET}\n`);
 		}, /checksum/],
+		['fremder Signatur', () => signSums('v1.1.0', publish('v1.1.0'), '1.1.0', openKey(makeKey('jemand anderes').file, 'jemand anderes')), /signature/],
+		['Signatur einer anderen Version', () => signSums('v1.1.0', publish('v1.1.0'), '1.0.9'), /signature/],
+		['fehlender Signatur', () => {
+			publish('v1.1.0');
+			files.delete('/a/b/releases/download/v1.1.0/SHA256SUMS.sig');
+		}, /signature/],
+		['Signatur ohne das Paket', () => {
+			publish('v1.1.0');
+			signSums('v1.1.0', '');
+		}, /signature/],
 		['falschem Inhalt', () => publish('v1.1.0', 'v1.0.5'), /different version/],
 		['kaputtem Node.js', () => publish('v1.1.0', 'v1.1.0', false), /./],
-		['fehlendem Paket', () => void (latest = { tag: 'v1.1.0' }), /no matching release/],
+		['fehlendem Paket', () => {
+			publish('v1.1.0');
+			files.delete(`/a/b/releases/download/v1.1.0/${ASSET}`);
+		}, /no matching release/],
 		['privatem Projekt', () => void (latest = { tag: '', status: 404 }), /not public/],
 		['GitHub-Limit', () => void (latest = { tag: '', status: 403 }), /in an hour/],
 		['seltsamem Tag', () => void (latest = { tag: '../../etc' }), /no valid version/]

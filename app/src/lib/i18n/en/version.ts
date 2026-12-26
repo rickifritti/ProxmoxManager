@@ -54,6 +54,7 @@ export default {
 		github: (status) => `GitHub responds with ${status}.`,
 		repo: (folder) => `${folder}/repo is not valid.`,
 		tag: (tag) => `The latest release has no valid version: ${tag}`,
+		signature: 'The signature is missing or wrong. Nothing was changed.',
 		checksum: 'The checksum is wrong. Nothing was changed.',
 		content: 'The package contains a different version. Nothing was changed.',
 		back: (version, cause) => `The update did not work, version ${version} is running again. Cause: ${cause}. To see more: journalctl -u proxmoxmanager -n 50`,

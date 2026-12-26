@@ -12,9 +12,11 @@ WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 sum() { if command -v sha256sum > /dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi; }
 
+[ -s deploy/container/release-key.txt ] || { echo "Es fehlt der öffentliche Schlüssel, siehe deploy/sign.mjs" >&2; exit 1; }
 rm -rf "$OUT"
 mkdir -p "$OUT" "$WORK/proxmoxmanager/node/bin"
-(cd app && npm run build)
+# The name makes the result the same on every computer, see deploy/sign.mjs.
+(cd app && RELEASE_VERSION=$VERSION npm run build)
 ./helper/build.sh
 
 file=node-$NODE-linux-x64.tar.gz

@@ -1,0 +1,2 @@
+# Public key of the releases. Updates without a signature that fits are refused.
+MCowBQYDK2VwAyEA0asDZVonzgz53oC5wrycMiyUhSIq04I/77zT8Puj6oU=

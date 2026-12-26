@@ -1,15 +1,29 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { createHash, sign } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import process from 'node:process';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { inputProblem, isIpv4, readVmid, renewSteps, setupSteps, updateCommand } from '../../src/lib/helper-commands.ts';
+import { readKeys } from '../../../deploy/container/signature.mjs';
+import { makeKey, openKey } from '../../../deploy/sign.mjs';
+import { inputProblem, isIpv4, isReleaseKey, readVmid, renewSteps, setupSteps, updateCommand } from '../../src/lib/helper-commands.ts';
 import { languages, type Language } from '../../src/lib/i18n/index.ts';
 import { loadConfig, readRelease } from '../../src/lib/server/config.ts';
 import { withLanguage } from '../../src/lib/server/language.ts';
 
-const input = { host: 'pve-2', hostIp: '192.168.1.12', appIp: '192.168.1.50', ownVmid: '150', version: '1.2.3' };
+const PASSPHRASE = 'Schlüssel nur für Tests';
+const key = makeKey(PASSPHRASE);
+/** macOS has its own openssl, which does not know this kind of key. Proxmox has the usual one. */
+const OPENSSL_DIR = ['/usr/bin', '/opt/homebrew/bin', '/usr/local/bin'].find((path) => spawnSync(`${path}/openssl`, ['version'], { encoding: 'utf8' }).stdout?.startsWith('OpenSSL '))!;
+/** As deploy/sign.mjs does. Another passphrase means another key. */
+function signSums(from: string, version: string, by = PASSPHRASE, names = ['proxmoxmanager-helper.tar.gz']) {
+	const lines = names.map((name) => `${createHash('sha256').update(readFileSync(join(from, name))).digest('hex')}  ${name}\n`);
+	const sums = Buffer.from(`ProxmoxManager ${version}\n${lines.join('')}`);
+	writeFileSync(join(from, 'SHA256SUMS'), sums);
+	writeFileSync(join(from, 'SHA256SUMS.sig'), sign(null, sums, openKey(by === PASSPHRASE ? key.file : makeKey(by).file, by)));
+}
+const input = { host: 'pve-2', hostIp: '192.168.1.12', appIp: '192.168.1.50', ownVmid: '150', release: { version: '1.2.3', key: key.publicKey } };
 let dir: string;
 beforeEach(() => (dir = mkdtempSync(join(tmpdir(), 'proxmoxmanager-commands-'))));
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
@@ -18,25 +32,45 @@ describe('Befehle für den Update Agent', () => {
 	it('lädt den Agent passend zur App', () => {
 		expect(updateCommand(input)).toContain('/releases/download/v1.2.3/proxmoxmanager-helper.tar.gz');
 		expect(updateCommand(input)).toMatch(/install\.sh 192\.168\.1\.12 192\.168\.1\.50 150$/);
-		expect(updateCommand({ ...input, version: null })).toContain('/releases/latest/download/');
+		expect(updateCommand({ ...input, release: null })).toContain('/releases/latest/download/');
 	});
-	it.each([['stimmt', true], ['stimmt nicht', false], ['fehlt', false]])('packt den Agent nur aus, wenn die Prüfsumme passt: %s', (sum, works) => {
+	it.each<[string, boolean, (from: string) => void]>([
+		['wenn alles stimmt', true, () => {}],
+		['nicht bei einem anderen Paket', false, (from) => writeFileSync(join(from, 'proxmoxmanager-helper.tar.gz'), 'x')],
+		['nicht bei geänderten Prüfsummen', false, (from) => writeFileSync(join(from, 'SHA256SUMS'), `${readFileSync(join(from, 'SHA256SUMS'), 'utf8')}\n`)],
+		['nicht bei fremder Signatur', false, (from) => signSums(from, '1.2.3', 'jemand anderes')],
+		['nicht bei einer anderen Version', false, (from) => signSums(from, '1.2.2')],
+		['nicht, wenn das Paket in der Liste fehlt', false, (from) => signSums(from, '1.2.3', PASSPHRASE, [])],
+		['nicht ohne Signatur', false, (from) => rmSync(join(from, 'SHA256SUMS.sig'))]
+	])('packt den Agent aus, %s', (_name, works, change) => {
 		const from = join(dir, 'release');
 		const target = join(dir, 'host');
 		mkdirSync(from);
 		// The installer of this package only says that it has been started.
 		writeFileSync(join(dir, 'install.sh'), 'echo installiert\n');
 		execFileSync('tar', ['-czf', join(from, 'proxmoxmanager-helper.tar.gz'), '-C', dir, 'install.sh']);
-		const digest = createHash('sha256').update(sum === 'stimmt' ? readFileSync(join(from, 'proxmoxmanager-helper.tar.gz')) : 'x').digest('hex');
-		if (sum !== 'fehlt') writeFileSync(join(from, 'proxmoxmanager-helper.tar.gz.sha256'), `${digest}  proxmoxmanager-helper.tar.gz\n`);
+		signSums(from, '1.2.3');
+		change(from);
 		const command = updateCommand(input)
 			.replaceAll('https://github.com/rickifritti/ProxmoxManager/releases/download/v1.2.3', `file://${from}`)
 			.replaceAll('/root/proxmoxmanager-helper', target);
-		const { stdout } = spawnSync('bash', ['-c', `cd '${from}' && ${command}; pwd`], { encoding: 'utf8' });
+		const { stdout } = spawnSync('bash', ['-c', `cd '${from}' && ${command}; pwd`], { encoding: 'utf8', env: { ...process.env, PATH: `${OPENSSL_DIR}:${process.env.PATH}` } });
 		expect(stdout.includes('installiert')).toBe(works);
 		expect(existsSync(join(target, 'install.sh'))).toBe(works);
 		// The shell of the user stays where it was.
 		expect(stdout.trim().endsWith('/release')).toBe(true);
+	});
+	it('steht in der Anleitung genauso, mit dem echten Schlüssel', () => {
+		const [realKey] = readKeys(readFileSync('../deploy/container/release-key.txt', 'utf8'));
+		expect(isReleaseKey(realKey!)).toBe(true);
+		const lines = updateCommand({ ...input, release: { version: '1.2.3', key: realKey! } }).replaceAll('download/v1.2.3', 'latest/download').split('\n').slice(0, -1);
+		// The guide does not know the version.
+		const expected = lines.filter((line) => !line.startsWith('grep -x')).join('\n');
+		expect(readFileSync('../docs/update-agent.md', 'utf8').split(expected)).toHaveLength(3);
+	});
+	it('nimmt keinen Schlüssel, der keiner ist', () => {
+		for (const wrong of ['', 'x; reboot', `${key.publicKey}\n`, `${key.publicKey};ls`]) expect(() => updateCommand({ ...input, release: { version: '1.2.3', key: wrong } })).toThrow();
+		expect(() => updateCommand({ ...input, release: { version: '1.2.3;ls', key: key.publicKey } })).toThrow();
 	});
 	it.each([
 		{ hostIp: '' }, { hostIp: '192.168.1.12; ls' }, { hostIp: '192.168.1.999' }, { appIp: '$(ls)' }, { appIp: '192.168.1' },
@@ -163,12 +197,17 @@ describe('Installieren auf dem Host', () => {
 	});
 });
 
-it('kennt das Release nur, wenn beide Dateien stimmen', () => {
+it('kennt das Release nur, wenn alle Dateien stimmen', () => {
 	expect(readRelease(dir)).toBeNull();
 	writeFileSync(join(dir, 'VERSION'), '1.2.3\n');
 	expect(readRelease(dir)).toBeNull();
 	writeFileSync(join(dir, 'helper.sha256'), 'kaputt\n');
 	expect(readRelease(dir)).toBeNull();
 	writeFileSync(join(dir, 'helper.sha256'), `${'0f'.repeat(32)}\n`);
-	expect(readRelease(dir)).toEqual({ version: '1.2.3', helperBuild: '0f'.repeat(32) });
+	expect(readRelease(dir)).toBeNull();
+	mkdirSync(join(dir, 'container'));
+	writeFileSync(join(dir, 'container/release-key.txt'), '# Hinweis\nkaputt\n');
+	expect(readRelease(dir)).toBeNull();
+	writeFileSync(join(dir, 'container/release-key.txt'), `# Hinweis\n${key.publicKey}\n`);
+	expect(readRelease(dir)).toEqual({ version: '1.2.3', helperBuild: '0f'.repeat(32), key: key.publicKey });
 });

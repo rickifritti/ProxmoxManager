@@ -517,8 +517,8 @@ export interface HelpersView {
 	/** Address and VMID of the container of this app */
 	appIp: string | null;
 	ownVmid: number | null;
-	/** Release of the app. null if it was not installed from one. */
-	version: string | null;
+	/** Release of the app and the key it is signed with. null if it was not installed from one. */
+	release: { version: string; key: string } | null;
 }
 
 /** Settings of a service that say: this is on purpose, so do not report it */

@@ -8,6 +8,7 @@ import { basename, join } from 'node:path';
 import process from 'node:process';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { KEYS, readKeys, SIGNATURE, signedSums, SUMS } from './signature.mjs';
 import { texts } from './texts.mjs';
 
 const ASSET = 'proxmoxmanager-linux-amd64.tar.gz';
@@ -27,6 +28,7 @@ class Problem extends Error {
 	constructor(key, ...values) {
 		const kept = { text: ['version', 'container', key], values };
 		super(explain(kept, 'en'));
+		this.key = key;
 		this.kept = kept;
 	}
 }
@@ -138,6 +140,19 @@ async function load(url) {
 }
 
 /**
+ * null if there is no such file.
+ * @param {string} url
+ */
+async function loadSmall(url) {
+	try {
+		return Buffer.from(await (await load(url)).response.arrayBuffer());
+	} catch (error) {
+		if (error instanceof Problem && error.key === 'noRelease') return null;
+		throw error;
+	}
+}
+
+/**
  * @param {string} url
  * @param {string} target
  */
@@ -192,11 +207,15 @@ export async function update(options = {}) {
 	mkdirSync(staging);
 	try {
 		say(words.download);
-		const url = `${web}/${repo}/releases/download/${tag}/${ASSET}`;
+		const folder = `${web}/${repo}/releases/download/${tag}`;
 		const archive = join(releases, '.paket.tar.gz');
 		try {
-			const expected = (await (await load(`${url}.sha256`)).response.text()).trim().split(/\s+/)[0];
-			if ((await download(url, archive)) !== expected) throw new Problem('checksum');
+			// The keys of the version that runs now decide, not anything from the download.
+			const keys = readKeys(read(join(current, 'container', KEYS)));
+			const [sums, signature] = await Promise.all([SUMS, SIGNATURE].map((name) => loadSmall(`${folder}/${name}`)));
+			const expected = sums && signature && signedSums({ sums, signature, keys, version })?.get(ASSET);
+			if (!expected) throw new Problem('signature');
+			if ((await download(`${folder}/${ASSET}`, archive)) !== expected) throw new Problem('checksum');
 			run('tar', '-xzf', archive, '-C', staging, '--strip-components=1', '--no-same-owner');
 		} finally {
 			rmSync(archive, { force: true });

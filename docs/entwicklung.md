@@ -27,7 +27,8 @@ Benachrichtigungen verschickt die Demo nicht wirklich. Mit `DEMO_NTFY=1 npm run 
 | Installation auf dem Host | `deploy/install.sh` |
 | Erster Start, `update` und Dienste im Container | `deploy/container/` |
 | Paket bauen, auch lokal möglich | `deploy/build-release.sh` |
-| Release bei einem Tag wie `v0.0.2` | `.github/workflows/release.yml` |
+| Entwurf des Releases bei einem Tag wie `v0.0.2` | `.github/workflows/release.yml` |
+| Release prüfen, unterschreiben und veröffentlichen | `deploy/sign.mjs` |
 | Änderungen pro Version, daraus entsteht der Text des Releases | `CHANGELOG.md`, vor dem Tag ergänzen |
 
 ## Befehle in `app/`
@@ -91,13 +92,38 @@ Ergänze zuerst in `CHANGELOG.md` den Abschnitt der Version, mit einem Teil je S
 
 Die App zeigt nur den Teil in der eigenen Sprache. Überschriften mit `###` sind deshalb nur für die Sprachen da, und vor der ersten steht kein Text. Fehlt eine Sprache, bricht das Release ab.
 
-Danach genügt ein Tag wie `v1.0.0`. GitHub testet und baut dann das Paket und legt das Release an. Das dauert einige Minuten.
+**1. Tag hochladen.** GitHub testet und baut dann das Paket und legt das Release als Entwurf an. Das dauert einige Minuten. Einen Entwurf sieht niemand außer dir.
 
 ```sh
 # MacBook
 git tag v1.0.0
 git push origin v1.0.0
 ```
+
+**2. Unterschreiben.** Das Skript baut dieselbe Version noch einmal auf dem Mac und vergleicht jede Datei mit dem Entwurf. Nur wenn alles gleich ist, fragt es nach der Passphrase, unterschreibt und veröffentlicht.
+
+```sh
+# MacBook
+node deploy/sign.mjs release v1.0.0
+```
+
+### Schlüssel für die Releases
+
+| Teil | Wo |
+|---|---|
+| Geheimer Schlüssel, mit Passphrase verschlüsselt | `~/.config/proxmoxmanager/release-key.json` auf dem Mac, Kopie im Passwortmanager |
+| Öffentlicher Schlüssel | `deploy/container/release-key.txt` |
+| Prüfen beim Update der App | `deploy/container/signature.mjs` |
+| Prüfen auf dem Host, vor dem Update Agent | im Befehl aus `app/src/lib/helper-commands.ts` |
+
+- **Unterschrieben** wird `SHA256SUMS`. Darin stehen die Version und die Prüfsumme jeder Datei, die installiert wird. Die Unterschrift liegt daneben in `SHA256SUMS.sig`.
+- **Es zählt der Schlüssel der laufenden Version**, nie einer aus dem Download.
+- **Die erste Installation** schützt das nicht: Sie lädt auch `install.sh` von GitHub. Der Schutz gilt ab dann für jedes Update.
+- **Bis v1.2.1** prüfen die Apps nur die Prüfsumme. Deshalb gibt es die Dateien `.sha256` weiter.
+- **Neuer Schlüssel:** Ein Release, das noch mit dem alten unterschrieben ist, bringt beide mit, den alten in der ersten Zeile. Ab dem Release danach steht der neue oben und unterschreibt. Wer das Release dazwischen auslässt, kann danach nicht mehr per Klick aktualisieren.
+- **Schlüssel verloren:** Dann nimmt keine App mehr ein Update an, und alle müssen neu installieren. Deshalb gehören Datei und Passphrase in den Passwortmanager.
+
+Die Go-Version steht fest in `helper/go.mod`. Eine neue ändert den Agent, und alle Hosts brauchen dann ein Update.
 
 `update` nimmt nur höhere Versionen. Das Projekt muss dafür öffentlich bleiben.
 
@@ -241,7 +267,7 @@ Noch am echten Proxmox zu prüfen: Nach dem Update erscheint die Zahl unter „U
 ### Härtung (v1.2.1)
 
 - Der Agent bricht Befehle ab, die mehr als 16 MB ausgeben (`helper/runner.go`)
-- Der Befehl für den Agent prüft die Prüfsumme des Pakets
+- Der Befehl für den Agent prüft die Prüfsumme des Pakets, seit v1.3.0 auch die Signatur
 - Anmeldungen und Sperren stehen im Log (`app/src/lib/server/auth/login.ts`), auf Englisch, damit andere Programme sie auswerten können
 - Häufige Passwörter werden abgelehnt (`common-passwords-list.ts`)
 - GitHub Actions sind auf einen genauen Commit festgelegt. Für eine neue Version den Commit und die Zahl dahinter ändern

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { isReleaseKey } from '../helper-commands.ts';
 
 export interface ProxmoxConfig {
 	urls: URL[];
@@ -37,17 +38,20 @@ export interface Release {
 	version: string;
 	/** Checksum of the helper that belongs to it */
 	helperBuild: string;
+	/** Public key that the files of the release are signed with */
+	key: string;
 }
 
 export const DEMO_OWN_VMID = 100;
-export const DEMO_RELEASE: Release = { version: '1.0.0', helperBuild: 'demo' };
+export const DEMO_RELEASE: Release = { version: '1.0.0', helperBuild: 'demo', key: `MCowBQYDK2VwAyEA${'Demo'.repeat(10)}Dem=` };
 
-/** Both files lie next to the app in every release. null while developing. */
+/** All of these files lie next to the app in every release. null while developing. */
 export function readRelease(dir = process.cwd()): Release | null {
 	try {
 		const version = readFileSync(resolve(dir, 'VERSION'), 'utf8').trim();
 		const helperBuild = readFileSync(resolve(dir, 'helper.sha256'), 'utf8').trim();
-		return /^\d+\.\d+\.\d+$/.test(version) && /^[0-9a-f]{64}$/.test(helperBuild) ? { version, helperBuild } : null;
+		const key = /^[^#\s].*$/m.exec(readFileSync(resolve(dir, 'container/release-key.txt'), 'utf8'))?.[0] ?? '';
+		return /^\d+\.\d+\.\d+$/.test(version) && /^[0-9a-f]{64}$/.test(helperBuild) && isReleaseKey(key) ? { version, helperBuild, key } : null;
 	} catch {
 		return null;
 	}

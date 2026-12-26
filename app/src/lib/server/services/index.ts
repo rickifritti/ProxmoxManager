@@ -1066,6 +1066,6 @@ export async function loadHelpers(): Promise<Result<HelpersView>> {
 	hosts.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));
 	return {
 		ok: true,
-		value: { hosts, appIp: ownAddress(hosts.flatMap(({ ip }) => ip ?? [])), ownVmid, version: release?.version ?? null }
+		value: { hosts, appIp: ownAddress(hosts.flatMap(({ ip }) => ip ?? [])), ownVmid, release: release && { version: release.version, key: release.key } }
 	};
 }
