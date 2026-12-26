@@ -1,44 +1,61 @@
+<div align="center">
+
+<img src="docs/bilder/readme/icon.svg" width="96" alt="App-Icon">
+
 # ProxmoxManager
 
-Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause. Sie zeigt, ob alles läuft, und aktualisiert deine Container, mit Snapshot davor.
+**Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause.**<br>Sie zeigt, ob alles läuft, und aktualisiert deine Container, mit Snapshot davor.
 
-[Website mit Demo zum Anklicken](https://rickifritti.github.io/ProxmoxManager/) · [Einrichten](#einrichten) · [Anleitungen](#mehr-dazu) · [Änderungen](CHANGELOG.md)
+### [▶ Demo ausprobieren](https://rickifritti.github.io/ProxmoxManager/)
 
-![Übersicht: vier Probleme gefunden, darunter die Karten der Dienste](docs/bilder/uebersicht.png)
+[Einrichten](#einrichten) · [iPhone](#auf-dem-iphone) · [Anleitungen](#mehr-dazu) · [Versionen](https://github.com/rickifritti/ProxmoxManager/releases)
 
-## Funktionen
+<a href="https://rickifritti.github.io/ProxmoxManager/"><img src="docs/bilder/readme/update.webp" alt="Ein Update im Zeitraffer: zwei Container auswählen, Snapshot, Update, Funktionscheck, fertig"></a>
 
-- **[Übersicht](docs/ueberwachen.md):** was ausgefallen ist, wo ein Backup fehlt und wo der Speicher knapp wird
-- **[Updates](docs/updates.md):** Apps aus den Community Scripts und die Pakete von Debian und Ubuntu, einzeln oder zusammen
-- **[Sicherheitslücken](docs/updates.md#profi-ansicht):** welche CVEs ein OS-Update schließt und ob sie schon ausgenutzt werden. Dafür schaltest du in den Einstellungen die Profi-Ansicht ein
-- **[Zeitpläne](docs/updates.md#zeitpläne):** Updates laufen von selbst, bei Fehlern auf Wunsch zurück
-- **[Benachrichtigungen](docs/benachrichtigungen.md):** Nachricht aufs iPhone, wenn ein Dienst ausfällt oder ein Backup fehlschlägt
+</div>
 
-| Updates | Sicherheitslücken |
-|---|---|
-| <img src="docs/bilder/updates.png" alt="Seite Updates mit den Reitern Apps und OS"> | <img src="docs/bilder/profi-ansicht.png" alt="Lücken, die ein OS-Update schließt, mit Score und Markierung für schon ausgenutzte"> |
+## Erst der Snapshot, dann das Update
 
-| Backups | Zeitpläne |
-|---|---|
-| <img src="docs/bilder/backups.png" alt="Seite Backups, fehlgeschlagene stehen oben"> | <img src="docs/bilder/zeitplaene.png" alt="Zeitplan mit dem Verlauf der letzten Wochen"> |
+Wähle aus, was neu werden soll, und tippe auf **Jetzt aktualisieren**. Die Container kommen nacheinander dran: prüfen, sichern, aktualisieren, nachsehen, ob der Dienst noch läuft.
 
-ProxmoxManager läuft in einem eigenen kleinen Container auf Proxmox. Auf deinen Geräten öffnest du nur die Adresse im Browser.
+Hat etwas nicht geklappt, holst du mit **Zurückrollen** den Stand von vorher zurück. Das geht mit [Apps und mit den Paketen von Debian und Ubuntu](docs/updates.md), einzeln oder zusammen.
 
-## Was es aktualisieren kann
+<a href="docs/updates.md#profi-ansicht"><img src="docs/bilder/readme/cve.webp" alt="Sicherheitslücken, die ein Update von Grafana schließt, mit Score und der Markierung „Wird schon ausgenutzt“"></a>
 
-| | Geht das? |
-|---|---|
-| **Apps in Containern (LXC)** | Ja, wenn der Container aus den [Community Scripts](https://community-scripts.org) stammt |
-| **Debian und Ubuntu in Containern** | Ja, bei allen |
-| **Proxmox-Hosts** | Du siehst, was wartet. Aktualisieren musst du sie selbst |
-| **VMs** | Nein |
+Die Sicherheitslücken siehst du, wenn du in den Einstellungen die [Profi-Ansicht](docs/updates.md#profi-ansicht) einschaltest.
 
-> [!TIP]
-> Probiere Updates zuerst an einem unwichtigen Container, dann weißt du, wie es abläuft.
+## Was drinsteckt
+
+<p align="center">
+  <a href="docs/ueberwachen.md#übersicht"><img src="docs/bilder/readme/kachel-uebersicht.webp" width="404" alt="Übersicht: vier Probleme gefunden, dazu Updates, Backups und Speicher auf einen Blick"></a>
+  <a href="docs/ueberwachen.md#backups"><img src="docs/bilder/readme/kachel-backups.webp" width="404" alt="Backups: 12 von 14 Diensten gesichert, mit Zeitstrahl der letzten zwei Wochen"></a>
+  <a href="docs/updates.md#zeitpläne"><img src="docs/bilder/readme/kachel-zeitplaene.webp" width="404" alt="Zeitpläne: jeden Sonntag um 4 Uhr, mit Snapshot und automatischem Zurückrollen"></a>
+  <a href="docs/ueberwachen.md#speicher"><img src="docs/bilder/readme/kachel-speicher.webp" width="404" alt="Speicher: pve-2 ist zu 88 Prozent belegt und in etwa 6 Wochen voll"></a>
+  <a href="docs/ueberwachen.md#netzwerk"><img src="docs/bilder/readme/kachel-netzwerk.webp" width="404" alt="Netzwerk: Warnung vor einer doppelt vergebenen IP"></a>
+  <a href="docs/ueberwachen.md#ein-dienst-im-detail"><img src="docs/bilder/readme/kachel-dienste.webp" width="404" alt="Dienste: Zustand, Neu starten, Herunterfahren und Auslastung"></a>
+</p>
+
+**Und außerdem:**
+
+- **[Nachricht aufs iPhone](docs/benachrichtigungen.md)**, wenn ein Dienst ausfällt oder ein Backup fehlschlägt
+- **[Aufgaben](docs/ueberwachen.md#aufgaben):** was Proxmox gerade tut und warum etwas fehlgeschlagen ist
+- **[Suche](docs/ueberwachen.md#suche)** mit Cmd+K oder Strg+K, auch für Aktionen: „jelly neu“ startet Jellyfin neu
+- **Logs, Snapshots und Verlauf** auf der Seite jedes Dienstes
+- **Helles und dunkles Design**
+
+## Auf dem iPhone
+
+<img src="docs/bilder/readme/iphone.webp" alt="ProxmoxManager auf zwei iPhones: die Übersicht und die Seite von Jellyfin">
+
+1. Die Adresse von ProxmoxManager in Safari öffnen.
+2. Auf **Teilen** tippen und **Zum Home-Bildschirm** wählen.
+3. Mit **Hinzufügen** bestätigen.
+
+Damit das iPhone dem Zertifikat vertraut, [richtest du es einmal ein](docs/installation.md#4-optional-geräte-einrichten). Nachrichten kommen über die kostenlose App ntfy, [so geht es](docs/benachrichtigungen.md#einrichten).
 
 ## Einrichten
 
-Du brauchst Proxmox VE 9 und einen Host mit Internet.
+Du brauchst Proxmox VE 9 und einen Host mit Internet. ProxmoxManager läuft dort in einem eigenen kleinen Container. Auf deinen Geräten öffnest du nur die Adresse im Browser.
 
 ### 1. Installieren
 
@@ -78,6 +95,18 @@ Die Warnung vor dem Zertifikat ist normal, du kannst sie bestätigen. So wirst d
 
 Mehrere Hosts, VLANs oder eine Fehlermeldung? Das steht in [Installation](docs/installation.md) und [Update-Helfer](docs/update-helfer.md).
 
+## Was es aktualisieren kann
+
+| | Geht das? |
+|---|---|
+| **Apps in Containern (LXC)** | Ja, wenn der Container aus den [Community Scripts](https://community-scripts.org) stammt |
+| **Debian und Ubuntu in Containern** | Ja, bei allen |
+| **Proxmox-Hosts** | Du siehst, was wartet. Aktualisieren musst du sie selbst |
+| **VMs** | Nein |
+
+> [!TIP]
+> Probiere Updates zuerst an einem unwichtigen Container, dann weißt du, wie es abläuft.
+
 ## Neue Versionen
 
 Gibt es eine neue Version, steht es auf der Startseite. Mit „Update durchführen“ siehst du, was neu ist, und startest es. Startet die neue Version nicht, kommt die alte zurück.
@@ -96,4 +125,19 @@ Bis v0.6.3 gibt es den Knopf noch nicht. Dann einmal `update` in der Konsole des
 | [Entwicklung](docs/entwicklung.md) | Demo ohne Proxmox, Tests, Stand des Projekts |
 | [Änderungen](CHANGELOG.md) | Was in welcher Version neu ist |
 
-Alle Bilder stammen aus der Demo mit erfundenen Daten.
+<details>
+<summary><b>Bekannte Grenzen</b></summary>
+
+- VMs und die Proxmox-Hosts selbst aktualisiert ProxmoxManager nicht.
+- Container mit einem Ordner vom Host können keinen Snapshot. Dort nimmst du ein Backup, zurück geht es dann nur in Proxmox.
+- Zurückrollen löscht, was seit dem Update dazugekommen ist, und geht nur für das letzte Update.
+- Die IP von VMs ist nicht zu sehen.
+- Fällt der Host mit ProxmoxManager oder dein Internet aus, kommt keine Nachricht.
+
+</details>
+
+Die Bilder zeigen die echte App mit erfundenen Daten aus der Demo.
+
+## Lizenz
+
+[MIT](LICENSE)
