@@ -39,7 +39,7 @@ import { BACKUP_DAYS } from '../../backups.ts';
 import { locale, t } from '../../i18n/index.ts';
 import { inner, keep, show, showProblem, unpack, type Kept, type KeptProblem } from '../../i18n/kept.ts';
 import { cached } from '../cache.ts';
-import { inBackground } from '../language.ts';
+import { inBackground, withLanguage } from '../language.ts';
 import { getConfig } from '../config.ts';
 import { getDb, openDatabase } from '../db/index.ts';
 import { getAllServiceSettings, getBackupChoice, getBackupDays, getPoolLimit, getSkippedVersion, getSnapshotDays } from '../db/settings.ts';
@@ -63,7 +63,7 @@ import { axisOf } from '../../schedule-axis.ts';
 import { resultOf, resultText } from '../../updates.ts';
 import { addDemoRuns } from './schedules-demo.ts';
 import type { NotifyLogEntry, NotifySettings } from '../../notifications.ts';
-import { changeNotifySettings, createNotifier, getNotifySettings, lookAtHome, lookAtProblem, newTopic, scheduleNews, sendToNtfy, type Notifier } from './notify.ts';
+import { changeNotifySettings, createNotifier, getNotifySettings, lookAtHome, lookAtProblem, newTopic, scheduleNews, sendToNtfy, switchOn, type Notifier } from './notify.ts';
 import { createSchedules, scheduledChoice, scheduleAttention, toRunItems, type LaunchResult, type Schedules } from './schedules.ts';
 import { createPower, Refused, type Power } from './power.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
@@ -205,7 +205,7 @@ function getBulk(): Bulk {
 		onEnd: (run) => {
 			if (!run.schedule) return;
 			getSchedules().record(run.schedule, 'done', keep(resultOf(run.items)), run.startedAt, toRunItems(run.items));
-			const news = inBackground(() => scheduleNews(showRun(run), getSchedules().list().find((entry) => entry.id === run.schedule)));
+			const news = inPushLanguage(() => scheduleNews(showRun(run), getSchedules().list().find((entry) => entry.id === run.schedule)));
 			if (news) getNotifier().event(news);
 		}
 	});
@@ -219,6 +219,8 @@ function getSchedules(): Schedules {
 }
 
 let notifier: Notifier | undefined;
+/** For everything that ends up in a message */
+const inPushLanguage = <T>(run: () => T): T => withLanguage(getNotifySettings(getDb()).language, run);
 function getNotifier(): Notifier {
 	const { demo: isDemo, sendsMessages } = getConfig();
 	notifier ??= createNotifier({
@@ -810,7 +812,7 @@ let watching = false;
 
 function watchSoon(ms = 0) {
 	clearTimeout(watchTimer);
-	watchTimer = setTimeout(() => inBackground(watch), ms);
+	watchTimer = setTimeout(() => inPushLanguage(watch), ms);
 	watchTimer.unref();
 }
 
@@ -847,8 +849,11 @@ export const loadNotify = (): NotifyView => ({
 
 export function switchNotify(enabled: boolean) {
 	// What is wrong right now is reported again after switching it back on.
-	if (!enabled) getNotifier().forget();
-	changeNotifySettings(getDb(), { enabled });
+	if (enabled) switchOn(getDb());
+	else {
+		getNotifier().forget();
+		changeNotifySettings(getDb(), { enabled });
+	}
 	watchSoon();
 }
 export function saveNotify(change: Partial<NotifySettings>) {
@@ -865,7 +870,7 @@ export function renewTopic() {
 /** Returns the problem, or null if it was sent. */
 export async function testNotify(): Promise<string | null> {
 	// The message is in the same language as the ones that follow it.
-	const error = await inBackground(() => getNotifier().test());
+	const error = await inPushLanguage(() => getNotifier().test());
 	if (error === null) watchSoon();
 	return error && show(error);
 }

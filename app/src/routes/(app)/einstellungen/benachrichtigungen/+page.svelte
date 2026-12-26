@@ -5,7 +5,7 @@
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
-	import { t } from '#lib/i18n/index.ts';
+	import { languageList, t } from '#lib/i18n/index.ts';
 	import CommandBox from '#lib/components/CommandBox.svelte';
 	import { formatMoment } from '#lib/format.ts';
 	import { keepValues, type FormSubmit } from '#lib/forms.ts';
@@ -17,6 +17,9 @@
 	const { setup, silent, options } = text;
 	const { settings, log, sends } = $derived(data.notify);
 	let quiet = $state(untrack(() => data.notify.settings.quiet !== null));
+	const savedLanguage = $derived(settings.language);
+	/** The page refreshes on its own. That must not undo what has been chosen, only a new saved value does. */
+	let pushLanguage = $derived(savedLanguage);
 	let sending = $state(false);
 	/** The clock of the person who fills this in, not that of the container */
 	let zone = $state('');
@@ -109,6 +112,12 @@
 			<fieldset>
 				<legend class="section-title">{text.look}</legend>
 				<div class="mt-2 divide-y divide-line">
+					<div class="flex min-h-14 items-center justify-between gap-4 py-2">
+						<label for="push-language"><span class="block font-medium">{options.language.label}</span><span class="block text-sm text-soft">{options.language.hint}</span></label>
+						<select id="push-language" name="language" class="field w-auto shrink-0" bind:value={pushLanguage}>
+							{#each languageList as { id, name } (id)}<option value={id} lang={id}>{name}</option>{/each}
+						</select>
+					</div>
 					{@render option('recovered', 'on', options.recovered.label, options.recovered.hint, settings.recovered)}
 					{@render option('neutral', 'on', options.neutral.label, options.neutral.hint, settings.neutral)}
 					{@render option('link', 'on', options.link.label, options.link.hint, settings.link !== null)}

@@ -1,3 +1,5 @@
+import type { Language } from './i18n/index.ts';
+
 /** What a message can be about. The user picks. */
 export const notifyKinds = ['down', 'backup', 'storage', 'update', 'newUpdates', 'newVersion', 'scheduleOk'] as const;
 export type NotifyKind = (typeof notifyKinds)[number];
@@ -15,6 +17,8 @@ export interface NotifySettings {
 	/** Nothing is sent before a test message has left. Until then nobody may be listening. */
 	tested: boolean;
 	kinds: NotifyKind[];
+	/** Of the messages. All phones with the topic get the same ones, no matter how the app looks on which device. */
+	language: Language;
 	/** Also report when a problem is over */
 	recovered: boolean;
 	/** Leaves out names and details */

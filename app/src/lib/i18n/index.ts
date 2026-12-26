@@ -20,7 +20,7 @@ export type Language = keyof typeof languages;
 
 /** For browsers that want none of the languages above */
 export const FALLBACK: Language = 'en';
-/** For everything without a page, such as messages to the phone */
+/** For everything without a page. Messages to the phone have their own setting, this is only its value from before v1.1.0. */
 export const BACKGROUND: Language = 'de';
 
 export const languageList = Object.entries(languages).map(([id, { name }]) => ({ id: id as Language, name }));

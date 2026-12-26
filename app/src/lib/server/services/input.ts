@@ -1,4 +1,4 @@
-import { t } from '../../i18n/index.ts';
+import { t, toLanguage } from '../../i18n/index.ts';
 import { isIconName } from '../../icon-names.ts';
 import { isBackupChoice, isUpdateKind } from '../../updates.ts';
 import { isNotifyKind, type NotifySettings } from '../../notifications.ts';
@@ -129,7 +129,7 @@ export function parseSchedule(form: FormData): Parsed<ScheduleSpec> {
 	};
 }
 
-export function parseNotify(form: FormData, origin: string): Parsed<Pick<NotifySettings, 'server' | 'kinds' | 'recovered' | 'neutral' | 'link' | 'quiet' | 'zone'>> {
+export function parseNotify(form: FormData, origin: string): Parsed<Pick<NotifySettings, 'server' | 'kinds' | 'language' | 'recovered' | 'neutral' | 'link' | 'quiet' | 'zone'>> {
 	const no = (message: string) => ({ ok: false, message }) as const;
 	const raw = text(form, 'server');
 	const server = raw.length <= 200 && URL.canParse(raw) ? new URL(raw) : null;
@@ -138,6 +138,8 @@ export function parseNotify(form: FormData, origin: string): Parsed<Pick<NotifyS
 	}
 	const zone = text(form, 'zone') || Intl.DateTimeFormat().resolvedOptions().timeZone;
 	if (!isZone(zone)) return no(t().schedules.refused.unknownZone);
+	const language = toLanguage(text(form, 'language'));
+	if (!language) return no(t().notify.refused.language);
 	const [from, to] = [text(form, 'from'), text(form, 'to')];
 	const isQuiet = form.get('quiet') === 'on';
 	if (isQuiet && ![from, to].every((time) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time))) return no(t().notify.refused.quiet);
@@ -147,6 +149,7 @@ export function parseNotify(form: FormData, origin: string): Parsed<Pick<NotifyS
 		value: {
 			server: server.origin,
 			kinds: [...new Set(form.getAll('kind').filter(isNotifyKind))],
+			language,
 			recovered: form.get('recovered') === 'on',
 			neutral: form.get('neutral') === 'on',
 			link: form.get('link') === 'on' ? origin : null,

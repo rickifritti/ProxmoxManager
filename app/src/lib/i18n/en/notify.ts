@@ -53,6 +53,7 @@ export default {
 	},
 	look: 'What it looks like',
 	options: {
+		language: { label: 'Language', hint: 'Applies to all devices with this topic' },
 		recovered: { label: 'Also tell me when something is fixed', hint: 'Otherwise you hear about each problem only once' },
 		neutral: { label: 'Leave out names', hint: 'It then only says “A service needs you”' },
 		link: { label: 'Tapping opens ProxmoxManager', hint: 'Only works in your home network or with a VPN. The address of this page is sent along for this' }
@@ -66,6 +67,7 @@ export default {
 	renew: 'Create a new topic',
 	confirmRenew: 'The old topic then no longer gets any messages. You have to subscribe to the new one in ntfy.',
 	refused: {
+		language: 'This language does not exist.',
 		server: 'The server must look like this: https://ntfy.sh',
 		quiet: 'Enter two times for the quiet hours, for example 22:00 and 07:00.',
 		sameTime: 'The quiet hours start and end at the same time.'

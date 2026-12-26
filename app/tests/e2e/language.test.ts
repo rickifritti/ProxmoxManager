@@ -178,6 +178,24 @@ test.describe('Browser auf Englisch', () => {
 		await expectEnglish(page);
 		await page.getByRole('button', { name: 'Send test message' }).click();
 		await expect(page.getByText('The demo only pretended to send it.')).toBeVisible();
+		// Whoever switches it on also decides the language of the messages.
+		const log = page.locator('main').getByRole('region', { name: 'Recently sent' });
+		await expect(log).toContainText('Test message');
+		await chooseScenario(page, 'problems');
+		await expect(async () => {
+			await page.goto('/einstellungen/benachrichtigungen');
+			await expect(log).toContainText('4 problems found', { timeout: 1_000 });
+		}).toPass();
+		await expect(log).toContainText('Immich: backup failed');
+		await expectEnglish(page);
+		await expect(page.getByLabel('Language')).toHaveValue('en');
+		await page.getByLabel('Language').selectOption('de');
+		await page.getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByText('Saved.')).toBeVisible();
+		await page.getByRole('button', { name: 'Send test message' }).click();
+		await expect(log).toContainText('Testnachricht');
+		await page.reload();
+		await expect(page.getByLabel('Language')).toHaveValue('de');
 	});
 	test('Zeitpläne: Verlauf, Formular und Ablehnung', async ({ page }) => {
 		await signIn(page, 'healthy');

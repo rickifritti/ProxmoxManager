@@ -27,6 +27,7 @@ Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte ab
 
 - **Jedes Problem meldet sich einmal**, und noch einmal, wenn es schlimmer wird. Auf Wunsch auch, wenn es behoben ist.
 - **Was gleichzeitig kommt**, steht in einer Nachricht.
+- **Sprache:** Beim ersten Einschalten nimmt ProxmoxManager die Sprache, in der du die App gerade siehst. Ändern kannst du sie unter „Wie sie aussieht“. Sie gilt für alle Geräte mit dem Thema.
 - **Ruhezeit:** Nachts bleibt es auf Wunsch still. Was danach noch offen ist, kommt gesammelt.
 
 ## Was verschickt wird

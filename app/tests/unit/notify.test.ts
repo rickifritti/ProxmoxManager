@@ -5,10 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { show, unpack } from '../../src/lib/i18n/kept.ts';
 import { withLanguage } from '../../src/lib/server/language.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
+import { setSetting } from '../../src/lib/server/db/settings.ts';
 import { parseNotify } from '../../src/lib/server/services/input.ts';
 import {
 	changeNotifySettings, compose, createNotifier, DELAY, getNotifySettings, isQuiet, lookAtHome, lookAtProblem, newTopic,
-	NotifyError, scheduleNews, sendToNtfy, type Finding, type Look, type LookInput, type Message, type Notifier
+	NotifyError, scheduleNews, sendToNtfy, switchOn, type Finding, type Look, type LookInput, type Message, type Notifier
 } from '../../src/lib/server/services/notify.ts';
 import type { BulkRun, SelfUpdateView } from '../../src/lib/types.ts';
 
@@ -26,6 +27,26 @@ it('zeigt den Grund eines Fehlers später in der Sprache dessen, der hinsieht', 
 	expect(entry!.title).toBe('Testnachricht');
 	expect(show(unpack(entry!.error!))).toBe('Der ntfy-Server hat die Nachricht abgelehnt (Fehler 418).');
 	expect(withLanguage('en', () => show(unpack(entry!.error!)))).toBe('The ntfy server rejected the message (error 418).');
+});
+
+describe('Sprache der Nachrichten', () => {
+	it('kommt beim ersten Einschalten von dem, der einschaltet, und bleibt danach', () => {
+		const db = openDatabase(':memory:');
+		expect(withLanguage('en', () => switchOn(db))).toMatchObject({ enabled: true, language: 'en' });
+		changeNotifySettings(db, { enabled: false });
+		expect(withLanguage('de', () => switchOn(db)).language).toBe('en');
+	});
+	it('bleibt Deutsch, wenn es sie vor v1.1.0 schon gab oder der Wert unbekannt ist', () => {
+		const db = openDatabase(':memory:');
+		setSetting(db, 'notify', JSON.stringify({ enabled: false, topic: 'pm-alt' }));
+		expect(withLanguage('en', () => switchOn(db))).toMatchObject({ topic: 'pm-alt', language: 'de' });
+		setSetting(db, 'notify', JSON.stringify({ enabled: true, language: 'constructor' }));
+		expect(getNotifySettings(db).language).toBe('de');
+	});
+	it('gilt für die ganze Nachricht', () => {
+		const message = withLanguage('en', () => compose(lookAtHome({ items: [], services: [], overview: { nodes: [], poolErrors: [], quorate: true }, backups: {}, unreadableHosts: [] }, null, { version: '0.7.0', newer: [{ version: '0.8.0', notes: '', helper: true }], later: false } as unknown as SelfUpdateView).findings, false));
+		expect(message).toMatchObject({ title: 'ProxmoxManager 0.8.0 is available', text: 'Version 0.7.0 is installed. The Update Agents then need an update too.' });
+	});
 });
 
 describe('Melden', () => {
@@ -277,7 +298,7 @@ describe('Was die Startseite weiß', () => {
 describe('Einstellungen', () => {
 	const parse = (values: Record<string, string>) => {
 		const form = new FormData();
-		for (const [name, value] of Object.entries({ server: 'https://ntfy.sh', zone: 'Europe/Berlin', ...values })) form.set(name, value);
+		for (const [name, value] of Object.entries({ server: 'https://ntfy.sh', zone: 'Europe/Berlin', language: 'de', ...values })) form.set(name, value);
 		return parseNotify(form, 'https://192.168.1.50');
 	};
 	it('nimmt nur brauchbare Werte und schickt die Adresse nur auf Wunsch mit', () => {
@@ -287,5 +308,7 @@ describe('Einstellungen', () => {
 		for (const server of ['', 'ntfy.sh', 'ftp://ntfy.sh', 'https://a:b@ntfy.sh', 'https://ntfy.sh/thema']) expect(parse({ server }).ok).toBe(false);
 		expect(parse({ quiet: 'on', from: '22:00', to: '7' }).ok).toBe(false);
 		expect(parse({ quiet: 'on', from: '22:00', to: '22:00' }).ok).toBe(false);
+		expect(parse({ language: 'en' })).toMatchObject({ value: { language: 'en' } });
+		expect(parse({ language: 'constructor' }).ok).toBe(false);
 	});
 });

@@ -128,7 +128,7 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Backups, Aufgaben, Speicher | Fertig |
 | Netzwerk, Host, Rest der Dienst-Seite | Fertig |
 | Unterseiten „Benachrichtigungen“ und „Update Agent“, letzte Meldungen beim Update der App | Fertig |
-| Eigene Sprache für Push, bis dahin Deutsch. Die Texte sind schon übersetzt (`notify.push`) | Offen |
+| Eigene Sprache für Push (`language` in den Einstellungen von ntfy) | Fertig |
 | Protokolle und Snapshot-Beschreibung des Agents (`helper/`), die App übersetzt bisher nur die Beschreibung | Offen |
 | Meldungen aus dem Container beim Update der App (`deploy/container/update.mjs`) und die Beschreibungen der Releases | Offen |
 | README, danach Installer | Offen |

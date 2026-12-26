@@ -1,7 +1,7 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_SERVER, defaultKinds, type NotifyKind, type NotifyLogEntry, type NotifySettings } from '../../notifications.ts';
-import { t } from '../../i18n/index.ts';
+import { BACKGROUND, language, t, toLanguage } from '../../i18n/index.ts';
 import { keep, pack, show, type Kept } from '../../i18n/kept.ts';
 import { minuteOfDay, scheduleTitle } from '../../schedules.ts';
 import type { AttentionItem, BackupInfo, BulkRun, Overview, Problem, Schedule, SelfUpdateView, Service } from '../../types.ts';
@@ -57,9 +57,14 @@ export const newTopic = () => `pm-${Array.from({ length: 24 }, () => alphabet[ra
 
 export function getNotifySettings(db: DatabaseSync): NotifySettings {
 	const standard: NotifySettings = {
-		enabled: false, topic: '', server: DEFAULT_SERVER, tested: false, kinds: defaultKinds, recovered: false, neutral: false, link: null, quiet: null, zone: 'UTC'
+		enabled: false, topic: '', server: DEFAULT_SERVER, tested: false, kinds: defaultKinds, language: BACKGROUND, recovered: false, neutral: false, link: null, quiet: null, zone: 'UTC'
 	};
-	return { ...standard, ...(JSON.parse(getSetting(db, 'notify') ?? '{}') as Partial<NotifySettings>) };
+	const saved = JSON.parse(getSetting(db, 'notify') ?? '{}') as Partial<NotifySettings>;
+	return { ...standard, ...saved, language: toLanguage(saved.language) ?? BACKGROUND };
+}
+/** The first time, the messages get the language of the person who switches them on. Nothing changes for those who had them before v1.1.0. */
+export function switchOn(db: DatabaseSync): NotifySettings {
+	return changeNotifySettings(db, { enabled: true, ...(getSetting(db, 'notify') ? {} : { language: language() }) });
 }
 export function changeNotifySettings(db: DatabaseSync, change: Partial<NotifySettings>): NotifySettings {
 	const next = { ...getNotifySettings(db), ...change };

@@ -53,6 +53,7 @@ export default {
 	},
 	look: 'Wie sie aussieht',
 	options: {
+		language: { label: 'Sprache', hint: 'Gilt für alle Geräte mit diesem Thema' },
 		recovered: { label: 'Auch melden, wenn etwas behoben ist', hint: 'Sonst meldet sich jedes Problem nur einmal' },
 		neutral: { label: 'Namen weglassen', hint: 'Dann steht dort nur „Ein Dienst braucht dich“' },
 		link: { label: 'Antippen öffnet ProxmoxManager', hint: 'Geht nur im Heimnetz oder mit VPN. Die Adresse dieser Seite wird dafür mitgeschickt' }
@@ -66,6 +67,7 @@ export default {
 	renew: 'Neues Thema erzeugen',
 	confirmRenew: 'Das alte Thema bekommt dann nichts mehr. Du musst das neue in ntfy abonnieren.',
 	refused: {
+		language: 'Diese Sprache gibt es nicht.',
 		server: 'Der Server muss so aussehen: https://ntfy.sh',
 		quiet: 'Gib für die Ruhezeit zwei Uhrzeiten an, zum Beispiel 22:00 und 07:00.',
 		sameTime: 'Anfang und Ende der Ruhezeit sind gleich.'
