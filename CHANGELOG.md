@@ -4,6 +4,38 @@ Newest version first. Each section is also the text of its release on GitHub. Up
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v1.1.0
+
+### English
+
+#### New
+
+- **ProxmoxManager speaks English:** the app, its messages and the logs of updates. It follows the language of your browser. You can also choose it under “Settings” > “Language”, for each device.
+- **Language of notifications:** choose it under “Settings” > “Notifications”. If you already use them, they stay in German until you change it.
+- **Installer in English and German:** It asks for the language first. The commands in the container then use the same one.
+- **README and demo page** are now in English and German. The guides are still only in German.
+
+#### Changed
+
+- **“Update-Helfer” is now called “Update Agent”**, in every language. Only the name is new. Hosts that are already set up keep working.
+
+#### Good to know
+
+- If you update from an older version, the commands in the container stay in German. To change that, run `echo en > /etc/proxmoxmanager/language` in its console.
+
+### Deutsch
+
+#### Neu
+
+- **ProxmoxManager spricht Englisch:** die App, ihre Meldungen und die Protokolle der Updates. Die Sprache richtet sich nach deinem Browser. Unter „Einstellungen“ > „Sprache“ kannst du sie auch selbst wählen, für jedes Gerät einzeln.
+- **Sprache der Benachrichtigungen:** Du wählst sie unter „Einstellungen“ > „Benachrichtigungen“. Nutzt du sie schon, bleiben sie Deutsch, bis du es änderst.
+- **Installer auf Deutsch und Englisch:** Er fragt zuerst nach der Sprache. Die Befehle im Container nutzen dann dieselbe.
+- **README und Demo-Seite** gibt es jetzt auf Deutsch und Englisch. Die Anleitungen sind weiter nur auf Deutsch.
+
+#### Geändert
+
+- **Der „Update-Helfer“ heißt jetzt „Update Agent“**, in jeder Sprache. Nur der Name ist neu. Eingerichtete Hosts laufen weiter.
+
 ## v1.0.0
 
 Die erste fertige Version. 🎉 Alles Wichtige läuft auf einem echten Cluster, zuletzt auch das automatische Zurückrollen: Läuft ein Dienst nach einem geplanten Update nicht mehr, kommt die alte Version von selbst zurück, wenn du das im Zeitplan einschaltest.

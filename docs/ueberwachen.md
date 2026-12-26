@@ -4,7 +4,7 @@ Das alles geht ohne Update Agent, nur die Logs der Container brauchen ihn. Die B
 
 ## Übersicht
 
-![Übersicht mit vier Meldungen und den Karten der Dienste](bilder/uebersicht.png)
+![Übersicht mit vier Meldungen und den Karten der Dienste](bilder/anleitungen/de/uebersicht.webp)
 
 Oben steht sofort, ob alles läuft oder was dich braucht. Tippst du auf eine Meldung mit Pfeil, landest du direkt an der richtigen Stelle.
 
@@ -19,11 +19,11 @@ Dienste, die absichtlich aus sind, stecken eingeklappt unter „Ausgeschaltet“
 
 Unter „Einstellungen“ wählst du helle oder dunkle Farben. Die „Technik-Ansicht“ zeigt zusätzlich Werte wie CPU und RAM auf den Karten. Die [„Profi-Ansicht“](updates.md#profi-ansicht) zeigt bei OS-Updates die geschlossenen Sicherheitslücken.
 
-<img src="bilder/uebersicht-hell.png" width="640" alt="Übersicht in hellen Farben">
+<img src="bilder/anleitungen/de/uebersicht-hell.webp" width="640" alt="Übersicht in hellen Farben">
 
 ## Ein Dienst im Detail
 
-<img src="bilder/dienst.png" width="640" alt="Seite von Jellyfin mit Zustand, Knöpfen und Update">
+<img src="bilder/anleitungen/de/dienst.webp" width="640" alt="Seite von Jellyfin mit Zustand, Knöpfen und Update">
 
 Hier startest du einen Container oder eine VM, fährst sie herunter oder startest sie neu. Dazu kommen Auslastung, Snapshots, Backups, Netzwerk und bei Containern die letzten Logs. Name, Symbol und Link zur App kannst du selbst festlegen.
 
@@ -31,7 +31,7 @@ Den eigenen Container schaltet ProxmoxManager nie.
 
 ## Backups
 
-<img src="bilder/backups.png" width="640" alt="Seite Backups mit Ring und Zeitstrahl, fehlgeschlagene und zu alte stehen oben">
+<img src="bilder/anleitungen/de/backups.webp" width="640" alt="Seite Backups mit Ring und Zeitstrahl, fehlgeschlagene und zu alte stehen oben">
 
 Die Ampel zeigt pro Dienst, ob und wann das letzte Backup geklappt hat. Was dich braucht, steht oben.
 
@@ -44,7 +44,7 @@ Die Ampel zeigt pro Dienst, ob und wann das letzte Backup geklappt hat. Was dich
 
 ## Aufgaben
 
-<img src="bilder/aufgaben.png" width="640" alt="Seite Aufgaben mit einem laufenden Backup und den letzten Aufgaben nach Tagen">
+<img src="bilder/anleitungen/de/aufgaben.webp" width="640" alt="Seite Aufgaben mit einem laufenden Backup und den letzten Aufgaben nach Tagen">
 
 Alles, was Proxmox gerade tut oder zuletzt getan hat: Backups, Snapshots, Starts und mehr, auch wenn es nicht aus der App kam.
 
@@ -56,13 +56,13 @@ Alles, was Proxmox gerade tut oder zuletzt getan hat: Backups, Snapshots, Starts
 
 ## Speicher
 
-<img src="bilder/speicher.png" width="640" alt="Seite Speicher mit Ring, Füllstand und Prognose">
+<img src="bilder/anleitungen/de/speicher.webp" width="640" alt="Seite Speicher mit Ring, Füllstand und Prognose">
 
 Der Ring zeigt den vollsten Thin-Pool, darunter steht jeder Speicher einzeln. ProxmoxManager schätzt aus den letzten 30 Tagen, wann er voll sein wird. Gewarnt wird ab 85 %, auch das ist einstellbar.
 
 ## Netzwerk
 
-<img src="bilder/netzwerk.png" width="640" alt="Seite Netzwerk mit allen Diensten nach IP und einem Hinweis auf eine doppelte IP">
+<img src="bilder/anleitungen/de/netzwerk.webp" width="640" alt="Seite Netzwerk mit allen Diensten nach IP und einem Hinweis auf eine doppelte IP">
 
 Welcher Dienst hat welche IP, in welchem VLAN und auf welchem Host? Doppelt vergebene IPs fallen sofort auf. Du findest die Seite bei jedem Dienst im Abschnitt „Netzwerk“ unter „Alle Netze ansehen“.
 
@@ -70,15 +70,15 @@ Die IP von VMs kann ProxmoxManager nicht sehen.
 
 ## Suche
 
-<img src="bilder/suche.png" width="640" alt="Suche mit dem Treffer „Jellyfin neu starten“">
+<img src="bilder/anleitungen/de/suche.webp" width="640" alt="Suche mit dem Treffer „Jellyfin neu starten“">
 
 Mit Cmd+K oder Strg+K, auch für Aktionen: „jelly neu“ startet Jellyfin neu.
 
 ## Auf dem iPhone
 
 <p>
-  <img src="bilder/iphone-uebersicht.png" width="280" alt="Übersicht auf dem iPhone">
-  <img src="bilder/iphone-dienst.png" width="280" alt="Seite eines Dienstes auf dem iPhone">
+  <img src="bilder/anleitungen/de/iphone-uebersicht.webp" width="280" alt="Übersicht auf dem iPhone">
+  <img src="bilder/anleitungen/de/iphone-dienst.webp" width="280" alt="Seite eines Dienstes auf dem iPhone">
 </p>
 
 In Safari „Teilen“ > „Zum Home-Bildschirm“ wählen, dann öffnet sich ProxmoxManager wie eine App.

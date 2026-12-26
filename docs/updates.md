@@ -18,7 +18,7 @@ VMs aktualisierst du von Hand, die [Proxmox-Hosts](#proxmox-hosts) auch. Für Pr
 
 ## Apps
 
-<img src="bilder/updates.png" width="640" alt="Seite Updates, Reiter Apps mit ausgewählten Containern">
+<img src="bilder/anleitungen/de/updates.webp" width="640" alt="Seite Updates, Reiter Apps mit ausgewählten Containern">
 
 1. Container anhaken, oder „Alle auswählen“. „Auswahl aufheben“ steht unten in der Leiste.
 2. Rechts daneben wählen, was vorher passiert: **Snapshot**, **Backup** oder **Ohne Sicherung**. Für alle auf einmal geht es unten bei „Optionen für diesen Lauf“.
@@ -32,7 +32,7 @@ Bei manchen Containern ist unbekannt, ob es ein Update gibt. Der Grund steht dab
 
 ## OS
 
-<img src="bilder/os-updates.png" width="640" alt="Seite Updates, Reiter OS mit der Zahl der Pakete pro Container">
+<img src="bilder/anleitungen/de/os-updates.webp" width="640" alt="Seite Updates, Reiter OS mit der Zahl der Pakete pro Container">
 
 Das entspricht `apt update` und `apt upgrade`. Bei jedem Container steht, wie viele Pakete warten und wie viele davon Sicherheitsupdates sind.
 
@@ -43,7 +43,7 @@ Das entspricht `apt update` und `apt upgrade`. Bei jedem Container steht, wie vi
 
 ### Profi-Ansicht
 
-<img src="bilder/profi-ansicht.png" width="640" alt="Profi-Ansicht mit Lücken, Scores und Markierung für schon ausgenutzte Lücken">
+<img src="bilder/anleitungen/de/profi-ansicht.webp" width="640" alt="Profi-Ansicht mit Lücken, Scores und Markierung für schon ausgenutzte Lücken">
 
 Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein, für jedes Gerät einzeln. Am Anfang ist sie aus. Ist sie an, siehst du unter „Updates“ > „OS“ bei jedem Container, welche bekannten Sicherheitslücken (CVE) das Update schließt. Aufgeklappt steht dort jedes Paket mit alter und neuer Version.
 
@@ -61,7 +61,7 @@ Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein
 
 ## Proxmox-Hosts
 
-<img src="bilder/hosts.png" width="640" alt="Abschnitt Proxmox-Hosts: ein Host mit Updates, einer mit offenem Neustart, einer unbekannt">
+<img src="bilder/anleitungen/de/hosts.webp" width="640" alt="Abschnitt Proxmox-Hosts: ein Host mit Updates, einer mit offenem Neustart, einer unbekannt">
 
 Unter „Updates“ > „OS“ steht unterhalb der Container, was auf den Hosts wartet. **ProxmoxManager zeigt es nur an.** Zeitpläne und „Alle auswählen“ fassen die Hosts nie an.
 
@@ -92,7 +92,7 @@ Unter „Updates“ > „OS“ steht unterhalb der Container, was auf den Hosts 
 
 ## Zeitpläne
 
-<img src="bilder/zeitplaene.png" width="640" alt="Seite Zeitpläne mit einem Plan für Apps und dem Verlauf seiner Läufe">
+<img src="bilder/anleitungen/de/zeitplaene.webp" width="640" alt="Seite Zeitpläne mit einem Plan für Apps und dem Verlauf seiner Läufe">
 
 Im Hauptmenü „Zeitpläne“ öffnen, dann „Neuer Zeitplan“:
 

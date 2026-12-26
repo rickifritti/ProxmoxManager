@@ -2,7 +2,7 @@
 
 ProxmoxManager schickt dir eine Nachricht aufs iPhone, wenn dich etwas braucht, auch unterwegs. Das läuft über die kostenlose App [ntfy](https://ntfy.sh), ohne Konto. An deinem Router musst du nichts öffnen.
 
-<img src="bilder/benachrichtigungen.png" width="640" alt="Seite Benachrichtigungen mit den drei Schritten zum Einrichten">
+<img src="bilder/anleitungen/de/benachrichtigungen.webp" width="640" alt="Seite Benachrichtigungen mit den drei Schritten zum Einrichten">
 
 ## Einrichten
 

@@ -137,9 +137,17 @@ npm run build && npm install --no-save sharp && node scripts/readme-shots.mjs en
 
 Ohne `en` am Ende macht es die Bilder aller Sprachen. Die Überschriften auf den Kacheln stehen oben im Skript.
 
+## Bilder der Anleitungen
+
+Sie liegen in `docs/bilder/anleitungen/`, bisher nur auf Deutsch. So nimmst du sie in `app/` neu auf, das dauert ein paar Sekunden:
+
+```sh
+npm run build && npm install --no-save sharp && node scripts/guide-shots.mjs de
+```
+
 ## Stand und nächste Schritte
 
-Stand vom 26.12.2026 (v1.0.0). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 26.12.2026 (v1.1.0). Die Tabelle gilt für v1.0.0, was in v1.1.0 am echten Proxmox noch zu prüfen ist, steht unter [Englisch](#englisch-seit-v110). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -167,7 +175,7 @@ Stand vom 26.12.2026 (v1.0.0). Dieser Abschnitt reicht, um in einem neuen Chat d
 
 Eine Konsole für Container ist bewusst nicht eingebaut.
 
-### Englisch (Branch `englisch`, geplant als v1.1.0)
+### Englisch (seit v1.1.0)
 
 | Teil | Stand |
 |---|---|
@@ -179,11 +187,12 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Eigene Sprache für Push (`language` in den Einstellungen von ntfy) | Fertig |
 | Protokolle, Fehlerdetails und Snapshot-Beschreibung des Agents. Er schreibt sie immer auf Deutsch, die App übersetzt sie beim Anzeigen (`agent-text.ts`) | Fertig |
 | Meldungen aus dem Container beim Update der App und die Beschreibungen der Releases | Fertig |
-| Eintrag für v1.1.0 in `CHANGELOG.md`, auch mit dem neuen Namen Update Agent | Offen |
+| Eintrag für v1.1.0 in `CHANGELOG.md`, auch mit dem neuen Namen Update Agent | Fertig |
 | README auf Englisch (`README.md`) mit eigenen Bildern, Deutsch in `README.de.md` | Fertig |
 | Installer, Befehle im Container und Installer des Update Agents | Fertig, am echten Proxmox noch zu prüfen |
-| Website mit Demo auf Englisch und Deutsch, mit neuen Bildern | Fertig, geht mit dem nächsten Push auf `main` online |
-| Bilder der Anleitungen in `docs/bilder/` neu machen, sie zeigen noch „Update-Helfer“ | Offen |
+| Update von v1.0.0 per Klick, englische Nachricht aufs iPhone | Am echten Proxmox noch zu prüfen |
+| Website mit Demo auf Englisch und Deutsch, mit neuen Bildern | Fertig |
+| Neue Bilder der Anleitungen mit dem Namen Update Agent | Fertig |
 | Anleitungen in `docs/` auf Englisch | Offen, noch nicht entschieden |
 
 Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code und in allem, was auf den Hosts schon eingerichtet ist, bleibt der alte Name: `helper/`, `proxmoxmanager-helper`, `HELPERS`, `HELPER_TOKEN`, `helper.sha256`. Die alte Adresse `/einstellungen/update-helfer` leitet weiter, weil v1.0.0 nach dem Update noch dorthin führt. In `helper/main.go` steht der alte Name noch in einer Logzeile: Jede Änderung dort verlangt ein Update auf allen Hosts, deshalb wartet sie, bis der Agent sowieso ein Update braucht.

@@ -15,7 +15,7 @@ Der Agent läuft als root. Deshalb ist er eng begrenzt:
 
 Unter „Einstellungen“ > „Update Agent“ steht jeder Host deines Clusters mit den fertigen Befehlen. Deine IPs sind schon eingetragen.
 
-<img src="bilder/update-helfer.png" width="640" alt="Seite Update Agent mit einem aktuellen Host und dem Befehl für einen veralteten">
+<img src="bilder/anleitungen/de/update-agent.webp" width="640" alt="Seite Update Agent mit einem aktuellen Host und dem Befehl für einen veralteten">
 
 | Beim Host steht | Was zu tun ist |
 |---|---|
