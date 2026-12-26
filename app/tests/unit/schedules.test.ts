@@ -278,9 +278,7 @@ describe('Verlauf', () => {
 		const dir = mkdtempSync(join(tmpdir(), 'pm-verlauf-'));
 		try {
 			const path = join(dir, 'app.db');
-			const before = openDatabase(path);
-			const { user_version: version } = before.prepare('PRAGMA user_version').get() as { user_version: number };
-			before.exec(`DROP TABLE schedule_runs; PRAGMA user_version = ${version - 1};`);
+			const before = openDatabase(path, 9);
 			const add = before.prepare('INSERT INTO schedules (id, spec, next_at, last) VALUES (?, ?, 1, ?)');
 			const last = (kind: string, text: string) => JSON.stringify({ at: 5, kind, text });
 			add.run('gut', JSON.stringify(spec), last('done', '2 aktualisiert'));

@@ -1,4 +1,5 @@
-proxmoxmanager
+/** One password per line. Where they come from: common-passwords.ts */
+export default `proxmoxmanager
 proxmoxproxmox
 proxmoxadmin
 proxmoxmanager1
@@ -3015,4 +3016,4 @@ cthuttd123fhntv
 cthtytdtymrbq
 cthdthbvfyuj
 ctdthjljytwr
-crashoverride
+crashoverride`;

@@ -2,7 +2,6 @@ import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:c
 
 const COST = { N: 2 ** 17, r: 8, p: 1 };
 const KEY_LENGTH = 32;
-export const MIN_PASSWORD_LENGTH = 12;
 
 function derive(password: string, salt: Buffer, cost: typeof COST): Promise<Buffer> {
 	const options: ScryptOptions = { ...cost, maxmem: 256 * cost.N * cost.r };

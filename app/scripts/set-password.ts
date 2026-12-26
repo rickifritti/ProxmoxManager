@@ -4,8 +4,8 @@ import process from 'node:process';
 import { createInterface } from 'node:readline';
 import { Writable } from 'node:stream';
 import { BACKGROUND, languages, toLanguage } from '../src/lib/i18n/index.ts';
-import { isCommon } from '../src/lib/server/auth/common-passwords.ts';
-import { MIN_PASSWORD_LENGTH } from '../src/lib/server/auth/password.ts';
+import { MIN_PASSWORD_LENGTH, passwordProblem } from '../src/lib/server/auth/password-rules.ts';
+import { hasSecondFactor, removeSecondFactor } from '../src/lib/server/auth/second-factor.ts';
 import { setPassword } from '../src/lib/server/auth/users.ts';
 import { openDatabase } from '../src/lib/server/db/index.ts';
 
@@ -40,13 +40,17 @@ function stop(message: string): never {
 const name = (await ask(`${login.name}: `)).trim();
 if (!name || name.length > 100) stop(text.noName);
 const password = await ask(text.password(MIN_PASSWORD_LENGTH), true);
-if (password.length < MIN_PASSWORD_LENGTH) stop(text.short);
-if (password.length > 200) stop(text.long);
-if (isCommon(password, name)) stop(text.common);
-if ((await ask(text.again, true)) !== password) stop(text.different);
-prompt.close();
+const problem = passwordProblem(password, name);
+if (problem) stop(login.rules[problem]);
+if ((await ask(text.again, true)) !== password) stop(login.rules.different);
 
 const db = openDatabase(resolve(process.env.DATA_DIR?.trim() || 'data', 'app.db'));
 await setPassword(db, name, password);
+const { id } = db.prepare('SELECT id FROM users WHERE name = ?').get(name) as { id: number };
+if (hasSecondFactor(db, id) && /^(j|ja|y|yes)$/i.test((await ask(text.factor)).trim())) {
+	removeSecondFactor(db, id);
+	console.log(text.factorOff);
+}
+prompt.close();
 db.close();
 console.log(text.finished(name));

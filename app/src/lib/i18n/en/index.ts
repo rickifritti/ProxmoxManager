@@ -1,4 +1,5 @@
 import type { LanguageInfo } from '../index.ts';
+import account from './account.ts';
 import agent from './agent.ts';
 import backups from './backups.ts';
 import charts from './charts.ts';
@@ -26,5 +27,5 @@ export default {
 	// Not en-US: the clock has 24 hours, as in Proxmox.
 	locale: 'en-GB',
 	month: 'short',
-	texts: { agent, backups, charts, general, helper, host, login, menu, messages, network, notify, overview, schedules, security, service, services, settings, storage, tasks, updates, version }
+	texts: { account, agent, backups, charts, general, helper, host, login, menu, messages, network, notify, overview, schedules, security, service, services, settings, storage, tasks, updates, version }
 } satisfies LanguageInfo;

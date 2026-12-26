@@ -170,16 +170,45 @@ const migrations = [
 			END,
 			last ->> 'text'
 		FROM schedules WHERE last ->> 'kind' IN ('done', 'nothing', 'missed');
+	`,
+	`
+	-- Empty for sessions from before this version, until their device comes back
+	ALTER TABLE sessions ADD COLUMN created_at INTEGER;
+	ALTER TABLE sessions ADD COLUMN seen_at INTEGER;
+	ALTER TABLE sessions ADD COLUMN address TEXT;
+	ALTER TABLE sessions ADD COLUMN user_agent TEXT;
+	CREATE TABLE second_factors (
+		user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+		-- Base32. The app has to calculate with it, so a hash is not possible.
+		secret TEXT NOT NULL,
+		created_at INTEGER NOT NULL,
+		-- 0 until the first code from the phone was right
+		active INTEGER NOT NULL DEFAULT 0,
+		-- Each code works only once
+		last_step INTEGER NOT NULL DEFAULT 0
+	) STRICT;
+	CREATE TABLE recovery_codes (
+		user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		code_hash TEXT NOT NULL,
+		PRIMARY KEY (user_id, code_hash)
+	) STRICT;
+	-- The password was right, the code is still missing
+	CREATE TABLE pending_logins (
+		token_hash TEXT PRIMARY KEY,
+		user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+		expires_at INTEGER NOT NULL
+	) STRICT;
 	`
 ];
 
-export function openDatabase(path: string): DatabaseSync {
+/** `target` is only for tests, which look at what an update does with older data. */
+export function openDatabase(path: string, target = migrations.length): DatabaseSync {
 	if (path !== ':memory:') mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
 	const db = new DatabaseSync(path);
 	if (path !== ':memory:') chmodSync(path, 0o600);
 	db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 3000;');
 	const row = db.prepare('PRAGMA user_version').get() as { user_version: number };
-	for (let version = row.user_version; version < migrations.length; version++) {
+	for (let version = row.user_version; version < target; version++) {
 		db.exec(`BEGIN; ${migrations[version]} PRAGMA user_version = ${version + 1}; COMMIT;`);
 	}
 	return db;

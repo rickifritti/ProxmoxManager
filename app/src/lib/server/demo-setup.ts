@@ -1,5 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { hasUsers, setPassword } from './auth/users.ts';
+import { verifyPassword } from './auth/password.ts';
+import { removeSecondFactor } from './auth/second-factor.ts';
+import { setPassword } from './auth/users.ts';
 import { addDemoRuns } from './services/schedules-demo.ts';
 import { createSchedules } from './services/schedules.ts';
 import { getAllServiceSettings, saveServiceSettings } from './db/settings.ts';
@@ -35,8 +37,15 @@ function setupDemoRuns(db: DatabaseSync) {
 	if (db.prepare('SELECT 1 FROM schedule_runs').get() === undefined) addDemoRuns(schedules);
 }
 
+/** The login page names the password. So it is valid again after a restart, whatever was tried out in the demo. */
+async function setupDemoUser(db: DatabaseSync) {
+	const user = db.prepare('SELECT id, password_hash FROM users WHERE name = ?').get(DEMO_USER) as { id: number; password_hash: string } | undefined;
+	if (user) removeSecondFactor(db, user.id);
+	if (!user || !(await verifyPassword(DEMO_PASSWORD, user.password_hash))) await setPassword(db, DEMO_USER, DEMO_PASSWORD);
+}
+
 export async function setupDemo(db: DatabaseSync): Promise<void> {
-	if (!hasUsers(db)) await setPassword(db, DEMO_USER, DEMO_PASSWORD);
+	await setupDemoUser(db);
 	const known = getAllServiceSettings(db);
 	const withoutBackup = [204, 305];
 	for (const vmid of withoutBackup) {

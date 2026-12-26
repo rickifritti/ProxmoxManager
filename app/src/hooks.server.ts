@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { building, dev } from '$app/env';
 import { pickLanguage, t, type Language } from '#lib/i18n/index.ts';
-import { csrfMatches, findSession } from '#lib/server/auth/sessions.ts';
+import { csrfMatches, findSession, touchSession } from '#lib/server/auth/sessions.ts';
 import { getConfig } from '#lib/server/config.ts';
 import { sessionCookieName } from '#lib/server/cookies.ts';
 import { getDb } from '#lib/server/db/index.ts';
@@ -39,6 +39,9 @@ export const handle: Handle = (input) => {
 async function answer({ event, resolve }: Parameters<Handle>[0], language: Language): Promise<Response> {
 	const token = event.cookies.get(sessionCookieName());
 	event.locals.session = token ? findSession(getDb(), token) : null;
+	if (token && event.locals.session) {
+		touchSession(getDb(), token, { address: event.getClientAddress(), userAgent: event.request.headers.get('user-agent') ?? '' });
+	}
 
 	const isLogin = event.route.id === '/login';
 	const changes = !['GET', 'HEAD', 'OPTIONS'].includes(event.request.method);

@@ -197,12 +197,30 @@ Stand vom 26.12.2026 (v1.2.1). Die Tabelle gilt für v1.0.0. Was danach kam und 
 
 Eine Konsole für Container ist bewusst nicht eingebaut.
 
+### Anmeldung (für v1.3.0, noch nicht veröffentlicht)
+
+| Teil | Wo |
+|---|---|
+| Codes vom Handy und Wiederherstellungscodes | `app/src/lib/server/auth/second-factor.ts` |
+| Ablauf der Anmeldung in zwei Schritten, Sperren, Log | `app/src/lib/server/auth/login.ts` |
+| Sessions, Geräte, Zustand zwischen Passwort und Code | `app/src/lib/server/auth/sessions.ts` |
+| Seite „Anmeldung“ | `app/src/routes/(app)/einstellungen/anmeldung/`, `FactorDialog.svelte`, `PasswordDialog.svelte` |
+
+- **Zwischen Passwort und Code** gibt es noch keine Session, nur ein eigenes Cookie für 10 Minuten.
+- **Falsche Codes** zählen für die Adresse und für den Nutzer. Das richtige Passwort setzt die Zahl nicht zurück.
+- **Jeder Code gilt nur einmal.** Von den Wiederherstellungscodes speichert die App nur Hashes. Das Geheimnis für die Codes vom Handy steht lesbar in der Datenbank, weil die App damit rechnen muss.
+- **Ändern** lässt sich der zweite Faktor nur mit Passwort und Code, oder in der Konsole des Containers.
+- **Der QR-Code** entsteht in der App selbst, mit dem Paket `uqr`.
+- **Demo:** Nach einem Neustart gilt wieder `demo`, ohne zweiten Faktor.
+
+Noch am echten Proxmox zu prüfen: Nach dem Update bleiben alle angemeldet, Einrichten mit einer echten Authenticator-App, Anmelden mit Code und mit Wiederherstellungscode, Ausschalten in der Konsole.
+
 ### Härtung (v1.2.1)
 
 - Der Agent bricht Befehle ab, die mehr als 16 MB ausgeben (`helper/runner.go`)
 - Der Befehl für den Agent prüft die Prüfsumme des Pakets
 - Anmeldungen und Sperren stehen im Log (`app/src/lib/server/auth/login.ts`), auf Englisch, damit andere Programme sie auswerten können
-- Häufige Passwörter werden abgelehnt (`common-passwords.txt`)
+- Häufige Passwörter werden abgelehnt (`common-passwords-list.ts`)
 - GitHub Actions sind auf einen genauen Commit festgelegt. Für eine neue Version den Commit und die Zahl dahinter ändern
 - Die Dateien eines Releases lassen sich nicht mehr austauschen. Stimmt etwas nicht, braucht es eine neue Version
 

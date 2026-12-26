@@ -133,18 +133,26 @@ Beides holt das neueste Release von GitHub, prüft die Prüfsumme, sichert die D
 
 ## Passwörter und Log
 
+In der App unter „Einstellungen“ > „Anmeldung“:
+
+- **Passwort ändern:** Alle anderen Geräte werden dabei abgemeldet.
+- **Zwei-Faktor-Anmeldung:** Nach dem Passwort fragt die App noch nach einem Code vom Handy. Das geht mit jeder Authenticator-App, zum Beispiel Apple Passwörter, Google Authenticator, Aegis oder 2FAS. Beim Einrichten bekommst du 10 Wiederherstellungscodes. Speichere sie nicht auf dem Handy, denn sie helfen, wenn es weg ist.
+- **Angemeldete Geräte:** Du siehst, wo du angemeldet bist, und kannst einzelne oder alle anderen Geräte abmelden.
+
 Alles in der Konsole des Containers, angemeldet als `root`:
 
 | Was | Befehl |
 |---|---|
-| Passwort für die Anmeldung im Browser ändern, der Name ist `admin` | `proxmoxmanager-passwort` |
+| Passwort für die Anmeldung im Browser vergessen oder Handy für den zweiten Faktor weg, der Name ist `admin` | `proxmoxmanager-passwort` |
 | Root-Passwort ändern | `passwd` |
 | Sprache dieser Befehle ändern, `de` oder `en` | `echo en > /etc/proxmoxmanager/language` |
 | Einstellungen ändern | `nano /etc/proxmoxmanager/env`, danach `systemctl restart proxmoxmanager` |
 | Log ansehen | `journalctl -u proxmoxmanager -n 50` |
 | Anmeldungen und Sperren ansehen | `journalctl -u proxmoxmanager \| grep -E 'Login\|Locked'` |
 
-Ein neues Passwort für den Browser braucht mindestens 12 Zeichen. Sehr häufige Passwörter lehnt der Befehl ab. Nach 5 falschen Anmeldungen ist die Adresse 15 Minuten gesperrt.
+Ein neues Passwort für den Browser braucht mindestens 12 Zeichen. Sehr häufige Passwörter werden abgelehnt. Nach 5 falschen Anmeldungen ist die Adresse 15 Minuten gesperrt.
+
+Ist die Zwei-Faktor-Anmeldung an, fragt `proxmoxmanager-passwort` am Ende, ob sie ausgeschaltet werden soll.
 
 ## API-Key
 
@@ -203,6 +211,8 @@ Hast du den Update Agent eingerichtet, entferne ihn auf jedem Host einzeln, sieh
 |---|---|
 | Die Seite öffnet sich nicht | Hat der Container eine IP? `journalctl -u proxmoxmanager-setup -n 20` zeigt es |
 | Die IP hat sich geändert | Container neu starten, dann passt das Zertifikat wieder. Danach den Update Agent auf jedem Host neu installieren, er kennt nur die alte IP |
+| Der Code vom Handy stimmt nie | Die Uhr geht falsch. Der Container nimmt die Zeit vom Host, dort zeigt `timedatectl` sie an |
+| Handy weg und keine Wiederherstellungscodes | In der Konsole des Containers `proxmoxmanager-passwort` ausführen und die Zwei-Faktor-Anmeldung ausschalten |
 | Root-Passwort vergessen | Auf dem Host `pct exec <VMID> -- passwd` ausführen, der Container muss laufen |
 | Die App erreicht Proxmox nicht | Firewall oder VLAN: Port 8006 vom Container zu den Hosts freigeben |
 

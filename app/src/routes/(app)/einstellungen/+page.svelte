@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Bell from '@lucide/svelte/icons/bell';
 	import Update from '@lucide/svelte/icons/circle-arrow-up';
+	import Key from '@lucide/svelte/icons/key-round';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
@@ -144,7 +145,8 @@
 
 	<section class="mt-7" aria-labelledby="access">
 		<h2 id="access" class="group-title">{text.access}</h2>
-		<div class="card divide-y divide-line">
+		<div class="card divide-y divide-line overflow-hidden">
+			{@render page(resolve('/(app)/einstellungen/anmeldung'), Key, t().account.title, data.secondFactor ? t().account.state.on : t().account.state.off, false)}
 			{#if data.hasCertificate}
 				<details class="px-5 sm:px-6">
 					<summary class="fold py-4 font-medium">{text.certificate.title}</summary>

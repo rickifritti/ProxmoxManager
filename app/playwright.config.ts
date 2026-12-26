@@ -23,7 +23,9 @@ const targets = [
 	{ name: 'mac-version', device: devices['Desktop Safari'], file: 'version.test.ts', port: 4189 },
 	{ name: 'iphone-version', device: devices['iPhone 15'], file: 'version.test.ts', port: 4191 },
 	{ name: 'mac-language', device: devices['Desktop Safari'], file: 'language.test.ts', port: 4192 },
-	{ name: 'iphone-language', device: devices['iPhone 15'], file: 'language.test.ts', port: 4193 }
+	{ name: 'iphone-language', device: devices['iPhone 15'], file: 'language.test.ts', port: 4193 },
+	{ name: 'mac-account', device: devices['Desktop Safari'], file: 'account.test.ts', port: 4194 },
+	{ name: 'iphone-account', device: devices['iPhone 15'], file: 'account.test.ts', port: 4195 }
 ];
 
 export default defineConfig({
