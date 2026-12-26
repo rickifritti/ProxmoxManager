@@ -189,7 +189,8 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Meldungen aus dem Container beim Update der App und die Beschreibungen der Releases | Fertig |
 | Eintrag für v1.1.0 in `CHANGELOG.md`, auch mit dem neuen Namen Update Agent | Fertig |
 | README auf Englisch (`README.md`) mit eigenen Bildern, Deutsch in `README.de.md` | Fertig |
-| Installer, Befehle im Container und Installer des Update Agents | Fertig, am echten Proxmox noch zu prüfen |
+| Neuinstallation mit Sprachwahl | Am echten Proxmox geprüft |
+| Befehle im Container und Installer des Update Agents | Fertig, am echten Proxmox noch zu prüfen |
 | Update von v1.0.0 per Klick, englische Nachricht aufs iPhone | Am echten Proxmox noch zu prüfen |
 | Website mit Demo auf Englisch und Deutsch, mit neuen Bildern | Fertig |
 | Neue Bilder der Anleitungen mit dem Namen Update Agent | Fertig |
