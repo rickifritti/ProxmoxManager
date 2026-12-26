@@ -205,9 +205,11 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 - Neues App-Symbol, der Ring füllt sich beim Öffnen
 - Neue Bilder für Website, README und Anleitungen
 
+Am echten Proxmox geprüft (26.12.2026): Update per Klick von v1.0.0 über v1.1.0 auf v1.2.0, Logos und Seiten mit echten Daten.
+
 Noch zu prüfen:
 
-- Am echten Proxmox: Update per Klick auf v1.2.0, danach die Seiten mit echten Daten.
+- Neues App-Symbol auf dem iPhone, nach dem Entfernen und neu Hinzufügen.
 - An echten Geräten: Android mit Zertifikat, Startbildschirm und ntfy, Windows mit Zertifikat. In Firefox ist das neue Design nicht getestet.
 
 Zeigen Website und README etwas, das erst mit der nächsten Version kommt, lade zuerst den Tag hoch und `main` erst, wenn das Release da ist.
@@ -228,7 +230,8 @@ Zeigen Website und README etwas, das erst mit der nächsten Version kommt, lade 
 | README auf Englisch (`README.md`) mit eigenen Bildern, Deutsch in `README.de.md` | Fertig |
 | Neuinstallation mit Sprachwahl | Am echten Proxmox geprüft |
 | Befehle im Container und Installer des Update Agents | Fertig, am echten Proxmox noch zu prüfen |
-| Update von v1.0.0 per Klick, englische Nachricht aufs iPhone | Am echten Proxmox noch zu prüfen |
+| Update von v1.0.0 per Klick | Am echten Proxmox geprüft |
+| Englische Nachricht aufs iPhone | Noch zu prüfen |
 | Website mit Demo auf Englisch und Deutsch, mit neuen Bildern | Fertig |
 | Neue Bilder der Anleitungen mit dem Namen Update Agent | Fertig |
 | Anleitungen in `docs/` auf Englisch | Offen, noch nicht entschieden |
