@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { reportTo } from '../../../deploy/container/update.mjs';
 import { show } from '../../src/lib/i18n/kept.ts';
-import { parseNotes } from '../../src/lib/release-notes.ts';
+import { withLanguage } from '../../src/lib/server/language.ts';
+import { notesFor, parseNotes } from '../../src/lib/release-notes.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
 import { createSelfUpdate, readReleases, readRepo } from '../../src/lib/server/services/self-update.ts';
 
@@ -166,5 +167,35 @@ describe('Eigene Version', () => {
 			{ kind: 'item', parts: [{ text: 'Fett:', style: 'bold' }, { text: ' mit ' }, { text: 'code', style: 'code' }, { text: ' und Link' }] },
 			{ kind: 'text', parts: [{ text: 'Nur <b>Text</b>' }] }
 		]);
+	});
+	it('zeigt nur den Teil in der eigenen Sprache', () => {
+		// GitHub may send both kinds of line ends.
+		for (const end of ['\n', '\r\n']) {
+			const text = ['### English', '', '#### New', '- One', '', '### Deutsch', '', '#### Neu', '- Eins', '', '### Klingonisch', '- wa’'].join(end);
+			expect(parseNotes(notesFor(text, 'en'))).toEqual([{ kind: 'title', parts: [{ text: 'New' }] }, { kind: 'item', parts: [{ text: 'One' }] }]);
+			expect(parseNotes(notesFor(text, 'de'))).toEqual([{ kind: 'title', parts: [{ text: 'Neu' }] }, { kind: 'item', parts: [{ text: 'Eins' }] }]);
+		}
+		expect(notesFor('### English\n- One', 'de')).toBe('- One');
+		// From before v1.1.0
+		expect(notesFor('Text\n\n### Neu\n- Eins', 'en')).toBe('Text\n\n### Neu\n- Eins');
+	});
+	it('zeigt die Meldungen des Systemdienstes in der eigenen Sprache', () => {
+		const shown = (message: string, language: 'de' | 'en') => {
+			status({ state: 'failed', message, at: clock });
+			return withLanguage(language, () => setup().view().run?.message);
+		};
+		const code = readFileSync('../deploy/container/update.mjs', 'utf8');
+		const written = [...code.matchAll(/new Error\((['`])(.+?)\1\)/g)].map((match) => match[2]!.replace(/\$\{[^}]*\}/g, 'x1'));
+		expect(written).toHaveLength(11);
+		for (const message of written) {
+			expect(shown(message, 'de'), message).toBe(message);
+			expect(shown(message, 'en'), message).not.toBe(message);
+			expect(shown(message, 'en')).not.toMatch(/[äöüß]|\b(Das|Die|kein|keine|mit|nicht|Antwort)\b/);
+		}
+		const back = (cause: string) => `Das Update hat nicht geklappt, Version 1.1.0 läuft wieder. Ursache: ${cause}. Mehr zeigt: journalctl -u proxmoxmanager -n 50`;
+		expect(shown(back('Antwort 500'), 'en')).toBe('The update did not work, version 1.1.0 is running again. Cause: response 500. To see more: journalctl -u proxmoxmanager -n 50');
+		// What a command says stays as it is, also over several lines.
+		expect(shown(back('Command failed: tar\nEnde. Aus'), 'en')).toContain('Cause: Command failed: tar\nEnde. Aus. To see more');
+		expect(shown('fetch failed', 'en')).toBe('fetch failed');
 	});
 });

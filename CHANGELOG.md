@@ -1,4 +1,6 @@
-# Änderungen
+# Changes · Änderungen
+
+Newest version first. Each section is also the text of its release on GitHub. Up to v1.0.0 they are only in German.
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 

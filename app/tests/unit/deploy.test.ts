@@ -9,6 +9,7 @@ import { join, resolve } from 'node:path';
 import process from 'node:process';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { isNewer, update } from '../../../deploy/container/update.mjs';
+import { languageList } from '../../src/lib/i18n/index.ts';
 import { loadConfig } from '../../src/lib/server/config.ts';
 
 const REPO = resolve('..');
@@ -211,6 +212,31 @@ describe('Zertifikat', () => {
 		make('8.8.8.8');
 		expect(read('ca.crt').fingerprint256).toBe(before);
 		expect(verify()).not.toBe(0);
+	});
+});
+
+describe('Text eines Releases', () => {
+	const notes = (changelog: string) => {
+		write(join(dir, 'deploy/release-notes.sh'), readFileSync(join(REPO, 'deploy/release-notes.sh'), 'utf8'));
+		write(join(dir, 'CHANGELOG.md'), changelog);
+		cpSync('src/lib/i18n', join(dir, 'app/src/lib/i18n'), { recursive: true });
+		return spawnSync('sh', [join(dir, 'deploy/release-notes.sh'), 'v1.1.0'], { encoding: 'utf8' });
+	};
+	const parts = languageList.map(({ name }) => `### ${name}\n\n- ${name} 1.1.0\n`);
+
+	it('besteht aus dem Abschnitt der Version, mit jeder Sprache der App', () => {
+		const { status, stdout } = notes(`# Changes\n\n## v1.2.0\n\n- später\n\n## v1.1.0\n\n${parts.join('\n')}\n## v1.0.0\n\n- früher\n`);
+		expect(status).toBe(0);
+		expect(stdout.trim()).toBe(parts.join('\n').trim());
+	});
+	it('fehlt eine Sprache oder der Abschnitt, gibt es kein Release', () => {
+		for (const [index, { name }] of languageList.entries()) {
+			const { status, stdout, stderr } = notes(`## v1.1.0\n\n${parts.toSpliced(index, 1).join('\n')}`);
+			expect(status).toBe(1);
+			expect(stdout).toBe('');
+			expect(stderr).toContain(`### ${name}`);
+		}
+		expect(notes('## v1.0.0\n\n- früher\n').status).toBe(1);
 	});
 });
 

@@ -6,8 +6,8 @@
 	import X from '@lucide/svelte/icons/circle-x';
 	import { resolve } from '$app/paths';
 	import { getControl } from '#lib/control.svelte.ts';
-	import { t } from '#lib/i18n/index.ts';
-	import { parseNotes } from '#lib/release-notes.ts';
+	import { language, t } from '#lib/i18n/index.ts';
+	import { notesFor, parseNotes } from '#lib/release-notes.ts';
 	import { sendSelfUpdate } from '#lib/self-update.ts';
 	import type { SelfRun, SelfStep, SelfUpdateView } from '#lib/types.ts';
 	import CommandBox from './CommandBox.svelte';
@@ -160,7 +160,7 @@
 							{#if release.helper}<span class="flex items-center gap-1.5 text-sm font-medium text-notice"><HelperMark />{words.newHelper}</span>{/if}
 						</h3>
 					{/if}
-					{#each parseNotes(release.notes) as { kind, parts }, index (index)}
+					{#each parseNotes(notesFor(release.notes, language())) as { kind, parts }, index (index)}
 						<p class={kind === 'title' ? 'mt-2 text-sm font-medium text-soft first:mt-0' : kind === 'item' ? 'relative mt-1 pl-4 before:absolute before:left-0 before:text-soft before:content-["•"]' : 'mt-1'}>
 							{#each parts as { text, style }, at (at)}{#if style === 'bold'}<strong class="font-medium">{text}</strong>{:else if style === 'code'}<code>{text}</code>{:else}{text}{/if}{/each}
 						</p>

@@ -46,5 +46,18 @@ export default {
 		unknown: 'Enter “update” in the console of the container to see the cause.',
 		notStarted: 'The update did not start. Enter “update” in the console of the container to see the cause.',
 		interrupted: 'The update was interrupted. Enter “update” in the console of the container to see the cause.'
+	},
+	container: {
+		unknownVersion: (version) => `Unknown version: ${version}`,
+		noRelease: 'There is no matching release on GitHub, or the project is not public.',
+		limit: 'GitHub is not accepting any more requests right now. Try again in an hour.',
+		github: (status) => `GitHub responds with ${status}.`,
+		repo: (folder) => `${folder}/repo is not valid.`,
+		tag: (tag) => `The latest release has no valid version: ${tag}`,
+		checksum: 'The checksum is wrong. Nothing was changed.',
+		content: 'The package contains a different version. Nothing was changed.',
+		back: (version, cause) => `The update did not work, version ${version} is running again. Cause: ${cause}. To see more: journalctl -u proxmoxmanager -n 50`,
+		answer: (status) => `response ${status}`,
+		noAnswer: 'no response'
 	}
 } satisfies Texts['version'];

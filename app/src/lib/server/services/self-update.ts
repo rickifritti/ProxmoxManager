@@ -2,9 +2,10 @@ import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:
 import { resolve } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { t } from '../../i18n/index.ts';
-import { keep, type Kept } from '../../i18n/kept.ts';
+import { keep, show, type Kept } from '../../i18n/kept.ts';
 import type { SelfRun, SelfStep, SelfUpdateView } from '../../types.ts';
 import { getSetting, setSetting } from '../db/settings.ts';
+import { recogniser } from '../recognise.ts';
 import { Refused } from './power.ts';
 
 const DAY = 86_400;
@@ -37,7 +38,7 @@ export function readReleases(body: string): Release[] {
 	if (!Array.isArray(list)) throw new Error('Not a list');
 	return (list as { tag_name?: unknown; body?: unknown; draft?: unknown; prerelease?: unknown }[])
 		.filter((entry) => typeof entry.tag_name === 'string' && VERSION.test(entry.tag_name) && !entry.draft && !entry.prerelease)
-		.map((entry) => ({ version: String(entry.tag_name).replace(/^v/, ''), notes: typeof entry.body === 'string' ? entry.body.slice(0, 10_000) : '', helperBuild: null }))
+		.map((entry) => ({ version: String(entry.tag_name).replace(/^v/, ''), notes: typeof entry.body === 'string' ? entry.body.slice(0, 50_000) : '', helperBuild: null }))
 		.sort((a, b) => compare(b.version, a.version));
 }
 
@@ -75,6 +76,15 @@ export interface SelfUpdateDeps {
 	unitFile: string;
 	load?: typeof fetch;
 	now?: () => number;
+}
+
+const recognise = recogniser('version', 'container');
+/** What the system service wrote about a failed update, in the language of the reader */
+function containerText(message: string): string {
+	const found = recognise(message);
+	if (typeof found === 'string') return found;
+	// The cause can be one of its own texts too.
+	return show({ ...found, values: found.values?.map((value) => (typeof value === 'string' ? recognise(value) : value)) });
 }
 
 const isActive = (run: SelfRun | null) => run?.state === 'waiting' || run?.state === 'running';
@@ -157,7 +167,7 @@ export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, 
 		const step = steps.find((name) => name === status.step) ?? 'download';
 		const to = typeof status.to === 'string' ? status.to : null;
 		if (status.state === 'running' && now() - at > STEP_LIMIT) return failed(t().version.problems.interrupted, at, step, to);
-		if (status.state === 'failed') return failed(String(status.message ?? t().version.problems.unknown), at, step, to);
+		if (status.state === 'failed') return failed(status.message ? containerText(String(status.message)) : t().version.problems.unknown, at, step, to);
 		return { state: status.state === 'done' ? 'done' : 'running', step, to, message: null, at };
 	}
 
@@ -193,9 +203,43 @@ const demoNotes = [
 	{
 		version: '1.1.0',
 		helper: true,
-		notes: '### Neu\n\n- **Speicher:** Zeigt jetzt auch, welcher Dienst am schnellsten wächst.\n- **Suche:** Findet Container auch über ihre IP.\n\n### Behoben\n\n- Lange Namen laufen auf dem iPhone nicht mehr aus der Karte.'
+		notes: `### English
+
+#### New
+
+- **Storage:** Now also shows which service grows fastest.
+- **Search:** Finds containers by their IP too.
+
+#### Fixed
+
+- Long names no longer run out of the card on the iPhone.
+
+### Deutsch
+
+#### Neu
+
+- **Speicher:** Zeigt jetzt auch, welcher Dienst am schnellsten wächst.
+- **Suche:** Findet Container auch über ihre IP.
+
+#### Behoben
+
+- Lange Namen laufen auf dem iPhone nicht mehr aus der Karte.`
 	},
-	{ version: '1.0.1', helper: false, notes: '### Behoben\n\n- Die Übersicht lädt nach dem Aufwachen des Macs wieder von selbst.' }
+	{
+		version: '1.0.1',
+		helper: false,
+		notes: `### English
+
+#### Fixed
+
+- The overview reloads by itself again after the Mac wakes up.
+
+### Deutsch
+
+#### Behoben
+
+- Die Übersicht lädt nach dem Aufwachen des Macs wieder von selbst.`
+	}
 ];
 /** Seconds from the start until each step begins */
 const demoSteps: [number, SelfRun['state'], SelfStep][] = [[0, 'waiting', 'download'], [1, 'running', 'download'], [4, 'running', 'backup'], [6, 'running', 'restart'], [9, 'running', 'verify'], [11, 'done', 'verify']];

@@ -48,5 +48,20 @@ export default {
 		unknown: 'Gib in der Konsole des Containers „update“ ein, dann siehst du die Ursache.',
 		notStarted: 'Das Update ist nicht gestartet. Gib in der Konsole des Containers „update“ ein, dann siehst du die Ursache.',
 		interrupted: 'Das Update wurde unterbrochen. Gib in der Konsole des Containers „update“ ein, dann siehst du die Ursache.'
+	},
+	/** Written by deploy/container/update.mjs, always in German. The app recognises them by these texts, so change both together. */
+	container: {
+		unknownVersion: (version: string) => `Unbekannte Version: ${version}`,
+		noRelease: 'Auf GitHub gibt es kein passendes Release, oder das Projekt ist nicht öffentlich.',
+		limit: 'GitHub lässt gerade keine weiteren Anfragen zu. Versuche es in einer Stunde noch einmal.',
+		github: (status: string) => `GitHub antwortet mit ${status}.`,
+		repo: (folder: string) => `${folder}/repo ist ungültig.`,
+		tag: (tag: string) => `Das neueste Release hat keine gültige Version: ${tag}`,
+		checksum: 'Die Prüfsumme stimmt nicht. Es wurde nichts geändert.',
+		content: 'Das Paket enthält eine andere Version. Es wurde nichts geändert.',
+		/** The cause can be one of these texts too. */
+		back: (version: string, cause: string) => `Das Update hat nicht geklappt, Version ${version} läuft wieder. Ursache: ${cause}. Mehr zeigt: journalctl -u proxmoxmanager -n 50`,
+		answer: (status: string) => `Antwort ${status}`,
+		noAnswer: 'keine Antwort'
 	}
 };

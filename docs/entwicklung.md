@@ -69,7 +69,27 @@ Ein kleines Go-Programm, das auf jedem Proxmox-Host läuft und Container aktuali
 
 ## Neue Version veröffentlichen
 
-Ein Tag wie `v1.0.0` genügt. GitHub testet und baut dann das Paket und legt das Release an. Das dauert einige Minuten.
+Ergänze zuerst in `CHANGELOG.md` den Abschnitt der Version, mit einem Teil je Sprache. Englisch steht oben:
+
+```md
+## v1.1.0
+
+### English
+
+#### New
+
+- …
+
+### Deutsch
+
+#### Neu
+
+- …
+```
+
+Die App zeigt nur den Teil in der eigenen Sprache. Überschriften mit `###` sind deshalb nur für die Sprachen da, und vor der ersten steht kein Text. Fehlt eine Sprache, bricht das Release ab.
+
+Danach genügt ein Tag wie `v1.0.0`. GitHub testet und baut dann das Paket und legt das Release an. Das dauert einige Minuten.
 
 ```sh
 # MacBook
@@ -130,13 +150,14 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Unterseiten „Benachrichtigungen“ und „Update Agent“, letzte Meldungen beim Update der App | Fertig |
 | Eigene Sprache für Push (`language` in den Einstellungen von ntfy) | Fertig |
 | Protokolle, Fehlerdetails und Snapshot-Beschreibung des Agents. Er schreibt sie immer auf Deutsch, die App übersetzt sie beim Anzeigen (`agent-text.ts`) | Fertig |
-| Meldungen aus dem Container beim Update der App (`deploy/container/update.mjs`) und die Beschreibungen der Releases | Offen |
+| Meldungen aus dem Container beim Update der App und die Beschreibungen der Releases | Fertig |
+| Eintrag für v1.1.0 in `CHANGELOG.md`, auch mit dem neuen Namen Update Agent | Offen |
 | README, danach Installer | Offen |
 | Bilder in README, Doku und auf der Website neu machen, sie zeigen noch „Update-Helfer“ | Offen |
 
 Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code und in allem, was auf den Hosts schon eingerichtet ist, bleibt der alte Name: `helper/`, `proxmoxmanager-helper`, `HELPERS`, `HELPER_TOKEN`, `helper.sha256`. Die alte Adresse `/einstellungen/update-helfer` leitet weiter, weil v1.0.0 nach dem Update noch dorthin führt. In `helper/main.go` steht der alte Name noch in einer Logzeile: Jede Änderung dort verlangt ein Update auf allen Hosts, deshalb wartet sie, bis der Agent sowieso ein Update braucht.
 
-**Feste Zeilen des Agents ändern:** Die App erkennt sie an den deutschen Texten in `i18n/de/helper.ts` (`log`, `details`). Ändere immer beide Stellen. `agent-text.test.ts` vergleicht sie mit dem Go-Code. Frühere Fassungen einer Zeile bleiben sonst unübersetzt.
+**Feste Zeilen des Agents ändern:** Die App erkennt sie an den deutschen Texten in `i18n/de/helper.ts` (`log`, `details`). Ändere immer beide Stellen. `agent-text.test.ts` vergleicht sie mit dem Go-Code. Frühere Fassungen einer Zeile bleiben sonst unübersetzt. Genauso ist es mit den Fehlermeldungen in `deploy/container/update.mjs` und den Texten in `i18n/de/version.ts` (`container`), geprüft in `self-update.test.ts`.
 
 ### So aktualisiert sich die App selbst
 

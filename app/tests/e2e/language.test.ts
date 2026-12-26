@@ -197,6 +197,17 @@ test.describe('Browser auf Englisch', () => {
 		await page.reload();
 		await expect(page.getByLabel('Language')).toHaveValue('de');
 	});
+	test('Update der App zeigt nur die englische Beschreibung', async ({ page }) => {
+		await signIn(page, 'healthy');
+		await page.goto('/einstellungen');
+		await page.getByRole('button', { name: 'View update' }).click();
+		const changes = page.getByRole('dialog').getByRole('region', { name: 'Changes' });
+		await expect(changes).toContainText('Finds containers by their IP too.');
+		await expect(changes).toContainText('The overview reloads by itself again');
+		await expect(changes).not.toContainText(/English|Deutsch|Neu\b|Behoben/);
+		await expect(page.getByRole('dialog')).not.toContainText(/[äöüß„]/);
+		await expectEnglish(page);
+	});
 	test('Protokoll eines Updates, danach dasselbe auf Deutsch', async ({ page }) => {
 		await signIn(page, 'healthy');
 		await page.goto('/dienst/103');
