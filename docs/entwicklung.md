@@ -223,6 +223,21 @@ Noch am echten Proxmox zu prüfen: Nach dem Update bleiben alle angemeldet, Einr
 
 Noch am echten Proxmox zu prüfen: Nach dem Update laufen beide Agents mit dem gemeinsamen Token weiter, beide Hosts nacheinander umstellen, danach fehlt `HELPER_TOKEN` in `/etc/proxmoxmanager/env`.
 
+### OS-Updates des eigenen Containers (für v1.3.0, noch nicht veröffentlicht)
+
+| Teil | Wo |
+|---|---|
+| Nachsehen, als Systemdienst im Container | `deploy/container/packages.sh`, `proxmoxmanager-packages.path` und `.service` |
+| Anfragen, lesen, einordnen | `app/src/lib/server/services/own-system.ts` |
+| Anzeige | `OwnSystem.svelte` (Updates), `OwnPackages.svelte` (Seite des Dienstes) |
+
+- **Der Update Agent ist nicht beteiligt.** Er fasst den Container der App weiter nie an.
+- **Die App fragt nur.** Sie legt die leere Datei `packages-request` in ihren Datenordner, wenn die letzte Antwort älter als 6 Stunden ist oder seitdem etwas installiert wurde. Der Systemdienst installiert nichts.
+- **Eigenes Feld:** Der Stand steht in `HomeData.ownSystem`, nicht in `service.os`. Alles mit `service.os` kann die App aktualisieren, auch nach Zeitplan.
+- **Eigene Regeln für die Zeilen von `apt-get`:** Sie stehen auch in `helper/system.go`. Ändere immer beide Stellen.
+
+Noch am echten Proxmox zu prüfen: Nach dem Update erscheint die Zahl unter „Updates“ > „OS“, und nach `apt upgrade` in der Konsole wird daraus „aktuell“.
+
 ### Härtung (v1.2.1)
 
 - Der Agent bricht Befehle ab, die mehr als 16 MB ausgeben (`helper/runner.go`)

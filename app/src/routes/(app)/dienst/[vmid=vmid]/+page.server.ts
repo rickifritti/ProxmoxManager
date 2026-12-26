@@ -54,6 +54,7 @@ export const load: PageServerLoad = async ({ params, url }) => {
 		details,
 		backup: home.value.backups[vmid]!,
 		update: await describeUpdate(service, details, home.value.overview.storages),
+		ownSystem: service.isOwn ? home.value.ownSystem : null,
 		settings: getAllServiceSettings(getDb()).get(vmid) ?? null
 	};
 };

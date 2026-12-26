@@ -59,6 +59,23 @@ test('Profi-Ansicht zeigt die geschlossenen Lücken', async ({ page }) => {
 	await expect(page.getByText(/Lücken, höchster Score/)).toHaveCount(0);
 });
 
+test('Der eigene Container wird nur angezeigt', async ({ page }) => {
+	await open(page);
+	const own = page.getByRole('region', { name: 'ProxmoxManager', exact: true });
+	await expect(own).toContainText('Debian 13 · 6 Pakete, davon 2 Sicherheitsupdates');
+	await expect(own).toContainText('Bitte selbst machen');
+	await expect(own.getByRole('checkbox')).toHaveCount(0);
+	await own.getByText('So aktualisierst du ihn').click();
+	await expect(own.getByRole('region', { name: 'Befehl für die OS-Updates dieses Containers' })).toHaveText('apt update && apt upgrade');
+	await page.getByText(/^Hier gehen keine OS-Updates/).click();
+	await expect(page.getByText('Hier läuft ProxmoxManager selbst.')).toHaveCount(0);
+	await expectNoSidewaysScroll(page);
+	await own.getByRole('link', { name: /ProxmoxManager/i }).click();
+	await expect(page.getByText('OS-Updates sind da.')).toBeVisible();
+	await expect(page.getByRole('button', { name: 'OS aktualisieren' })).toHaveCount(0);
+	await expectNoSidewaysScroll(page);
+});
+
 test('Proxmox-Hosts stehen unten, nur zum Ansehen', async ({ page }) => {
 	await open(page);
 	const hosts = page.getByRole('region', { name: 'Proxmox-Hosts' });

@@ -14,7 +14,7 @@ Es gibt zwei Arten von Updates, jede mit eigenem Reiter unter „Updates“:
 | **Apps** | die App im Container, zum Beispiel n8n | aus den Community Scripts, erkennbar am Tag `community-script` |
 | **OS** | die Pakete von Debian oder Ubuntu darunter | alle mit Debian oder Ubuntu, auch ohne Community Scripts |
 
-VMs aktualisierst du von Hand, die [Proxmox-Hosts](#proxmox-hosts) auch. Für ProxmoxManager selbst gibt es einen Knopf auf der Startseite. Alpine geht nur bei „Apps“.
+VMs aktualisierst du von Hand, die [Proxmox-Hosts](#proxmox-hosts) auch. Für ProxmoxManager selbst gibt es einen Knopf auf der Startseite, die Pakete in seinem Container installierst du [von Hand](#container-von-proxmoxmanager). Alpine geht nur bei „Apps“.
 
 ## Apps
 
@@ -40,6 +40,16 @@ Das entspricht `apt update` und `apt upgrade`. Bei jedem Container steht, wie vi
 - **Pakete aus anderen Quellen:** Manche Apps sind selbst ein Paket, zum Beispiel OpenProject oder Grafana. Sie werden mit aktualisiert. ProxmoxManager zeigt vorher, welche das sind.
 - **Eigene Einstellungen** in den Dateien des Systems bleiben erhalten.
 - **Neue Hauptversion**, zum Beispiel von Debian 12 auf 13: Das macht ProxmoxManager nicht.
+
+### Container von ProxmoxManager
+
+Unter der Liste steht auch, wie viele Pakete im Container von ProxmoxManager warten. **Hier zeigt die App sie nur an**, denn das Update könnte sie mittendrin selbst neu starten. Zeitpläne und „Alle auswählen“ fassen ihn nie an.
+
+1. Warte, bis keine anderen Updates mehr laufen.
+2. Klick in Proxmox den Container an, öffne „Konsole“ und melde dich als `root` an.
+3. Gib `apt update && apt upgrade` ein.
+
+Etwa eine Minute danach sieht die App von selbst neu nach.
 
 ### Profi-Ansicht
 

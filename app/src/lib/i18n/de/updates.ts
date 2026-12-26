@@ -163,6 +163,13 @@ export default {
 		restart: 'Ist ein neuer Kernel dabei, starte den Host danach neu. Alle Dienste auf ihm sind so lange weg.',
 		oneByOne: 'Nimm dir erst dann den nächsten Host vor, wenn auf diesem alles wieder läuft.'
 	},
+	/** The container that ProxmoxManager itself runs in */
+	own: {
+		text: 'Diesen Container aktualisierst du selbst. Die App zeigt nur, was wartet.',
+		howTo: 'So aktualisierst du ihn',
+		openConsole: 'Warte, bis keine anderen Updates mehr laufen. Klick dann in Proxmox diesen Container an, öffne „Konsole“, melde dich als root an und gib das ein:',
+		command: 'Befehl für die OS-Updates dieses Containers'
+	},
 	/** On the page of one service */
 	panel: {
 		available: (version: string) => `Version ${version} ist da.`,

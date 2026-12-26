@@ -10,6 +10,7 @@
 	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/index.ts';
 	import HostUpdates from '#lib/components/HostUpdates.svelte';
+	import OwnSystem from '#lib/components/OwnSystem.svelte';
 	import BulkRunCard from '#lib/components/BulkRunCard.svelte';
 	import SecurityDetails from '#lib/components/SecurityDetails.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
@@ -220,6 +221,7 @@
 		</form>
 	{/if}
 
+	{#if data.own?.service && data.own.os}<OwnSystem service={data.own.service} os={data.own.os} />{/if}
 	{#if data.hostUpdates.length > 0}<HostUpdates hosts={data.hostUpdates} />{/if}
 
 	{#if data.excluded.length > 0 && !active}

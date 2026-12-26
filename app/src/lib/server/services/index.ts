@@ -18,6 +18,7 @@ import type {
 	NodeDetails,
 	NodeInterface,
 	Operation,
+	OsInfo,
 	Overview,
 	PowerAction,
 	Problem,
@@ -64,6 +65,7 @@ import { axisOf } from '../../schedule-axis.ts';
 import { resultOf, resultText } from '../../updates.ts';
 import { addDemoRuns } from './schedules-demo.ts';
 import type { NotifyLogEntry, NotifySettings } from '../../notifications.ts';
+import { createDemoOwnSystem, createOwnSystem, type OwnSystem } from './own-system.ts';
 import { changeNotifySettings, createNotifier, getNotifySettings, lookAtHome, lookAtProblem, newTopic, scheduleNews, sendToNtfy, switchOn, type Notifier } from './notify.ts';
 import { createSchedules, scheduledChoice, scheduleAttention, toRunItems, type LaunchResult, type Schedules } from './schedules.ts';
 import { createPower, Refused, type Power } from './power.ts';
@@ -157,6 +159,19 @@ function getUpdates(): Updates {
 		});
 	}
 	return updates;
+}
+
+let ownSystem: OwnSystem | undefined;
+function getOwnSystem(): OwnSystem {
+	const { demo: isDemo, databasePath } = getConfig();
+	return (ownSystem ??= isDemo
+		? createDemoOwnSystem()
+		: createOwnSystem({
+				requestFile: join(dirname(databasePath), 'packages-request'),
+				resultFile: '/run/proxmoxmanager-packages/result',
+				packagesFile: '/var/lib/dpkg/status',
+				unitFile: '/etc/systemd/system/proxmoxmanager-packages.path'
+			}));
 }
 
 let vulnerabilities: Vulnerabilities | undefined;
@@ -263,6 +278,8 @@ export interface HomeData {
 	scheduled: { at: number; text: string; kind: UpdateKind } | null;
 	/** Hosts whose helper does not belong to this release of the app */
 	oldHelpers: string[];
+	/** Waiting packages of the container that the app runs in. It only shows them. null if it cannot look. */
+	ownSystem: OsInfo | null;
 }
 
 /** The overview, corrected for guests whose status has just changed. */
@@ -350,7 +367,8 @@ async function readHome(): Promise<HomeData> {
 		failedJobs,
 		unreadableHosts: getBackups().unreadable(onlineNames),
 		scheduled: scheduledResult(),
-		oldHelpers: onlineNames.filter((name) => getUpdates().helperState(name).state === 'outdated')
+		oldHelpers: onlineNames.filter((name) => getUpdates().helperState(name).state === 'outdated'),
+		ownSystem: ownVmid === null ? null : getOwnSystem().view()
 	};
 }
 

@@ -123,6 +123,7 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		// The app starts what waits for its button, and both agree on the file.
 		const unit = (name: string) => readFileSync(at('rootfs/etc/systemd/system', name), 'utf8');
 		expect(unit('proxmoxmanager.service')).toContain('Wants=proxmoxmanager-update.path');
+		for (const name of ['path', 'service']) expect(unit(`proxmoxmanager-packages.${name}`)).toContain('packages-request');
 		expect(unit('proxmoxmanager-update.path')).toContain(`PathExists=${values.DATA_DIR}/update-request`);
 		expect(unit('proxmoxmanager-update.service')).toContain('STATUS_FILE=/run/proxmoxmanager-update/status.json');
 	});

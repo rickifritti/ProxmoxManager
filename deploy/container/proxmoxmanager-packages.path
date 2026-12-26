@@ -1,0 +1,6 @@
+[Unit]
+Description=ProxmoxManager: wait until the app asks for waiting packages
+
+[Path]
+PathExists=/var/lib/proxmoxmanager/packages-request
+Unit=proxmoxmanager-packages.service

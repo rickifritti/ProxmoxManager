@@ -16,12 +16,15 @@ export const load: PageServerLoad = async ({ url, cookies }) => {
 		kind,
 		services: home.value.services.filter((service) => service.update || service.os),
 		excluded: home.value.services.flatMap((service) => {
+			// Shown on its own further up
+			if (kind === 'os' && service.isOwn && home.value.ownSystem) return [];
 			const reason = kind === 'os' ? noOsReason(service) : noUpdateReason(service);
 			return reason ? [{ vmid: service.vmid, title: service.title, icon: service.icon, logo: service.logo, reason }] : [];
 		}),
 		// Off means that nothing is asked about security holes.
 		security: kind === 'os' && expert ? loadSecurity(home.value.services) : null,
 		hostUpdates: kind === 'os' ? loadHostUpdates(home.value.overview.nodes, expert) : [],
+		own: kind === 'os' ? { service: home.value.services.find((service) => service.isOwn) ?? null, os: home.value.ownSystem } : null,
 		...(await loadBulk(home.value))
 	};
 };

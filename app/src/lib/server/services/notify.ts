@@ -4,7 +4,7 @@ import { DEFAULT_SERVER, defaultKinds, type NotifyKind, type NotifyLogEntry, typ
 import { BACKGROUND, language, t, toLanguage } from '../../i18n/index.ts';
 import { keep, pack, show, type Kept } from '../../i18n/kept.ts';
 import { minuteOfDay, scheduleTitle } from '../../schedules.ts';
-import type { AttentionItem, BackupInfo, BulkRun, Overview, Problem, Schedule, SelfUpdateView, Service } from '../../types.ts';
+import type { AttentionItem, BackupInfo, BulkRun, OsInfo, Overview, Problem, Schedule, SelfUpdateView, Service } from '../../types.ts';
 import { resultText } from '../../updates.ts';
 import { getSetting, setSetting } from '../db/settings.ts';
 import { problemsText } from './health.ts';
@@ -305,6 +305,8 @@ export interface LookInput {
 	overview: Pick<Overview, 'nodes' | 'poolErrors' | 'quorate'>;
 	backups: Record<number, BackupInfo>;
 	unreadableHosts: string[];
+	/** Packages of the container that the app runs in */
+	ownSystem?: OsInfo | null;
 }
 
 const pathOf = (target: AttentionItem['target']): string =>
@@ -323,7 +325,7 @@ export const lookAtProblem = (problem: Problem): Look => ({
 });
 
 /** Turns what the start page knows into findings, and says what has really been fixed. */
-export function lookAtHome({ items, services, overview, backups, unreadableHosts }: LookInput, run: BulkRun | null, own: SelfUpdateView | null = null): Look {
+export function lookAtHome({ items, services, overview, backups, unreadableHosts, ownSystem = null }: LookInput, run: BulkRun | null, own: SelfUpdateView | null = null): Look {
 	const { push } = t().notify;
 	const online = new Set(overview.nodes.filter((node) => node.online).map((node) => node.name));
 	const byVmid = new Map(services.map((service) => [service.vmid, service]));
@@ -344,7 +346,10 @@ export function lookAtHome({ items, services, overview, backups, unreadableHosts
 		else if (id.startsWith('job-')) add('update', id, { covered: tone !== 'bad' && target.kind === 'service' && covered.has(target.vmid) });
 		else if (id.startsWith('schedule-')) add('update');
 	}
-	for (const { vmid, title, node, update, os } of services) {
+	const osOf = (service: Service) => (service.isOwn ? ownSystem : service.os);
+	for (const service of services) {
+		const { vmid, title, node, update } = service;
+		const os = osOf(service);
 		const path = `/dienst/${vmid}`;
 		// The start page counts these together, which would hide that another one has failed.
 		const info = backups[vmid];
@@ -378,7 +383,7 @@ export function lookAtHome({ items, services, overview, backups, unreadableHosts
 			if (!service) return 'gone';
 			if (!online.has(service.node)) return 'unsure';
 			if (key.startsWith('new-')) {
-				const info = key.startsWith('new-app-') ? service.update : service.os;
+				const info = key.startsWith('new-app-') ? service.update : osOf(service);
 				return info?.state === 'checking' || info?.state === 'unknown' ? 'unsure' : 'gone';
 			}
 			if (key.startsWith('backup-')) {

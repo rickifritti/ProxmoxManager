@@ -271,6 +271,14 @@ describe('Was die Startseite weiß', () => {
 		expect(compose(found(own()), false)).toMatchObject({ tag: 'arrow_up', priority: 2, path: '/' });
 		expect(compose([...found(own()), update], true)).toMatchObject({ text: '2 Updates sind da.', path: '/' });
 	});
+	it('meldet OS-Updates auch für den eigenen Container', () => {
+		const services = [service({ vmid: 100, title: 'ProxmoxManager', isOwn: true })];
+		const look = (ownSystem: LookInput['ownSystem']) => lookAtHome({ ...home({ services }), ownSystem }, null);
+		expect(look({ state: 'available', name: 'Debian 13', packages: 6, security: 2, other: [] }).findings).toMatchObject([{ key: 'new-os-100', title: 'ProxmoxManager: OS-Update da', text: '6 Pakete warten.', path: '/dienst/100' }]);
+		expect(look({ state: 'checking' }).absent('new-os-100')).toBe('unsure');
+		expect(look({ state: 'current', name: 'Debian 13', checkedAt: 1 }).absent('new-os-100')).toBe('gone');
+		expect(look(null).findings).toEqual([]);
+	});
 	it('zählt jedes Backup einzeln', () => {
 		const services = [service({}), service({ vmid: 202, title: 'Immich' })];
 		const { findings } = lookAtHome(home({ services, backups: { 201: { tone: 'bad', lastSuccess: 1 }, 202: { tone: 'warn', lastSuccess: null } } }), null);

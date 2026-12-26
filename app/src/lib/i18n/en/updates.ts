@@ -155,6 +155,12 @@ export default {
 		restart: 'If there is a new kernel, restart the host afterwards. All services on it are unavailable until it is back.',
 		oneByOne: 'Only move on to the next host when everything is running again on this one.'
 	},
+	own: {
+		text: 'You update this container yourself. The app only shows what is waiting.',
+		howTo: 'How to update it',
+		openConsole: 'Wait until no other updates are running. Then click this container in Proxmox, open “Console”, sign in as root and enter this:',
+		command: 'Command for the OS updates of this container'
+	},
 	panel: {
 		available: (version) => `Version ${version} is available.`,
 		installed: (version) => `Installed: ${version}.`,

@@ -9,6 +9,7 @@
 	import { t } from '#lib/i18n/index.ts';
 	import BackupState from '#lib/components/BackupState.svelte';
 	import ContainerLog from '#lib/components/ContainerLog.svelte';
+	import OwnPackages from '#lib/components/OwnPackages.svelte';
 	import NetworkCharts from '#lib/components/NetworkCharts.svelte';
 	import RangeTabs from '#lib/components/RangeTabs.svelte';
 	import UpdatePanel from '#lib/components/UpdatePanel.svelte';
@@ -133,6 +134,7 @@
 					{#if service.type === 'lxc' && !service.isOwn}
 						<p class="mt-1 text-soft">{text.noTagHint}</p>
 					{/if}
+					{#if data.ownSystem}<div class="mt-4 border-t border-line pt-4"><OwnPackages os={data.ownSystem} /></div>{/if}
 				</section>
 			{/if}
 			<section class="card scroll-mt-20 p-5 sm:p-6" id="backups">

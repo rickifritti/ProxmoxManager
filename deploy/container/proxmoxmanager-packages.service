@@ -1,0 +1,12 @@
+[Unit]
+Description=ProxmoxManager: look for waiting packages of this container
+# The app can only ask for this. It only looks and installs nothing.
+
+[Service]
+Type=oneshot
+TimeoutStartSec=5min
+RuntimeDirectory=proxmoxmanager-packages
+RuntimeDirectoryPreserve=yes
+Environment=FILE=/run/proxmoxmanager-packages/result
+ExecStartPre=/bin/rm -rf /var/lib/proxmoxmanager/packages-request
+ExecStart=/bin/sh /opt/proxmoxmanager/current/container/packages.sh
