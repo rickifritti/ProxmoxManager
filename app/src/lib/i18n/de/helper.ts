@@ -57,5 +57,40 @@ export default {
 		still_running: 'Der Dienst läuft trotzdem, deshalb wurde nicht zurückgerollt.',
 		unclear: 'Automatisch zurückgerollt wurde nicht, weil unklar war, ob es am Update liegt.'
 	},
-	both: (hint: string, reason: string) => `${hint} ${reason}`
+	both: (hint: string, reason: string) => `${hint} ${reason}`,
+	/**
+	 * The agent's own lines in a log. In German they have to be exactly as in
+	 * helper/*.go, because they are recognised by them. The values come in the same order.
+	 */
+	log: {
+		check: '== Prüfen',
+		snapshot: (name: string) => `== Snapshot ${name}`,
+		backup: (storage: string) => `== Backup nach ${storage}`,
+		noBackup: '== Ohne Sicherung',
+		update: (name: string) => `== Update von ${name}`,
+		osUpdate: (name: string) => `== OS-Update von ${name}`,
+		pool: (name: string, data: string, metadata: string) => `== Thin-Pool ${name}: Daten ${data} %, Metadaten ${metadata} %`,
+		restart: '== Neustart, damit alle Programme die neuen Pakete nutzen',
+		verify: (address: string) => `== Funktionscheck: ${address}`,
+		noVerify: '== Kein Funktionscheck, weil keine Adresse eingetragen ist',
+		answers: (status: string) => `== Der Dienst antwortet mit ${status}`,
+		answersSelfSigned: '== Der Dienst antwortet, sein Zertifikat ist selbst signiert',
+		otherAddress: '== Kein automatisches Zurückrollen: Die Adresse für den Funktionscheck gehört nicht zu diesem Container',
+		downBefore: '== Kein automatisches Zurückrollen: Der Dienst antwortet schon vor dem Update nicht',
+		stillRunning: '== Nicht zurückgerollt: Der Dienst läuft trotzdem',
+		unclear: '== Nicht zurückgerollt: Es ist unklar, ob es am Update liegt',
+		undo: (snapshot: string) => `== Der Dienst läuft nicht. Automatisch zurück auf ${snapshot}`,
+		rollback: (snapshot: string) => `== Zurückrollen auf ${snapshot}`,
+		deleteSnapshot: (name: string) => `== Snapshot löschen: ${name}`,
+		snapshotGone: (name: string) => `== Den Snapshot gibt es nicht mehr: ${name}`,
+		tooLong: 'Das Protokoll ist zu lang. Der Rest fehlt.'
+	},
+	/** The same for the original message of a failed job */
+	details: {
+		noTag: 'Tag community-script fehlt',
+		notRunning: 'Der Container läuft nicht',
+		pool: (name: string, data: string, metadata: string, limit: string) => `${name}: Daten ${data} %, Metadaten ${metadata} %, Grenze ${limit} %`,
+		sources: 'apt-get update: nicht alle Paketquellen haben geantwortet',
+		answers: (address: string, status: string) => `${address} antwortet mit ${status}`
+	}
 };

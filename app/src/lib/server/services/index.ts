@@ -46,6 +46,7 @@ import { getAllServiceSettings, getBackupChoice, getBackupDays, getPoolLimit, ge
 import { createDemoSource, type DemoScenario } from '../proxmox/demo.ts';
 import { createDemoHelper, demoReleases } from '../helper/demo.ts';
 import { createRealHelper } from '../helper/real.ts';
+import { translateLog } from '../helper/agent-text.ts';
 import { HelperError, type HelperSource, type LogChunk } from '../helper/source.ts';
 import { createRealSource } from '../proxmox/real.ts';
 import { keptProblem, type ProxmoxSource } from '../proxmox/source.ts';
@@ -944,7 +945,8 @@ export async function markJobSeen(vmid: number, jobId: string): Promise<void> {
 /** Part of a log, null if there is no such job. Throws HelperError. */
 export async function readJobLog(vmid: number, jobId: string, from: number): Promise<LogChunk | null> {
 	const guest = (await getSource().overview()).guests.find((entry) => entry.vmid === vmid);
-	return guest ? getUpdates().log(guest, jobId, from) : null;
+	const chunk = guest ? await getUpdates().log(guest, jobId, from) : null;
+	return chunk && { ...chunk, text: translateLog(chunk.text) };
 }
 
 /** What a container has logged itself. The app does not keep it. */

@@ -1,6 +1,7 @@
 import { keep, keepProblem, show, showProblem, type Kept, type KeptProblem } from '../../i18n/kept.ts';
 import { t, type Texts } from '../../i18n/index.ts';
 import type { HelperJob, Problem } from '../../types.ts';
+import { detailText } from '../helper/agent-text.ts';
 import { HelperError } from '../helper/source.ts';
 
 /** The helper tried to repair it, but the service still does not work. */
@@ -25,7 +26,7 @@ function textOfJob({ type, error }: HelperJob): (texts: Texts) => { title: strin
 export function jobProblem(job: HelperJob): KeptProblem | null {
 	if (!job.error) return null;
 	const text = textOfJob(job);
-	const problem = keepProblem(text, job.detail ?? job.error);
+	const problem = keepProblem(text, detailText(job.detail ?? job.error));
 	const why = job.noRollback;
 	return isKnown('noRollback', why) ? { ...problem, hint: keep((texts) => texts.helper.both(text(texts).hint, texts.helper.noRollback[why])) } : problem;
 }

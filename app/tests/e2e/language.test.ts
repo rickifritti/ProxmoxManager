@@ -5,7 +5,7 @@ watchConsole();
 
 /** Nothing German may be left on the page, also in names that are only read aloud. The helper names its snapshots "vor-update-…". */
 async function expectEnglish(page: Page) {
-	const german = /[äöüß„]|\b(und|oder|Dienste?|läuft|nicht|ist|kein|wird|Sicherung|aktualisiert|Letzter?|Stand|geklappt|fehlgeschlagen|Protokoll|frei|von|heute|gestern|vor(?!-update-)|angelegt|gerade|Kerne?)\b/i;
+	const german = /[äöüß„]|\b(und|oder|Dienste?|läuft|nicht|ist|kein|wird|Sicherung|aktualisiert|Letzter?|Stand|geklappt|fehlgeschlagen|Protokoll|frei|von|heute|gestern|vor(?!-(os-)?update-)|angelegt|gerade|Kerne?)\b/i;
 	expect(await page.locator('main').innerText()).not.toMatch(german);
 	const names = await page.locator('main [aria-label], main [title]').evaluateAll((all) => all.map((one) => `${one.getAttribute('aria-label')} ${one.getAttribute('title')}`));
 	expect(names.join('\n')).not.toMatch(german);
@@ -196,6 +196,19 @@ test.describe('Browser auf Englisch', () => {
 		await expect(log).toContainText('Testnachricht');
 		await page.reload();
 		await expect(page.getByLabel('Language')).toHaveValue('de');
+	});
+	test('Protokoll eines Updates, danach dasselbe auf Deutsch', async ({ page }) => {
+		await signIn(page, 'healthy');
+		await page.goto('/dienst/103');
+		await page.locator('#update summary').getByText('Log', { exact: true }).click();
+		const log = page.locator('#update').getByRole('log');
+		await expect(log).toContainText('== The service responds with 200 OK');
+		await expect(log).toContainText('== Update of vaultwarden\nUpdated successfully!');
+		await expectEnglish(page);
+		await page.context().addCookies([{ name: 'language', value: 'de', url: page.url() }]);
+		await page.reload();
+		await page.locator('#update summary').getByText('Protokoll', { exact: true }).click();
+		await expect(log).toContainText('== Der Dienst antwortet mit 200 OK');
 	});
 	test('Zeitpläne: Verlauf, Formular und Ablehnung', async ({ page }) => {
 		await signIn(page, 'healthy');

@@ -129,12 +129,14 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Netzwerk, Host, Rest der Dienst-Seite | Fertig |
 | Unterseiten „Benachrichtigungen“ und „Update Agent“, letzte Meldungen beim Update der App | Fertig |
 | Eigene Sprache für Push (`language` in den Einstellungen von ntfy) | Fertig |
-| Protokolle und Snapshot-Beschreibung des Agents (`helper/`), die App übersetzt bisher nur die Beschreibung | Offen |
+| Protokolle, Fehlerdetails und Snapshot-Beschreibung des Agents. Er schreibt sie immer auf Deutsch, die App übersetzt sie beim Anzeigen (`agent-text.ts`) | Fertig |
 | Meldungen aus dem Container beim Update der App (`deploy/container/update.mjs`) und die Beschreibungen der Releases | Offen |
 | README, danach Installer | Offen |
 | Bilder in README, Doku und auf der Website neu machen, sie zeigen noch „Update-Helfer“ | Offen |
 
-Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code und in allem, was auf den Hosts schon eingerichtet ist, bleibt der alte Name: `helper/`, `proxmoxmanager-helper`, `HELPERS`, `HELPER_TOKEN`, `helper.sha256`. Die alte Adresse `/einstellungen/update-helfer` leitet weiter, weil v1.0.0 nach dem Update noch dorthin führt. In `helper/main.go` steht der alte Name noch in einer Logzeile: Jede Änderung dort verlangt ein Update auf allen Hosts, deshalb kommt sie zusammen mit den übersetzten Protokollen.
+Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code und in allem, was auf den Hosts schon eingerichtet ist, bleibt der alte Name: `helper/`, `proxmoxmanager-helper`, `HELPERS`, `HELPER_TOKEN`, `helper.sha256`. Die alte Adresse `/einstellungen/update-helfer` leitet weiter, weil v1.0.0 nach dem Update noch dorthin führt. In `helper/main.go` steht der alte Name noch in einer Logzeile: Jede Änderung dort verlangt ein Update auf allen Hosts, deshalb wartet sie, bis der Agent sowieso ein Update braucht.
+
+**Feste Zeilen des Agents ändern:** Die App erkennt sie an den deutschen Texten in `i18n/de/helper.ts` (`log`, `details`). Ändere immer beide Stellen. `agent-text.test.ts` vergleicht sie mit dem Go-Code. Frühere Fassungen einer Zeile bleiben sonst unübersetzt.
 
 ### So aktualisiert sich die App selbst
 

@@ -56,5 +56,35 @@ export default {
 		still_running: 'The service is running anyway, so it was not rolled back.',
 		unclear: 'It was not rolled back automatically, because it was unclear whether the update is the cause.'
 	},
-	both: (hint, reason) => `${hint} ${reason}`
+	both: (hint, reason) => `${hint} ${reason}`,
+	log: {
+		check: '== Check',
+		snapshot: (name) => `== Snapshot ${name}`,
+		backup: (storage) => `== Backup to ${storage}`,
+		noBackup: '== Without a backup',
+		update: (name) => `== Update of ${name}`,
+		osUpdate: (name) => `== OS update of ${name}`,
+		pool: (name, data, metadata) => `== Thin pool ${name}: data ${data}%, metadata ${metadata}%`,
+		restart: '== Restart, so that all programs use the new packages',
+		verify: (address) => `== Health check: ${address}`,
+		noVerify: '== No health check, because no address is set',
+		answers: (status) => `== The service responds with ${status}`,
+		answersSelfSigned: '== The service responds, its certificate is self-signed',
+		otherAddress: '== No automatic rollback: the address for the health check does not belong to this container',
+		downBefore: '== No automatic rollback: the service did not respond before the update either',
+		stillRunning: '== Not rolled back: the service is running anyway',
+		unclear: '== Not rolled back: it is unclear whether the update is the cause',
+		undo: (snapshot) => `== The service is not running. Going back automatically to ${snapshot}`,
+		rollback: (snapshot) => `== Roll back to ${snapshot}`,
+		deleteSnapshot: (name) => `== Delete snapshot: ${name}`,
+		snapshotGone: (name) => `== The snapshot no longer exists: ${name}`,
+		tooLong: 'The log is too long. The rest is missing.'
+	},
+	details: {
+		noTag: 'The tag community-script is missing',
+		notRunning: 'The container is not running',
+		pool: (name, data, metadata, limit) => `${name}: data ${data}%, metadata ${metadata}%, limit ${limit}%`,
+		sources: 'apt-get update: not all package sources have responded',
+		answers: (address, status) => `${address} responds with ${status}`
+	}
 } satisfies Texts['helper'];

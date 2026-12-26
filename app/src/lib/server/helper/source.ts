@@ -58,6 +58,7 @@ export type HelperOrder =
 	| { type: 'cleanup'; vmid: number; job: string };
 
 export interface LogChunk {
+	/** Whole lines only */
 	text: string;
 	next: number;
 	running: boolean;

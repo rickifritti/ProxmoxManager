@@ -146,7 +146,7 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 			{
 				...old, backup: 'snapshot', state: 'done', step: 'verify', verified: 'ok', startedAt: now() - 262_000,
 				endedAt: now() - 261_820, changes: [{ name: 'vaultwarden', from: '1.34.3', to: '1.35.1' }],
-				log: '== Prüfen\n== Snapshot vor-update\n== Update von vaultwarden\nUpdated successfully!\n== Der Dienst antwortet mit 200 OK\n'
+				log: `== Prüfen\n== Snapshot ${snapshotName(now() - 262_000)}\n== Update von vaultwarden\nUpdated successfully!\n== Der Dienst antwortet mit 200 OK\n`
 			}
 		];
 	}
@@ -216,7 +216,7 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 				await say(`== OS-Update von ${app?.script}`);
 				await say('Reading package lists...', 1);
 				await say(`${packages} upgraded, 0 newly installed, 0 to remove and 0 not upgraded.`);
-				for (let i = 1; i <= Math.min(packages, 4); i++) await say(`Setting up paket-${i} ...`);
+				for (let i = 1; i <= Math.min(packages, 4); i++) await say(`Setting up package-${i} ...`);
 				job.packages = packages;
 				patched.add(job.vmid);
 				if (packages > 10) {
