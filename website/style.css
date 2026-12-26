@@ -225,6 +225,7 @@ footer { background: var(--orange); color: var(--dark); --ink: var(--dark); }
 .lines { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .lines path { stroke: #5b5b61; stroke-width: 2; }
 .lines .link { stroke-dasharray: 1 7; stroke-width: 3; }
+.lines .spare { stroke-dasharray: 6 6; }
 .lines .glow { stroke: rgb(245 134 31 / 0.22); stroke-width: 10; }
 .lines .hot { stroke: var(--orange); stroke-width: 2.5; }
 .lines .good { stroke: #3fcf7a; stroke-width: 2.5; }

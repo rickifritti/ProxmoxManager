@@ -35,13 +35,14 @@ window.TEXTS = {
 	},
 	/* How it works together: button, text, state of the service that it is about */
 	cases: {
-		look: ['Have a look', 'You open the address in your browser. ProxmoxManager asks one host, which knows the whole cluster. If it cannot be reached, the next one is asked.', ''],
+		look: ['Have a look', 'You open the address in your browser. ProxmoxManager only asks one host, here pve-1, which answers for the whole cluster. If it cannot be reached, pve-2 steps in.', ''],
 		start: ['Start', 'You start Grafana on your phone. ProxmoxManager passes this on to the Proxmox API, which starts the container.', 'starting'],
 		update: ['Update', 'This is done by the Update Agent on the host where the container is. It backs up Immich first, then the update runs inside the container.', 'update'],
 		push: ['Message', 'Jellyfin goes down. ProxmoxManager learns this from the Proxmox API and tells your phone through ntfy, even when you are out. You do not have to open anything on your router.', 'down'],
 		versions: ['New versions', 'ProxmoxManager looks for them on GitHub and at some package sources. If you turn on the expert view, it asks OSV.dev for vulnerabilities.', '']
 	},
 	running: 'running',
+	spare: 'Fallback',
 	features: {
 		zeitplaene: ['Schedules with history', 'Daily, weekly or monthly. The timeline shows every run and the next date.'],
 		backups: ['Backup status', 'What failed or is too old is at the top.'],

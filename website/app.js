@@ -281,7 +281,7 @@
 
 	/* How it works together: [ways (see "routes"), nodes that light up, a service and its state] */
 	const cases = Object.entries({
-		look: [['look'], 'browser pm api1 api2'],
+		look: [['look'], 'browser pm api1'],
 		start: [['start'], 'phone pm api1 grafana', ['grafana', 'busy']],
 		update: [['update'], 'browser pm helper2 immich', ['immich', 'busy']],
 		push: [['push'], 'jellyfin api1 pm ntfy phone', ['jellyfin', 'down']],
@@ -336,12 +336,15 @@
 		const back = (points) => [...points].reverse();
 		const jellyfin = [at(start('jellyfin') + 8, mid('jellyfin')), at(between, mid('jellyfin')), at(between, mid('api1')), at(end('api1') - 8, mid('api1'))];
 		return {
-			base: [device('browser'), device('phone'), port('api1'), port('api2'), port('helper1'), port('helper2'), web('ntfy', 0.75), web('github'), web('osv'), push],
+			base: [device('browser'), device('phone'), port('api1'), port('helper1'), port('helper2'), web('ntfy', 0.75), web('github'), web('osv'), push],
 			bus,
+			/* The app only asks this host if the first one cannot be reached. */
+			spare: port('api2'),
+			spareLabel: down ? [exits.api2 + 10, end('pm') + free / 2 + 5, 'start'] : [end('pm') + free * 0.325, exits.api2 - 9, 'middle'],
 			cluster: down ? [(box.jellyfin.x + box.jellyfin.w + box.paperless.x) / 2, between - 8, 'middle'] : [between + 11, box.paperless.y - 14, 'start'],
 			label: down ? [box.phone.x + box.phone.w / 2 + 10, (end('phone') + start('pm')) / 2 + 5, 'start'] : [(end('browser') + start('pm')) / 2, mid('phone') - 10, 'middle'],
 			ways: {
-				look: [device('browser'), port('api1'), bus],
+				look: [device('browser'), port('api1')],
 				start: [device('phone'), port('api1'), [at(end('api1') - 8, mid('api1')), at(start('grafana') + 8, mid('grafana'))]],
 				update: [device('browser'), port('helper2'), [at(end('helper2') - 8, mid('helper2')), at(start('immich') + 8, mid('immich'))]],
 				push: [jellyfin, back(port('api1')), web('ntfy', 0.75), push],
@@ -352,8 +355,8 @@
 	}
 
 	function draw() {
-		const { base, bus, cluster, label, ways } = routes();
-		const words = [['HTTPS', label], ['Cluster', cluster]].map(([word, place]) => {
+		const { base, bus, spare, spareLabel, cluster, label, ways } = routes();
+		const words = [['HTTPS', label], ['Cluster', cluster], [TEXTS.spare, spareLabel]].map(([word, place]) => {
 			const text = draft('text', '', word);
 			['x', 'y', 'text-anchor'].forEach((name, i) => text.setAttribute(name, place[i]));
 			return text;
@@ -362,7 +365,7 @@
 		const hot = active.flat().map(line);
 		/* One piece per way, so that the light runs through. Between two parts it is behind a node. */
 		const runs = active.map((parts) => path(line(parts.flat()), 'run'));
-		$('lines').replaceChildren(...base.map((points) => path(line(points))), path(line(bus), 'link'), ...hot.map((d) => path(d, 'glow')), ...hot.map((d) => path(d, 'hot')), ...light(runs), ...words);
+		$('lines').replaceChildren(...base.map((points) => path(line(points))), path(line(spare), 'spare'), path(line(bus), 'link'), ...hot.map((d) => path(d, 'glow')), ...hot.map((d) => path(d, 'hot')), ...light(runs), ...words);
 	}
 	function follow(index) {
 		current = index;
