@@ -137,7 +137,7 @@ let demoHelper: ReturnType<typeof createDemoHelper> | undefined;
 /** Used until the first helper is installed. */
 const noHelper: HelperSource = (() => {
 	const missing = () => Promise.reject(new HelperError('missing', 'HELPERS is empty'));
-	return { has: () => false, address: () => null, build: missing, containers: missing, systems: missing, hostSystem: missing, containerLog: missing, jobs: missing, log: missing, start: missing };
+	return { has: () => false, address: () => null, sharesToken: () => false, build: missing, containers: missing, systems: missing, hostSystem: missing, containerLog: missing, jobs: missing, log: missing, start: missing };
 })();
 
 let updates: Updates | undefined;
@@ -1029,7 +1029,7 @@ function ownAddress(hostIps: string[]): string | null {
 
 let readHostAddress: ((node: string) => Promise<string | null>) | undefined;
 
-/** The helpers of all hosts, with everything their commands need. The token is not part of it. */
+/** The helpers of all hosts, with everything their commands need. The tokens are not part of it. */
 export async function loadHelpers(): Promise<Result<HelpersView>> {
 	const home = await loadHome();
 	if (!home.ok) return home;
@@ -1042,7 +1042,7 @@ export async function loadHelpers(): Promise<Result<HelpersView>> {
 			// HELPERS may name the host by its domain, but the installer needs an address.
 			const ip = known && isIpv4(known) ? known : online ? await readHostAddress!(name).catch(() => null) : null;
 			const helper = getUpdates().helperState(name);
-			return { name, ip, configured: helper.state !== 'missing', ...(online ? helper : { state: 'offline' as const, problem: null }) };
+			return { name, ip, configured: helper.state !== 'missing', sharesToken: getUpdates().helperSharesToken(name), ...(online ? helper : { state: 'offline' as const, problem: null }) };
 		})
 	);
 	hosts.sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }));

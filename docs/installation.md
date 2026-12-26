@@ -161,7 +161,7 @@ Es gibt zwei Schlüssel. Beide stehen im Container in `/etc/proxmoxmanager/env`.
 | Schlüssel | Wofür | Woher |
 |---|---|---|
 | `PVE_TOKEN_ID` und `PVE_TOKEN_SECRET` | Proxmox-API: lesen, starten und stoppen | legt die Installation an, gelangt nie in den Browser |
-| `HELPER_TOKEN` | [Update Agent](update-agent.md) | vom ersten Host. Die App zeigt ihn nur nach Eingabe deines Passworts |
+| `HELPER_TOKENS` | [Update Agent](update-agent.md) | von jedem Host sein eigener, zum Beispiel `pve-1=…,pve-2=…`. Eintragen mit `proxmoxmanager-agent` |
 
 **Den API-Key erneuern**, zum Beispiel wenn er bekannt geworden ist. Auf einem Proxmox-Host, hier für die VMID `150`:
 

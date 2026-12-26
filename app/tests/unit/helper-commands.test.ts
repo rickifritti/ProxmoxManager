@@ -1,10 +1,10 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { inputProblem, installWithPastedToken, installWithToken, isIpv4, readVmid, setupSteps, updateCommand } from '../../src/lib/helper-commands.ts';
+import { inputProblem, isIpv4, readVmid, renewSteps, setupSteps, updateCommand } from '../../src/lib/helper-commands.ts';
 import { languages, type Language } from '../../src/lib/i18n/index.ts';
 import { loadConfig, readRelease } from '../../src/lib/server/config.ts';
 import { withLanguage } from '../../src/lib/server/language.ts';
@@ -44,7 +44,8 @@ describe('Befehle für den Update Agent', () => {
 	])('macht aus %o keinen Befehl', (change) => {
 		expect(inputProblem({ ...input, ...change })).not.toBeNull();
 		expect(() => updateCommand({ ...input, ...change })).toThrow();
-		expect(() => setupSteps({ ...input, ...change }, null, true)).toThrow();
+		expect(() => setupSteps({ ...input, ...change })).toThrow();
+		expect(() => renewSteps({ ...input, ...change })).toThrow();
 	});
 	it('erkennt IPv4-Adressen', () => {
 		expect(isIpv4('10.0.0.1')).toBe(true);
@@ -58,65 +59,99 @@ describe('Befehle für den Update Agent', () => {
 		expect(withLanguage('en', () => inputProblem({ ...input, ownVmid: 'none; ls' }))).toMatch(/VMID/);
 	});
 	it.each(Object.keys(languages) as Language[])('besteht auch auf „%s“ aus gültigen Shell-Befehlen', (id) => withLanguage(id, () => {
-		const commands = [updateCommand(input), ...setupSteps(input, null, true).map((s) => s.command), ...setupSteps(input, '192.168.1.11', false).map((s) => s.command), installWithPastedToken(input).command];
+		const commands = [updateCommand(input), ...setupSteps(input).map((s) => s.command), ...renewSteps(input).map((s) => s.command)];
 		for (const command of commands) execFileSync('bash', ['-n', '-c', command]);
 	}));
 });
 
-/** Runs a step for the console of the app on a copy of its settings. */
-function onApp(command: string, env: string, typed = '') {
+/** Runs a step for the console of the app, with the real script on a copy of its settings. */
+function onApp(command: string, env: string, typed = '', APP_LANGUAGE = 'de') {
 	const file = join(dir, 'env');
-	writeFileSync(file, env);
-	const sed = join(dir, 'sed');
-	// macOS wants an ending after -i.
-	writeFileSync(sed, `#!/bin/bash\nshift\n/usr/bin/sed "$1" "$2" > '${dir}/out' && cat '${dir}/out' > "$2"\n`);
-	const systemctl = join(dir, 'systemctl');
-	writeFileSync(systemctl, `#!/bin/bash\necho "$*" >> '${dir}/calls'\n`);
-	for (const program of [sed, systemctl]) chmodSync(program, 0o755);
-	const { stdout } = spawnSync('bash', ['-c', command.replaceAll('/etc/proxmoxmanager/env', file)], {
-		input: `${typed}\n`, encoding: 'utf8', env: { PATH: `${dir}:/usr/bin:/bin` }
-	});
-	return { env: readFileSync(file, 'utf8'), said: stdout, restarted: spawnSync('test', ['-f', join(dir, 'calls')]).status === 0 };
+	const current = join(dir, 'current');
+	writeFileSync(file, env, { mode: 0o600 });
+	writeFileSync(join(dir, 'language'), APP_LANGUAGE);
+	mkdirSync(join(current, 'container'), { recursive: true });
+	const local = (name: string) => readFileSync(`../deploy/container/${name}`, 'utf8')
+		.replaceAll('/opt/proxmoxmanager/current', current).replaceAll('/etc/proxmoxmanager/', `${dir}/`);
+	writeFileSync(join(current, 'container/texts.sh'), local('texts.sh'));
+	const programs = { 'proxmoxmanager-agent': local('agent.sh'), systemctl: `#!/bin/sh\necho "$*" >> '${dir}/calls'\n`, id: '#!/bin/sh\necho 0\n' };
+	for (const [name, code] of Object.entries(programs)) writeFileSync(join(dir, name), code, { mode: 0o755 });
+	rmSync(join(dir, 'calls'), { force: true });
+	const { status, stdout, stderr } = spawnSync('bash', ['-c', command], { input: `${typed}\n`, encoding: 'utf8', env: { PATH: `${dir}:/usr/bin:/bin` } });
+	return { status, env: readFileSync(file, 'utf8'), said: stdout + stderr, restarted: existsSync(join(dir, 'calls')), mode: statSync(file).mode & 0o777 };
 }
 const parsed = (env: string) =>
 	loadConfig({
 		PVE_URLS: 'https://192.168.1.11:8006', PVE_TOKEN_ID: 'a@pve!b', PVE_TOKEN_SECRET: '12345678-1234-1234-1234-123456789abc', OWN_VMID: '150',
 		...Object.fromEntries(env.split('\n').filter((line) => /^\w+=/.test(line)).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]))
-	}).helper;
+	}).helper!;
 
 describe('Eintragen in ProxmoxManager', () => {
-	const token = 'ab'.repeat(32);
-	it('trägt den ersten Host mit Token ein', () => {
-		const step = setupSteps(input, null, true).at(-1)!;
-		const { env, restarted } = onApp(step.command, 'PORT=443\n# HELPERS=\n# HELPER_TOKEN=', token);
-		expect(env).toContain('PORT=443\n');
-		expect(env).not.toContain('#');
-		expect(parsed(env)).toMatchObject({ token });
-		expect(parsed(env)!.urls.get('pve-2')!.href).toBe('https://192.168.1.12:8010/');
+	const [token, second, old] = ['ab', 'cd', 'ef'].map((pair) => pair.repeat(32)) as [string, string, string];
+	const register = (host: string, hostIp: string) => setupSteps({ ...input, host, hostIp }).at(-1)!.command;
+	const both = 'pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010';
+
+	it('trägt den ersten Host mit seinem Token ein, sonst ändert sich nichts', () => {
+		const { env, restarted, said, mode } = onApp(register('pve-2', '192.168.1.12'), 'PORT=443\n# Kommentar\n# HELPERS=\n# HELPER_TOKENS=', ` ${token} `);
+		expect(env).toBe(`PORT=443\n# Kommentar\nHELPERS=pve-2=https://192.168.1.12:8010\nHELPER_TOKENS=pve-2=${token}\n`);
+		expect(parsed(env).urls.get('pve-2')!.href).toBe('https://192.168.1.12:8010/');
 		expect(restarted).toBe(true);
+		expect(mode).toBe(0o600);
+		expect(said).toContain('Fertig. ProxmoxManager nutzt jetzt den Update Agent auf pve-2.');
+		expect(said).not.toContain(token);
 	});
-	it('ändert mit einem falschen Token nichts', () => {
-		const before = 'PORT=443\n# HELPERS=\n# HELPER_TOKEN=\n';
-		const { env, said, restarted } = onApp(setupSteps(input, null, true).at(-1)!.command, before, 'falsch');
-		expect(env).toBe(before);
-		expect(said).toContain('nichts geändert');
-		expect(restarted).toBe(false);
+	it('ändert mit einem falschen Token oder ohne Angaben nichts', () => {
+		const before = `HELPERS=${both}\nHELPER_TOKEN=${old}\n`;
+		for (const [command, typed, says] of [[register('pve-2', '192.168.1.12'), 'falsch', 'nichts geändert'], [register('pve-2', '192.168.1.12'), '', 'nichts geändert'], ['proxmoxmanager-agent', token, 'Aufruf'], ['proxmoxmanager-agent "pve 2" 1.2.3.4', token, 'Aufruf']] as const) {
+			const { status, env, said, restarted } = onApp(command, before, typed);
+			expect([status, env, restarted]).toEqual([1, before, false]);
+			expect(said).toContain(says);
+		}
 	});
-	it('holt den Token von einem Host, der läuft', () => {
-		// The installer takes the file next to it instead of making a new token.
-		expect(installWithToken(input, '192.168.1.11').command).toMatch(/scp root@192\.168\.1\.11:\S+ \S+\/token &&\nAPP_LANGUAGE=de sh \S+install\.sh/);
-		expect(() => installWithToken(input, 'x; ls')).toThrow();
+	it('stellt eine alte Einrichtung Host für Host um', () => {
+		const start = `HELPERS="${both}"\nPORT=443\nHELPER_TOKEN=${old}\n`;
+		const once = onApp(register('pve-2', '192.168.1.12'), start, second).env;
+		// The other host goes on with the shared token.
+		expect(Object.fromEntries(parsed(once).tokens)).toEqual({ 'pve-1': old, 'pve-2': second });
+		const twice = onApp(register('pve-1', '192.168.1.11'), once, token).env;
+		expect(Object.fromEntries(parsed(twice).tokens)).toEqual({ 'pve-1': token, 'pve-2': second });
+		// Nobody needs it any more.
+		expect(twice).not.toContain(old);
+		expect(twice).toContain('PORT=443\n');
 	});
-	it.each([['ab'.repeat(32), true], ['falsch', false]])('installiert mit eingefügtem Token %s: %s', (typed, works) => {
-		writeFileSync(join(dir, 'install.sh'), `cat '${dir}/token' > '${dir}/used'\necho "$@" >> '${dir}/used'\n`);
-		const { command } = installWithToken(input, null);
-		const local = command.slice(command.indexOf('read -rp')).replaceAll('/root/proxmoxmanager-helper', dir);
-		const { stdout } = spawnSync('bash', ['-c', local], { input: `${typed}\n`, encoding: 'utf8' });
-		expect(existsSync(join(dir, 'used'))).toBe(works);
-		if (works) expect(readFileSync(join(dir, 'used'), 'utf8')).toBe(`${typed}192.168.1.12 192.168.1.50 150\n`);
-		else expect(stdout).toContain('nichts geändert');
-		// It does not stay behind.
-		expect(existsSync(join(dir, 'token'))).toBe(false);
+	it('ersetzt Adresse und Token eines Hosts, den es schon gibt', () => {
+		const start = onApp(register('pve-1', '192.168.1.11'), 'HELPERS=\n', old).env;
+		const { env } = onApp(register('pve-1', '192.168.1.99'), onApp(register('pve-12', '192.168.1.12'), start, second).env, token);
+		expect([...parsed(env).urls].map(([name, url]) => [name, url.hostname])).toEqual([['pve-12', '192.168.1.12'], ['pve-1', '192.168.1.99']]);
+		expect(Object.fromEntries(parsed(env).tokens)).toEqual({ 'pve-12': second, 'pve-1': token });
+	});
+	it('antwortet auf Englisch, wenn der Container so eingerichtet ist', () => {
+		expect(onApp(register('pve-2', '192.168.1.12'), '', 'x', 'en').said).toContain('This is not the token. Nothing was changed.');
+	});
+});
+
+describe('Installieren auf dem Host', () => {
+	/** Runs everything after the download. The installer here does what the real one does with the token. */
+	function onHost(command: string, code: number) {
+		const conf = join(dir, 'conf');
+		mkdirSync(conf);
+		writeFileSync(join(conf, 'token'), 'alt');
+		writeFileSync(join(dir, 'install.sh'), `[ ${code} = 0 ] || exit ${code}\n[ ! -f '${dir}/token' ] || cp '${dir}/token' '${conf}/token'\necho "$@"\n`);
+		const local = command.slice(command.indexOf('tar -xzf')).replace(/^.*\) &&\n/, '').replaceAll('/root/proxmoxmanager-helper', dir).replaceAll('/etc/proxmoxmanager-helper', conf);
+		const { stdout } = spawnSync('bash', ['-c', local], { encoding: 'utf8' });
+		return { stdout, token: readFileSync(join(conf, 'token'), 'utf8'), left: existsSync(join(dir, 'token')) };
+	}
+	it('behält beim Installieren den Token und zeigt ihn am Ende', () => {
+		expect(onHost(setupSteps(input)[0]!.command, 0)).toEqual({ stdout: '192.168.1.12 192.168.1.50 150\nalt\n', token: 'alt', left: false });
+	});
+	it('erneuert den Token und zeigt den neuen', () => {
+		const { stdout, token, left } = onHost(renewSteps(input)[0]!.command, 0);
+		expect(token).toMatch(/^[0-9a-f]{64}$/);
+		expect(stdout).toBe(`192.168.1.12 192.168.1.50 150\n${token}\n`);
+		expect(left).toBe(false);
+	});
+	it('lässt den Token in Ruhe, wenn der Installer abbricht, zum Beispiel weil ein Update läuft', () => {
+		expect(onHost(renewSteps(input)[0]!.command, 1)).toEqual({ stdout: '', token: 'alt', left: false });
 	});
 	it.each(Object.keys(languages) as Language[])('der Installer antwortet auch auf „%s“', (id) => {
 		const { command } = withLanguage(id, () => ({ command: updateCommand(input).split('\n').at(-1)! }));
@@ -125,12 +160,6 @@ describe('Eintragen in ProxmoxManager', () => {
 		expect(status).toBe(1);
 		expect(stdout).toBe('');
 		expect(stderr).toMatch({ de: /^Abbruch: (Bitte als root|Das ist kein Proxmox)/, en: /^Stopped: (Please run this as root|This is not a Proxmox)/ }[id]);
-	});
-	it('hängt weitere Hosts an, auch mehrmals', () => {
-		const command = setupSteps(input, '192.168.1.11', false).at(-1)!.command;
-		const once = onApp(command, `HELPERS=pve-1=https://192.168.1.11:8010\nHELPER_TOKEN=${token}\n`).env;
-		const twice = onApp(command, once).env;
-		for (const env of [once, twice]) expect([...parsed(env)!.urls.keys()]).toEqual(['pve-1', 'pve-2']);
 	});
 });
 

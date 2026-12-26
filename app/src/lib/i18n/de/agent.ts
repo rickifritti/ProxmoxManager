@@ -17,7 +17,6 @@ export default {
 		checking: 'Wird geprüft …',
 		unknown: 'Verbunden, Stand unbekannt'
 	},
-	firstOther: (host: string) => `Richte zuerst ${host} ein. Danach stehen hier die Befehle.`,
 	fitToken: 'So passt der Token wieder:',
 	tryReinstall: 'Hilft das nicht, installiere den Agent neu:',
 	reinstall: 'Agent neu installieren',
@@ -27,9 +26,7 @@ export default {
 	inConsole: 'In Proxmox den Container von ProxmoxManager anklicken und „Konsole“ öffnen.',
 	/** Names of the boxes with commands, read aloud */
 	step: (host: string, number: number) => `${host}, Schritt ${number}`,
-	stepWithToken: (host: string, number: number) => `${host}, Schritt ${number} mit eigenem Token`,
 	commandFor: (host: string) => `Befehl für ${host}`,
-	otherWay: 'Klappt das nicht? Token selbst einfügen',
 	good: {
 		title: 'Gut zu wissen',
 		/** "Update Agent OK" is what the installer says at the end */
@@ -45,29 +42,17 @@ export default {
 	},
 	steps: {
 		install: 'Agent installieren',
-		installAsks: 'Der Befehl fragt nach dem Token. Den zeigt dir oben „Token anzeigen“.',
-		/** The question of ssh is always in English */
-		installFetches: (address: string) =>
-			`Den Token holt der Befehl von ${address}. Bei „Are you sure you want to continue connecting“ tippe „yes“. Fragt er nach einem Passwort, ist das Root-Passwort von ${address} gemeint.`,
+		showsToken: 'Am Ende zeigt der Befehl den Token dieses Hosts. Kopiere ihn für Schritt 2. Er ist geheim.',
+		renew: 'Neuen Token erzeugen',
 		register: 'Host in ProxmoxManager eintragen',
-		registerAsks: 'Der Befehl fragt nach dem Token. Füge ihn dort ein und drücke Enter.',
-		showToken: 'Token anzeigen und kopieren',
-		showTokenHint: 'Er ist geheim. Du brauchst ihn nur für den nächsten Schritt.',
-		/** Printed by the command in the shell */
-		wrongToken: 'Das ist nicht der Token. Es wurde nichts geändert.'
+		registerAsks: 'Der Befehl fragt nach dem Token. Füge ihn dort ein und drücke Enter.'
 	},
+	/** Folded out below a host that already works */
 	token: {
-		open: 'Token anzeigen',
-		title: 'Token des Update Agents',
-		label: 'Token',
-		use: 'Füge ihn nur in die Shell deiner Proxmox-Hosts ein. Alle Hosts nutzen denselben.',
-		closes: (seconds: number) => `Das Fenster schließt sich in ${seconds} s.`,
-		secret: 'Er ist geheim. Gib deshalb noch einmal dein Passwort für ProxmoxManager ein.',
-		password: 'Passwort',
-		show: 'Anzeigen',
-		failed: 'Das hat nicht geklappt. Versuche es noch einmal.',
-		noPassword: 'Gib dein Passwort ein.',
-		wrongPassword: 'Das Passwort stimmt nicht.',
-		none: 'Es ist noch kein Update Agent eingetragen.'
+		own: 'Eigenen Token einrichten',
+		ownAbout: 'Dieser Host hat noch denselben Token wie ein anderer. Mit einem eigenen betrifft es nur einen Host, falls ein Token in falsche Hände gerät.',
+		renew: 'Token erneuern',
+		renewAbout: 'Nur nötig, wenn jemand den Token gesehen haben könnte.',
+		between: 'Zwischen Schritt 1 und 2 steht der Host hier kurz als „Problem“.'
 	}
 };

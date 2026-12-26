@@ -9,9 +9,8 @@
 	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/index.ts';
 	import CommandBox from '#lib/components/CommandBox.svelte';
-	import TokenDialog from '#lib/components/TokenDialog.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
-	import { inputProblem, installWithToken, isIpv4, readVmid, setupSteps, updateCommand, type CommandStep } from '#lib/helper-commands.ts';
+	import { inputProblem, readVmid, renewSteps, setupSteps, updateCommand, type CommandStep } from '#lib/helper-commands.ts';
 	import type { HelperHost } from '#lib/types.ts';
 	import type { PageProps } from './$types';
 
@@ -30,13 +29,6 @@
 	const inputOf = (host: HelperHost) => ({
 		host: host.name, hostIp: (hostIps[host.name] ?? host.ip ?? '').trim(), appIp, ownVmid: readVmid(ownVmid), version: view?.version ?? null
 	});
-	/** A host whose helper answers, so it has the right token */
-	const tokenFrom = $derived(
-		view?.hosts.find((host) => ['current', 'outdated', 'unknown'].includes(host.state) && host.ip && isIpv4(host.ip))?.ip ?? null
-	);
-	const anyConfigured = $derived(view?.hosts.some((host) => host.configured) ?? false);
-	/** Without any helper, one host has to make the token before the others can use it. */
-	const first = $derived(view?.hosts.find((host) => host.state === 'missing')?.name);
 	const looks = {
 		current: { icon: Check, css: 'text-good' },
 		outdated: { icon: Update, css: 'text-warn' },
@@ -71,7 +63,6 @@
 					<input class="field" autocomplete="off" spellcheck="false" placeholder="150" value={ownVmid} oninput={(event) => (typedVmid = event.currentTarget.value)} />
 				</label>
 			</div>
-			{#if anyConfigured}<div class="mt-4"><TokenDialog csrf={data.csrf} /></div>{/if}
 		</section>
 
 		<ul class="mt-4 grid grid-cols-1 gap-4" aria-label={text.hosts}>
@@ -91,27 +82,39 @@
 						<p class="mt-3"><span class="font-medium">{host.problem.title}.</span> <span class="text-soft">{host.problem.hint}</span></p>
 					{/if}
 
-					{#if host.state === 'missing' && !anyConfigured && first && host.name !== first}
-						<p class="mt-3 text-soft">{text.firstOther(first)}</p>
-					{:else if host.state === 'missing'}
+					{#if host.state === 'missing'}
 						{@render address(host)}
 						{#if wrong}{@render hint(wrong)}
 						{:else}
-							{@render steps(host, setupSteps(input, tokenFrom, !anyConfigured))}
+							{@render steps(host, setupSteps(input))}
+						{/if}
+					{:else if host.state === 'problem' && host.rejected}
+						{@render address(host)}
+						{#if wrong}{@render hint(wrong)}
+						{:else}
+							<p class="mt-3 text-soft">{text.fitToken}</p>
+							{@render steps(host, setupSteps(input))}
 						{/if}
 					{:else if host.state === 'problem'}
-						{@render address(host)}
-						{#if wrong}{@render hint(wrong)}
-						{:else}
-							<p class="mt-3 text-soft">{host.rejected ? text.fitToken : text.tryReinstall}</p>
-							{@render steps(host, [installWithToken(input, tokenFrom)])}
-						{/if}
+						<p class="mt-3 text-soft">{text.tryReinstall}</p>
+						{@render reinstall(host, wrong)}
 					{:else if host.state === 'outdated'}
 						{@render reinstall(host, wrong)}
 					{:else if host.configured}
 						<details class="mt-3">
 							<summary class="fold py-2.5 text-soft">{text.reinstall}</summary>
 							{@render reinstall(host, wrong)}
+						</details>
+					{/if}
+					{#if ['current', 'outdated', 'unknown'].includes(host.state)}
+						<details class={host.state === 'outdated' ? 'mt-3' : ''}>
+							<summary class="fold py-2.5 text-soft">{host.sharesToken ? text.token.own : text.token.renew}</summary>
+							{@render address(host)}
+							{#if wrong}{@render hint(wrong)}
+							{:else}
+								<p class="mt-1 text-sm text-soft">{host.sharesToken ? text.token.ownAbout : text.token.renewAbout} {text.token.between}</p>
+								{@render steps(host, renewSteps(input))}
+							{/if}
 						</details>
 					{/if}
 				</li>
@@ -138,13 +141,6 @@
 				<p class="font-medium">{list.length > 1 ? `${index + 1}. ` : ''}{step.title}</p>
 				<p class="text-sm text-soft">{step.where === 'host' ? text.inShell(host.name) : text.inConsole}{step.hint ? ` ${step.hint}` : ''}</p>
 				<CommandBox command={step.command} label={text.step(host.name, index + 1)} />
-				{#if step.other}
-					<details class="mt-2">
-						<summary class="fold py-2.5 text-sm text-soft">{text.otherWay}</summary>
-						<p class="text-sm text-soft">{step.other.hint}</p>
-						<CommandBox command={step.other.command} label={text.stepWithToken(host.name, index + 1)} />
-					</details>
-				{/if}
 			</li>
 		{/each}
 	</ol>

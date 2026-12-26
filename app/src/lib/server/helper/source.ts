@@ -69,6 +69,8 @@ export interface HelperSource {
 	has(node: string): boolean;
 	/** Address of the helper, without the port. null if there is none. */
 	address(node: string): string | null;
+	/** Whether another host has the same token */
+	sharesToken(node: string): boolean;
 	/** Checksum of the running helper. null: it is too old to know. Empty: it could not find out. */
 	build(node: string): Promise<string | null>;
 	containers(node: string): Promise<HelperContainer[]>;

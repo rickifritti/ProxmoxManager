@@ -215,6 +215,14 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 
 Noch am echten Proxmox zu prüfen: Nach dem Update bleiben alle angemeldet, Einrichten mit einer echten Authenticator-App, Anmelden mit Code und mit Wiederherstellungscode, Ausschalten in der Konsole.
 
+### Token je Host (für v1.3.0, noch nicht veröffentlicht)
+
+- **Jeder Agent macht seinen eigenen Token.** Die App liest sie aus `HELPER_TOKENS`. Hosts ohne Eintrag dort nutzen weiter den gemeinsamen aus `HELPER_TOKEN`.
+- **Eintragen** macht `deploy/container/agent.sh`, im Container der Befehl `proxmoxmanager-agent`. Braucht kein Host den gemeinsamen Token mehr, entfernt er ihn.
+- **Die App zeigt keinen Token mehr an.** Er geht nur vom Host in die Konsole des Containers.
+
+Noch am echten Proxmox zu prüfen: Nach dem Update laufen beide Agents mit dem gemeinsamen Token weiter, beide Hosts nacheinander umstellen, danach fehlt `HELPER_TOKEN` in `/etc/proxmoxmanager/env`.
+
 ### Härtung (v1.2.1)
 
 - Der Agent bricht Befehle ab, die mehr als 16 MB ausgeben (`helper/runner.go`)
@@ -310,7 +318,7 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 - **Hosts** kommen aus dem Proxmox-Cluster, ihre Adresse aus `HELPERS`, sonst aus den Netzwerkeinstellungen des Hosts.
 - **Veraltet?** Der Agent nennt in `/v1/info` die Prüfsumme seines Programms (`build`). Die App vergleicht sie mit `helper.sha256` aus ihrem Release. Nennt er keine, ist er älter als dieser Vergleich.
 - **Token beim Neuinstallieren:** Ist ein Agent nicht erreichbar oder lehnt er die App ab, holt der Befehl den Token von einem Host, dessen Agent läuft. Gibt es keinen, fragt er danach.
-- **Nur geprüfte Werte** kommen in einen Befehl. Der Token steht nie auf der Seite. „Token anzeigen“ verlangt das Passwort und zeigt ihn 30 Sekunden lang.
+- **Nur geprüfte Werte** kommen in einen Befehl. Der Token steht nie auf der Seite.
 
 ### So arbeiten die OS-Updates
 

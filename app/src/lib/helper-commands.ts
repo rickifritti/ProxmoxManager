@@ -1,11 +1,8 @@
 import { language, t } from './i18n/index.ts';
 
-/** Fixed in helper/deploy/install.sh */
-const PORT = 8010;
 const DIR = '/root/proxmoxmanager-helper';
 const PACKAGE = 'proxmoxmanager-helper.tar.gz';
 const TOKEN = '/etc/proxmoxmanager-helper/token';
-const ENV = '/etc/proxmoxmanager/env';
 const RELEASES = 'https://github.com/rickifritti/ProxmoxManager/releases';
 
 export const isIpv4 = (value: string) => {
@@ -34,8 +31,6 @@ export interface CommandStep {
 	title: string;
 	hint: string | null;
 	command: string;
-	/** Another way to do the same, if this one does not work */
-	other?: CommandStep;
 }
 
 /**
@@ -65,64 +60,37 @@ export function updateCommand(input: CommandInput): string {
 	return download(input.version) + install(input);
 }
 
-const isToken = `printf '%s' "$TOKEN" | grep -Eqx '[0-9a-f]{64}'`;
-/** One word for the shell, whatever is in it */
-const quote = (text: string) => `'${text.replaceAll("'", `'\\''`)}'`;
-const wrongToken = () => `echo ${quote(t().agent.steps.wrongToken)}`;
+/** Shown last, so that it is easy to find. */
+const showToken = `cat ${TOKEN} && echo`;
 
-/** Installs the helper and asks for the token that the app uses. */
-export function installWithPastedToken(input: CommandInput): CommandStep {
-	check(input);
-	return {
-		where: 'host',
-		title: t().agent.steps.install,
-		hint: t().agent.steps.installAsks,
-		command: `${download(input.version)}read -rp 'Token: ' TOKEN &&\nif ${isToken}; then\n(umask 077; printf '%s' "$TOKEN" > ${DIR}/token) &&\n${install(input)}\nrm -f ${DIR}/token\nelse ${wrongToken()}; fi`
-	};
-}
+/** deploy/container/agent.sh asks for the token, checks it and restarts the app. */
+const register = ({ host, hostIp }: CommandInput): CommandStep => ({
+	where: 'app',
+	title: t().agent.steps.register,
+	hint: t().agent.steps.registerAsks,
+	command: `proxmoxmanager-agent ${host} ${hostIp}`
+});
 
-/**
- * Installs the helper with the token that the app already uses, also if the host has lost it or made a new one.
- * `tokenFrom` is the address of a host whose helper works.
- */
-export function installWithToken(input: CommandInput, tokenFrom: string | null): CommandStep {
-	check(input);
-	if (!tokenFrom) return installWithPastedToken(input);
-	if (!isIpv4(tokenFrom)) throw new Error('Invalid address');
-	return {
-		where: 'host',
-		title: t().agent.steps.install,
-		hint: t().agent.steps.installFetches(tokenFrom),
-		command: `${download(input.version)}scp root@${tokenFrom}:${TOKEN} ${DIR}/token &&\n${install(input)} &&\nrm ${DIR}/token`,
-		other: installWithPastedToken(input)
-	};
-}
-
-/** All steps for a host without a helper. `first`: no host has one yet, so this one makes the token. */
-export function setupSteps(input: CommandInput, tokenFrom: string | null, first: boolean): CommandStep[] {
-	check(input);
-	const entry = `${input.host}=https://${input.hostIp}:${PORT}`;
-	if (!first) {
-		return [
-			installWithToken(input, tokenFrom),
-			{
-				where: 'app',
-				title: t().agent.steps.register,
-				hint: null,
-				command: `sed -i 's|^HELPERS=.*|&,${entry}|' ${ENV} &&\nsystemctl restart proxmoxmanager`
-			}
-		];
-	}
+/** For a host without a helper, or whose token the app does not know. Each helper makes its own token and keeps it. */
+export function setupSteps(input: CommandInput): CommandStep[] {
 	return [
-		{ where: 'host', title: t().agent.steps.install, hint: null, command: updateCommand(input) },
-		{ where: 'host', title: t().agent.steps.showToken, hint: t().agent.steps.showTokenHint, command: `cat ${TOKEN}; echo` },
+		{ where: 'host', title: t().agent.steps.install, hint: t().agent.steps.showsToken, command: `${updateCommand(input)} &&\n${showToken}` },
+		register(input)
+	];
+}
+
+/** A new token for a host that already works. The installer takes the file next to it, but not while an update is running. */
+export function renewSteps(input: CommandInput): CommandStep[] {
+	check(input);
+	const create = `(umask 077; od -An -N32 -tx1 /dev/urandom | tr -d ' \\n' > ${DIR}/token) &&\n`;
+	return [
 		{
-			where: 'app',
-			title: t().agent.steps.register,
-			hint: t().agent.steps.registerAsks,
-			// The token is checked first, because the app does not start with a wrong one.
-			command: `read -rp 'Token: ' TOKEN &&\nif ${isToken}; then\nsed -i '/^#* *HELPERS=/d; /^#* *HELPER_TOKEN=/d' ${ENV} &&\nprintf '\\nHELPERS=%s\\nHELPER_TOKEN=%s\\n' '${entry}' "$TOKEN" >> ${ENV} &&\nsystemctl restart proxmoxmanager\nelse ${wrongToken()}; fi`
-		}
+			where: 'host',
+			title: t().agent.steps.renew,
+			hint: t().agent.steps.showsToken,
+			command: `${download(input.version)}${create}${install(input)} &&\n${showToken}; rm -f ${DIR}/token`
+		},
+		register(input)
 	];
 }
 

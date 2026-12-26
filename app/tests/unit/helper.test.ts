@@ -39,7 +39,7 @@ beforeEach(() => {
 	answer = { status: 200, body: '[]' };
 });
 const helper = (change: Partial<HelperConfig> = {}) =>
-	createRealHelper({ urls: new Map([['a', url]]), token: TOKEN, ca, ...change });
+	createRealHelper({ urls: new Map([['a', url]]), tokens: new Map([['a', TOKEN]]), ca, ...change });
 
 describe('Anbindung des Agents', () => {
 	it('schickt den Auftrag mit Token und liest ihn zurück', async () => {
@@ -107,10 +107,20 @@ describe('Einstellungen des Agents', () => {
 	it.each(['https://192.168.1.11:8010', 'pve-1=http://192.168.1.11:8010', 'pve-1=https://a:b@192.168.1.11', 'pve/1=https://x'])('lehnt %s ab', (HELPERS) => {
 		expect(() => loadConfig({ ...base, HELPERS, HELPER_TOKEN: TOKEN })).toThrow(/HELPERS/);
 	});
+	it('nimmt den eigenen Token eines Hosts, sonst den gemeinsamen', () => {
+		const HELPERS = 'pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010,pve-3=https://192.168.1.13:8010';
+		const own = 'cd'.repeat(32);
+		const { helper: config } = loadConfig({ ...base, HELPERS, HELPER_TOKENS: ` pve-2=${own}, `, HELPER_TOKEN: TOKEN });
+		expect(Object.fromEntries(config!.tokens)).toEqual({ 'pve-1': TOKEN, 'pve-2': own, 'pve-3': TOKEN });
+		expect(['pve-1', 'pve-2', 'pve-3', 'pve-4'].map((name) => createRealHelper(config!).sharesToken(name))).toEqual([true, false, true, false]);
+		// The shared one is only needed as long as a host uses it.
+		expect(() => loadConfig({ ...base, HELPERS, HELPER_TOKENS: `pve-2=${own}` })).toThrow(/HELPER_TOKEN fehlt/);
+		expect(loadConfig({ ...base, HELPERS: 'pve-2=https://192.168.1.12:8010', HELPER_TOKENS: `pve-2=${own}` }).helper!.tokens.get('pve-2')).toBe(own);
+	});
 	it('nennt einen falschen Token nicht in der Meldung', () => {
 		const file = join(dir, 'token');
 		writeFileSync(file, 'geheim');
-		for (const env of [{ HELPER_TOKEN: 'geheim' }, { HELPER_TOKEN_FILE: file }]) {
+		for (const env of [{ HELPER_TOKEN: 'geheim' }, { HELPER_TOKEN_FILE: file }, { HELPER_TOKENS: 'a=geheim' }, { HELPER_TOKENS: 'geheim' }]) {
 			expect(() => loadConfig({ ...base, HELPERS: 'a=https://192.168.1.11', ...env })).toThrow(/^(?!.*geheim).*Format/);
 		}
 	});

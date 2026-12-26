@@ -119,7 +119,7 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		expect(readFileSync(at('rootfs/etc/proxmoxmanager/repo'), 'utf8')).toBe('jemand/projekt\n');
 		expect(readlinkSync(at('rootfs/opt/proxmoxmanager/current'))).toBe('releases/1.2.3');
 		expect(readlinkSync(at('rootfs/etc/systemd/system/multi-user.target.wants/proxmoxmanager.service'))).toBe('/etc/systemd/system/proxmoxmanager.service');
-		expect(statSync(at('rootfs/usr/local/bin/update')).mode & 0o777).toBe(0o755);
+		for (const command of ['update', 'proxmoxmanager-password', 'proxmoxmanager-agent']) expect(statSync(at('rootfs/usr/local/bin', command)).mode & 0o777).toBe(0o755);
 		// The app starts what waits for its button, and both agree on the file.
 		const unit = (name: string) => readFileSync(at('rootfs/etc/systemd/system', name), 'utf8');
 		expect(unit('proxmoxmanager.service')).toContain('Wants=proxmoxmanager-update.path');
@@ -230,7 +230,7 @@ describe('Texte in der Konsole', () => {
 	const scripts = { 'deploy/install.sh': 'text|stop', 'helper/deploy/install.sh': 'text|stop', 'deploy/container/texts.sh': 'text' };
 	it.each(Object.entries(scripts))('%s hat in jeder Sprache der App alle Texte', (file, callers) => {
 		const code = readFileSync(join(REPO, file), 'utf8');
-		const users = file.endsWith('texts.sh') ? ['profile', 'password', 'update'].map((name) => readFileSync(join(REPO, `deploy/container/${name}.sh`), 'utf8')).join('\n') : code;
+		const users = file.endsWith('texts.sh') ? ['profile', 'password', 'update', 'agent'].map((name) => readFileSync(join(REPO, `deploy/container/${name}.sh`), 'utf8')).join('\n') : code;
 		const used = [...users.matchAll(new RegExp(`\\b(?:${callers}) ([a-z_]+)`, 'g'))].map((match) => match[1]!).filter((name) => name !== 'abort' || code.includes('abort)'));
 		expect(used.length).toBeGreaterThan(4);
 		const of = Object.fromEntries([...code.matchAll(/^text_(\w+)\(\) \{.*\n([^]*?)\n\}$/gm)].map(([, id, body]) => [id, [...body!.matchAll(/^\t([a-z_]+)\)/gm)].map((match) => match[1]!)]));

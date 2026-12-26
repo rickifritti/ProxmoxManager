@@ -11,7 +11,8 @@ export interface ProxmoxConfig {
 export interface HelperConfig {
 	/** Address of the helper on each host, by name of the host */
 	urls: Map<string, URL>;
-	token: string;
+	/** Token of the helper on each host. Up to v1.2.1 all hosts had the same one. */
+	tokens: Map<string, string>;
 	ca: string | undefined;
 }
 
@@ -39,8 +40,6 @@ export interface Release {
 }
 
 export const DEMO_OWN_VMID = 100;
-/** Made up, so the demo has something to show */
-export const DEMO_HELPER_TOKEN = 'de'.repeat(32);
 export const DEMO_RELEASE: Release = { version: '1.0.0', helperBuild: 'demo' };
 
 /** Both files lie next to the app in every release. null while developing. */
@@ -86,6 +85,25 @@ function readSecret(env: Env): string {
 	return secret;
 }
 
+/** HELPER_TOKENS is "pve-1=<token>,pve-2=<token>". Hosts without an entry use the shared one in HELPER_TOKEN. */
+function readHelperTokens(env: Env, hosts: string[]): Map<string, string> {
+	// Never echo a value here: these messages end up in the log.
+	const check = (token: string, name: string) => {
+		if (!/^[0-9a-f]{64}$/.test(token)) throw new Error(`${name} hat ein falsches Format.`);
+		return token;
+	};
+	const own = new Map<string, string>();
+	for (const part of (env.HELPER_TOKENS ?? '').split(',').map((entry) => entry.trim()).filter(Boolean)) {
+		const at = part.indexOf('=');
+		own.set(part.slice(0, Math.max(at, 0)), check(part.slice(at + 1), 'HELPER_TOKENS'));
+	}
+	const shared = () => {
+		const file = env.HELPER_TOKEN_FILE?.trim();
+		return check(file ? readFileSync(file, 'utf8').trim() : required(env, 'HELPER_TOKEN'), 'HELPER_TOKEN');
+	};
+	return new Map(hosts.map((name) => [name, own.get(name) ?? shared()]));
+}
+
 /** "pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010" */
 function parseHelper(env: Env, ca: string | undefined): HelperConfig | null {
 	const raw = env.HELPERS?.trim();
@@ -99,12 +117,9 @@ function parseHelper(env: Env, ca: string | undefined): HelperConfig | null {
 		}
 		urls.set(name, url);
 	}
-	const file = env.HELPER_TOKEN_FILE?.trim();
-	const token = file ? readFileSync(file, 'utf8').trim() : required(env, 'HELPER_TOKEN');
-	// Never echo the value here: this message ends up in the log.
-	if (!/^[0-9a-f]{64}$/.test(token)) throw new Error('HELPER_TOKEN hat ein falsches Format.');
+	const tokens = readHelperTokens(env, [...urls.keys()]);
 	const caFile = env.HELPER_CA_FILE?.trim();
-	return { urls, token, ca: caFile ? readFileSync(caFile, 'utf8') : ca };
+	return { urls, tokens, ca: caFile ? readFileSync(caFile, 'utf8') : ca };
 }
 
 /** Must be answered, because a forgotten value would switch off the protection silently. */

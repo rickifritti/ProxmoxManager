@@ -400,7 +400,7 @@ main() {
 		PORT=443
 		# $(text for_updates)
 		# HELPERS=
-		# HELPER_TOKEN=
+		# HELPER_TOKENS=
 	EOF
 	umask 022
 	set_root_password "$root"

@@ -290,6 +290,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		active,
 		jobsOf,
 		helperAddress: (node: string): string | null => helper.address(node),
+		helperSharesToken: (node: string): boolean => helper.sharesToken(node),
 		/** Whether the helper on this host belongs to this release of the app */
 		helperState(node: string): { state: Exclude<HelperHost['state'], 'offline'>; problem: Problem | null; rejected?: boolean } {
 			if (!helper.has(node)) return { state: 'missing', problem: null };

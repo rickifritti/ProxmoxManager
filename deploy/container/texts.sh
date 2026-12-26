@@ -7,6 +7,9 @@ text_en() { # which text, values
 	case "$1" in
 	not_root) echo "Please run this as root." ;;
 	updating) echo "An update is already running." ;;
+	agent_usage) echo "Usage: proxmoxmanager-agent <name of the host> <IP of the host>. The full command is in the app under “Settings” > “Update Agent”." ;;
+	wrong_token) echo "This is not the token. Nothing was changed." ;;
+	agent_done) echo "Done. ProxmoxManager now uses the Update Agent on $2." ;;
 	running) echo "ProxmoxManager $2 is running at https://$3" ;;
 	no_address) echo "ProxmoxManager $2 is waiting for an IP address. Check the network of the container in Proxmox." ;;
 	commands)
@@ -20,6 +23,9 @@ text_de() {
 	case "$1" in
 	not_root) echo "Bitte als root ausführen." ;;
 	updating) echo "Es läuft schon ein Update." ;;
+	agent_usage) echo "Aufruf: proxmoxmanager-agent <Name des Hosts> <IP des Hosts>. Der fertige Befehl steht in der App unter „Einstellungen“ > „Update Agent“." ;;
+	wrong_token) echo "Das ist nicht der Token. Es wurde nichts geändert." ;;
+	agent_done) echo "Fertig. ProxmoxManager nutzt jetzt den Update Agent auf $2." ;;
 	running) echo "ProxmoxManager $2 läuft unter https://$3" ;;
 	no_address) echo "ProxmoxManager $2 wartet auf eine IP-Adresse. Prüfe das Netzwerk des Containers in Proxmox." ;;
 	commands)

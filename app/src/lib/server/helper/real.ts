@@ -94,7 +94,7 @@ function parseHostSystem(row: unknown): HelperHostSystem {
 	};
 }
 
-export function createRealHelper({ urls, token, ca }: HelperConfig): HelperSource {
+export function createRealHelper({ urls, tokens, ca }: HelperConfig): HelperSource {
 	// Certificate checks stay on. The helper uses the certificate of its Proxmox host.
 	const agent = new Agent({ keepAlive: false, ca });
 
@@ -116,7 +116,7 @@ export function createRealHelper({ urls, token, ca }: HelperConfig): HelperSourc
 					method: payload === null ? 'GET' : 'POST',
 					agent,
 					headers: {
-						authorization: `Bearer ${token}`,
+						authorization: `Bearer ${tokens.get(node)}`,
 						...(payload === null
 							? {}
 							: { 'content-type': 'application/json', 'content-length': Buffer.byteLength(payload) })
@@ -173,6 +173,7 @@ export function createRealHelper({ urls, token, ca }: HelperConfig): HelperSourc
 	return {
 		has: (node) => urls.has(node),
 		address: (node) => urls.get(node)?.hostname ?? null,
+		sharesToken: (node) => [...tokens].some(([other, token]) => other !== node && token === tokens.get(node)),
 		build: async (node) => {
 			const info = await send(node, '/v1/info');
 			if (!isRaw(info)) throw new HelperError('other', 'Unexpected answer');

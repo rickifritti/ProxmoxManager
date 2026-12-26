@@ -21,7 +21,7 @@ text_en() { # which text, values
 	busy) echo "An update is running right now. Wait until it is done." ;;
 	finished)
 		echo "Update Agent OK: $2, only reachable from $3."
-		echo "The token is in $4. All hosts need the same one."
+		echo "The token is in $4."
 		;;
 	esac
 }
@@ -40,7 +40,7 @@ text_de() {
 	busy) echo "Gerade läuft ein Update. Warte, bis es fertig ist." ;;
 	finished)
 		echo "Update Agent OK: $2, nur für $3 erreichbar."
-		echo "Der Token liegt in $4. Alle Hosts brauchen denselben."
+		echo "Der Token liegt in $4."
 		;;
 	esac
 }

@@ -147,15 +147,6 @@ test.describe('Browser auf Englisch', () => {
 		await expect(page.getByRole('region', { name: 'Command for pve-2' })).toContainText('192.168.1.100 keine');
 		await page.getByLabel('VMID of the container').fill('x');
 		await expect(page.getByText('Enter the VMID of ProxmoxManager above, for example 150.').first()).toBeVisible();
-		await page.getByRole('button', { name: /Show token/ }).click();
-		const dialog = page.getByRole('dialog');
-		await dialog.getByLabel('Password').fill('wrong');
-		await dialog.getByRole('button', { name: 'Show' }).click();
-		await expect(dialog.getByRole('alert')).toHaveText('Wrong password.');
-		await dialog.getByLabel('Password').fill('demo');
-		await dialog.getByRole('button', { name: 'Show' }).click();
-		await expect(dialog).toContainText(/This window closes in \d+ s\./);
-		await dialog.getByRole('button', { name: 'Close' }).click();
 		for (const scenario of ['no-helper', 'wrong-token', 'node-offline']) {
 			await chooseScenario(page, scenario);
 			await page.goto('/einstellungen/update-agent');

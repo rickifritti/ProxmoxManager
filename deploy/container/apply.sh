@@ -30,4 +30,5 @@ dir "$ROOT/usr/local/bin"
 put 755 "$HERE/update.sh" "$ROOT/usr/local/bin/update"
 # The same command under its German name, which came first
 for name in proxmoxmanager-password proxmoxmanager-passwort; do put 755 "$HERE/password.sh" "$ROOT/usr/local/bin/$name"; done
+put 755 "$HERE/agent.sh" "$ROOT/usr/local/bin/proxmoxmanager-agent"
 put 644 "$HERE/profile.sh" "$ROOT/etc/profile.d/proxmoxmanager.sh"

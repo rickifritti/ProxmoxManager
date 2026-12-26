@@ -502,6 +502,8 @@ export interface HelperHost {
 	name: string;
 	/** Named in HELPERS */
 	configured: boolean;
+	/** Another host has the same token, as it was usual up to v1.2.1 */
+	sharesToken: boolean;
 	ip: string | null;
 	/** "unknown": it answers, but its build cannot be compared */
 	state: 'current' | 'outdated' | 'missing' | 'problem' | 'offline' | 'checking' | 'unknown';

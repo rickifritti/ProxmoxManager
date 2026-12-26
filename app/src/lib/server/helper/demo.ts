@@ -293,6 +293,8 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 		reset,
 		has,
 		address: (node) => (has(node) ? `192.168.1.${10 + Number(node.at(-1))}` : null),
+		// As after an update from an older version
+		sharesToken: () => getScenario() === 'old-helper',
 		async build(node) {
 			check(node);
 			return getScenario() === 'old-helper' && node === 'pve-2' ? null : 'demo';

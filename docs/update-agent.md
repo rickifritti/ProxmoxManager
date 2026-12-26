@@ -25,12 +25,11 @@ Unter „Einstellungen“ > „Update Agent“ steht jeder Host deines Clusters 
 | Problem | den Grund lesen. Darunter steht der Befehl zum Neuinstallieren |
 | Host ist offline | den Host einschalten |
 
-- **Erster Host:** drei Befehle. Er erzeugt den Token, den danach alle Hosts nutzen.
-- **Jeder weitere Host:** zwei Befehle. Den Token holt der erste davon selbst von einem Host, dessen Agent läuft.
+- **Pro Host zwei Befehle:** Der erste installiert den Agent und zeigt am Ende den Token dieses Hosts. Der zweite fragt nach ihm und trägt den Host in ProxmoxManager ein. Die Reihenfolge der Hosts ist egal.
 - **Neuer Host im Cluster:** Er erscheint von selbst. Hosts außerhalb des Clusters kennt die App nicht.
 - **Dauer:** Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird. Fertig ist es bei „Update Agent OK“.
 
-**Token anzeigen:** Der Knopf auf derselben Seite zeigt ihn nach Eingabe deines Passworts für 30 Sekunden. Du brauchst ihn nur, wenn ein Befehl danach fragt.
+**Token:** Jeder Host hat seinen eigenen. Bis v1.2.1 hatten alle Hosts denselben, das funktioniert weiter. Umstellen geht auf derselben Seite unter „Eigenen Token einrichten“, Host für Host und wann du willst. Hat jemand einen Token gesehen, nimm dort „Token erneuern“.
 
 Danach am besten [mit einem Testcontainer ausprobieren](#3-mit-einem-testcontainer-ausprobieren).
 
@@ -93,26 +92,13 @@ In der Shell des **Hosts** den Token anzeigen und kopieren:
 cat /etc/proxmoxmanager-helper/token; echo
 ```
 
-Jetzt den **Container** `proxmoxmanager` anklicken, „Konsole“ öffnen und als `root` anmelden:
+Jetzt den **Container** `proxmoxmanager` anklicken, „Konsole“ öffnen und als `root` anmelden. Der Befehl braucht den Namen und die IP **des Hosts**, nicht die von ProxmoxManager:
 
 ```sh
-nano /etc/proxmoxmanager/env
+proxmoxmanager-agent pve-1 192.168.1.11
 ```
 
-Ganz unten die Zeilen `# HELPERS=` und `# HELPER_TOKEN=` durch diese zwei ersetzen, ohne `#` am Anfang:
-
-```sh
-HELPERS=pve-1=https://192.168.1.11:8010
-HELPER_TOKEN=<der kopierte Token>
-```
-
-`pve-1` ist der Name des Hosts, dahinter steht die IP **des Hosts**, nicht die von ProxmoxManager. `:8010` bleibt stehen.
-
-Speichern mit Strg+O und Enter, schließen mit Strg+X. Dann:
-
-```sh
-systemctl restart proxmoxmanager
-```
+Er fragt nach dem Token. Füge ihn ein und drücke Enter. Der Befehl trägt den Host in `/etc/proxmoxmanager/env` ein und startet die App neu.
 
 Auf der Seite des Hosts steht jetzt „Update Agent: Verbunden“.
 
@@ -130,68 +116,10 @@ Nimm einen unwichtigen Container aus den Community Scripts, nicht gleich einen, 
 
 Nur nötig, wenn dein Cluster mehrere Hosts hat und du auch deren Container updaten oder ihre Logs sehen willst. Die App selbst installierst du **nicht** noch einmal.
 
-„Host 1“ ist der Host aus Schritt 1. Das Beispiel richtet Host 2 ein, `pve-2` mit der IP `192.168.1.12`.
+Wiederhole für jeden weiteren Host Schritt 1 und 2:
 
-### 4.1 Host 2: Agent installieren
-
-In Proxmox **Host 2** anklicken und „Shell“ öffnen. Zuerst deine vier Werte eintragen, jede Zeile mit Enter abschließen:
-
-```sh
-HOST1_IP=192.168.1.11     # IP von Host 1, von dort kommt der Token
-HOST_IP=192.168.1.12      # IP von Host 2
-MANAGER_IP=192.168.1.50   # IP von ProxmoxManager, wie in Schritt 1
-MANAGER_VMID=150          # VMID von ProxmoxManager, wie in Schritt 1
-```
-
-Dann in derselben Shell unverändert kopieren:
-
-```sh
-mkdir -p /root/proxmoxmanager-helper &&
-(cd /root/proxmoxmanager-helper &&
-curl -fsSL --fail-early -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz.sha256 &&
-sha256sum -c proxmoxmanager-helper.tar.gz.sha256 &&
-tar -xzf proxmoxmanager-helper.tar.gz) &&
-scp "root@$HOST1_IP:/etc/proxmoxmanager-helper/token" /root/proxmoxmanager-helper/token &&
-sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID" &&
-rm /root/proxmoxmanager-helper/token
-```
-
-Fragt der Befehl „Are you sure you want to continue connecting“, tippe `yes`. Fragt er nach einem Passwort, ist das Root-Passwort von Host 1 gemeint.
-
-### 4.2 Container `proxmoxmanager`: Host 2 ergänzen
-
-In der Konsole des **Containers** `proxmoxmanager`:
-
-```sh
-nano /etc/proxmoxmanager/env
-```
-
-In der Zeile `HELPERS` Host 2 hinten anhängen, mit Komma und ohne Leerzeichen. `HELPER_TOKEN` bleibt unverändert, alle Hosts nutzen denselben Token.
-
-```sh
-HELPERS=pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010
-```
-
-Speichern mit Strg+O und Enter, schließen mit Strg+X. Dann:
-
-```sh
-systemctl restart proxmoxmanager
-```
-
-### 4.3 Prüfen
-
-In ProxmoxManager steht auch auf der Seite von Host 2 „Update Agent: Verbunden“.
-
-### 4.4 Host 3, 4 und so weiter
-
-Für jeden weiteren Host 4.1 bis 4.3 wiederholen:
-
-- **In 4.1** ändert sich nur `HOST_IP`. `HOST1_IP` bleibt immer die IP von Host 1.
-- **In 4.2** hängst du den Host wieder hinten an dieselbe Zeile an:
-
-```sh
-HELPERS=pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010,pve-3=https://192.168.1.13:8010
-```
+- **In Schritt 1** ändert sich nur `HOST_IP`. Der Host macht dabei seinen eigenen Token.
+- **In Schritt 2** nimmst du Name und IP des neuen Hosts, zum Beispiel `proxmoxmanager-agent pve-2 192.168.1.12`.
 
 **Kam der Host erst nach der Installation von ProxmoxManager in den Cluster?** Dann häng seine Adresse in derselben Datei auch an `PVE_URLS` an, zum Beispiel `,https://192.168.1.13:8006`. So kann ProxmoxManager auch ihn fragen, wenn ein anderer Host ausfällt.
 
@@ -256,7 +184,7 @@ pct exec 101 -- sed -i \
 | Der Update Agent fehlt | [Richte ihn ein](#in-der-app-einrichten). Von Hand eingerichtet: Der Host steht nicht in `HELPERS`, oder der Name stimmt nicht |
 | Der Update Agent antwortet nicht | Dienst läuft nicht, falsche IP, oder eine Firewall blockt Port 8010 |
 | Das Zertifikat des Agents ist nicht vertrauenswürdig | Der Host nutzt eine andere CA. Dann `HELPER_CA_FILE` setzen |
-| Der Update Agent lehnt die App ab | Token verschieden, zum Beispiel weil der Agent entfernt und neu installiert wurde. Den passenden Befehl zeigt „Einstellungen“ > „Update Agent“. Oder die App hat eine andere IP als `APP_IP` |
+| Der Update Agent lehnt die App ab | Token verschieden, zum Beispiel weil der Agent entfernt und neu installiert wurde. Die passenden Befehle zeigt „Einstellungen“ > „Update Agent“. Oder die App hat eine andere IP als `APP_IP` |
 
 ## Entfernen
 
@@ -269,4 +197,4 @@ rm -r /etc/proxmoxmanager-helper /var/lib/proxmoxmanager-helper /etc/systemd/sys
 systemctl daemon-reload
 ```
 
-Willst du den Agent danach wieder installieren, warte, bis der Host in der App als „Problem“ steht, und kopiere erst dann den Befehl. Er sorgt dafür, dass der Host wieder den richtigen Token bekommt.
+Willst du den Agent danach wieder installieren, warte, bis der Host in der App als „Problem“ steht, und kopiere erst dann die Befehle. Der Agent macht dann einen neuen Token, den du wie beim ersten Mal einträgst.
