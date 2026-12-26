@@ -212,7 +212,8 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		for (const [LC_ALL, number] of [['de_DE.UTF-8', 2], ['en_US.UTF-8', 1], ['fr_FR.UTF-8', 1], ['C.UTF-8', 1]] as const) {
 			expect(run('', [], { LC_ALL }).stdout).toContain(`[${number}]: `);
 		}
-		expect(run('', ['--foo'], { LC_ALL: 'de_DE.UTF-8' }).stderr).toBe('Abbruch: Unbekannte Angabe: --foo\n');
+		// Where German is not installed, bash itself complains first, as on GitHub.
+		expect(run('', ['--foo'], { LC_ALL: 'de_DE.UTF-8' }).stderr).toMatch(/^(bash: warning: .*\n)*Abbruch: Unbekannte Angabe: --foo\n$/);
 	});
 	it('legt ohne Eingabe oder mit vergebener Nummer nichts an', () => {
 		for (const input of ['', '\n', '\nlanggenug1\n']) {
