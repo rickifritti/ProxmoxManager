@@ -203,7 +203,7 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 
 	function find(vmid: number): DemoGuest {
 		const guest = guests.find((entry) => entry.vmid === vmid);
-		if (!guest) throw new ProxmoxError('other', `Dienst ${vmid} gibt es nicht`);
+		if (!guest) throw new ProxmoxError('other', `No guest ${vmid}`);
 		return guest;
 	}
 

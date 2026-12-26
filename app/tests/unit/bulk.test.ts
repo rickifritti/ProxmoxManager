@@ -1,5 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Language } from '../../src/lib/i18n/index.ts';
+import { withLanguage } from '../../src/lib/server/language.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
 import { getSkippedVersion } from '../../src/lib/server/db/settings.ts';
 import { createDemoHelper, demoReleases } from '../../src/lib/server/helper/demo.ts';
@@ -59,6 +61,13 @@ const states = () => bulk.latest()!.items.map((item) => item.state);
 const toEnd = () => until(() => bulk.latest()!.endedAt !== null);
 
 describe('Warteschlange', () => {
+	it('merkt sich Gründe ohne Sprache', async () => {
+		start([[202, 'snapshot'], 302]);
+		await toEnd();
+		const titles = (id: Language) => withLanguage(id, () => bulk.latest()!.items.map(({ problem }) => problem?.title));
+		expect(titles('en')).toEqual(['Not possible', 'The service is locked right now']);
+		expect(titles('de')).toEqual(['Nicht möglich', 'Der Dienst ist gerade gesperrt']);
+	});
 	it('läuft mit Erfolg, Fehler, „braucht Eingabe“ und Bind-Mount durch', async () => {
 		start([[203, 'snapshot'], [105, 'snapshot'], [102, 'none'], [104, 'backup'], [202, 'snapshot'], [302, 'none']]);
 		await toEnd();

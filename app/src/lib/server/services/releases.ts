@@ -1,4 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { keep, show, type Kept } from '../../i18n/kept.ts';
+import type { Texts } from '../../i18n/index.ts';
 import type { UpdateInfo } from '../../types.ts';
 import type { HelperContainer } from '../helper/source.ts';
 
@@ -78,28 +80,30 @@ const otherSources = new Map<string, OtherSource>([
 const versionJson = (value: unknown) =>
 	JSON.stringify(typeof value === 'string' && VERSION.test(value) ? clean(value) : null);
 
+/** Remembered for a while, so the reason has no language yet. */
+export type KeptInfo = Exclude<UpdateInfo, { state: 'unknown' }> | { state: 'unknown'; reason: Kept };
+export const showInfo = (info: KeptInfo): UpdateInfo => (info.state === 'unknown' ? { ...info, reason: show(info.reason) } : info);
+
 export interface Releases {
-	compare(container: HelperContainer): Promise<UpdateInfo>;
+	compare(container: HelperContainer): Promise<KeptInfo>;
 }
 
-const unknown = (reason: string): UpdateInfo => ({ state: 'unknown', reason });
+const unknown = (why: keyof Texts['updates']['reasons']): KeptInfo => ({ state: 'unknown', reason: keep((texts) => texts.updates.reasons[why]) });
 
-function judge(installed: string | undefined, latest: string | null): UpdateInfo {
-	if (!installed) return unknown('Die installierte Version ist nicht hinterlegt.');
-	if (!latest) return unknown('Die neueste Version ist gerade nicht abrufbar.');
+function judge(installed: string | undefined, latest: string | null): KeptInfo {
+	if (!installed) return unknown('noInstalled');
+	if (!latest) return unknown('noLatest');
 	return clean(installed) === latest
 		? { state: 'current', installed: clean(installed) }
 		: { state: 'available', installed: clean(installed), latest };
 }
 
-const cannotCompare = 'Für diesen Dienst lässt sich die Version nicht vergleichen.';
-
-function early(container: HelperContainer): UpdateInfo | null {
-	if (container.error) return unknown('Der Container ließ sich nicht abfragen.');
-	if (container.retired) return unknown('Der Update-Befehl nutzt eine abgeschaltete Adresse.');
+function early(container: HelperContainer): KeptInfo | null {
+	if (container.error) return unknown('failed');
+	if (container.retired) return unknown('retired');
 	return /^[\w.-]{1,80}$/.test(container.script) && !container.script.includes('..')
 		? null
-		: unknown(cannotCompare);
+		: unknown('cannotCompare');
 }
 
 export function createReleases(db: DatabaseSync, load: typeof fetch = fetch): Releases {
@@ -155,9 +159,9 @@ export function createReleases(db: DatabaseSync, load: typeof fetch = fetch): Re
 				`https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/${container.script}.sh`,
 				(body) => JSON.stringify(parseScript(body))
 			);
-			if (script === null) return unknown('GitHub ist gerade nicht erreichbar.');
+			if (script === null) return unknown('gitHub');
 			const source = JSON.parse(script) as ReleaseSource | null;
-			if (!source) return unknown(cannotCompare);
+			if (!source) return unknown('cannotCompare');
 			const installed = container.versions[source.app];
 			if (source.pinned || !installed) return judge(installed, source.pinned);
 			const release = await cachedJson(
@@ -177,6 +181,6 @@ export function createDemoReleases(latest: Record<string, string>): Releases {
 			early(container) ??
 			(container.versions[container.script]
 				? judge(container.versions[container.script], latest[container.script] ?? null)
-				: unknown(cannotCompare))
+				: unknown('cannotCompare'))
 	};
 }

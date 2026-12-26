@@ -1,11 +1,10 @@
-import { dayMonth, locale } from './i18n/index.ts';
+import { dayMonth, locale, t } from './i18n/index.ts';
 import type { ScheduleSpec } from './types.ts';
-
-export const weekdays = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 
 /** For example "Jeden Sonntag, 04:00" */
 export function scheduleTitle({ repeat, weekday, monthday, time }: Pick<ScheduleSpec, 'repeat' | 'weekday' | 'monthday' | 'time'>): string {
-	const day = repeat === 'daily' ? 'Jeden Tag' : repeat === 'weekly' ? `Jeden ${weekdays[weekday - 1]}` : `Am ${monthday}. jedes Monats`;
+	const { daily, weekly, monthly } = t().schedules;
+	const day = repeat === 'daily' ? daily : repeat === 'weekly' ? weekly(weekday) : monthly(monthday);
 	return `${day}, ${time}`;
 }
 

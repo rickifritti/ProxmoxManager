@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { t } from '../../i18n/index.ts';
+import { keep, pack, show, unpack, type Kept } from '../../i18n/kept.ts';
 import { outcomeOf } from '../../schedule-axis.ts';
 import { nextRun, scheduleTitle } from '../../schedules.ts';
-import type { AttentionItem, BackupChoice, BulkItem, Schedule, ScheduleBackup, ScheduleResult, ScheduleRun, ScheduleRunItem, ScheduleSpec } from '../../types.ts';
-import { kindText } from '../../updates.ts';
+import type { AttentionItem, BackupChoice, Schedule, ScheduleBackup, ScheduleResult, ScheduleRun, ScheduleRunItem, ScheduleSpec } from '../../types.ts';
+import { resultText } from '../../updates.ts';
+import type { KeptItem } from './bulk.ts';
 import { Refused } from './power.ts';
 
 /** A run that cannot start in this time is dropped. Nobody wants updates in the middle of the day. */
@@ -17,7 +19,12 @@ const MOST = 20;
 const KEEP = 400 * 86_400;
 
 /** "nothing" and "started" settle the run. "wait" means that it is tried again soon. */
-export type LaunchResult = { kind: 'started' | 'nothing'; text: string } | { kind: 'wait'; reason: string };
+export type LaunchResult = { kind: 'started' | 'nothing'; text: Kept } | { kind: 'wait'; reason: Kept };
+
+/** As they are in the database. They get their language when someone looks at them. */
+type KeptResult = Omit<ScheduleResult, 'text'> & { text: Kept };
+export type KeptRunItem = Omit<ScheduleRunItem, 'problem'> & { problem: Kept | null };
+export type KeptScheduleRun = Omit<ScheduleRun, 'id' | 'text' | 'items'> & { text: Kept; items: KeptRunItem[] };
 
 export interface SchedulesDeps {
 	db: DatabaseSync;
@@ -45,16 +52,21 @@ export function scheduledChoice(wanted: ScheduleBackup, saved: BackupChoice, bin
 	return choice === 'backup' || bindMounts.length > 0 ? 'backup' : 'snapshot';
 }
 
-export const toRunItems = (items: BulkItem[]): ScheduleRunItem[] =>
+export const toRunItems = (items: KeptItem[]): KeptRunItem[] =>
 	items.map(({ vmid, title, state, change, packages, restarted, problem }) => ({
 		vmid, title, state, change, ...(packages === undefined ? {} : { packages, restarted: restarted ?? false }), problem: problem?.title ?? null
 	}));
 
 /** Keeps the schedules and starts them when they are due. */
 export function createSchedules({ db, launch, now = () => Math.floor(Date.now() / 1000) }: SchedulesDeps) {
-	const waiting = new Map<string, { reason: string; retryAt: number }>();
+	const waiting = new Map<string, { reason: Kept; retryAt: number }>();
 
 	const rows = (where = '') => db.prepare(`SELECT * FROM schedules ${where}`).all() as unknown as Row[];
+	const toResult = ({ text, ...rest }: KeptResult): ScheduleResult => ({ ...rest, text: show(text) });
+	const reasonOf = (id: string): string | null => {
+		const entry = waiting.get(id);
+		return entry ? show(entry.reason) : null;
+	};
 	const toSchedule = (row: Row): Schedule => ({
 		// Schedules from before there were updates of the system have no kind.
 		kind: 'app',
@@ -65,26 +77,26 @@ export function createSchedules({ db, launch, now = () => Math.floor(Date.now() 
 		id: row.id,
 		enabled: row.enabled === 1,
 		nextAt: row.next_at,
-		last: row.last ? (JSON.parse(row.last) as ScheduleResult) : null,
-		waiting: row.next_at !== null && row.next_at <= now() ? (waiting.get(row.id)?.reason ?? null) : null
+		last: row.last ? toResult(JSON.parse(row.last) as KeptResult) : null,
+		waiting: row.next_at !== null && row.next_at <= now() ? reasonOf(row.id) : null
 	});
 
-	function record(id: string, kind: ScheduleResult['kind'], text: string, at = now(), items: ScheduleRunItem[] = []) {
+	function record(id: string, kind: ScheduleResult['kind'], text: Kept, at = now(), items: KeptRunItem[] = []) {
 		db.prepare('UPDATE schedules SET last = ?, seen = ? WHERE id = ?').run(
-			JSON.stringify({ at, kind, text } satisfies ScheduleResult),
+			JSON.stringify({ at, kind, text } satisfies KeptResult),
 			kind === 'missed' ? 0 : 1,
 			id
 		);
 		if (kind === 'started') return;
-		keep(id, { at, outcome: kind === 'done' ? outcomeOf(items) : kind, text, items });
+		addRun(id, { at, outcome: kind === 'done' ? outcomeOf(items) : kind, text, items });
 		db.prepare('DELETE FROM schedule_runs WHERE at < ?').run(now() - KEEP);
 	}
 	/** The schedule may have been deleted while its updates were still running. */
-	function keep(id: string, { at, outcome, text, items }: Omit<ScheduleRun, 'id'>) {
-		db.prepare('INSERT INTO schedule_runs (schedule_id, at, outcome, text, items) SELECT id, ?, ?, ?, ? FROM schedules WHERE id = ?').run(at, outcome, text, JSON.stringify(items), id);
+	function addRun(id: string, { at, outcome, text, items }: KeptScheduleRun) {
+		db.prepare('INSERT INTO schedule_runs (schedule_id, at, outcome, text, items) SELECT id, ?, ?, ?, ? FROM schedules WHERE id = ?').run(at, outcome, pack(text), JSON.stringify(items), id);
 	}
 	/** Only if the user has not changed the schedule in the meantime. */
-	function settle(schedule: Schedule, kind: ScheduleResult['kind'], text: string) {
+	function settle(schedule: Schedule, kind: ScheduleResult['kind'], text: Kept) {
 		waiting.delete(schedule.id);
 		const { changes } = db
 			.prepare('UPDATE schedules SET next_at = ? WHERE id = ? AND next_at = ?')
@@ -95,11 +107,15 @@ export function createSchedules({ db, launch, now = () => Math.floor(Date.now() 
 	return {
 		record,
 		/** Only for the demo, which makes up a past */
-		keep,
+		addRun,
 		/** Runs since then, oldest first */
 		runs(id: string, since: number): ScheduleRun[] {
 			const found = db.prepare('SELECT id, at, outcome, text, items FROM schedule_runs WHERE schedule_id = ? AND at >= ? ORDER BY at, id').all(id, since) as unknown as (Omit<ScheduleRun, 'items'> & { items: string })[];
-			return found.map((run) => ({ ...run, items: JSON.parse(run.items) as ScheduleRunItem[] }));
+			return found.map((run) => {
+				const items = (JSON.parse(run.items) as KeptRunItem[]).map((item) => ({ ...item, problem: item.problem && show(item.problem) }));
+				// Counted again, so that runs from before v1.1.0 are translated too.
+				return { ...run, text: items.length > 0 ? resultText(items) : show(unpack(run.text)), items };
+			});
 		},
 		list: (): Schedule[] => rows().map(toSchedule).sort((a, b) => (a.nextAt ?? Infinity) - (b.nextAt ?? Infinity) || a.id.localeCompare(b.id)),
 		/** Creates one if there is no id. Throws Refused. */
@@ -110,10 +126,10 @@ export function createSchedules({ db, launch, now = () => Math.floor(Date.now() 
 				const { changes } = db
 					.prepare('UPDATE schedules SET spec = ?, next_at = CASE enabled WHEN 1 THEN ? END WHERE id = ?')
 					.run(JSON.stringify(spec), next, id);
-				if (changes === 0) throw new Refused('Diesen Zeitplan gibt es nicht mehr.');
+				if (changes === 0) throw new Refused(keep((texts) => texts.schedules.refused.gone));
 				return;
 			}
-			if (rows().length >= MOST) throw new Refused(`Mehr als ${MOST} Zeitpläne gehen nicht.`);
+			if (rows().length >= MOST) throw new Refused(keep((texts) => texts.schedules.refused.tooMany(MOST)));
 			db.prepare('INSERT INTO schedules (id, spec, next_at) VALUES (?, ?, ?)').run(randomUUID(), JSON.stringify(spec), next);
 		},
 		toggle(id: string, enabled: boolean): void {
@@ -140,13 +156,13 @@ export function createSchedules({ db, launch, now = () => Math.floor(Date.now() 
 				const schedule = toSchedule(row);
 				const before = waiting.get(row.id);
 				if (now() - row.next_at! > (before ? WINDOW : GRACE)) {
-					settle(schedule, 'missed', before?.reason ?? 'Die App war zu dieser Zeit nicht durchgehend an.');
+					settle(schedule, 'missed', before?.reason ?? keep((texts) => texts.schedules.reasons.appOff));
 					continue;
 				}
 				if (before && before.retryAt > now()) continue;
 				const result = await launch(schedule).catch((error: unknown): LaunchResult => {
 					console.error(error);
-					return { kind: 'wait', reason: 'Beim Start gab es einen unerwarteten Fehler.' };
+					return { kind: 'wait', reason: keep((texts) => texts.schedules.reasons.unexpected) };
 				});
 				if (result.kind === 'wait') waiting.set(row.id, { reason: result.reason, retryAt: now() + RETRY });
 				else settle(schedule, result.kind, result.text);
@@ -166,6 +182,6 @@ export const scheduleAttention = (missed: Schedule[]): AttentionItem[] =>
 		id: `schedule-${schedule.id}`,
 		tone: 'warn',
 		title: t().messages.schedulesMissed,
-		text: `${scheduleTitle(schedule)} (${kindText[schedule.kind]}): ${schedule.last?.text ?? ''}`,
+		text: `${scheduleTitle(schedule)} (${t().updates.kinds[schedule.kind]}): ${schedule.last?.text ?? ''}`,
 		target: { kind: 'schedules' }
 	}));

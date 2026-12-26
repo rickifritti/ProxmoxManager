@@ -10,13 +10,15 @@
 	import { page } from '$app/state';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { t } from '#lib/i18n/index.ts';
 	import { formatShortDate, formatSpan } from '#lib/format.ts';
 	import type { BulkItem, BulkRun } from '#lib/types.ts';
 	import JobSteps from './JobSteps.svelte';
 	import LightLine from './LightLine.svelte';
-	import { backupText, osResult, resultText, runShare } from '#lib/updates.ts';
+	import { osResult, resultText, runShare } from '#lib/updates.ts';
 
 	let { run, csrf }: { run: BulkRun; csrf: string } = $props();
+	const text = t().updates.run;
 
 	const active = $derived(run.endedAt === null);
 	const finished = $derived(run.items.filter((item) => item.state !== 'waiting' && item.state !== 'running').length);
@@ -24,54 +26,52 @@
 	const allGood = $derived(run.items.every((item) => item.state === 'done'));
 
 	const looks = {
-		waiting: { icon: Clock, css: 'text-soft', label: 'Wartet' },
-		running: { icon: Loader, css: 'animate-spin', label: 'Läuft' },
-		done: { icon: Check, css: 'text-good', label: 'Aktualisiert' },
-		needs_input: { icon: Warn, css: 'text-warn', label: 'Bitte selbst machen' },
-		rolled_back: { icon: Undo, css: 'text-warn', label: 'Zurückgerollt' },
-		failed: { icon: X, css: 'text-bad', label: 'Fehlgeschlagen' },
-		interrupted: { icon: Warn, css: 'text-warn', label: 'Unterbrochen' },
-		skipped: { icon: Skip, css: 'text-soft', label: 'Übersprungen' }
+		waiting: { icon: Clock, css: 'text-soft' },
+		running: { icon: Loader, css: 'animate-spin' },
+		done: { icon: Check, css: 'text-good' },
+		needs_input: { icon: Warn, css: 'text-warn' },
+		rolled_back: { icon: Undo, css: 'text-warn' },
+		failed: { icon: X, css: 'text-bad' },
+		interrupted: { icon: Warn, css: 'text-warn' },
+		skipped: { icon: Skip, css: 'text-soft' }
 	};
 	function detail(item: BulkItem): string {
-		if (item.problem) return item.problem.title === looks[item.state].label ? item.problem.hint : `${item.problem.title}. ${item.problem.hint}`;
+		if (item.problem) return item.problem.title === text.states[item.state] ? item.problem.hint : `${item.problem.title}. ${item.problem.hint}`;
 		if (item.state === 'done' && run.kind === 'os') return osResult(item);
 		if (item.state === 'done') {
-			const text = item.change ? `Von ${item.change.from} auf ${item.change.to}` : 'Fertig, die Version hat sich nicht geändert';
-			return item.rebootRequired ? `${text}. Der Container möchte neu gestartet werden.` : text;
+			const result = item.change ? text.changed(item.change.from, item.change.to) : text.sameVersion;
+			return item.rebootRequired ? `${result}. ${text.wantsRestart}` : result;
 		}
-		return item.backup === 'none' ? 'Ohne Sicherung' : `Mit ${backupText[item.backup].label}`;
+		return t().updates.backups[item.backup].summary;
 	}
 </script>
 
-<section class="card {active ? 'lit mt-5' : 'mt-3 overflow-hidden'}" style:--glow="var(--warn-fill)" aria-label={active ? 'Laufende Updates' : 'Letzter Lauf'}>
+<section class="card {active ? 'lit mt-5' : 'mt-3 overflow-hidden'}" style:--glow="var(--warn-fill)" aria-label={active ? text.active : text.last}>
 	<div class="flex flex-wrap items-start gap-x-4 gap-y-3 p-5 sm:p-6">
 		<div class="min-w-0 flex-1 basis-44" aria-live="polite">
-			<h2 class="text-xl font-semibold">{run.kind === 'os' ? 'OS: ' : ''}
-				{#if active}{finished} von {run.items.length} erledigt{:else}{resultText(run.items)}{/if}
-			</h2>
+			<h2 class="text-xl font-semibold">{text.title[run.kind](active ? text.done(finished, run.items.length) : resultText(run.items))}</h2>
 			<p class="mt-0.5 text-soft">
 				{#if !active}
-					{run.schedule ? 'Nach Zeitplan, ' : ''}{formatShortDate(run.startedAt)} · {formatSpan(run.endedAt! - run.startedAt)}{allGood ? '' : ' · Details stehen beim jeweiligen Dienst.'}
+					{run.schedule ? `${text.bySchedule}, ` : ''}{formatShortDate(run.startedAt)} · {formatSpan(run.endedAt! - run.startedAt)}{allGood ? '' : ` · ${text.details}`}
 				{:else if run.cancelled}
-					Abgebrochen. Der laufende Container wird noch fertig.
+					{text.cancelled}
 				{:else if run.note}
 					{run.note}
 				{:else}
-					Einer nach dem anderen. Du kannst die Seite schließen, es läuft weiter.
+					{text.oneByOne}
 				{/if}
 			</p>
 		</div>
 		{#if !active || !run.cancelled}
 			<form method="POST" action="?{page.url.searchParams.get('art') === 'os' ? 'art=os&' : ''}/{active ? 'cancel' : 'dismiss'}" {@attach fromAction(enhance)}>
 				<input type="hidden" name="csrf" value={csrf} />
-				<button class="btn">{active ? 'Abbrechen' : 'Ausblenden'}</button>
+				<button class="btn">{active ? t().general.cancel : text.dismiss}</button>
 			</form>
 		{/if}
 	</div>
 	{#if active}
 		<div class="px-5 pb-5 sm:px-6 sm:pb-6">
-			<div role="progressbar" aria-label="Fortschritt" aria-valuemin="0" aria-valuemax="100" aria-valuenow={share}>
+			<div role="progressbar" aria-label={text.progress} aria-valuemin="0" aria-valuemax="100" aria-valuenow={share}>
 				<LightLine value={share / 100} color="var(--warn-fill)" />
 			</div>
 		</div>
@@ -85,7 +85,7 @@
 					<span class="min-w-0 flex-1">
 						<span class="flex flex-wrap items-baseline justify-between gap-x-3">
 							<span class="font-medium wrap-anywhere">{item.title}</span>
-							<span class="text-sm text-soft">{look.label}</span>
+							<span class="text-sm text-soft">{text.states[item.state]}</span>
 						</span>
 						<span class="block text-sm text-soft wrap-anywhere">{detail(item)}</span>
 					</span>

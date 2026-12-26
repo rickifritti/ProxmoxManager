@@ -1,4 +1,5 @@
 import { error, fail } from '@sveltejs/kit';
+import { t } from '#lib/i18n/index.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { getAllServiceSettings, saveServiceSettings } from '#lib/server/db/settings.ts';
 import {
@@ -62,7 +63,7 @@ export const actions: Actions = {
 	},
 	rollback: async ({ request, params }) => {
 		const form = await request.formData();
-		if (form.get('confirmed') !== '1') return fail(400, { updateMessage: 'Zurückrollen braucht eine Bestätigung.' });
+		if (form.get('confirmed') !== '1') return fail(400, { updateMessage: t().updates.refused.confirmRollback });
 		return answer(() => startRollback(Number(params.vmid), String(form.get('job') ?? '')));
 	},
 	seen: async ({ request, params }) => {
@@ -74,9 +75,9 @@ export const actions: Actions = {
 		const parsed = parseServiceSettings(await request.formData());
 		if (!parsed.ok) return fail(400, { message: parsed.message });
 		const home = await loadHome();
-		if (!home.ok) return fail(503, { message: `Nicht gespeichert. ${home.problem.title}.` });
+		if (!home.ok) return fail(503, { message: t().services.refused.notSaved(home.problem.title) });
 		if (!home.value.services.some((service) => service.vmid === vmid)) {
-			return fail(404, { message: 'Diesen Dienst gibt es nicht.' });
+			return fail(404, { message: t().services.refused.noService });
 		}
 		saveServiceSettings(getDb(), vmid, parsed.value);
 		return { saved: true };

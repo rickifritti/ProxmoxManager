@@ -1,7 +1,24 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { chooseScenario, expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
 
 watchConsole();
+
+/** Nothing German may be left on the page, also in names that are only read aloud. */
+async function expectEnglish(page: Page) {
+	const german = /[äöüß„]|\b(und|oder|Dienste?|läuft|nicht|ist|kein|wird|Sicherung|aktualisiert)\b/i;
+	expect(await page.locator('main').innerText()).not.toMatch(german);
+	const names = await page.locator('main [aria-label], main [title]').evaluateAll((all) => all.map((one) => `${one.getAttribute('aria-label')} ${one.getAttribute('title')}`));
+	expect(names.join('\n')).not.toMatch(german);
+	await expectNoSidewaysScroll(page);
+}
+async function signIn(page: Page, scenario: string) {
+	await page.goto('/login');
+	await page.getByLabel('Name').fill('demo');
+	await page.getByLabel('Password').fill('demo');
+	await page.getByRole('button', { name: 'Sign in' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Overview');
+	await chooseScenario(page, scenario);
+}
 
 test.describe('Browser auf Englisch', () => {
 	test.use({ locale: 'en-US' });
@@ -19,9 +36,57 @@ test.describe('Browser auf Englisch', () => {
 		await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('4 problems found');
 		await expect(page.getByRole('link', { name: 'Paperless is not running' })).toBeVisible();
 		await expect(page.getByRole('navigation', { name: 'Main menu' }).getByRole('link', { name: 'Schedules' }).filter({ visible: true })).toHaveCount(1);
-		// Nothing German may be left on this page.
-		expect(await page.locator('main').innerText()).not.toMatch(/[äöüß„]|\b(und|Dienste?|läuft|nicht|ist)\b/i);
-		await expectNoSidewaysScroll(page);
+		await expectEnglish(page);
+	});
+	test('Updates: auswählen, starten, und danach auf Deutsch ansehen', async ({ page }) => {
+		test.setTimeout(60_000);
+		await signIn(page, 'healthy');
+		await page.context().addCookies([{ name: 'expert', value: '1', url: page.url() }]);
+		await page.goto('/updates?art=os');
+		await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('OS updates available');
+		await expect(page.getByText(/Fixes \d+ vulnerabilities, highest score \d\.\d/).first()).toBeVisible();
+		for (const fold of await page.locator('main details:not([open]) > summary').all()) if (await fold.isVisible()) await fold.click();
+		await expectEnglish(page);
+		await page.goto('/updates');
+		await page.getByRole('checkbox', { name: /Mealie/ }).check();
+		await page.getByRole('checkbox', { name: /Nginx/ }).check();
+		await page.getByText('Options for this run').click();
+		await page.getByRole('radio', { name: 'None' }).check({ force: true });
+		await expect(page.getByRole('status')).toHaveText('2 updates, 2 without backup');
+		await expectEnglish(page);
+		await page.getByRole('button', { name: 'Update now' }).click();
+		await expect(page.getByRole('region', { name: 'Updates in progress' })).toBeVisible();
+		await expectEnglish(page);
+		const run = page.getByRole('region', { name: 'Last run' });
+		await expect(run).toContainText('1 updated, 1 to do by hand', { timeout: 30_000 });
+		await expect(run).toContainText('This update asks questions');
+		await expectEnglish(page);
+		// The same run, seen by someone else.
+		await page.context().addCookies([{ name: 'language', value: 'de', url: page.url() }]);
+		await page.reload();
+		await expect(page.getByRole('region', { name: 'Letzter Lauf' })).toContainText('Dieses Update stellt Fragen');
+	});
+	test('Zeitpläne: Verlauf, Formular und Ablehnung', async ({ page }) => {
+		await signIn(page, 'healthy');
+		await page.goto('/zeitplaene');
+		await expect(page.getByRole('heading', { name: 'Every Sunday, 04:00' })).toBeVisible();
+		const history = page.getByRole('region', { name: 'History' });
+		await expect(history).toContainText('2 updated');
+		await expect(history.getByRole('button', { name: /Not started\. A backup was running\./ }).first()).toBeAttached();
+		await expect(history.getByRole('button', { name: /Nothing to update\./ }).first()).toBeAttached();
+		await expectEnglish(page);
+		await page.getByRole('button', { name: 'New schedule' }).click();
+		const form = page.getByRole('region', { name: 'New schedule' });
+		await form.getByText('Monthly').click();
+		await form.getByLabel('Day of the month').selectOption('22nd');
+		await form.getByText('Snapshot', { exact: true }).click();
+		await form.getByLabel('Only certain containers').check();
+		await form.getByRole('button', { name: 'Save' }).click();
+		await expect(form.getByRole('status')).toHaveText('Select at least one container.');
+		await expectEnglish(page);
+		await form.getByRole('checkbox', { name: /Mealie/ }).check();
+		await form.getByRole('button', { name: 'Save' }).click();
+		await expect(page.getByRole('heading', { name: 'On the 22nd of every month, 04:00' })).toBeVisible();
 	});
 });
 

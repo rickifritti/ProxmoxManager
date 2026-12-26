@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { withLanguage } from '../../src/lib/server/language.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
 import { parseSchedule } from '../../src/lib/server/services/input.ts';
 import {
@@ -237,6 +238,18 @@ describe('Verlauf', () => {
 		]);
 		expect(schedules.runs(id, now)).toHaveLength(1);
 		expect(schedules.list()[0]!.last).toMatchObject({ kind: 'nothing' });
+	});
+	it('zeigt Läufe von vor v1.1.0 auch auf Englisch, fertige Sätze bleiben', () => {
+		const { db, schedules, id } = setup();
+		const old = (at: number, outcome: string, text: string, items: unknown[]) =>
+			db.prepare('INSERT INTO schedule_runs (schedule_id, at, outcome, text, items) VALUES (?, ?, ?, ?, ?)').run(id, at, outcome, text, JSON.stringify(items));
+		old(now - 2, 'failed', '1 fehlgeschlagen', [{ vmid: 105, title: 'Grafana', state: 'failed', change: null, problem: 'Hat nicht geklappt' }]);
+		old(now - 1, 'missed', 'Es lief gerade ein Backup.', []);
+		db.prepare('UPDATE schedules SET last = ?').run(JSON.stringify({ at: now - 1, kind: 'missed', text: 'Es lief gerade ein Backup.' }));
+		withLanguage('en', () => {
+			expect(schedules.runs(id, 0)).toMatchObject([{ text: '1 failed', items: [{ problem: 'Hat nicht geklappt' }] }, { text: 'Es lief gerade ein Backup.' }]);
+			expect(schedules.list()[0]!.last?.text).toBe('Es lief gerade ein Backup.');
+		});
 	});
 	it('hält ausgefallene Termine zur geplanten Zeit fest', async () => {
 		const { schedules, clock, id } = setup();

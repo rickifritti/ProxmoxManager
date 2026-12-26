@@ -1,4 +1,4 @@
-import { t } from '../../i18n/index.ts';
+import { keep, keepProblem, showProblem, type KeptProblem } from '../../i18n/kept.ts';
 import type {
 	BackupJob,
 	Guest,
@@ -73,10 +73,9 @@ export class ProxmoxError extends Error {
 	}
 }
 
-export function toProblem(error: unknown): Problem {
-	if (error instanceof ProxmoxError) {
-		return { ...t().messages.proxmox[error.kind], detail: error.message };
-	}
+export function keptProblem(error: unknown): KeptProblem {
+	if (error instanceof ProxmoxError) return keepProblem((texts) => texts.messages.proxmox[error.kind], error.message);
 	console.error(error);
-	return { ...t().messages.proxmox.other, detail: t().messages.internal };
+	return keepProblem((texts) => texts.messages.proxmox.other, keep((texts) => texts.messages.internal));
 }
+export const toProblem = (error: unknown): Problem => showProblem(keptProblem(error));

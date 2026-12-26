@@ -28,6 +28,8 @@ export default {
 		failed: (count: number) => `${count} fehlgeschlagen`,
 		interrupted: (count: number) => `${count} unterbrochen`
 	},
+	/** Puts the parts above together */
+	together: (...parts: string[]) => parts.join(', '),
 	card: {
 		openLink: 'Öffnen',
 		openNamed: (title: string) => `${title} öffnen`,

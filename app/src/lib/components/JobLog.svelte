@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { t } from '#lib/i18n/index.ts';
 
 	let { vmid, job }: { vmid: number; job: string } = $props();
+	const { panel } = t().updates;
 
 	const MAX_CHARS = 400_000;
 	let text = $state('');
@@ -33,4 +35,4 @@
 
 <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 <!-- It scrolls, so the keyboard has to reach it. -->
-<pre bind:this={box} tabindex="0" role="log" aria-label="Protokoll" class="max-h-80 overflow-auto rounded-xl bg-sunken p-4 text-sm wrap-anywhere whitespace-pre-wrap">{text || (ended ? 'Das Protokoll ist leer.' : 'Protokoll wird geladen …')}{note}</pre>
+<pre bind:this={box} tabindex="0" role="log" aria-label={panel.log} class="max-h-80 overflow-auto rounded-xl bg-sunken p-4 text-sm wrap-anywhere whitespace-pre-wrap">{text || (ended ? panel.logEmpty : panel.logLoading)}{note}</pre>

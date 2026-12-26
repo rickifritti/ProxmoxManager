@@ -109,7 +109,7 @@ test('Letzte Logs eines Containers', async ({ page, context }) => {
 	await expectNoSidewaysScroll(page);
 
 	// Neither the app's own container nor a VM or an unknown number.
-	expect(await (await context.request.get('/dienst/100/log')).text()).toContain('App selbst');
+	expect(await (await context.request.get('/dienst/100/log', { headers: { 'accept-language': 'de' } })).text()).toContain('App selbst');
 	expect((await context.request.get('/dienst/999/log')).status()).toBe(503);
 	await page.goto('/dienst/100');
 	await expect(page.locator('#log')).toHaveCount(0);

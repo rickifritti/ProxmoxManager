@@ -155,7 +155,7 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 	const has = (node: string) => getScenario() !== 'no-helper' && !(getScenario() === 'old-helper' && node === 'pve-3');
 
 	function check(node: string) {
-		if (!has(node)) throw new HelperError('missing', `HELPERS enthält ${node} nicht`);
+		if (!has(node)) throw new HelperError('missing', `No entry for ${node} in HELPERS`);
 		if (getScenario() === 'wrong-token' && node === 'pve-2') throw new HelperError('auth', '192.168.1.12:8010: 401 wrong_token', 'wrong_token');
 		if (getScenario() === 'node-offline' && node === 'pve-3') {
 			throw new HelperError('unreachable', '192.168.1.13:8010: EHOSTUNREACH');

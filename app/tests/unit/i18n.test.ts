@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { formatDay, formatMoment, formatPercent, formatShortDate } from '../../src/lib/format.ts';
 import { FALLBACK, languages, listed, pickLanguage, t, toLanguage, type Language } from '../../src/lib/i18n/index.ts';
+import { inner, keep, keepProblem, pack, show, showProblem, unpack, type Kept } from '../../src/lib/i18n/kept.ts';
 import { pluralOf } from '../../src/lib/i18n/plural.ts';
 import { buildEntries, search } from '../../src/lib/search.ts';
 import { inBackground, withLanguage } from '../../src/lib/server/language.ts';
@@ -54,6 +55,9 @@ describe('Texte', () => {
 		// Both only calculate with time zones. Nobody sees the result.
 		expect(fixed.sort()).toEqual(['lib/schedules.ts', 'lib/server/services/input.ts']);
 	});
+	it('in den englischen Texten steht nichts Deutsches', () => {
+		for (const file of readdirSync('src/lib/i18n/en')) expect(readFileSync(`src/lib/i18n/en/${file}`, 'utf-8'), file).not.toMatch(/[äöüß„]|\b(und|nicht|läuft|wird|oder|kein)\b/i);
+	});
 	it('kennt auch Sprachen mit mehr als zwei Formen', () => {
 		const plural = pluralOf('pl');
 		const forms = { one: 'usługa', few: 'usługi', many: 'usług', other: 'usługi' };
@@ -73,6 +77,38 @@ describe('Jede Anfrage hat ihre Sprache', () => {
 	it('Hintergrundarbeit übernimmt sie nicht', () => {
 		expect(withLanguage('en', () => inBackground(() => t().menu.overview))).toBe('Übersicht');
 		expect(t().menu.overview).toBe('Übersicht');
+	});
+});
+
+describe('Gemerkte Texte', () => {
+	const both = (kept: Kept) => [show(kept), withLanguage('en', () => show(kept))];
+	it('bekommen ihre Sprache erst beim Lesen', () => {
+		expect(both(keep((texts) => texts.schedules.reasons.backup))).toEqual(['Es lief gerade ein Backup.', 'A backup was running.']);
+		expect(both(keep((texts) => texts.schedules.nothing(['Immich', 'Mealie'], 1)))).toEqual([
+			'Nichts Neues. Übersprungen, weil das Update zuletzt nicht geklappt hat: Immich, Mealie. Bei 1 Container ist unbekannt, ob es ein Update gibt.',
+			'Nothing new. Skipped, because the last update did not work: Immich, Mealie. For 1 container it is unknown whether there is an update.'
+		]);
+	});
+	it('können andere gemerkte Texte enthalten', () => {
+		const { title } = keepProblem((texts) => texts.messages.proxmox.timeout, 'x');
+		expect(both(keep((texts) => texts.schedules.reasons.problem(inner(title))))).toEqual(['Proxmox antwortet zu langsam.', 'Proxmox responds too slowly.']);
+		expect(both(keep(({ services }) => services.together(services.results.done(2), services.results.failed(1))))).toEqual(['2 aktualisiert, 1 fehlgeschlagen', '2 updated, 1 failed']);
+	});
+	it('überstehen die Datenbank', () => {
+		const kept = keep((texts) => texts.updates.queue.waitingFor(inner(keep((texts) => texts.helper.kinds.unreachable.title))));
+		expect(both(unpack(pack(kept)))).toEqual(both(kept));
+		expect(both(kept)[1]).toBe('The update helper does not respond. The queue is waiting.');
+	});
+	it('fertige Sätze von früher bleiben, wie sie sind', () => {
+		for (const old of ['Es lief gerade ein Backup.', '', '{"text":"x"}']) expect(both(unpack(pack(old)))).toEqual([old, old]);
+		expect(showProblem({ title: 'Alt', hint: 'Satz', detail: 'x' })).toEqual({ title: 'Alt', hint: 'Satz', detail: 'x' });
+	});
+	it('ein Text, den es nicht mehr gibt, macht nichts kaputt', () => {
+		for (const text of [['weg'], ['schedules', 'gibtsnicht'], ['schedules', 'constructor'], ['schedules'], []]) expect(both({ text })).toEqual(['unbekannt', 'unknown']);
+	});
+	it('nimmt nur einen ganzen Text an, nichts Zusammengesetztes', () => {
+		expect(() => keep((texts) => `${texts.schedules.paused}.`)).toThrow();
+		expect(() => keep(() => 'fest')).toThrow();
 	});
 });
 

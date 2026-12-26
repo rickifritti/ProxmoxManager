@@ -1,13 +1,13 @@
-import type { Guest, Job, Snapshot } from '../../types.ts';
+import type { Guest, HelperJob, Snapshot } from '../../types.ts';
 import { HelperError } from '../helper/source.ts';
-import type { Updates } from './updates.ts';
+import type { KeptJob, Updates } from './updates.ts';
 
 const DAY = 86_400;
 /** After a failure, the same snapshot is left alone for a while. */
 const RETRY_AFTER = 6 * 3600;
 
 /** Updates whose snapshot may still exist, newest first. Only the helper's own records count. */
-export const withSnapshot = (jobs: Job[]): Job[] =>
+export const withSnapshot = <J extends HelperJob>(jobs: J[]): J[] =>
 	jobs
 		.filter((job) => job.type === 'update' && job.snapshot !== null && !job.snapshotDeleted)
 		.sort((a, b) => b.startedAt - a.startedAt);
@@ -17,7 +17,7 @@ export const withSnapshot = (jobs: Job[]): Job[] =>
  * newest one that exists, and that one too once it is too old. Snapshots that
  * somebody else deleted are included, so that the helper forgets them.
  */
-export function dueForCleanup(jobs: Job[], snapshots: Pick<Snapshot, 'name'>[], days: number, now: number): Job[] {
+export function dueForCleanup<J extends HelperJob>(jobs: J[], snapshots: Pick<Snapshot, 'name'>[], days: number, now: number): J[] {
 	const existing = new Set(snapshots.map((snapshot) => snapshot.name));
 	const known = withSnapshot(jobs);
 	const newest = known.find((job) => existing.has(job.snapshot!));
@@ -44,7 +44,7 @@ export async function tidyUp({ updates, snapshots, ownVmid }: CleanupDeps, guest
 	const results = await Promise.all(
 		[...byNode].map(async ([node, onNode]) => {
 			// Tidying up is never urgent. Whatever fails here is tried again in the next round.
-			const jobs = await updates.fetchJobs(node).catch(() => [] as Job[]);
+			const jobs = await updates.fetchJobs(node).catch(() => [] as KeptJob[]);
 			const busy = jobs.some((job) => job.state === 'running');
 			for (const guest of onNode) {
 				const own = jobs.filter((job) => job.vmid === guest.vmid);

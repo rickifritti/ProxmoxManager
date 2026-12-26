@@ -55,6 +55,7 @@ Auswahl in den Einstellungen, Erkennung über den Browser, Zahlen und Daten folg
 
 - **Neuer Text:** erst in `de`, dann in jeder anderen Sprache. Im Code mit `t()` holen, nie fest oben in einem Modul, sonst gilt auf dem Server eine Sprache für alle.
 - **Ganze Sätze:** Texte mit Werten sind Funktionen, weil die Reihenfolge der Wörter je Sprache anders ist. Mehrzahl mit `pluralOf`, es kann auch mehr als zwei Formen.
+- **Text zum Merken:** Was in der Datenbank oder länger im Speicher liegt, nie als fertigen Satz ablegen. `keep((texts) => …)` aus `i18n/kept.ts` merkt sich Stelle und Werte, `show()` übersetzt erst beim Anzeigen. Wer eine so gemerkte Stelle umbenennt, macht alte Einträge zu „unbekannt“.
 - **Sprache pro Anfrage:** `app/src/lib/server/language.ts`. Arbeit im Hintergrund läuft mit `inBackground` in einer festen Sprache.
 
 ## Update-Helfer in `helper/`
@@ -123,9 +124,9 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 | Teil | Stand |
 |---|---|
 | Sprachwahl, Login, Menü, Suche, Übersicht, Einstellungen, Update der App | Fertig |
-| Updates, Zeitpläne, Backups, Aufgaben, Speicher, Netzwerk, Host, Dienst | Offen |
+| Updates und Zeitpläne mit allen Meldungen, Update-Karte beim Dienst | Fertig |
+| Backups, Aufgaben, Speicher, Netzwerk, Host, Dienst | Offen |
 | Unterseiten „Benachrichtigungen“ und „Update-Helfer“ | Offen |
-| Meldungen aus Updates und Zeitplänen. In der Datenbank stehen noch fertige deutsche Sätze | Offen |
 | Eigene Sprache für Push, bis dahin Deutsch | Offen |
 | README, danach Installer | Offen |
 

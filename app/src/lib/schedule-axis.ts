@@ -1,3 +1,4 @@
+import { t } from './i18n/index.ts';
 import { nextRun } from './schedules.ts';
 import type { BulkItem, Repeat, RunOutcome, Schedule, ScheduleRun } from './types.ts';
 
@@ -6,10 +7,10 @@ const DAY = 86_400;
 export const NOW_AT = 0.84;
 
 /** How far back the axis goes, in seconds. About a dozen runs fit on it, no matter how often the schedule repeats. */
-export const axisOf: Record<Repeat, { past: number; from: string; to: string }> = {
-	daily: { past: 14 * DAY, from: 'vor 2 Wochen', to: 'in 3 Tagen' },
-	weekly: { past: 12 * 7 * DAY, from: 'vor 12 Wochen', to: 'in 2 Wochen' },
-	monthly: { past: 366 * DAY, from: 'vor 1 Jahr', to: 'in 2 Monaten' }
+export const axisOf: Record<Repeat, { past: number }> = {
+	daily: { past: 14 * DAY },
+	weekly: { past: 12 * 7 * DAY },
+	monthly: { past: 366 * DAY }
 };
 
 /** The place of a time, from 0 to 1. Time runs evenly here. */
@@ -55,9 +56,10 @@ export function runsText(runs: ScheduleRun[]): string {
 	const count = (outcome: ScheduleRun['outcome']) => runs.filter((run) => run.outcome === outcome).length;
 	const [missed, bad] = [count('missed'), count('failed') + count('partly')];
 	const ran = runs.length - missed;
+	const { history } = t().schedules;
 	return [
-		ran > 0 ? `${ran} ${ran === 1 ? 'Lauf' : 'Läufe'}` : '',
-		ran === 0 ? '' : bad > 0 ? `${bad} mit Problemen` : 'keine Probleme',
-		missed > 0 ? `${missed} nicht gestartet` : ''
+		ran > 0 ? history.runs(ran) : '',
+		ran === 0 ? '' : bad > 0 ? history.withProblems(bad) : history.noProblems,
+		missed > 0 ? history.missed(missed) : ''
 	].filter(Boolean).join(', ');
 }

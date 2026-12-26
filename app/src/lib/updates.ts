@@ -1,30 +1,9 @@
-import { t } from './i18n/index.ts';
-import type { BackupChoice, BulkItem, BulkItemState, BulkRun, HelperJob, JobStep, JobType, OsInfo, UpdateKind, ScheduleBackup } from './types.ts';
+import { t, type Texts } from './i18n/index.ts';
+import type { BackupChoice, BulkItem, BulkItemState, BulkRun, HelperJob, JobStep, JobType, OsInfo, UpdateKind } from './types.ts';
 
-export const backupText: Record<BackupChoice, { label: string; hint: string }> = {
-	snapshot: { label: 'Snapshot', hint: 'Dauert Sekunden. Danach geht Zurückrollen mit einem Klick.' },
-	backup: { label: 'Backup', hint: 'Dauert länger. Wiederherstellen geht nur in Proxmox.' },
-	none: { label: 'Nichts', hint: 'Geht das Update schief, gibt es keinen Weg zurück.' }
-};
-export const scheduleBackupText: Record<ScheduleBackup, { label: string; hint: string; summary: string }> = {
-	service: { label: 'Wie beim Dienst', hint: 'Es gilt, was beim jeweiligen Dienst eingestellt ist. Steht dort „Nichts“, läuft das Update ohne Sicherung.', summary: 'Sicherung wie beim Dienst' },
-	snapshot: { label: 'Snapshot', hint: 'Container, die einen Ordner vom Host nutzen, bekommen stattdessen ein Backup.', summary: 'Mit Snapshot' },
-	backup: { label: 'Backup', hint: 'Dauert länger. Wiederherstellen geht nur in Proxmox.', summary: 'Mit Backup' },
-	none: { label: 'Nichts', hint: backupText.none.hint, summary: 'Ohne Sicherung' }
-};
-
+export const backupChoices: BackupChoice[] = ['snapshot', 'backup', 'none'];
 export const isBackupChoice = (value: unknown): value is BackupChoice =>
-	typeof value === 'string' && Object.hasOwn(backupText, value);
-
-export const stepText: Record<JobStep, string> = {
-	check: 'Prüfen',
-	backup: 'Sichern',
-	update: 'Update',
-	restart: 'Neustart',
-	rollback: 'Zurückrollen',
-	verify: 'Funktionscheck',
-	cleanup: 'Löschen'
-};
+	(backupChoices as unknown[]).includes(value);
 
 export const jobSteps: Record<JobType, JobStep[]> = {
 	update: ['check', 'backup', 'update', 'verify'],
@@ -60,61 +39,46 @@ export function runShare({ items, kind }: Pick<BulkRun, 'items' | 'kind'>): numb
 export const jobName = ({ type, kind }: Kinded): string => (type === 'update' && kind === 'os' ? t().services.osUpdate : t().services.jobs[type].name);
 
 export const isUpdateKind = (value: unknown): value is UpdateKind => value === 'app' || value === 'os';
-export const kindText: Record<UpdateKind, string> = { app: 'Apps', os: 'OS' };
 
-const packagesText = (count: number) => (count === 1 ? '1 Paket' : `${count} Pakete`);
 /** For example "Debian 13 · 14 Pakete, davon 3 Sicherheitsupdates" */
-export function osText(info: Pick<Extract<OsInfo, { state: 'available' }>, 'name' | 'packages' | 'security'>): string {
-	const security = info.security === 0 ? '' : info.security === 1 ? ', davon 1 Sicherheitsupdate' : `, davon ${info.security} Sicherheitsupdates`;
-	return `${info.name} · ${packagesText(info.packages)}${security}`;
-}
+export const osText = ({ name, packages, security }: Pick<Extract<OsInfo, { state: 'available' }>, 'name' | 'packages' | 'security'>): string =>
+	t().updates.system(name, packages, security);
 /** What an update of the system has changed */
-export function osResult({ packages = 0, restarted = false }: { packages?: number; restarted?: boolean }): string {
-	if (packages === 0) return 'Fertig, es gab nichts zu aktualisieren';
-	return `${packagesText(packages)} aktualisiert${restarted ? ', Container neu gestartet' : ''}`;
-}
+export const osResult = ({ packages = 0, restarted = false }: { packages?: number; restarted?: boolean }): string => t().updates.systemDone(packages, restarted);
 
 const TAGS = ['community-script', 'proxmox-helper-scripts'];
 /** Only containers from the community scripts bring the command that updates them. */
 export const isUpdatable = (guest: { type: string; tags: string[] }) =>
 	guest.type === 'lxc' && guest.tags.some((tag) => TAGS.includes(tag));
 
+type Impossible = keyof Texts['updates']['impossible'];
 /** Why the update command does not work for this service. null if it does. */
-export function noUpdateReason(guest: { type: string; tags: string[]; isOwn: boolean }): string | null {
-	if (guest.isOwn) return 'Hier läuft ProxmoxManager selbst. Neue Versionen holst du mit „update“ in der Konsole dieses Containers.';
-	if (guest.type !== 'lxc') return 'Der Update-Befehl geht nur in Containern, nicht in VMs. Aktualisiere sie direkt in der VM.';
-	return isUpdatable(guest) ? null : 'Der Update-Befehl geht hier nicht, weil dem Container das Tag „community-script“ fehlt.';
+export function noUpdate(guest: { type: string; tags: string[]; isOwn: boolean }): Impossible | null {
+	if (guest.isOwn) return 'own';
+	if (guest.type !== 'lxc') return 'vm';
+	return isUpdatable(guest) ? null : 'noTag';
 }
-
 /** Why the app cannot update the system of this service. null if it can. */
-export function noOsReason(guest: { type: string; isOwn: boolean; os: OsInfo | null }): string | null {
-	if (guest.isOwn) return 'Hier läuft ProxmoxManager selbst. Gib in der Konsole dieses Containers „apt update && apt upgrade“ ein.';
-	if (guest.type !== 'lxc') return 'Das geht nur in Containern, nicht in VMs. Aktualisiere das System direkt in der VM.';
-	return guest.os ? null : 'Das geht bisher nur mit Debian und Ubuntu.';
+function noOs(guest: { type: string; isOwn: boolean; os: OsInfo | null }): Impossible | null {
+	if (guest.isOwn) return 'ownSystem';
+	if (guest.type !== 'lxc') return 'vmSystem';
+	return guest.os ? null : 'otherSystem';
 }
+const reasonOf = (why: Impossible | null): string | null => (why ? t().updates.impossible[why] : null);
+export const noUpdateReason = (guest: Parameters<typeof noUpdate>[0]): string | null => reasonOf(noUpdate(guest));
+export const noOsReason = (guest: Parameters<typeof noOs>[0]): string | null => reasonOf(noOs(guest));
 
 /** For example "4 Updates, 2 mit Snapshot, 1 mit Backup, 1 ohne Sicherung" */
 export function planText(choices: BackupChoice[], kind: UpdateKind = 'app'): string {
-	const word = kind === 'os' ? 'OS-Update' : 'Update';
+	const { plan } = t().updates;
 	const count = (choice: BackupChoice) => choices.filter((entry) => entry === choice).length;
-	const parts = [
-		[count('snapshot'), 'mit Snapshot'],
-		[count('backup'), 'mit Backup'],
-		[count('none'), 'ohne Sicherung']
-	] as const;
-	return [
-		choices.length === 1 ? `1 ${word}` : `${choices.length} ${word}s`,
-		...parts.filter(([n]) => n > 0).map(([n, text]) => `${n} ${text}`)
-	].join(', ');
+	return [plan[kind](choices.length), ...backupChoices.filter((choice) => count(choice) > 0).map((choice) => plan[choice](count(choice)))].join(', ');
 }
 
-/** For example "8 aktualisiert, 1 übersprungen, 1 fehlgeschlagen" */
-export function resultText(items: Pick<BulkItem, 'state'>[]): string {
-	const { results } = t().services;
-	const states: BulkItemState[] = ['done', 'skipped', 'needs_input', 'rolled_back', 'failed', 'interrupted'];
-	return states
-		.map((state) => [state, items.filter((item) => item.state === state).length] as const)
-		.filter(([, count]) => count > 0)
-		.map(([state, count]) => results[state as keyof typeof results](count))
-		.join(', ');
-}
+/** For example "8 aktualisiert, 1 übersprungen, 1 fehlgeschlagen". The texts come last, so that it can be remembered too. */
+export const resultOf = (items: Pick<BulkItem, 'state'>[]) => ({ services: { results, together } }: Texts): string => {
+	const count = (state: BulkItemState) => items.filter((item) => item.state === state).length;
+	const states = ['done', 'skipped', 'needs_input', 'rolled_back', 'failed', 'interrupted'] as const;
+	return together(...states.filter((state) => count(state) > 0).map((state) => results[state](count(state))));
+};
+export const resultText = (items: Pick<BulkItem, 'state'>[]): string => resultOf(items)(t());

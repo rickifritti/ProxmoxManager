@@ -1,12 +1,14 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { isUpdatable, noUpdateReason } from '../../updates.ts';
+import { t } from '../../i18n/index.ts';
+import { keep, showProblem, type KeptProblem } from '../../i18n/kept.ts';
+import { isUpdatable, noUpdate } from '../../updates.ts';
 import type { AttentionItem, BackupChoice, BackupJob, Guest, HelperHost, HostOs, Job, OsInfo, Problem, Service, StorageInfo, UpdateInfo, UpdateKind } from '../../types.ts';
 import { getPoolLimit, setBackupChoice } from '../db/settings.ts';
 import { HelperError, type HelperHostSystem, type HelperOrder, type HelperSource, type HelperSystem, type LogChunk } from '../helper/source.ts';
 import { internalAddress } from './input.ts';
-import { explainHelperError, explainJob, leavesServiceDown } from './job-text.ts';
+import { asSentence, explainHelperError, helperProblem, jobProblem, leavesServiceDown } from './job-text.ts';
 import { Refused } from './power.ts';
-import type { Releases } from './releases.ts';
+import { showInfo, type KeptInfo, type Releases } from './releases.ts';
 
 const INFO_TTL = 30 * 60_000;
 /** The helper remembers these itself, so asking often costs nothing. */
@@ -43,7 +45,7 @@ export interface UpdateOptions {
 /** Something that is loaded in the background and keeps its last good value. */
 class Remembered<T> {
 	value: T | null = null;
-	problem: Problem | null = null;
+	problem: KeptProblem | null = null;
 	/** The helper is there, but refuses the token or the address of the app */
 	rejected = false;
 	#loading: Promise<void> | null = null;
@@ -72,7 +74,7 @@ class Remembered<T> {
 				this.#nextAt = Date.now() + this.#ttl;
 			})
 			.catch((error: unknown) => {
-				this.problem = explainHelperError(error);
+				this.problem = helperProblem(error);
 				this.rejected = error instanceof HelperError && error.kind === 'auth';
 				this.#nextAt = Date.now() + RETRY_AFTER;
 			})
@@ -81,10 +83,14 @@ class Remembered<T> {
 	}
 }
 
+/** As it is remembered. It gets its language when someone looks at it. */
+export type KeptJob = Omit<Job, 'problem'> & { problem: KeptProblem | null };
+const showJob = (job: KeptJob): Job => ({ ...job, problem: job.problem && showProblem(job.problem) });
+
 interface HostState {
-	jobs: Remembered<Job[]>;
-	infos: Remembered<Map<number, UpdateInfo>>;
-	systems: Remembered<Map<number, { info: OsInfo | null; raw: HelperSystem }>>;
+	jobs: Remembered<KeptJob[]>;
+	infos: Remembered<Map<number, KeptInfo>>;
+	systems: Remembered<Map<number, HelperSystem>>;
 	build: Remembered<{ build: string | null }>;
 	/** `raw` is null if the helper is too old to look at its host. */
 	own: Remembered<{ raw: HelperHostSystem | null }>;
@@ -95,8 +101,8 @@ const PROXMOX_KERNEL = /^(proxmox|pve)-kernel-\d/;
 function toHostOs(system: HelperHostSystem): HostOs {
 	const { name, packages, security, checkedAt, incomplete, enterprise } = system;
 	if (checkedAt === null) return { state: 'checking' };
-	if (system.error === 'sources') return { state: 'unknown', reason: 'Nicht alle Paketquellen des Hosts haben geantwortet.', enterprise };
-	if (system.error) return { state: 'unknown', reason: 'Der Host ließ sich nicht abfragen.', enterprise: false };
+	if (system.error === 'sources') return { state: 'unknown', reason: t().updates.reasons.hostSources, enterprise };
+	if (system.error) return { state: 'unknown', reason: t().updates.reasons.hostFailed, enterprise: false };
 	if (packages === 0) return { state: 'current', name, checkedAt };
 	return { state: 'available', name, packages, security, kernel: (system.list ?? []).some((entry) => PROXMOX_KERNEL.test(entry.name)), incomplete, enterprise };
 }
@@ -105,8 +111,8 @@ function toOsInfo(system: HelperSystem): OsInfo | null {
 	const { name, packages, security, other, checkedAt } = system;
 	if (!system.supported) return null;
 	if (checkedAt === null) return { state: 'checking' };
-	if (system.error === 'sources') return { state: 'unknown', reason: 'Nicht alle Paketquellen des Containers haben geantwortet.' };
-	if (system.error) return { state: 'unknown', reason: 'Der Container ließ sich nicht abfragen.' };
+	if (system.error === 'sources') return { state: 'unknown', reason: t().updates.reasons.sources };
+	if (system.error) return { state: 'unknown', reason: t().updates.reasons.failed };
 	return packages > 0 ? { state: 'available', name, packages, security, other } : { state: 'current', name, checkedAt };
 }
 
@@ -147,11 +153,11 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 	}
 
 	const loadSystems = async (node: string, wait: boolean) =>
-		new Map((await helper.systems(node, wait)).map((system) => [system.vmid, { info: toOsInfo(system), raw: system }] as const));
+		new Map((await helper.systems(node, wait)).map((system) => [system.vmid, system] as const));
 
-	async function loadJobs(node: string, state: HostState): Promise<Job[]> {
+	async function loadJobs(node: string, state: HostState): Promise<KeptJob[]> {
 		const before = state.jobs.value;
-		const jobs = (await helper.jobs(node)).map((job): Job => ({ ...job, node, problem: explainJob(job) }));
+		const jobs = (await helper.jobs(node)).map((job): KeptJob => ({ ...job, node, problem: jobProblem(job) }));
 		// A finished job may have changed the installed version.
 		const ended = before?.some((job) => job.state === 'running' && jobs.find((j) => j.id === job.id)?.state !== 'running');
 		if (ended) {
@@ -161,36 +167,37 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		return jobs;
 	}
 
-	const jobsOf = (guest: Pick<Guest, 'vmid' | 'node'>) =>
+	const keptJobsOf = (guest: Pick<Guest, 'vmid' | 'node'>) =>
 		(hosts.get(guest.node)?.jobs.value ?? []).filter((job) => job.vmid === guest.vmid);
+	const jobsOf = (guest: Pick<Guest, 'vmid' | 'node'>): Job[] => keptJobsOf(guest).map(showJob);
 	const active = (guest: Pick<Guest, 'vmid' | 'node'>) =>
-		jobsOf(guest).find((job) => job.state === 'running') ?? null;
+		keptJobsOf(guest).find((job) => job.state === 'running') ?? null;
 
 	function isSeen(id: string): boolean {
 		return db.prepare('SELECT 1 FROM seen_jobs WHERE id = ?').get(id) !== undefined;
 	}
 
 	function checkTarget(guest: Guest, kind: UpdateKind | null) {
-		if (guest.vmid === ownVmid) throw new Refused('In diesem Container läuft die App selbst. Sie aktualisiert ihn nie.');
+		if (guest.vmid === ownVmid) throw new Refused(keep((texts) => texts.updates.refused.own));
 		// The helper knows the system of the container and has the last word.
-		const os = guest.type === 'lxc' && hosts.get(guest.node)?.systems.value?.get(guest.vmid)?.info !== null;
-		if (kind === 'os' && !os) throw new Refused('OS-Updates kann die App bisher nur in Containern mit Debian oder Ubuntu.');
-		const reason = kind === 'app' ? noUpdateReason({ ...guest, isOwn: false }) : null;
-		if (reason) throw new Refused(reason);
-		if (active(guest)) throw new Refused('Für diesen Dienst läuft schon ein Update.');
+		const os = guest.type === 'lxc' && hosts.get(guest.node)?.systems.value?.get(guest.vmid)?.supported !== false;
+		if (kind === 'os' && !os) throw new Refused(keep((texts) => texts.updates.refused.system));
+		const why = kind === 'app' ? noUpdate({ ...guest, isOwn: false }) : null;
+		if (why) throw new Refused(keep((texts) => texts.updates.impossible[why]));
+		if (active(guest)) throw new Refused(keep((texts) => texts.updates.refused.alreadyUpdating));
 	}
 
 	/** Checks everything the app knows before an update. Throws Refused. */
 	function prepare(guest: Guest, options: UpdateOptions): Extract<HelperOrder, { type: 'update' }> {
 		const { choice, kind = 'app' } = options;
 		checkTarget(guest, kind);
-		if (guest.status !== 'running') throw new Refused('Der Dienst läuft nicht. Starte ihn zuerst.');
+		if (guest.status !== 'running') throw new Refused(keep((texts) => texts.updates.refused.notRunning));
 		if (choice === 'snapshot' && options.bindMounts.length > 0) {
-			throw new Refused('Ein Snapshot geht hier nicht. Wähle stattdessen „Backup“.');
+			throw new Refused(keep((texts) => texts.updates.refused.noSnapshot));
 		}
 		const storage = choice === 'backup' ? options.storage : null;
 		if (choice === 'backup' && !storage) {
-			throw new Refused('In Proxmox gibt es auf diesem Host keinen Speicher für Backups.');
+			throw new Refused(keep((texts) => texts.updates.refused.noStorage));
 		}
 		const checkUrl = internalAddress(options.checkUrl);
 		return {
@@ -240,45 +247,45 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 					try {
 						systems.set(await loadSystems(node, true));
 					} catch (error) {
-						systems.problem = explainHelperError(error);
+						systems.problem = helperProblem(error);
 					}
 				})
 			);
 		},
-		/** Why nothing is known about the systems on this host */
-		systemsProblem: (node: string): Problem | null => hosts.get(node)?.systems.problem ?? null,
+		/** Whether the systems on this host could not be asked */
+		systemsFailed: (node: string): boolean => Boolean(hosts.get(node)?.systems.problem),
 		os(guest: Guest): OsInfo | null {
 			if (guest.type !== 'lxc' || guest.vmid === ownVmid) return null;
-			if (!helper.has(guest.node)) return { state: 'unknown', reason: 'Dafür fehlt der Update-Helfer auf dem Host.' };
+			if (!helper.has(guest.node)) return { state: 'unknown', reason: t().updates.reasons.noHelper };
 			const systems = hosts.get(guest.node)?.systems;
-			const found = systems?.value?.get(guest.vmid)?.info;
-			if (found === null) return null;
-			if (guest.status !== 'running') return { state: 'unknown', reason: 'Der Dienst läuft nicht.' };
-			if (systems?.problem) return { state: 'unknown', reason: `${systems.problem.title}.` };
-			return found ?? { state: 'checking' };
+			const found = systems?.value?.get(guest.vmid);
+			if (found?.supported === false) return null;
+			if (guest.status !== 'running') return { state: 'unknown', reason: t().updates.reasons.notRunning };
+			if (systems?.problem) return { state: 'unknown', reason: asSentence(systems.problem.title) };
+			return found ? toOsInfo(found) : { state: 'checking' };
 		},
 		/** The packages of a Proxmox host itself */
 		hostOs(node: string): { os: HostOs; restart: boolean; raw: HelperHostSystem | null } {
 			const unknown = (reason: string): { os: HostOs; restart: boolean; raw: null } => ({ os: { state: 'unknown', reason, enterprise: false }, restart: false, raw: null });
-			if (!helper.has(node)) return unknown('Dafür fehlt der Update-Helfer auf dem Host.');
+			if (!helper.has(node)) return unknown(t().updates.reasons.noHelper);
 			const known = hosts.get(node)?.own;
-			if (known?.problem) return unknown(`${known.problem.title}.`);
+			if (known?.problem) return unknown(asSentence(known.problem.title));
 			if (!known?.value) return { os: { state: 'checking' }, restart: false, raw: null };
 			const { raw } = known.value;
 			return raw ? { os: toHostOs(raw), restart: raw.restart, raw } : { os: { state: 'outdated' }, restart: false, raw };
 		},
 		/** The waiting packages as the helper reports them. Undefined: nothing is known yet. */
-		system: (guest: Pick<Guest, 'vmid' | 'node'>): HelperSystem | undefined => hosts.get(guest.node)?.systems.value?.get(guest.vmid)?.raw,
+		system: (guest: Pick<Guest, 'vmid' | 'node'>): HelperSystem | undefined => hosts.get(guest.node)?.systems.value?.get(guest.vmid),
 		info(guest: Guest): UpdateInfo | null {
 			if (!isUpdatable(guest) || guest.vmid === ownVmid) return null;
-			if (!helper.has(guest.node)) return { state: 'unknown', reason: 'Dafür fehlt der Update-Helfer auf dem Host.' };
-			if (guest.status !== 'running') return { state: 'unknown', reason: 'Der Dienst läuft nicht.' };
+			if (!helper.has(guest.node)) return { state: 'unknown', reason: t().updates.reasons.noHelper };
+			if (guest.status !== 'running') return { state: 'unknown', reason: t().updates.reasons.notRunning };
 			const infos = hosts.get(guest.node)?.infos;
 			const found = infos?.value?.get(guest.vmid);
-			if (found) return found;
-			if (infos?.problem) return { state: 'unknown', reason: `${infos.problem.title}.` };
+			if (found) return showInfo(found);
+			if (infos?.problem) return { state: 'unknown', reason: asSentence(infos.problem.title) };
 			// Not in the list yet, for example because it has just been started.
-			return infos?.value ? { state: 'unknown', reason: 'Die Version wird beim nächsten Abgleich geprüft.' } : { state: 'checking' };
+			return infos?.value ? { state: 'unknown', reason: t().updates.reasons.nextCheck } : { state: 'checking' };
 		},
 		active,
 		jobsOf,
@@ -287,7 +294,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		helperState(node: string): { state: Exclude<HelperHost['state'], 'offline'>; problem: Problem | null; rejected?: boolean } {
 			if (!helper.has(node)) return { state: 'missing', problem: null };
 			const known = hosts.get(node)?.build;
-			if (known?.problem) return { state: 'problem', problem: known.problem, rejected: known.rejected };
+			if (known?.problem) return { state: 'problem', problem: showProblem(known.problem), rejected: known.rejected };
 			if (!known?.value) return { state: 'checking', problem: null };
 			const { build } = known.value;
 			// Only helpers from before this check have none, so they are old for sure.
@@ -297,8 +304,9 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		},
 		/** null if the helper on this host works */
 		problem(node: string): Problem | null {
-			if (!helper.has(node)) return explainHelperError(new HelperError('missing', `Kein Eintrag für ${node} in HELPERS`));
-			return hosts.get(node)?.jobs.problem ?? null;
+			if (!helper.has(node)) return explainHelperError(new HelperError('missing', `No entry for ${node} in HELPERS`));
+			const problem = hosts.get(node)?.jobs.problem;
+			return problem ? showProblem(problem) : null;
 		},
 		attention(services: Service[]): AttentionItem[] {
 			return services.flatMap((service): AttentionItem[] => {
@@ -316,7 +324,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 			});
 		},
 		markSeen(guest: Pick<Guest, 'vmid' | 'node'>, id: string) {
-			if (!jobsOf(guest).some((job) => job.id === id)) return;
+			if (!keptJobsOf(guest).some((job) => job.id === id)) return;
 			db.prepare('INSERT OR IGNORE INTO seen_jobs (id, at) VALUES (?, ?)').run(id, Date.now());
 		},
 		/** Starts an update. The helper checks everything again. Throws Refused. */
@@ -327,11 +335,11 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		prepare,
 		/** Sends a prepared order. The same `ref` never starts twice. Throws HelperError. */
 		async send(node: string, order: HelperOrder): Promise<void> {
-			if (order.vmid === ownVmid) throw new Refused('In diesem Container läuft die App selbst.');
+			if (order.vmid === ownVmid) throw new Refused(keep((texts) => texts.updates.refused.own));
 			await helper.start(node, order);
 		},
 		/** Asks the helper right now instead of using what is known. Throws HelperError. */
-		async fetchJobs(node: string): Promise<Job[]> {
+		async fetchJobs(node: string): Promise<KeptJob[]> {
 			const state = hostState(node);
 			const jobs = await loadJobs(node, state);
 			state.jobs.set(jobs);
@@ -340,13 +348,13 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		/** Goes back to the snapshot of one update. Throws Refused. */
 		async rollback(guest: Guest, jobId: string, address: string | null): Promise<void> {
 			checkTarget(guest, null);
-			const job = jobsOf(guest).find((entry) => entry.id === jobId);
-			if (!job?.snapshot || job.type !== 'update') throw new Refused('Zu diesem Update gibt es keinen Snapshot.');
+			const job = keptJobsOf(guest).find((entry) => entry.id === jobId);
+			if (!job?.snapshot || job.type !== 'update') throw new Refused(keep((texts) => texts.updates.refused.snapshotGone));
 			const checkUrl = internalAddress(address);
 			await order(guest, { type: 'rollback', vmid: guest.vmid, job: job.id, ...(checkUrl ? { checkUrl } : {}) });
 		},
 		async log(guest: Pick<Guest, 'vmid' | 'node'>, id: string, from: number): Promise<LogChunk | null> {
-			return jobsOf(guest).some((job) => job.id === id) ? helper.log(guest.node, id, from) : null;
+			return keptJobsOf(guest).some((job) => job.id === id) ? helper.log(guest.node, id, from) : null;
 		},
 		containerLog: (guest: Pick<Guest, 'vmid' | 'node'>): Promise<string> => helper.containerLog(guest.node, guest.vmid),
 		clear() {

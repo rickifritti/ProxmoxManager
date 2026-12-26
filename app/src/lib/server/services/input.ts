@@ -54,9 +54,9 @@ export function internalAddress(raw: string | null): string | null {
 
 export function parseBackup(form: FormData): Parsed<{ kind: UpdateKind; choice: BackupChoice; remember: boolean }> {
 	const kind = form.get('kind');
-	if (!isUpdateKind(kind)) return { ok: false, message: 'Wähle, was aktualisiert werden soll.' };
+	if (!isUpdateKind(kind)) return { ok: false, message: t().updates.refused.pickKind };
 	const choice = form.get('backup');
-	if (!isBackupChoice(choice)) return { ok: false, message: 'Wähle, wie vor dem Update gesichert wird.' };
+	if (!isBackupChoice(choice)) return { ok: false, message: t().updates.refused.pickBackup };
 	return { ok: true, value: { kind, choice, remember: form.get('remember') === 'on' } };
 }
 
@@ -69,18 +69,18 @@ export interface BulkRequest {
 /** The ticked containers, each with its own backup choice. */
 export function parseBulk(form: FormData): Parsed<BulkRequest> {
 	const kind = form.get('kind');
-	if (!isUpdateKind(kind)) return { ok: false, message: 'Wähle, was aktualisiert werden soll.' };
+	if (!isUpdateKind(kind)) return { ok: false, message: t().updates.refused.pickKind };
 	const picks: BulkRequest['picks'] = [];
 	for (const raw of new Set(form.getAll('vmid').map(String))) {
 		const vmid = parseVmid(raw);
 		const choice = form.get(`backup-${raw}`);
-		if (!vmid) return { ok: false, message: 'Einen der gewählten Dienste gibt es nicht.' };
-		if (!isBackupChoice(choice)) return { ok: false, message: 'Wähle für jeden Dienst, wie vorher gesichert wird.' };
+		if (!vmid) return { ok: false, message: t().updates.refused.unknownService };
+		if (!isBackupChoice(choice)) return { ok: false, message: t().updates.refused.pickEachBackup };
 		picks.push({ vmid, choice });
 	}
-	if (picks.length === 0) return { ok: false, message: 'Wähle zuerst, was aktualisiert werden soll.' };
+	if (picks.length === 0) return { ok: false, message: t().updates.refused.pickFirst };
 	const onError = form.get('onError');
-	if (onError !== 'continue' && onError !== 'stop') return { ok: false, message: 'Wähle, was bei einem Fehler passiert.' };
+	if (onError !== 'continue' && onError !== 'stop') return { ok: false, message: t().updates.refused.pickOnError };
 	return { ok: true, value: { kind, picks, onError } };
 }
 
@@ -95,29 +95,29 @@ const isZone = (zone: string): boolean => {
 export function parseSchedule(form: FormData): Parsed<ScheduleSpec> {
 	const no = (message: string) => ({ ok: false, message }) as const;
 	const kind = form.get('kind');
-	if (!isUpdateKind(kind)) return no('Wähle, was aktualisiert werden soll.');
+	if (!isUpdateKind(kind)) return no(t().updates.refused.pickKind);
 	const repeat = form.get('repeat');
-	if (repeat !== 'daily' && repeat !== 'weekly' && repeat !== 'monthly') return no('Wähle, wie oft der Zeitplan läuft.');
+	if (repeat !== 'daily' && repeat !== 'weekly' && repeat !== 'monthly') return no(t().schedules.refused.pickRepeat);
 	const day = (name: string, max: number): number | null => {
 		const raw = text(form, name);
 		return /^\d{1,2}$/.test(raw) && Number(raw) >= 1 && Number(raw) <= max ? Number(raw) : null;
 	};
 	const weekday = day('weekday', 7);
 	const monthday = day('monthday', 28);
-	if (repeat === 'weekly' && !weekday) return no('Wähle einen Wochentag.');
-	if (repeat === 'monthly' && !monthday) return no('Wähle einen Tag zwischen 1 und 28.');
+	if (repeat === 'weekly' && !weekday) return no(t().schedules.refused.pickWeekday);
+	if (repeat === 'monthly' && !monthday) return no(t().schedules.refused.pickMonthday);
 	const time = text(form, 'time');
-	if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return no('Gib eine Uhrzeit an, zum Beispiel 04:00.');
+	if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return no(t().schedules.refused.pickTime);
 	const zone = text(form, 'zone') || Intl.DateTimeFormat().resolvedOptions().timeZone;
-	if (!isZone(zone)) return no('Die Zeitzone ist unbekannt.');
+	if (!isZone(zone)) return no(t().schedules.refused.unknownZone);
 	const onError = form.get('onError');
-	if (onError !== 'continue' && onError !== 'stop') return no('Wähle, was bei einem Fehler passiert.');
+	if (onError !== 'continue' && onError !== 'stop') return no(t().updates.refused.pickOnError);
 	const backup = form.get('backup');
-	if (backup !== 'service' && backup !== 'snapshot' && backup !== 'backup' && backup !== 'none') return no('Wähle, wie vorher gesichert wird.');
+	if (backup !== 'service' && backup !== 'snapshot' && backup !== 'backup' && backup !== 'none') return no(t().schedules.refused.pickBackup);
 	const scope = form.get('scope');
-	if (scope !== 'all' && scope !== 'some') return no('Wähle, was aktualisiert werden soll.');
+	if (scope !== 'all' && scope !== 'some') return no(t().updates.refused.pickKind);
 	const vmids = [...new Set(form.getAll('vmid').map(String))].map(parseVmid);
-	if (scope === 'some' && (vmids.length === 0 || vmids.includes(undefined))) return no('Wähle mindestens einen Container.');
+	if (scope === 'some' && (vmids.length === 0 || vmids.includes(undefined))) return no(t().schedules.refused.pickContainer);
 	return {
 		ok: true,
 		value: {
@@ -137,7 +137,7 @@ export function parseNotify(form: FormData, origin: string): Parsed<Pick<NotifyS
 		return no('Der Server muss so aussehen: https://ntfy.sh');
 	}
 	const zone = text(form, 'zone') || Intl.DateTimeFormat().resolvedOptions().timeZone;
-	if (!isZone(zone)) return no('Die Zeitzone ist unbekannt.');
+	if (!isZone(zone)) return no(t().schedules.refused.unknownZone);
 	const [from, to] = [text(form, 'from'), text(form, 'to')];
 	const isQuiet = form.get('quiet') === 'on';
 	if (isQuiet && ![from, to].every((time) => /^([01]\d|2[0-3]):[0-5]\d$/.test(time))) return no('Gib für die Ruhezeit zwei Uhrzeiten an, zum Beispiel 22:00 und 07:00.');

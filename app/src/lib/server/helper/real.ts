@@ -11,7 +11,7 @@ const isRaw = (value: unknown): value is Raw => typeof value === 'object' && val
 const text = (value: unknown) => (typeof value === 'string' && value !== '' ? value : null);
 
 function rows(value: unknown): Raw[] {
-	if (!Array.isArray(value)) throw new HelperError('other', 'Unerwartete Antwort: keine Liste');
+	if (!Array.isArray(value)) throw new HelperError('other', 'Unexpected answer: not a list');
 	return value.filter(isRaw);
 }
 
@@ -82,7 +82,7 @@ function parseSystem(row: Raw): HelperSystem {
 }
 
 function parseHostSystem(row: unknown): HelperHostSystem {
-	if (!isRaw(row)) throw new HelperError('other', 'Unerwartete Antwort');
+	if (!isRaw(row)) throw new HelperError('other', 'Unexpected answer');
 	const system = parseSystem(row);
 	return {
 		...system,
@@ -100,7 +100,7 @@ export function createRealHelper({ urls, token, ca }: HelperConfig): HelperSourc
 
 	function send(node: string, path: string, body?: unknown, limitMs = 10_000): Promise<unknown> {
 		const base = urls.get(node);
-		if (!base) return Promise.reject(new HelperError('missing', `HELPERS enthält ${node} nicht`));
+		if (!base) return Promise.reject(new HelperError('missing', `No entry for ${node} in HELPERS`));
 		const payload = body === undefined ? null : JSON.stringify(body);
 		return new Promise((resolve, reject) => {
 			let connected = false;
@@ -175,7 +175,7 @@ export function createRealHelper({ urls, token, ca }: HelperConfig): HelperSourc
 		address: (node) => urls.get(node)?.hostname ?? null,
 		build: async (node) => {
 			const info = await send(node, '/v1/info');
-			if (!isRaw(info)) throw new HelperError('other', 'Unerwartete Antwort');
+			if (!isRaw(info)) throw new HelperError('other', 'Unexpected answer');
 			return typeof info.build === 'string' ? info.build : null;
 		},
 		// Looks into every container, about a second each.
@@ -185,18 +185,18 @@ export function createRealHelper({ urls, token, ca }: HelperConfig): HelperSourc
 		hostSystem: async (node) => parseHostSystem(await send(node, '/v1/host')),
 		containerLog: async (node, vmid) => {
 			const answer = await send(node, `/v1/containers/${vmid}/log`, undefined, 30_000);
-			if (!isRaw(answer) || typeof answer.text !== 'string') throw new HelperError('other', 'Unerwartete Antwort');
+			if (!isRaw(answer) || typeof answer.text !== 'string') throw new HelperError('other', 'Unexpected answer');
 			return answer.text;
 		},
 		jobs: async (node) => rows(await send(node, '/v1/jobs')).map(parseJob),
 		log: async (node, id, from) => {
 			const chunk = await send(node, `/v1/jobs/${encodeURIComponent(id)}/log?from=${from}`);
-			if (!isRaw(chunk)) throw new HelperError('other', 'Unerwartete Antwort');
+			if (!isRaw(chunk)) throw new HelperError('other', 'Unexpected answer');
 			return { text: String(chunk.text ?? ''), next: Number(chunk.next), running: chunk.running === true } satisfies LogChunk;
 		},
 		start: async (node, order) => {
 			const job = await send(node, '/v1/jobs', order, 30_000);
-			if (!isRaw(job)) throw new HelperError('other', 'Unerwartete Antwort', null, true);
+			if (!isRaw(job)) throw new HelperError('other', 'Unexpected answer', null, true);
 			return parseJob(job);
 		}
 	};

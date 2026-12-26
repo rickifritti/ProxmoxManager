@@ -1,12 +1,13 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
-import type { BackupChoice, BulkItem, BulkItemState, BulkRun, Guest, Job, JobStep, OnError, Problem, UpdateKind } from '../../types.ts';
+import type { BackupChoice, BulkItem, BulkItemState, BulkRun, Guest, JobStep, OnError, UpdateKind } from '../../types.ts';
+import { inner, keep, keepProblem, show, showProblem, type Kept, type KeptProblem } from '../../i18n/kept.ts';
 import { HelperError } from '../helper/source.ts';
-import { ProxmoxError, toProblem } from '../proxmox/source.ts';
+import { keptProblem, ProxmoxError } from '../proxmox/source.ts';
 import { skipVersion } from '../db/settings.ts';
-import { explainHelperError, wasUndone } from './job-text.ts';
+import { helperProblem, wasUndone } from './job-text.ts';
 import { Refused } from './power.ts';
-import type { UpdateOptions, Updates } from './updates.ts';
+import type { KeptJob, UpdateOptions, Updates } from './updates.ts';
 
 /** How long a host may stay silent before the queue decides without it */
 const PATIENCE_MS = 60_000;
@@ -24,8 +25,17 @@ export interface BulkDeps {
 	/** The current state of a container. Throws Refused if it cannot be updated. */
 	lookup: (vmid: number) => Promise<BulkTarget>;
 	patienceMs?: number;
-	onEnd?: (run: BulkRun) => void;
+	onEnd?: (run: KeptRun) => void;
 }
+
+/** As it is remembered. It gets its language when someone looks at it. */
+export type KeptItem = Omit<BulkItem, 'problem'> & { problem: KeptProblem | null };
+export type KeptRun = Omit<BulkRun, 'items' | 'note'> & { items: KeptItem[]; note: Kept | null };
+export const showRun = (run: KeptRun): BulkRun => ({
+	...run,
+	note: run.note && show(run.note),
+	items: run.items.map((item) => ({ ...item, problem: item.problem && showProblem(item.problem) }))
+});
 
 /** "sending": the order may or may not have arrived. Looks like "running" from outside. */
 type StoredState = BulkItemState | 'sending';
@@ -52,12 +62,12 @@ interface ItemRow {
 	result: string | null;
 	target: string | null;
 }
-type ItemResult = Pick<BulkItem, 'problem' | 'change' | 'rebootRequired' | 'packages' | 'restarted'>;
+type ItemResult = Pick<KeptItem, 'problem' | 'change' | 'rebootRequired' | 'packages' | 'restarted'>;
 
 const now = () => Math.floor(Date.now() / 1000);
 
 /** Nothing has changed in the container if the job ended while it was still checking. */
-const resultState = (job: Job): BulkItemState =>
+const resultState = (job: KeptJob): BulkItemState =>
 	job.error === 'rolled_back' ? 'rolled_back' : job.state === 'failed' && job.step === 'check' ? 'skipped' : (job.state as BulkItemState);
 
 /**
@@ -66,7 +76,7 @@ const resultState = (job: Job): BulkItemState =>
  * neither loses the queue nor starts an update twice.
  */
 export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEnd }: BulkDeps) {
-	let note: string | null = null;
+	let note: Kept | null = null;
 	/** Where the current container is. Not stored, because the helper says it again a second later. */
 	let progress: { ref: string; step: JobStep } | null = null;
 	/** Since when the current container cannot be followed or started */
@@ -76,9 +86,9 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 	const itemsOf = (run: string) =>
 		db.prepare('SELECT * FROM bulk_items WHERE run_id = ? ORDER BY position').all(run) as unknown as ItemRow[];
 
-	function wait(problem: Problem): boolean {
+	function wait(problem: KeptProblem): boolean {
 		stuckSince ??= Date.now();
-		note = `${problem.title}. Die Warteschlange wartet.`;
+		note = keep((texts) => texts.updates.queue.waitingFor(inner(problem.title)));
 		return Date.now() - stuckSince < patienceMs;
 	}
 	function moving() {
@@ -103,14 +113,12 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 			);
 		}
 	}
-	const skip = (item: ItemRow, problem: Problem) => end(item, 'skipped', { problem });
+	const skip = (item: ItemRow, problem: KeptProblem) => end(item, 'skipped', { problem });
 
 	function finish(run: RunRow, items: ItemRow[]) {
-		const problem: Problem = {
-			title: 'Nicht mehr gestartet',
-			hint: run.cancelled ? 'Du hast den Lauf vorher abgebrochen.' : 'Davor ist ein Update fehlgeschlagen, und der Lauf sollte dann anhalten.',
-			detail: run.cancelled ? 'Abgebrochen' : 'Angehalten nach einem Fehler'
-		};
+		const problem = run.cancelled
+			? keepProblem((texts) => texts.updates.queue.cancelled, keep((texts) => texts.updates.queue.cancelledDetail))
+			: keepProblem((texts) => texts.updates.queue.stopped, keep((texts) => texts.updates.queue.stoppedDetail));
 		for (const item of items) if (item.state === 'waiting') skip(item, problem);
 		db.prepare('UPDATE bulk_runs SET ended_at = ? WHERE id = ?').run(now(), run.id);
 		moving();
@@ -120,16 +128,14 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 
 	/** Looks after the container whose order has been sent. */
 	async function follow(run: RunRow, item: ItemRow) {
-		let jobs: Job[];
+		let jobs: KeptJob[];
 		try {
 			jobs = await updates.fetchJobs(item.node!);
 		} catch (error) {
-			const problem = explainHelperError(error);
+			const problem = helperProblem(error);
 			// Nobody knows whether the update is still running. So nothing else starts, unless the user gives up.
 			if (!wait(problem) && run.cancelled) {
-				end(item, 'interrupted', {
-					problem: { title: 'Das Ergebnis ist unbekannt', hint: 'Der Helfer auf dem Host antwortet nicht. Prüfe, ob der Dienst läuft.', detail: problem.detail }
-				});
+				end(item, 'interrupted', { problem: keepProblem((texts) => texts.updates.queue.lost, problem.detail) });
 			}
 			return;
 		}
@@ -138,7 +144,7 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 		if (!job) {
 			// The order never arrived, so it is safe to send it again.
 			if (item.state === 'sending') change(item, 'waiting');
-			else end(item, 'interrupted', { problem: explainHelperError(new HelperError('refused', 'Auftrag nicht gefunden', 'unknown_job')) });
+			else end(item, 'interrupted', { problem: helperProblem(new HelperError('refused', 'No such job', 'unknown_job')) });
 		} else if (job.state === 'running') {
 			progress = { ref: item.ref, step: job.step };
 			if (item.state === 'sending') change(item, 'running');
@@ -163,7 +169,7 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 			const jobs = await updates.fetchJobs(guest.node);
 			if (busy || jobs.some((job) => job.state === 'running')) {
 				stuckSince = null;
-				note = `Auf ${guest.node} läuft gerade noch etwas anderes. Die Warteschlange wartet.`;
+				note = keep((texts) => texts.updates.queue.hostBusy(guest.node));
 				return;
 			}
 			const order = updates.prepare(guest, { ...options, kind: run.kind, choice: item.backup, autoRollback: run.auto_rollback === 1 });
@@ -177,7 +183,7 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 			moving();
 			change(item, 'running');
 		} catch (error) {
-			if (error instanceof Refused) return skip(item, { title: 'Nicht möglich', hint: error.message, detail: error.message });
+			if (error instanceof Refused) return skip(item, { title: keep((texts) => texts.updates.queue.notPossible), hint: error.kept, detail: error.kept });
 			if (error instanceof HelperError) {
 				if (error.sent) return; // It may have arrived. The next step finds out.
 				if (error.code === 'busy') {
@@ -185,7 +191,7 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 					return;
 				}
 				// A helper from before v0.5.0 does not know the automatic rollback. Updating without it would break a promise.
-				const problem = explainHelperError(undoes && error.code === 'invalid' ? new HelperError('refused', error.message, 'outdated') : error);
+				const problem = helperProblem(undoes && error.code === 'invalid' ? new HelperError('refused', error.message, 'outdated') : error);
 				// A short interruption must not cost a container its update.
 				if (error.kind === 'unreachable' && wait(problem)) {
 					if (sent) change(item, 'waiting');
@@ -194,13 +200,13 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 				return skip(item, problem);
 			}
 			if (!(error instanceof ProxmoxError)) console.error(error);
-			const problem = error instanceof ProxmoxError ? toProblem(error) : explainHelperError(error);
+			const problem = error instanceof ProxmoxError ? keptProblem(error) : helperProblem(error);
 			if (!sent && !wait(problem)) skip(item, problem);
 		}
 	}
 
 	/** The current run, or the last one until the user has put it away */
-	function latest(): BulkRun | null {
+	function latest(): KeptRun | null {
 		const run = db.prepare('SELECT * FROM bulk_runs WHERE dismissed = 0').get() as RunRow | undefined;
 		if (!run) return null;
 		return {
@@ -232,7 +238,7 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 			kind: UpdateKind = 'app',
 			autoRollback = false
 		): void {
-			if (activeRun()) throw new Refused('Es läuft schon ein Lauf mit mehreren Updates.');
+			if (activeRun()) throw new Refused(keep((texts) => texts.updates.refused.alreadyActive));
 			const id = randomUUID();
 			db.exec('BEGIN');
 			try {
@@ -274,7 +280,10 @@ export function createBulk({ db, updates, lookup, patienceMs = PATIENCE_MS, onEn
 			db.exec('UPDATE bulk_runs SET dismissed = 1 WHERE ended_at IS NOT NULL');
 		},
 		isActive: () => activeRun() !== undefined,
-		latest,
+		latest(): BulkRun | null {
+			const run = latest();
+			return run && showRun(run);
+		},
 		clear() {
 			db.exec('DELETE FROM bulk_runs');
 			moving();

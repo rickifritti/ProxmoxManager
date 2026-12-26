@@ -122,7 +122,7 @@ export function createRealSource(config: ProxmoxConfig): ProxmoxSource {
 				action === 'stop' && !guest.ha ? { 'overrule-shutdown': '1' } : {};
 			const upid = await client.post(`${guestPath(guest)}/status/${action}`, params);
 			if (typeof upid !== 'string') {
-				throw new ProxmoxError('other', 'Proxmox hat keine Aufgabe zurückgegeben', true);
+				throw new ProxmoxError('other', 'Proxmox returned no task', true);
 			}
 			return upid;
 		},

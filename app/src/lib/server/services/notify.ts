@@ -1,9 +1,10 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { DEFAULT_SERVER, defaultKinds, type NotifyKind, type NotifyLogEntry, type NotifySettings } from '../../notifications.ts';
+import { t } from '../../i18n/index.ts';
 import { minuteOfDay, scheduleTitle } from '../../schedules.ts';
 import type { AttentionItem, BackupInfo, BulkRun, Overview, Problem, Schedule, SelfUpdateView, Service } from '../../types.ts';
-import { kindText, resultText } from '../../updates.ts';
+import { resultText } from '../../updates.ts';
 import { getSetting, setSetting } from '../db/settings.ts';
 import { problemsText } from './health.ts';
 
@@ -396,7 +397,7 @@ export function scheduleNews(run: BulkRun, schedule: Schedule | undefined): Omit
 	if (!run.schedule || run.cancelled) return null;
 	const failed = run.items.filter((item) => item.state !== 'done');
 	const missed = failed.map((item) => (item.state === 'rolled_back' ? `${item.title} (alte Version läuft wieder)` : item.title));
-	const name = `${schedule ? `${scheduleTitle(schedule)} ` : ''}(${kindText[run.kind]})`;
+	const name = `${schedule ? `${scheduleTitle(schedule)} ` : ''}(${t().updates.kinds[run.kind]})`;
 	const base = { text: `${name}: ${resultText(run.items)}.`, path: '/updates' };
 	if (missed.length === 0) return { ...base, kind: 'scheduleOk', tone: 'info', title: 'Geplante Updates sind fertig' };
 	const [only] = failed;

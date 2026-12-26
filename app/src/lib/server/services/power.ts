@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { t } from '../../i18n/index.ts';
+import { show, type Kept } from '../../i18n/kept.ts';
 import { availableActions } from '../../power.ts';
 import { lockText } from '../../tasks.ts';
 import type { Guest, Operation, PowerAction, Problem } from '../../types.ts';
@@ -12,7 +13,14 @@ const STATUS_LIMIT_MS = 90_000;
 /** The overview of Proxmox lags behind by up to ten seconds. */
 const FRESH_MS = 30_000;
 
-export class Refused extends Error {}
+/** The message is for the user, in the language of right now. `kept` is for places that show it later. */
+export class Refused extends Error {
+	readonly kept: Kept;
+	constructor(message: Kept) {
+		super(show(message));
+		this.kept = message;
+	}
+}
 
 /** Why an action failed, in plain words, and what could help. */
 export function explainFailure(
@@ -81,9 +89,9 @@ export function createPower({ source, db, ownVmid, onChange, pollMs = 1000 }: Po
 		const taskLimit = Date.now() + TASK_LIMIT_MS;
 		for (;;) {
 			const { state, result } = await patiently(() => source.task(guest.node, upid), taskLimit);
-			if (state === 'failed') throw new ProxmoxError('other', result ?? 'Aufgabe ohne Ergebnis beendet');
+			if (state === 'failed') throw new ProxmoxError('other', result ?? 'Task ended without a result');
 			if (state !== 'running') break;
-			if (Date.now() > taskLimit) throw new ProxmoxError('timeout', 'Aufgabe läuft nach 15 Minuten noch', true);
+			if (Date.now() > taskLimit) throw new ProxmoxError('timeout', 'Task still running after 15 minutes', true);
 			await sleep();
 		}
 		// With high availability the task only records the wish. So look at the guest itself.

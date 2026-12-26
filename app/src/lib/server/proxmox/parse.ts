@@ -22,7 +22,7 @@ import { ProxmoxError } from './source.ts';
 type Raw = Record<string, unknown>;
 
 export function rows(value: unknown): Raw[] {
-	if (!Array.isArray(value)) throw new ProxmoxError('other', 'Unerwartete Antwort: keine Liste');
+	if (!Array.isArray(value)) throw new ProxmoxError('other', 'Unexpected answer: not a list');
 	return value.filter((row): row is Raw => typeof row === 'object' && row !== null);
 }
 
@@ -142,7 +142,7 @@ export function parsePools(node: string, value: unknown): ThinPool[] {
 		const metaSize = num(row.metadata_size);
 		const metaUsed = num(row.metadata_used);
 		if (size === null || used === null || metaSize === null || metaUsed === null) {
-			throw new ProxmoxError('other', `Thin-Pool auf ${node}: Füllstand fehlt in der Antwort`);
+			throw new ProxmoxError('other', `Thin pool on ${node}: usage is missing in the answer`);
 		}
 		return {
 			node,

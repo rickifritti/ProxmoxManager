@@ -1,8 +1,9 @@
 <script lang="ts">
 	import Loader from '@lucide/svelte/icons/loader-circle';
 	import { resolve } from '$app/paths';
+	import { t } from '#lib/i18n/index.ts';
 	import { formatMoment } from '#lib/format.ts';
-	import { axisOf, NOW_AT, outcomeOf, runsText, spread, upcoming } from '#lib/schedule-axis.ts';
+	import { NOW_AT, outcomeOf, runsText, spread, upcoming } from '#lib/schedule-axis.ts';
 	import { formatRun } from '#lib/schedules.ts';
 	import { beamOf, outcomeColor } from '#lib/timeline.ts';
 	import type { Schedule, ScheduleRun, ScheduleRunItem } from '#lib/types.ts';
@@ -13,6 +14,7 @@
 	import TimelineMark from './TimelineMark.svelte';
 
 	let { schedule, runs, now, running }: { schedule: Schedule; runs: ScheduleRun[]; now: number; running: boolean } = $props();
+	const text = t().schedules.history;
 
 	/** Room for one mark, in pixels */
 	const MARK = 18;
@@ -33,21 +35,20 @@
 		const first = (marks[0]?.place ?? 0) / NOW_AT;
 		return beamOf(stops.length === 0 ? [] : [{ color: 'var(--line)', place: 0 }, { color: 'var(--line)', place: Math.max(0, first - 0.04) }, { ...stops[0]!, place: first }, ...stops]);
 	});
-	const axis = $derived(axisOf[schedule.repeat]);
 
 	const good = ({ state }: ScheduleRunItem) => state === 'done';
 	function detail(item: ScheduleRunItem): string {
 		if (item.problem) return item.problem;
 		if (item.packages !== undefined) return osResult(item);
 		if (item.change) return `${item.change.from} → ${item.change.to}`;
-		return good(item) ? 'Fertig, gleiche Version' : 'Nicht aktualisiert';
+		return good(item) ? text.sameVersion : text.notUpdated;
 	}
-	const name = (run: ScheduleRun) => `${formatRun(run.at, schedule.zone)}: ${run.outcome === 'missed' ? 'Nicht gestartet. ' : ''}${run.text}`;
+	const name = (run: ScheduleRun) => `${formatRun(run.at, schedule.zone)}: ${run.outcome === 'missed' ? `${text.notStarted}. ` : ''}${run.text}`;
 </script>
 
-<section class="mt-5 border-t border-line pt-4" aria-label="Verlauf">
+<section class="mt-5 border-t border-line pt-4" aria-label={text.title}>
 	<div class="flex flex-wrap items-baseline justify-between gap-x-4">
-		<h3 class="font-medium">Verlauf</h3>
+		<h3 class="font-medium">{text.title}</h3>
 		<p class="text-sm text-soft">{runsText(runs)}</p>
 	</div>
 
@@ -84,16 +85,16 @@
 		{/each}
 	</div>
 	<div class="relative flex justify-between text-xs text-soft">
-		<span>{axis.from}</span>
-		<span class="absolute -translate-x-1/2 font-medium text-ink" style:left={percent(NOW_AT)}>jetzt</span>
-		<span class="max-sm:hidden">{axis.to}</span>
+		<span>{text.from[schedule.repeat]}</span>
+		<span class="absolute -translate-x-1/2 font-medium text-ink" style:left={percent(NOW_AT)}>{text.now}</span>
+		<span class="max-sm:hidden">{text.to[schedule.repeat]}</span>
 	</div>
 
 	{#if shown}
 		{const { run } = $derived(shown)}
 		<TimelineDetail color={outcomeColor[run.outcome]}>
 			<p>
-				<span class="font-medium">{run.outcome === 'missed' ? 'Nicht gestartet' : run.id === newest?.id ? 'Zuletzt' : 'Lauf'}: {run.id === newest?.id ? formatMoment(run.at) : formatRun(run.at, schedule.zone)}</span>
+				<span class="font-medium">{run.outcome === 'missed' ? text.notStarted : run.id === newest?.id ? text.last : text.run}: {run.id === newest?.id ? formatMoment(run.at) : formatRun(run.at, schedule.zone)}</span>
 				<span class="text-soft">· {run.text}</span>
 			</p>
 			{#if run.items.length > 0}
@@ -111,6 +112,6 @@
 			{/if}
 		</TimelineDetail>
 	{:else}
-		<p class="mt-3 text-sm text-soft">{running ? 'Läuft gerade. Das Ergebnis erscheint hier.' : 'Noch kein Lauf. Danach siehst du hier, ob alles geklappt hat.'}</p>
+		<p class="mt-3 text-sm text-soft">{running ? text.running : text.empty}</p>
 	{/if}
 </section>
