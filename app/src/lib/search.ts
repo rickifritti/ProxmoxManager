@@ -1,4 +1,5 @@
 import { t } from './i18n/index.ts';
+import type { LogoName } from './service-marks.ts';
 import type { PowerAction, Service } from './types.ts';
 
 export type SearchEntry = {
@@ -6,6 +7,8 @@ export type SearchEntry = {
 	label: string;
 	hint: string;
 	icon: string;
+	/** Shown instead of the icon */
+	logo?: LogoName | null;
 	words: string;
 } & (
 	| { kind: 'service'; vmid: number }
@@ -43,15 +46,15 @@ export function buildEntries(services: Service[], hosts: string[] = []): SearchE
 	];
 	return [
 		...services.map((s): SearchEntry => ({
-			kind: 'service', vmid: s.vmid, id: `s-${s.vmid}`, label: s.title, hint: s.stateLabel, icon: s.icon,
+			kind: 'service', vmid: s.vmid, id: `s-${s.vmid}`, label: s.title, hint: s.stateLabel, icon: s.icon, logo: s.logo,
 			words: `${s.name} ${s.vmid} ${s.node}`
 		})),
 		...services.flatMap((s) => [
 			...(s.link
-				? [{ kind: 'link', url: s.link, id: `l-${s.vmid}`, label: names.card.openNamed(s.title), hint: text.newTab, icon: s.icon, words: s.name } as const]
+				? [{ kind: 'link', url: s.link, id: `l-${s.vmid}`, label: names.card.openNamed(s.title), hint: text.newTab, icon: s.icon, logo: s.logo, words: s.name } as const]
 				: []),
 			...(s.update && !s.updating
-				? [{ kind: 'update', vmid: s.vmid, id: `u-${s.vmid}`, label: names.card.updateNamed(s.title), hint: s.update.state === 'available' ? text.updateReady : text.update, icon: s.icon, words: `${s.name} ${words.update}` } as const]
+				? [{ kind: 'update', vmid: s.vmid, id: `u-${s.vmid}`, label: names.card.updateNamed(s.title), hint: s.update.state === 'available' ? text.updateReady : text.update, icon: s.icon, logo: s.logo, words: `${s.name} ${words.update}` } as const]
 				: []),
 			...s.actions.map((action): SearchEntry => ({
 				kind: 'action', vmid: s.vmid, title: s.title, action, id: `a-${s.vmid}-${action}`,

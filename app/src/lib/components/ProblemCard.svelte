@@ -27,7 +27,7 @@
 		{busy ? text.checking : text.retry}
 	</button>
 	<details class="mt-3 text-sm text-soft">
-		<summary class="py-1">{text.original}</summary>
+		<summary class="fold py-1">{text.original}</summary>
 		<p class="mt-1 rounded-lg bg-sunken p-3 font-mono wrap-anywhere">{problem.detail}</p>
 	</details>
 </div>

@@ -201,7 +201,7 @@
 			{#if shown.length > 0}{@render cards(shown)}{/if}
 			{#if hidden.length > 0}
 				<details class="group {shown.length > 0 ? 'mt-3' : ''}">
-					<summary class="card flex min-h-14 list-none items-center justify-between gap-3 px-4 sm:px-5 [&::-webkit-details-marker]:hidden">
+					<summary class="card flex min-h-14 items-center justify-between gap-3 px-4 sm:px-5">
 						<span class="font-medium">{text.switchedOff} <span class="font-normal text-soft">({hidden.length})</span></span>
 						<ChevronDown size={20} class="shrink-0 text-soft transition-transform group-open:rotate-180" aria-hidden="true" />
 					</summary>

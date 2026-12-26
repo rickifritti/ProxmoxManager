@@ -1,3 +1,5 @@
+import type { LogoName } from './service-marks.ts';
+
 export type GuestType = 'lxc' | 'qemu';
 export type GuestStatus = 'running' | 'stopped' | 'unknown';
 export type PowerAction = 'start' | 'shutdown' | 'reboot' | 'stop';
@@ -229,6 +231,8 @@ export interface ServiceSettings {
 export interface Service extends Guest {
 	title: string;
 	icon: string;
+	/** Shown instead of the icon, unless another icon was chosen */
+	logo: LogoName | null;
 	link: string | null;
 	favorite: boolean;
 	mayBeOff: boolean;

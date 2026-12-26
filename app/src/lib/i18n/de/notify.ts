@@ -4,7 +4,7 @@ const plural = pluralOf('de');
 
 export default {
 	title: 'Benachrichtigungen',
-	about: 'Dein iPhone meldet sich, wenn dich etwas braucht, auch unterwegs. Das läuft über die kostenlose App ntfy, ohne Konto.',
+	about: 'Dein Handy meldet sich, wenn dich etwas braucht, auch unterwegs. Das läuft über die kostenlose App ntfy, ohne Konto.',
 	demo: 'In der Demo wird nichts verschickt. Unter „Zuletzt verschickt“ siehst du, was ankäme.',
 	good: {
 		title: 'Gut zu wissen',
@@ -12,14 +12,16 @@ export default {
 		names: 'Du kannst die Namen auch weglassen.',
 		router: 'An deinem Router musst du nichts öffnen.'
 	},
+	/** A phone with example messages. The label is read aloud instead of it. */
+	preview: { label: 'So sehen die Nachrichten auf dem Handy aus', now: 'jetzt', minutes: (count: number) => `vor ${count} Min.` },
 	on: 'Einschalten',
 	off: 'Ausschalten',
 	setup: {
-		first: 'iPhone einrichten',
+		first: 'Handy einrichten',
 		another: 'Auf einem weiteren Gerät einrichten',
 		load: 'App „ntfy“ laden',
-		/** A sentence with a link in the middle */
-		loadFrom: { before: 'Im ', link: 'App Store', after: ' kostenlos. Erlaube ihr Mitteilungen.' },
+		/** The links to the stores follow below */
+		loadFrom: 'Kostenlos für iPhone und Android. Erlaube ihr Mitteilungen.',
 		subscribe: 'Dieses Thema abonnieren',
 		paste: 'In ntfy auf das Plus tippen und das Thema einfügen.',
 		server: (address: string) => `Als Server trägst du ${address} ein.`,

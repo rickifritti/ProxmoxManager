@@ -54,7 +54,7 @@
 	</ul>
 	{#if needsUser}
 		<details class="card group mt-2">
-			<summary class="flex min-h-14 list-none items-center justify-between gap-3 px-4 sm:px-5 [&::-webkit-details-marker]:hidden">
+			<summary class="flex min-h-14 items-center justify-between gap-3 px-4 sm:px-5">
 				<span class="font-medium">{text.howTo}</span>
 				<ChevronDown size={20} class="shrink-0 text-soft transition-transform group-open:rotate-180" aria-hidden="true" />
 			</summary>

@@ -17,7 +17,8 @@
 	<svg viewBox="0 0 100 100" class="absolute inset-0 size-full -rotate-90 overflow-visible">
 		{#each tones as tone, index (index)}
 			<circle
-				class="glow"
+				class="glow part-in"
+				style:--i={index}
 				cx="50"
 				cy="50"
 				r={RADIUS}

@@ -110,7 +110,7 @@
 						{@render reinstall(host, wrong)}
 					{:else if host.configured}
 						<details class="mt-3">
-							<summary class="py-2.5 text-soft">{text.reinstall}</summary>
+							<summary class="fold py-2.5 text-soft">{text.reinstall}</summary>
 							{@render reinstall(host, wrong)}
 						</details>
 					{/if}
@@ -140,7 +140,7 @@
 				<CommandBox command={step.command} label={text.step(host.name, index + 1)} />
 				{#if step.other}
 					<details class="mt-2">
-						<summary class="py-2.5 text-sm text-soft">{text.otherWay}</summary>
+						<summary class="fold py-2.5 text-sm text-soft">{text.otherWay}</summary>
 						<p class="text-sm text-soft">{step.other.hint}</p>
 						<CommandBox command={step.other.command} label={text.stepWithToken(host.name, index + 1)} />
 					</details>

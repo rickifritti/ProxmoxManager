@@ -10,7 +10,6 @@ export default {
 	highest: (value: string) => `Höchster Wert ${value}`,
 	/** Read aloud for a whole chart */
 	about: (title: string, highest: string) => `${title}: Verlauf, höchster Wert ${highest}`,
-	scale: (max: string) => `Skala bis ${max}`,
 	table: 'Als Tabelle',
 	time: 'Zeit'
 };

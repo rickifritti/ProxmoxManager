@@ -12,13 +12,14 @@
 	import { formatPercent, share } from '#lib/format.ts';
 	import type { Service } from '#lib/types.ts';
 	import PowerIcon from './PowerIcon.svelte';
-	import ServiceIcon from './ServiceIcon.svelte';
+	import ServiceMark from './ServiceMark.svelte';
 	import ServiceState from './ServiceState.svelte';
 
 	let { service, tech, csrf }: { service: Service; tech: boolean; csrf: string } = $props();
 	const control = getControl();
 	const { card, power } = t().services;
 	const actions = $derived(control.pending[service.vmid] ? [] : service.actions);
+	const down = $derived(service.tone === 'bad');
 
 	let open = $state(false);
 	let menu = $state<HTMLElement>();
@@ -46,7 +47,7 @@
 
 <article class="card relative p-4 transition-colors hover:border-soft/50 {open ? 'z-10' : ''}">
 	<div class="flex items-center gap-3">
-		<div class="rounded-2xl p-3 {service.tone === 'bad' ? 'bg-bad-bg text-bad' : 'bg-sunken'}"><ServiceIcon name={service.icon} size={22} /></div>
+		<div class="mark-tile size-12 {down ? 'down' : ''}"><ServiceMark icon={service.icon} logo={service.logo} size={24} {down} /></div>
 		<div class="min-w-0 flex-1">
 			<h3 class="truncate font-semibold">
 				<!-- The link covers the whole card. The buttons lie above it. -->

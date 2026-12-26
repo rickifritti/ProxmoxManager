@@ -107,7 +107,7 @@
 	}
 </script>
 
-<section class="card mt-4 scroll-mt-20 p-5 sm:p-6" id="update">
+<section class="card scroll-mt-20 p-5 sm:p-6" id="update">
 	<h2 class="section-title">{t().services.jobs.update.name}</h2>
 
 	{#if service.update && !running}
@@ -190,7 +190,7 @@
 
 			{#if latest.problem}
 				<details class="mt-3 text-sm text-soft">
-					<summary class="py-1">{t().general.original}</summary>
+					<summary class="fold py-1">{t().general.original}</summary>
 					<p class="mt-1 rounded-lg bg-sunken p-3 font-mono wrap-anywhere">{latest.problem.detail}</p>
 				</details>
 			{/if}
@@ -231,7 +231,7 @@
 			{/each}
 			{#if choice !== update.choice}
 				<label class="mt-2 flex min-h-11 items-center gap-3">
-					<input class="size-6 shrink-0 accent-accent" type="checkbox" name="remember" />
+					<input class="check" type="checkbox" name="remember" />
 					<span>{panel.remember}</span>
 				</label>
 			{/if}
@@ -254,7 +254,7 @@
 
 	{#if older.length > 0}
 		<details class="group mt-5 border-t border-line pt-3">
-			<summary class="flex min-h-11 list-none items-center justify-between font-medium [&::-webkit-details-marker]:hidden">
+			<summary class="flex min-h-11 items-center justify-between font-medium">
 				{panel.earlier}
 				<ChevronDown size={20} class="text-soft transition-transform group-open:rotate-180" aria-hidden="true" />
 			</summary>
@@ -280,7 +280,7 @@
 {#snippet log(job: Job)}
 	{let open = $state(false)}
 	<details class="mt-2 text-sm" bind:open>
-		<summary class="py-1 text-soft">{panel.log}</summary>
+		<summary class="fold py-1 text-soft">{panel.log}</summary>
 		{#if open}<div class="mt-1"><JobLog vmid={service.vmid} job={job.id} /></div>{/if}
 	</details>
 {/snippet}

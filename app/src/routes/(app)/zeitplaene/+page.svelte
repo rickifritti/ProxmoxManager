@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Play from '@lucide/svelte/icons/play';
+	import Plus from '@lucide/svelte/icons/plus';
 	import Warn from '@lucide/svelte/icons/triangle-alert';
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
@@ -41,7 +42,10 @@
 <svelte:head><title>{text.title} · ProxmoxManager</title></svelte:head>
 
 <div>
-	<h1 class="text-3xl font-semibold tracking-tight">{text.title}</h1>
+	<div class="flex items-center justify-between gap-4">
+		<h1 class="text-3xl font-semibold tracking-tight">{text.title}</h1>
+		{#if editing !== 'new'}<button class="btn btn-main -my-1 shrink-0" onclick={() => (editing = 'new')}><Plus size={18} aria-hidden="true" />{text.create}</button>{/if}
+	</div>
 	<p class="mt-1 text-soft">{text.text}</p>
 
 	{#if data.problem}<div class="card mt-6 p-5"><ProblemCard problem={data.problem} /></div>{/if}
@@ -51,6 +55,16 @@
 			<p class="flex gap-2"><Warn size={20} class="mt-0.5 shrink-0 text-warn" aria-hidden="true" />{text.missed}</p>
 			<button class="btn">{text.understood}</button>
 		</form>
+	{/if}
+
+	{#if editing === 'new'}
+		<section class="card mt-6 p-5 sm:p-6" aria-labelledby="new">
+			<div class="mb-4 flex items-center justify-between gap-3">
+				<h2 id="new" class="section-title">{text.create}</h2>
+				<button class="btn" onclick={() => (editing = null)}>{t().general.cancel}</button>
+			</div>
+			<ScheduleForm services={data.updatable} withoutCheck={data.withoutCheck} csrf={data.csrf} onsaved={() => (editing = null)} />
+		</section>
 	{/if}
 
 	<ul class="mt-6 grid gap-4" aria-label={text.title}>
@@ -103,15 +117,6 @@
 				<li class="flex items-center gap-2"><TimelineMark {outcome} />{text.outcomes[outcome]}</li>
 			{/each}
 		</ul>
-	{/if}
-
-	{#if editing === 'new'}
-		<section class="card mt-4 p-5 sm:p-6" aria-labelledby="new">
-			<h2 id="new" class="section-title mb-4">{text.create}</h2>
-			<ScheduleForm services={data.updatable} withoutCheck={data.withoutCheck} csrf={data.csrf} onsaved={() => (editing = null)} />
-		</section>
-	{:else}
-		<button class="btn btn-main mt-4" onclick={() => (editing = 'new')}>{text.create}</button>
 	{/if}
 
 	<section class="mt-8 text-sm text-soft">

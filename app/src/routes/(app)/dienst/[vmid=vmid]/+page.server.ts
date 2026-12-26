@@ -12,6 +12,7 @@ import {
 	startUpdate
 } from '#lib/server/services/index.ts';
 import { parseBackup, parseServiceSettings } from '#lib/server/services/input.ts';
+import { guessApp } from '#lib/server/services/known-apps.ts';
 import { Refused } from '#lib/server/services/power.ts';
 import { readRange } from '#lib/ranges.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -40,6 +41,8 @@ export const load: PageServerLoad = async ({ params, url }) => {
 	return {
 		found: true as const,
 		service,
+		/** What is shown as long as no other icon is chosen */
+		guess: service.isOwn ? { icon: 'box', logo: 'proxmoxmanager' as const } : guessApp(service.name, service.type),
 		range,
 		items: home.value.items.filter(
 			// Backups have their own section on this page.

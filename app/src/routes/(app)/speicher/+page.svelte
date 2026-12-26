@@ -10,7 +10,7 @@
 	import { forecastText } from '#lib/backups.ts';
 	import { formatBytes, formatPercent, share } from '#lib/format.ts';
 	import { fullestPool, POOL_BAD, poolShare } from '#lib/storage.ts';
-	import type { ThinPool } from '#lib/types.ts';
+	import type { Forecast, ThinPool } from '#lib/types.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -32,6 +32,8 @@
 		if (!fullest) return { icon: Help, css: 'text-soft', color: 'var(--ink-soft)', ring: 'var(--ink-soft)', named: false, title: text.headline.none };
 		return { icon: Check, css: 'text-good', color: 'var(--good)', ring: 'var(--good)', named: false, title: text.headline.good };
 	});
+	/** Only what fills up soon should stand out. */
+	const calm = (forecast: Forecast | undefined) => (forecast && 'days' in forecast ? '' : 'text-soft');
 	const errorFor = (node: string) => home?.overview.poolErrors.find((e) => e.node === node);
 </script>
 
@@ -65,7 +67,7 @@
 				{:else if problem}
 					<p class="mt-3">{text.unreadable}</p>
 					<details class="mt-1 text-sm text-soft">
-						<summary class="py-1">{t().general.original}</summary>
+						<summary class="fold py-1">{t().general.original}</summary>
 						<p class="mt-1 rounded-lg bg-sunken p-3 font-mono wrap-anywhere">{problem.detail}</p>
 					</details>
 				{:else}
@@ -79,7 +81,7 @@
 								warnAt={limit}
 								badAt={POOL_BAD}
 							/>
-							<p class="-mt-2 text-sm">{forecastText(forecastOf(pool))}</p>
+							<p class="-mt-2 text-sm {calm(forecastOf(pool))}">{forecastText(forecastOf(pool))}</p>
 							<Meter
 								label={text.meta}
 								value={share(pool.metaUsed, pool.metaSize)}
@@ -109,7 +111,8 @@
 							value={share(storage.used, storage.size)}
 							detail="{text.usedOf(formatBytes(storage.used), formatBytes(storage.size))}{data.tech ? ` · ${storage.type} · ${storage.content.join(', ')}` : ''}"
 						/>
-						<p class="mt-1 text-sm">{forecastText(data.forecasts?.storages[`${storage.node ?? '*'}/${storage.name}`])}</p>
+						{const forecast = $derived(data.forecasts?.storages[`${storage.node ?? '*'}/${storage.name}`])}
+						<p class="mt-1 text-sm {calm(forecast)}">{forecastText(forecast)}</p>
 					{:else}
 						<p class="text-soft">{storage.name} · {storage.node ?? text.allHosts}</p>
 						<p>{text.unavailable}</p>

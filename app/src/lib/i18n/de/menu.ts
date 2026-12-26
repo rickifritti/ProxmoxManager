@@ -27,7 +27,9 @@ export default {
 		button: 'Suchen',
 		title: 'Suche',
 		label: 'Dienst oder Aktion suchen',
-		placeholder: 'Dienst oder Aktion, z. B. „jelly neu“',
+		placeholder: 'z. B. „jelly neu“',
+		/** The key that opens it. On a Mac it is ⌘K. */
+		key: 'Strg K',
 		results: 'Treffer',
 		nothing: 'Nichts gefunden.',
 		page: 'Seite',

@@ -202,7 +202,9 @@ test('Netzwerk zeigt alle Netze, doppelte IPs und findet Adressen', async ({ pag
 	await page.goto('/dienst/104');
 	await page.getByRole('link', { name: 'Alle Netze ansehen' }).click();
 	await expect(page.getByRole('heading', { level: 1, name: 'Netzwerk' })).toBeVisible();
-	await expect(page.getByText('16 Dienste in 2 Netzen auf 3 Hosts')).toBeVisible();
+	const state = page.getByRole('region', { name: 'Stand' });
+	await expect(state.getByRole('heading', { name: 'Eine IP ist doppelt vergeben' })).toBeVisible();
+	await expect(state).toContainText('16 Dienste in 2 Netzen auf 3 Hosts. Von 12 ist die IP bekannt.');
 	await expect(page.getByRole('list', { name: 'Hinweise' })).toContainText('192.168.1.103 ist doppelt vergeben');
 	const untagged = page.getByRole('region', { name: 'Ohne VLAN' });
 	await expect(untagged).toContainText('192.168.1.0/24 · Gateway 192.168.1.1 · 14 Dienste');
@@ -223,5 +225,6 @@ test('Netzwerk zeigt alle Netze, doppelte IPs und findet Adressen', async ({ pag
 	await chooseScenario(page, 'healthy');
 	await page.goto('/netzwerk');
 	await expect(page.getByRole('region', { name: 'Hosts' })).toBeVisible();
-	await expect(page.getByText('doppelt')).toHaveCount(0);
+	await expect(page.getByRole('heading', { name: 'Keine IP ist doppelt vergeben' })).toBeVisible();
+	await expect(page.getByText('doppelt', { exact: true })).toHaveCount(0);
 });

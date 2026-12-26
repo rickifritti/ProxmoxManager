@@ -27,7 +27,7 @@ export default {
 	usedShare: (name: string, share: string) => `${name}: ${share} belegt`,
 	forecast: {
 		unknown: 'Für eine Prognose fehlen noch Daten.',
-		steady: 'Wird in den nächsten 12 Monaten voraussichtlich nicht voll.',
+		steady: 'Reicht noch länger als ein Jahr.',
 		tomorrow: 'Ist voraussichtlich morgen voll, wenn es so weitergeht.',
 		days: (count: number) => `In etwa ${count} Tagen voll, wenn es so weitergeht.`,
 		weeks: (count: number) => `In etwa ${count} Wochen voll, wenn es so weitergeht.`,

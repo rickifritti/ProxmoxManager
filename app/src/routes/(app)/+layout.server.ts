@@ -6,12 +6,14 @@ import { getDemoScenario, isBulkActive, listOperations, loadHome, loadSelfUpdate
 import { toTheme } from '#lib/theme.ts';
 import type { LayoutServerLoad } from './$types';
 
-export const load: LayoutServerLoad = async ({ locals, cookies }) => {
+export const load: LayoutServerLoad = async ({ locals, cookies, request }) => {
 	if (!locals.session) redirect(303, '/login');
 	const home = await loadHome();
 	return {
 		userName: locals.session.userName,
 		csrf: locals.session.csrfToken,
+		/** The keys have other names there */
+		apple: /Mac|iPhone|iPad/.test(request.headers.get('user-agent') ?? ''),
 		/** null: follows the browser */
 		language: toLanguage(cookies.get('language')),
 		theme: toTheme(cookies.get('theme')),

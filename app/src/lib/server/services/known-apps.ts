@@ -1,6 +1,7 @@
 import type { IconName } from '../../icon-names.ts';
+import { isLogoName, type LogoName } from '../../service-marks.ts';
 
-/** Friendly names and icons for common apps, matched against the start of the guest name. */
+/** Friendly names and icons for common apps, matched against the start of the guest name. Some also have a logo of that name. */
 const known: [prefix: string, title: string, icon: IconName][] = [
 	['adguard', 'AdGuard Home', 'shield'],
 	['pihole', 'Pi-hole', 'shield'],
@@ -40,10 +41,10 @@ const known: [prefix: string, title: string, icon: IconName][] = [
 	['test', 'Test', 'flask']
 ];
 
-export function guessApp(name: string, type: 'lxc' | 'qemu'): { title: string; icon: IconName } {
+export function guessApp(name: string, type: 'lxc' | 'qemu'): { title: string; icon: IconName; logo: LogoName | null } {
 	const plain = name.toLowerCase().replace(/[^a-z0-9]/g, '');
 	const hit = known.find(([prefix]) => plain.startsWith(prefix));
 	// The title is only replaced on an exact match: "immich-test" must stay recognisable.
 	const exact = hit && plain === hit[0];
-	return { title: exact ? hit[1] : name, icon: hit?.[2] ?? (type === 'lxc' ? 'box' : 'monitor') };
+	return { title: exact ? hit[1] : name, icon: hit?.[2] ?? (type === 'lxc' ? 'box' : 'monitor'), logo: hit && isLogoName(hit[0]) ? hit[0] : null };
 }

@@ -99,7 +99,7 @@ test.describe('Browser auf Englisch', () => {
 		await signIn(page, 'problems');
 		await page.context().addCookies([{ name: 'tech', value: '1', url: page.url() }]);
 		await page.goto('/netzwerk');
-		await expect(page.getByText(/^\d+ services in \d networks? on \d hosts$/)).toBeVisible();
+		await expect(page.getByText(/^\d+ services in \d networks? on \d hosts\. The IPs of \d+ are known\.$/)).toBeVisible();
 		await expectEnglish(page);
 		await page.getByRole('searchbox', { name: 'Search for a name, IP or MAC' }).fill('nowhere');
 		await expect(page.locator('main').getByRole('status')).toHaveText('Nothing found. The app does not know devices outside of Proxmox.');

@@ -5,7 +5,7 @@ const plural = pluralOf('en');
 
 export default {
 	title: 'Notifications',
-	about: 'Your iPhone tells you when something needs you, even when you are away. This uses the free app ntfy, without an account.',
+	about: 'Your phone tells you when something needs you, even when you are away. This uses the free app ntfy, without an account.',
 	demo: 'The demo sends nothing. “Recently sent” shows you what would arrive.',
 	good: {
 		title: 'Good to know',
@@ -13,13 +13,14 @@ export default {
 		names: 'You can also leave out the names.',
 		router: 'You do not have to open anything on your router.'
 	},
+	preview: { label: 'What the messages look like on the phone', now: 'now', minutes: (count) => `${count} min ago` },
 	on: 'Turn on',
 	off: 'Turn off',
 	setup: {
-		first: 'Set up your iPhone',
+		first: 'Set up your phone',
 		another: 'Set up another device',
 		load: 'Get the app “ntfy”',
-		loadFrom: { before: 'Free in the ', link: 'App Store', after: '. Allow it to send notifications.' },
+		loadFrom: 'Free for iPhone and Android. Allow it to send notifications.',
 		subscribe: 'Subscribe to this topic',
 		paste: 'Tap the plus in ntfy and paste the topic.',
 		server: (address) => `Enter ${address} as the server.`,

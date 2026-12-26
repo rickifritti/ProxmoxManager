@@ -13,7 +13,7 @@
 	import BulkRunCard from '#lib/components/BulkRunCard.svelte';
 	import SecurityDetails from '#lib/components/SecurityDetails.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
-	import ServiceIcon from '#lib/components/ServiceIcon.svelte';
+	import ServiceMark from '#lib/components/ServiceMark.svelte';
 	import ServiceRing from '#lib/components/ServiceRing.svelte';
 	import { formatMoment } from '#lib/format.ts';
 	import type { FormSubmit } from '#lib/forms.ts';
@@ -161,7 +161,7 @@
 					<ul class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
 						{#each current as service (service.vmid)}
 							<li class="card relative flex items-center gap-3 px-4 py-3 transition-colors hover:border-soft/50">
-								<span class="text-soft"><ServiceIcon name={service.icon} size={22} /></span>
+								<ServiceMark icon={service.icon} logo={service.logo} size={22} />
 								<span class="min-w-0 flex-1">
 									<a class="block font-medium wrap-anywhere after:absolute after:inset-0 after:rounded-[1.25rem]" href={resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(service.vmid) })}>{service.title}</a>
 									<span class="block text-sm text-soft wrap-anywhere">{service.updating ? service.stateLabel : versionText(service)}</span>
@@ -187,7 +187,7 @@
 					{#if form && 'message' in form}<p class="mt-2 text-bad" role="alert">{form.message}</p>{/if}
 					<div class="relative mt-1 -mb-2">
 						<details class="group">
-							<summary class="flex min-h-11 w-fit list-none items-center gap-1 text-sm text-soft [&::-webkit-details-marker]:hidden">
+							<summary class="flex min-h-11 w-fit items-center gap-1 text-sm text-soft">
 								{text.options}<ChevronDown size={16} class="transition-transform group-open:rotate-180" aria-hidden="true" />
 							</summary>
 							<div class="grid gap-3 pb-1">
@@ -204,8 +204,8 @@
 								<fieldset>
 									<legend class="text-sm text-soft">{text.onError.title}</legend>
 									<div class="flex flex-wrap gap-x-6">
-										<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-accent" type="radio" name="onError" value="continue" defaultChecked />{text.onError.continue}</label>
-										<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-accent" type="radio" name="onError" value="stop" />{text.onError.stop}</label>
+										<label class="flex min-h-11 items-center gap-2"><input class="check" type="radio" name="onError" value="continue" defaultChecked />{text.onError.continue}</label>
+										<label class="flex min-h-11 items-center gap-2"><input class="check" type="radio" name="onError" value="stop" />{text.onError.stop}</label>
 									</div>
 								</fieldset>
 							</div>
@@ -228,7 +228,7 @@
 			<ul class="divide-y divide-line border-t border-line">
 				{#each data.excluded as service (service.vmid)}
 					<li class="flex items-center gap-3 px-4 py-2.5 sm:px-5">
-						<span class="text-soft"><ServiceIcon name={service.icon} size={22} /></span>
+						<ServiceMark icon={service.icon} logo={service.logo} size={22} />
 						<span class="min-w-0 flex-1">
 							<a class="font-medium wrap-anywhere" href={resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(service.vmid) })}>{service.title}</a>
 							<span class="text-sm text-soft">{service.vmid}</span>
@@ -243,7 +243,7 @@
 </div>
 
 {#snippet foldTitle(title: string, number: number)}
-	<summary class="flex min-h-14 list-none items-center justify-between gap-3 px-4 sm:px-5 [&::-webkit-details-marker]:hidden">
+	<summary class="flex min-h-14 items-center justify-between gap-3 px-4 sm:px-5">
 		<span class="font-medium">{title} <span class="font-normal text-soft">({number})</span></span>
 		<ChevronDown size={20} class="shrink-0 text-soft transition-transform group-open:rotate-180" aria-hidden="true" />
 	</summary>
@@ -259,8 +259,8 @@
 			<li class="px-4 py-2 sm:px-5">
 				<div class="flex flex-wrap items-center gap-x-3 sm:flex-nowrap">
 					<label class="flex min-h-14 min-w-0 flex-1 basis-60 items-center gap-3 {free ? 'cursor-pointer' : ''}">
-						<input class="size-6 shrink-0 accent-accent" type="checkbox" name="vmid" value={service.vmid} checked={on} disabled={!free} onchange={(event) => toggle(service.vmid, event.currentTarget.checked)} />
-						<span class="text-soft"><ServiceIcon name={service.icon} size={22} /></span>
+						<input class="check" type="checkbox" name="vmid" value={service.vmid} checked={on} disabled={!free} onchange={(event) => toggle(service.vmid, event.currentTarget.checked)} />
+						<ServiceMark icon={service.icon} logo={service.logo} size={22} />
 						<span class="min-w-0 flex-1">
 							<span class="block font-medium wrap-anywhere">{service.title} <span class="text-sm font-normal text-soft">{service.vmid}</span></span>
 							<span class="block text-sm text-soft wrap-anywhere">{service.updating ? service.stateLabel : (info?.blocked ?? versionText(service))}</span>

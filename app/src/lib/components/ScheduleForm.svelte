@@ -91,14 +91,14 @@
 	</div>
 	<fieldset>
 		<legend class="text-soft">{text.which}</legend>
-		<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-accent" type="radio" name="scope" value="all" bind:group={scope} />{text.all[kind]}</label>
-		<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-accent" type="radio" name="scope" value="some" bind:group={scope} />{text.some}</label>
+		<label class="flex min-h-11 items-center gap-2"><input class="check" type="radio" name="scope" value="all" bind:group={scope} />{text.all[kind]}</label>
+		<label class="flex min-h-11 items-center gap-2"><input class="check" type="radio" name="scope" value="some" bind:group={scope} />{text.some}</label>
 		{#if scope === 'some'}
 			<ul class="mt-1 divide-y divide-line rounded-xl border border-line">
 				{#each possible as service (service.vmid)}
 					<li>
 						<label class="flex min-h-12 items-center gap-3 px-3 py-1.5">
-							<input class="size-5 shrink-0 accent-accent" type="checkbox" name="vmid" value={service.vmid} defaultChecked={start?.vmids?.includes(service.vmid) ?? false} />
+							<input class="check" type="checkbox" name="vmid" value={service.vmid} defaultChecked={start?.vmids?.includes(service.vmid) ?? false} />
 							<span class="min-w-0">
 								<span class="block wrap-anywhere">{service.title} <span class="text-sm text-soft">{service.vmid}</span></span>
 								{#if (kind === 'os' ? service.os : service.update)?.state === 'unknown'}<span class="block text-sm text-soft">{text.leftOut}</span>{/if}
@@ -121,9 +121,9 @@
 		<p id="{uid}-backup" class="mt-2 text-sm text-soft">{backup === 'snapshot' ? text.snapshotHint : updates.backups[backup].hint}</p>
 	</fieldset>
 	<div>
-		<label class="flex min-h-11 items-center gap-3 {noUndo ? 'text-soft' : ''}">
-			<input class="size-6 shrink-0 accent-accent" type="checkbox" name="autoRollback" checked={autoRollback && !noUndo} disabled={noUndo !== null} onchange={(event) => (autoRollback = event.currentTarget.checked)} aria-describedby="{uid}-undo" />
+		<label class="flex min-h-11 items-center justify-between gap-4 {noUndo ? 'text-soft' : ''}">
 			<span class="font-medium">{text.undo}</span>
+			<input class="switch" type="checkbox" name="autoRollback" checked={autoRollback && !noUndo} disabled={noUndo !== null} onchange={(event) => (autoRollback = event.currentTarget.checked)} aria-describedby="{uid}-undo" />
 		</label>
 		<div id="{uid}-undo" class="mt-1 grid gap-1 text-sm text-soft">
 			<p>{noUndo ?? text.undoHint}</p>
@@ -136,8 +136,8 @@
 	<fieldset>
 		<legend class="text-soft">{updates.onError.title}</legend>
 		<div class="flex flex-wrap gap-x-6">
-			<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-accent" type="radio" name="onError" value="continue" defaultChecked={start?.onError !== 'stop'} />{updates.onError.continue}</label>
-			<label class="flex min-h-11 items-center gap-2"><input class="size-5 accent-accent" type="radio" name="onError" value="stop" defaultChecked={start?.onError === 'stop'} />{updates.onError.stop}</label>
+			<label class="flex min-h-11 items-center gap-2"><input class="check" type="radio" name="onError" value="continue" defaultChecked={start?.onError !== 'stop'} />{updates.onError.continue}</label>
+			<label class="flex min-h-11 items-center gap-2"><input class="check" type="radio" name="onError" value="stop" defaultChecked={start?.onError === 'stop'} />{updates.onError.stop}</label>
 		</div>
 	</fieldset>
 	<div class="flex flex-wrap items-center gap-3">

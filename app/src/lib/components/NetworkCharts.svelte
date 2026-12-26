@@ -16,5 +16,5 @@
 	});
 </script>
 
-<HistoryChart title={text.received} points={history.map((p) => ({ time: p.time, value: p.netIn }))} max={scale} format={formatRate} {range} />
-<HistoryChart title={text.sent} points={history.map((p) => ({ time: p.time, value: p.netOut }))} max={scale} format={formatRate} {range} />
+<HistoryChart title={text.received} points={history.map((p) => ({ time: p.time, value: p.netIn }))} max={scale} format={formatRate} {range} color="var(--net)" />
+<HistoryChart title={text.sent} points={history.map((p) => ({ time: p.time, value: p.netOut }))} max={scale} format={formatRate} {range} color="var(--net)" />

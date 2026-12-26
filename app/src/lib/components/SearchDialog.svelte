@@ -8,7 +8,7 @@
 	import { buildEntries, search, type SearchEntry } from '#lib/search.ts';
 	import type { Service } from '#lib/types.ts';
 	import PowerIcon from './PowerIcon.svelte';
-	import ServiceIcon from './ServiceIcon.svelte';
+	import ServiceMark from './ServiceMark.svelte';
 
 	let { services, hosts }: { services: Service[]; hosts: string[] } = $props();
 	const control = getControl();
@@ -122,9 +122,7 @@
 				onpointermove={() => (activeId = entry.id)}
 				onclick={() => choose(entry)}
 			>
-				<span class="text-soft">
-					{#if entry.kind === 'action'}<PowerIcon action={entry.action} size={20} />{:else}<ServiceIcon name={entry.icon} size={20} />{/if}
-				</span>
+				{#if entry.kind === 'action'}<span class="text-soft"><PowerIcon action={entry.action} size={20} /></span>{:else}<ServiceMark icon={entry.icon} logo={entry.logo} size={20} />{/if}
 				<span class="min-w-0 flex-1 truncate font-medium">{entry.label}</span>
 				<span class="shrink-0 text-sm text-soft">{entry.hint}</span>
 				{#if entry.id === activeId}<Enter size={16} class="hidden text-soft sm:block" aria-hidden="true" />{/if}

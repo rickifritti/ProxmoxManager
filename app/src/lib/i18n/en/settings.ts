@@ -7,7 +7,7 @@ export default {
 	languageAuto: 'Automatic',
 	languageHint: 'Automatic uses the language of the browser',
 	colors: 'Colors',
-	themes: { auto: 'Automatic', light: 'Light', dark: 'Dark, orange', green: 'Dark, green' },
+	themes: { auto: 'Automatic', light: 'Light', dark: 'Dark, orange', green: 'Dark, green', blue: 'Dark, blue', violet: 'Dark, violet' },
 	tech: { label: 'Technical view', hint: 'Shows more values, for example CPU and RAM on the cards' },
 	expert: { label: 'Expert view', hint: 'Shows which vulnerabilities OS updates fix. For this, package names and versions are sent to OSV.dev.' },
 	setup: 'Setup',

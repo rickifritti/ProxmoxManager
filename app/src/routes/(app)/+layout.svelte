@@ -7,7 +7,7 @@
 	import Search from '@lucide/svelte/icons/search';
 	import Settings from '@lucide/svelte/icons/settings';
 	import Shield from '@lucide/svelte/icons/shield-check';
-	import { refreshAll } from '$app/navigation';
+	import { onNavigate, refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { t } from '#lib/i18n/index.ts';
@@ -35,6 +35,17 @@
 		href === '/'
 			? page.url.pathname === '/' || /^\/(dienst|host)\//.test(page.url.pathname)
 			: page.url.pathname.startsWith(href);
+
+	// A short fade from page to page. The menu stays where it is, see app.css.
+	onNavigate(({ complete, from, to }) => {
+		if (!document.startViewTransition || from?.url.pathname === to?.url.pathname || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		return new Promise((ready) => {
+			document.startViewTransition(async () => {
+				ready();
+				await complete;
+			});
+		});
+	});
 
 	// Keeps the page current while someone is looking at it, and faster while something happens.
 	const checking = $derived([
@@ -93,14 +104,14 @@
 	</form>
 {/if}
 
-<header class="sticky top-0 z-20 bg-page/85 backdrop-blur-lg {data.demo ? '' : 'pt-[env(safe-area-inset-top)]'}">
+<header class="sticky top-0 z-20 [view-transition-name:header] bg-page/85 backdrop-blur-lg {data.demo ? '' : 'pt-[env(safe-area-inset-top)]'}">
 	<div class="mx-auto flex max-w-6xl items-center gap-2 px-4 py-2 sm:px-6 sm:py-3">
 		<a href={resolve('/(app)')} class="mr-auto text-lg font-semibold tracking-tight lg:mr-6">Proxmox<span class="text-accent">Manager</span></a>
 		{@render nav('mr-auto hidden lg:flex xl:gap-1', 'flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-[0.9375rem] xl:px-3 font-medium', 18)}
 		<button class="btn min-h-10 px-3 font-normal text-soft" onclick={() => (control.searching = true)} aria-label={menu.search.button}>
 			<Search size={18} aria-hidden="true" />
 			<span class="hidden sm:inline lg:hidden xl:inline">{menu.search.button}</span>
-			<kbd class="hidden font-sans text-xs sm:inline" aria-hidden="true">⌘K</kbd>
+			<kbd class="hidden font-sans text-xs sm:inline" aria-hidden="true">{data.apple ? '⌘K' : menu.search.key}</kbd>
 		</button>
 		<a class="icon-btn {isCurrent(resolve('/(app)/einstellungen')) ? 'text-accent' : ''}" href={resolve('/(app)/einstellungen')} aria-label={menu.settings} title={menu.settings} aria-current={isCurrent(resolve('/(app)/einstellungen')) ? 'page' : undefined}>
 			<Settings size={20} aria-hidden="true" />
@@ -113,7 +124,7 @@
 </main>
 
 {@render nav(
-	'fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden',
+	'[view-transition-name:tabs] fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden',
 	'flex min-h-14 flex-auto px-0.5 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium min-[375px]:text-xs',
 	22
 )}

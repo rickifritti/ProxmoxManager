@@ -7,6 +7,13 @@ export default {
 	title: 'Network',
 	summary: (services, networks, hosts) =>
 		`${services} in ${plural(networks, { one: '1 network', other: `${networks} networks` })}${hosts > 0 ? ` on ${plural(hosts, { one: '1 host', other: `${hosts} hosts` })}` : ''}`,
+	headline: {
+		good: 'No IP is used twice',
+		double: (count) => plural(count, { one: 'One IP is used more than once', other: `${count} IPs are used more than once` }),
+		none: 'No known IPs'
+	},
+	ring: (known, all) => `The IP of ${known} out of ${all} services is known`,
+	known: (count) => plural(count, { one: 'The IP of one is known.', other: `The IPs of ${count} are known.` }),
 	search: 'Search for a name, IP or MAC',
 	notices: 'Notices',
 	double: {

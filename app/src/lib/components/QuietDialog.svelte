@@ -2,7 +2,7 @@
 	import { t } from '#lib/i18n/index.ts';
 	import { getControl } from '#lib/control.svelte.ts';
 	import type { BackupInfo, Service } from '#lib/types.ts';
-	import ServiceIcon from './ServiceIcon.svelte';
+	import ServiceMark from './ServiceMark.svelte';
 
 	let { services, backups }: { services: Service[]; backups: Record<number, BackupInfo> } = $props();
 	const control = getControl();
@@ -39,8 +39,8 @@
 		{#each affected as service (service.vmid)}
 			<li>
 				<label class="flex min-h-12 items-center gap-3 rounded-xl px-2 py-1.5 hover:bg-sunken">
-					<input class="size-6 shrink-0 accent-accent" type="checkbox" value={service.vmid} bind:group={picked} />
-					<span class="shrink-0 text-soft"><ServiceIcon name={service.icon} size={20} /></span>
+					<input class="check" type="checkbox" value={service.vmid} bind:group={picked} />
+					<ServiceMark icon={service.icon} logo={service.logo} size={20} />
 					<span class="min-w-0 flex-1 font-medium wrap-anywhere">{service.title}</span>
 					<span class="shrink-0 text-sm text-soft">{backups[service.vmid]?.label}</span>
 				</label>

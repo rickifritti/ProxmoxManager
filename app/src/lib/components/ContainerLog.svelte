@@ -39,7 +39,7 @@
 	});
 </script>
 
-<section class="card mt-4 p-5 sm:p-6" id="log">
+<section class="card p-5 sm:p-6" id="log">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<h2 class="section-title">{names.title}</h2>
 		{#if running}
@@ -54,7 +54,7 @@
 		<p class="mt-3 font-medium">{problem.title}</p>
 		<p class="mt-0.5 text-soft">{problem.hint}</p>
 		<details class="mt-3 text-sm text-soft">
-			<summary class="py-1">{t().general.original}</summary>
+			<summary class="fold py-1">{t().general.original}</summary>
 			<p class="mt-1 rounded-lg bg-sunken p-3 font-mono wrap-anywhere">{problem.detail}</p>
 		</details>
 	{:else}

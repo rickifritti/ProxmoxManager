@@ -7,6 +7,7 @@
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import SelfUpdateRow from '#lib/components/SelfUpdateRow.svelte';
+	import ThemePreview from '#lib/components/ThemePreview.svelte';
 	import { keepValues } from '#lib/forms.ts';
 	import { languageList, t } from '#lib/i18n/index.ts';
 	import { themes, type Theme } from '#lib/theme.ts';
@@ -92,10 +93,11 @@
 			</div>
 			<fieldset class="px-5 py-4 sm:px-6">
 				<legend class="float-left mb-2 w-full font-medium">{text.colors}</legend>
-				<div class="clear-both grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1 sm:grid-cols-4">
+				<div class="clear-both grid grid-cols-3 gap-x-3 gap-y-4 lg:grid-cols-6">
 					{#each themes as theme (theme)}
-						<label class="grid min-h-11 place-items-center rounded-lg text-sm font-medium has-checked:bg-card has-focus-visible:outline-2">
-							<input class="sr-only" type="radio" name="theme" value={theme} checked={data.theme === theme} onchange={() => setTheme(theme)} />
+						<label class="grid cursor-pointer content-start gap-2 text-center text-xs font-medium text-soft has-checked:text-ink sm:text-sm">
+							<input class="peer sr-only" type="radio" name="theme" value={theme} checked={data.theme === theme} onchange={() => setTheme(theme)} />
+							<span class="block rounded-xl ring-accent ring-offset-2 ring-offset-card transition-shadow peer-checked:ring-2 peer-focus-visible:outline-2"><ThemePreview {theme} /></span>
 							{text.themes[theme]}
 						</label>
 					{/each}
@@ -107,7 +109,7 @@
 						<span class="block font-medium">{label}</span>
 						<span class="block text-sm text-soft">{hint}</span>
 					</span>
-					<input class="size-6 shrink-0 accent-accent" type="checkbox" checked={on} onchange={(event) => setView(name, event.currentTarget.checked)} />
+					<input class="switch" type="checkbox" checked={on} onchange={(event) => setView(name, event.currentTarget.checked)} />
 				</label>
 			{/each}
 		</div>
@@ -145,7 +147,7 @@
 		<div class="card divide-y divide-line">
 			{#if data.hasCertificate}
 				<details class="px-5 sm:px-6">
-					<summary class="py-4 font-medium">{text.certificate.title}</summary>
+					<summary class="fold py-4 font-medium">{text.certificate.title}</summary>
 					<div class="pb-5">
 						<p class="text-soft">{text.certificate.text}</p>
 						<ul class="mt-3 grid gap-1.5 text-soft">

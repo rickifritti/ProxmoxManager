@@ -3,11 +3,12 @@
 	import Server from '@lucide/svelte/icons/server';
 	import { resolve } from '$app/paths';
 	import { locale, t } from '#lib/i18n/index.ts';
+	import Gauge from '#lib/components/Gauge.svelte';
 	import Meter from '#lib/components/Meter.svelte';
 	import NetworkCharts from '#lib/components/NetworkCharts.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import RangeTabs from '#lib/components/RangeTabs.svelte';
-	import ServiceIcon from '#lib/components/ServiceIcon.svelte';
+	import ServiceMark from '#lib/components/ServiceMark.svelte';
 	import ServiceState from '#lib/components/ServiceState.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
 	import UsageCharts from '#lib/components/UsageCharts.svelte';
@@ -39,34 +40,33 @@
 {:else}
 	{const { node, host, pools, storages, guests, poolLimit } = $derived(data)}
 	{const details = $derived(host?.details.ok ? host.details.value : null)}
-	<header class="flex flex-wrap items-center gap-4">
-		<div class="rounded-2xl border border-line bg-card p-4"><Server size={30} strokeWidth={1.75} aria-hidden="true" /></div>
-		<div class="min-w-0 flex-1">
-			<h1 class="text-3xl font-semibold tracking-tight wrap-anywhere">{node.name}</h1>
-			<p class="text-sm text-soft">{text.kind}{details?.version ? ` · ${text.version(details.version)}` : ''}</p>
-		</div>
-	</header>
-
-	<section class="card mt-6 p-5 sm:p-6">
-		<h2 class="section-title">{text.state}</h2>
-		<div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-			<StatusPill tone={node.online ? 'good' : 'bad'} label={node.online ? text.online : text.offline} />
-			{#if node.online && node.uptime !== null}<span class="text-soft">{text.since(formatDuration(node.uptime))}</span>{/if}
-		</div>
+	<div class="grid grid-cols-1 gap-4">
+	<section class="card lit p-5 sm:p-6" aria-label={text.state} style:--glow={node.online ? 'var(--good)' : 'var(--bad)'}>
+		<header class="flex flex-wrap items-center gap-4">
+			<div class="mark-tile size-16 {node.online ? '' : 'down'}"><Server size={32} strokeWidth={1.75} class={node.online ? 'text-soft' : ''} aria-hidden="true" /></div>
+			<div class="min-w-0 flex-1">
+				<h1 class="text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">{node.name}</h1>
+				<div class="flex flex-wrap items-center gap-x-2">
+					<StatusPill tone={node.online ? 'good' : 'bad'} label={node.online ? text.online : text.offline} />
+					{#if node.online && node.uptime !== null}<span class="text-sm text-soft">{text.since(formatDuration(node.uptime))}</span>{/if}
+				</div>
+			</div>
+			<p class="text-sm text-soft max-sm:w-full sm:text-right">{text.kind}{#if details?.version}<span class="px-1 sm:hidden">·</span><br class="max-sm:hidden" />{text.version(details.version)}{/if}</p>
+		</header>
 		{#if !node.online}
-			<p class="mt-3 text-soft">{text.offlineHint}</p>
+			<p class="mt-4 text-soft">{text.offlineHint}</p>
 		{:else}
-			<div class="mt-5 grid gap-5 sm:grid-cols-3">
-				<Meter label={text.cpu} value={node.cpu} detail={text.threads(node.cores)} />
-				<Meter label={text.ram} value={share(node.mem, node.maxMem)} detail={usedOf(formatBytes(node.mem), formatBytes(node.maxMem))} warnAt={0.9} badAt={0.97} />
+			<div class="mt-6 grid gap-x-1 gap-y-5 sm:grid-cols-3 sm:gap-x-6 {details ? 'grid-cols-3' : 'grid-cols-2'}">
+				<Gauge label={text.cpu} value={node.cpu} detail={text.threads(node.cores)} />
+				<Gauge label={text.ram} value={share(node.mem, node.maxMem)} detail={usedOf(formatBytes(node.mem), formatBytes(node.maxMem))} warnAt={0.9} badAt={0.97} />
 				{#if details}
-					<Meter label={text.systemDisk} value={share(details.root, details.maxRoot)} detail={usedOf(formatBytes(details.root), formatBytes(details.maxRoot))} warnAt={0.9} badAt={0.97} />
+					<Gauge label={text.systemDisk} value={share(details.root, details.maxRoot)} detail={usedOf(formatBytes(details.root), formatBytes(details.maxRoot))} warnAt={0.9} badAt={0.97} />
 				{/if}
 			</div>
 			{#if host && !host.details.ok}
 				<div class="mt-5"><ProblemCard problem={host.details.problem} /></div>
 			{:else if details}
-				<dl class="mt-5 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 border-t border-line pt-4 text-sm">
+				<dl class="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 border-t border-line pt-4 text-sm">
 					<dt class="text-soft">{text.processor}</dt><dd>{details.cpuModel ?? t().general.unknown}</dd>
 					{#if data.tech}
 						<dt class="text-soft">{text.cores}</dt><dd>{text.coresAndThreads(details.cores, details.threads)}</dd>
@@ -80,22 +80,33 @@
 		{/if}
 	</section>
 
-	{#if host}
-		<section class="card mt-4 p-5 sm:p-6">
-			<div class="flex flex-wrap items-center justify-between gap-3">
-				<h2 class="section-title">{text.history}</h2>
-				<RangeTabs range={data.range} />
-			</div>
-			<div class="mt-4 grid gap-6">
-				{#if host.history.ok}
-					<UsageCharts history={host.history.value} maxMem={node.maxMem} range={data.range} />
-				{:else}
-					<ProblemCard problem={host.history.problem} />
-				{/if}
-			</div>
-		</section>
+	<section class="card overflow-hidden">
+		<h2 class="section-title px-5 pt-5 pb-2 sm:px-6">{text.services}</h2>
+		<ul class="grid grid-cols-1 gap-x-2 px-2 pb-3 sm:grid-cols-2 sm:px-3 lg:grid-cols-3">
+			{#each guests as service (service.vmid)}
+				{const why = $derived(noUpdate(service))}
+				{const down = $derived(service.tone === 'bad')}
+				<li>
+					<a class="flex min-h-15 items-center gap-3 rounded-2xl px-3 py-2 hover:bg-sunken/50" href={resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(service.vmid) })}>
+						<span class="mark-tile size-10 {down ? 'down' : ''}"><ServiceMark icon={service.icon} logo={service.logo} size={20} {down} /></span>
+						<span class="min-w-0 flex-1">
+							<span class="block truncate font-medium">{service.title}</span>
+							{#if why}<span class="block text-xs text-soft">{text.noUpdate[why]}</span>{/if}
+							{#if data.tech && service.status === 'running'}
+								<span class="block truncate text-xs text-soft tabular-nums">{text.cpu} {formatPercent(service.cpu)} · {text.ram} {formatBytes(service.mem)}</span>
+							{/if}
+						</span>
+						<ServiceState {service} quiet />
+					</a>
+				</li>
+			{:else}
+				<li class="px-3 pb-3 text-soft">{text.noServices}</li>
+			{/each}
+		</ul>
+	</section>
 
-		<section class="card mt-4 p-5 sm:p-6">
+	{#if host}
+		<section class="card p-5 sm:p-6">
 			<h2 class="section-title">{text.storage}</h2>
 			<div class="mt-4 grid gap-5 sm:grid-cols-2">
 				{#each pools as pool (`${pool.vg}/${pool.name}`)}
@@ -107,7 +118,22 @@
 			</div>
 		</section>
 
-		<section class="card mt-4 p-5 sm:p-6">
+		<section class="card p-5 sm:p-6">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<h2 class="section-title">{text.history}</h2>
+				<RangeTabs range={data.range} />
+			</div>
+			{#if host.history.ok}
+				<div class="mt-4 grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-2">
+					<UsageCharts history={host.history.value} maxMem={node.maxMem} range={data.range} />
+					<NetworkCharts history={host.history.value} range={data.range} />
+				</div>
+			{:else}
+				<div class="mt-4"><ProblemCard problem={host.history.problem} /></div>
+			{/if}
+		</section>
+
+		<section class="card p-5 sm:p-6">
 			<div class="flex flex-wrap items-baseline justify-between gap-x-4">
 				<h2 class="section-title">{t().network.title}</h2>
 				<a class="-my-2.5 inline-flex min-h-11 items-center text-sm text-soft underline underline-offset-4 hover:text-ink" href={resolve('/(app)/netzwerk')}>{t().network.showAll}</a>
@@ -140,34 +166,8 @@
 					<p class="mt-2 text-sm text-soft">{t().network.bridgesHidden}</p>
 				{/if}
 			{/if}
-			{#if host.history.ok}
-				<div class="mt-4 grid gap-6"><NetworkCharts history={host.history.value} range={data.range} /></div>
-			{/if}
 		</section>
 	{/if}
-
-	<section class="card mt-4 overflow-hidden">
-		<h2 class="section-title px-5 pt-5 pb-2 sm:px-6">{text.services}</h2>
-		<ul class="divide-y divide-line">
-			{#each guests as service (service.vmid)}
-				{const why = $derived(noUpdate(service))}
-				<li>
-					<a class="flex min-h-14 items-center gap-3 px-5 py-2.5 hover:bg-sunken/50 sm:px-6" href={resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(service.vmid) })}>
-						<span class="text-soft"><ServiceIcon name={service.icon} size={20} /></span>
-						<span class="min-w-0 flex-1">
-							<span class="block truncate font-medium">{service.title}</span>
-							{#if why}<span class="block text-sm text-soft">{text.noUpdate[why]}</span>{/if}
-						</span>
-						{#if data.tech && service.status === 'running'}
-							<span class="hidden text-sm text-soft tabular-nums sm:inline">{text.cpu} {formatPercent(service.cpu)} · {text.ram} {formatBytes(service.mem)}</span>
-						{/if}
-						<ServiceState {service} />
-					</a>
-				</li>
-			{:else}
-				<li class="px-5 pb-5 text-soft sm:px-6">{text.noServices}</li>
-			{/each}
-		</ul>
-	</section>
+	</div>
 {/if}
 </div>

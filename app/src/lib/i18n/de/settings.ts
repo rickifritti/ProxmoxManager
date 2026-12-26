@@ -5,7 +5,7 @@ export default {
 	languageAuto: 'Automatisch',
 	languageHint: 'Automatisch nimmt die Sprache des Browsers',
 	colors: 'Farben',
-	themes: { auto: 'Automatisch', light: 'Hell', dark: 'Dunkel, Orange', green: 'Dunkel, Grün' },
+	themes: { auto: 'Automatisch', light: 'Hell', dark: 'Dunkel, Orange', green: 'Dunkel, Grün', blue: 'Dunkel, Blau', violet: 'Dunkel, Violett' },
 	tech: { label: 'Technik-Ansicht', hint: 'Zeigt mehr Werte, zum Beispiel CPU und RAM auf den Karten' },
 	expert: { label: 'Profi-Ansicht', hint: 'Zeigt bei OS-Updates, welche Sicherheitslücken sie schließen. Dafür gehen Paketnamen und Versionen an OSV.dev.' },
 	setup: 'Einrichtung',

@@ -7,6 +7,14 @@ export default {
 	/** For example "12 Dienste in 2 Netzen auf 2 Hosts" */
 	summary: (services: string, networks: number, hosts: number): string =>
 		`${services} in ${plural(networks, { one: '1 Netz', other: `${networks} Netzen` })}${hosts > 0 ? ` auf ${plural(hosts, { one: '1 Host', other: `${hosts} Hosts` })}` : ''}`,
+	headline: {
+		good: 'Keine IP ist doppelt vergeben',
+		double: (count: number): string => plural(count, { one: 'Eine IP ist doppelt vergeben', other: `${count} IPs sind doppelt vergeben` }),
+		none: 'Keine IP bekannt'
+	},
+	/** Read aloud for the ring */
+	ring: (known: number, all: number) => `Von ${known} der ${all} Dienste ist die IP bekannt`,
+	known: (count: number): string => plural(count, { one: 'Von einem ist die IP bekannt.', other: `Von ${count} ist die IP bekannt.` }),
 	search: 'Name, IP oder MAC suchen',
 	notices: 'Hinweise',
 	double: {

@@ -84,7 +84,7 @@
 							</button>
 						{/if}
 						<details class="mt-2 text-sm text-soft">
-							<summary class="py-1">{general.original}</summary>
+							<summary class="fold py-1">{general.original}</summary>
 							<p class="mt-1 rounded-lg bg-sunken p-3 font-mono wrap-anywhere">{op.problem.detail}</p>
 						</details>
 					</div>

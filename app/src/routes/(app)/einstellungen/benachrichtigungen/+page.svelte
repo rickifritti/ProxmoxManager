@@ -1,5 +1,6 @@
 <script lang="ts">
 	import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+	import ExternalLink from '@lucide/svelte/icons/external-link';
 	import Send from '@lucide/svelte/icons/send';
 	import { onMount, untrack } from 'svelte';
 	import { fromAction } from 'svelte/attachments';
@@ -7,6 +8,7 @@
 	import { resolve } from '$app/paths';
 	import { languageList, t } from '#lib/i18n/index.ts';
 	import CommandBox from '#lib/components/CommandBox.svelte';
+	import PushPreview from '#lib/components/PushPreview.svelte';
 	import { formatMoment } from '#lib/format.ts';
 	import { keepValues, type FormSubmit } from '#lib/forms.ts';
 	import { DEFAULT_SERVER, notifyKinds } from '#lib/notifications.ts';
@@ -15,6 +17,11 @@
 	let { data, form }: PageProps = $props();
 	const text = t().notify;
 	const { setup, silent, options } = text;
+	const stores = [
+		{ name: 'App Store', href: 'https://apps.apple.com/app/ntfy/id1625396347' },
+		{ name: 'Google Play', href: 'https://play.google.com/store/apps/details?id=io.heckel.ntfy' },
+		{ name: 'F-Droid', href: 'https://f-droid.org/packages/io.heckel.ntfy/' }
+	];
 	const { settings, log, sends } = $derived(data.notify);
 	let quiet = $state(untrack(() => data.notify.settings.quiet !== null));
 	const savedLanguage = $derived(settings.language);
@@ -48,17 +55,20 @@
 	{#if !sends}<p class="mt-4 rounded-xl bg-sunken p-3">{text.demo}</p>{/if}
 
 	{#if !settings.enabled}
-		<section class="card mt-6 p-5 sm:p-6">
-			<h2 class="section-title">{text.good.title}</h2>
-			<ul class="mt-2 grid list-disc gap-1.5 pl-5 text-soft">
-				<li>{text.good.server}</li>
-				<li>{text.good.names}</li>
-				<li>{text.good.router}</li>
-			</ul>
-			<form method="POST" action="?/on" class="mt-5" {@attach fromAction(enhance, () => keepValues)}>
-				<input type="hidden" name="csrf" value={data.csrf} />
-				<button class="btn btn-main">{text.on}</button>
-			</form>
+		<section class="card lit mt-6 flex flex-col items-center gap-x-10 gap-y-7 p-5 sm:p-8 md:flex-row" style:--glow="var(--lamp)">
+			<div class="flex-1">
+				<h2 class="section-title">{text.good.title}</h2>
+				<ul class="mt-2 grid list-disc gap-1.5 pl-5 text-soft">
+					<li>{text.good.server}</li>
+					<li>{text.good.names}</li>
+					<li>{text.good.router}</li>
+				</ul>
+				<form method="POST" action="?/on" class="mt-5" {@attach fromAction(enhance, () => keepValues)}>
+					<input type="hidden" name="csrf" value={data.csrf} />
+					<button class="btn btn-main max-sm:w-full">{text.on}</button>
+				</form>
+			</div>
+			<PushPreview />
 		</section>
 	{:else}
 		<section class="card mt-4 p-5 sm:p-6" aria-labelledby="setup">
@@ -66,7 +76,13 @@
 			<ol class="mt-3 grid grid-cols-1 gap-5">
 				<li>
 					<p class="font-medium">1. {setup.load}</p>
-					<p class="text-sm text-soft">{setup.loadFrom.before}<a class="underline underline-offset-4" href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noreferrer">{setup.loadFrom.link}</a>{setup.loadFrom.after}</p>
+					<p class="text-sm text-soft">{setup.loadFrom}</p>
+					<p class="mt-2 flex flex-wrap gap-2">
+						{#each stores as { name, href } (name)}
+							<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external address -->
+							<a class="btn" {href} target="_blank" rel="noreferrer">{name} <ExternalLink size={16} class="text-soft" aria-hidden="true" /></a>
+						{/each}
+					</p>
 				</li>
 				<li>
 					<p class="font-medium">2. {setup.subscribe}</p>
@@ -84,7 +100,7 @@
 						</p>
 					</form>
 					<details class="mt-2">
-						<summary class="py-2.5 text-sm text-soft">{silent.title}</summary>
+						<summary class="fold py-2.5 text-sm text-soft">{silent.title}</summary>
 						<p class="text-sm text-soft">{silent.about}</p>
 						<ul class="mt-1 grid list-disc gap-1 pl-5 text-sm text-soft">
 							<li>{silent.switches}</li>
@@ -127,7 +143,7 @@
 				<legend class="section-title">{text.quiet.title}</legend>
 				<label class="mt-2 flex min-h-14 items-center justify-between gap-4">
 					<span><span class="block font-medium">{text.quiet.label}</span><span class="block text-sm text-soft">{text.quiet.hint}</span></span>
-					<input class="size-6 shrink-0 accent-accent" type="checkbox" name="quiet" bind:checked={quiet} />
+					<input class="switch" type="checkbox" name="quiet" bind:checked={quiet} />
 				</label>
 				{#if quiet}
 					<div class="mt-2 grid max-w-sm grid-cols-2 gap-3">
@@ -137,7 +153,7 @@
 				{/if}
 			</fieldset>
 			<details open={settings.server !== DEFAULT_SERVER}>
-				<summary class="py-2.5 text-soft">{text.server.title}</summary>
+				<summary class="fold py-2.5 text-soft">{text.server.title}</summary>
 				<label class="grid gap-1.5"><span class="text-sm text-soft">{text.server.hint}</span>
 					<input class="field" name="server" inputmode="url" autocomplete="off" spellcheck="false" required defaultValue={settings.server} aria-label={text.server.label} />
 				</label>
@@ -185,6 +201,6 @@
 {#snippet option(name: string, value: string, label: string, hint: string, checked: boolean)}
 	<label class="flex min-h-14 items-center justify-between gap-4 py-2">
 		<span><span class="block font-medium">{label}</span><span class="block text-sm text-soft">{hint}</span></span>
-		<input class="size-6 shrink-0 accent-accent" type="checkbox" {name} {value} defaultChecked={checked} />
+		<input class="switch" type="checkbox" {name} {value} defaultChecked={checked} />
 	</label>
 {/snippet}

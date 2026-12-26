@@ -17,7 +17,7 @@ export const load: PageServerLoad = async ({ url, cookies }) => {
 		services: home.value.services.filter((service) => service.update || service.os),
 		excluded: home.value.services.flatMap((service) => {
 			const reason = kind === 'os' ? noOsReason(service) : noUpdateReason(service);
-			return reason ? [{ vmid: service.vmid, title: service.title, icon: service.icon, reason }] : [];
+			return reason ? [{ vmid: service.vmid, title: service.title, icon: service.icon, logo: service.logo, reason }] : [];
 		}),
 		// Off means that nothing is asked about security holes.
 		security: kind === 'os' && expert ? loadSecurity(home.value.services) : null,

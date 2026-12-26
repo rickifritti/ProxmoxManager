@@ -70,7 +70,7 @@
 
 <li>
 	<details class="group" bind:open>
-		<summary class="flex min-h-16 list-none items-center gap-3 px-4 py-3 hover:bg-sunken/50 sm:px-5 [&::-webkit-details-marker]:hidden">
+		<summary class="flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-sunken/50 sm:px-5">
 			<look.icon size={20} class="shrink-0 {look.css}" aria-hidden="true" />
 			<span class="min-w-0 flex-1">
 				<span class="block font-medium wrap-anywhere">{taskName(first.type)}{subject ? ` · ${subject}` : ''}</span>
@@ -120,7 +120,7 @@
 		{#if error && taskReason(task.type, error) !== error}<p class="text-sm wrap-anywhere text-soft">{text.fromProxmox(error)}</p>{/if}
 		{#if own.length > 0}
 			<details>
-				<summary class="w-fit py-1 text-sm text-soft">{tasks.length > 1 ? text.logOf(task.node) : text.log}</summary>
+				<summary class="fold py-1 text-sm text-soft">{tasks.length > 1 ? text.logOf(task.node) : text.log}</summary>
 				<div class="mt-2"><TaskLog upid={task.upid} running={task.state === 'running'} /></div>
 			</details>
 		{:else}

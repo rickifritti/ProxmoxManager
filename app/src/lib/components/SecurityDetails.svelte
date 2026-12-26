@@ -31,7 +31,7 @@
 		<p class="pb-2 text-soft">{text.unknown}.</p>
 	{:else}
 		<details class="group">
-			<summary class="flex min-h-11 list-none items-center justify-between gap-3 py-2 [&::-webkit-details-marker]:hidden" aria-label={text.details(title)}>
+			<summary class="flex min-h-11 items-center justify-between gap-3 py-2" aria-label={text.details(title)}>
 				<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
 					<span class="font-medium">{securityText(info)}</span>
 					{#if exploited > 0}{@render danger(text.exploited(exploited))}{/if}
@@ -47,7 +47,7 @@
 						{@render list(change.holes!.slice(0, FIRST))}
 						{#if change.holes!.length > FIRST}
 							<details>
-								<summary class="flex min-h-11 w-fit list-none items-center text-soft underline decoration-line underline-offset-4 [&::-webkit-details-marker]:hidden">{text.moreIn(change.holes!.length - FIRST, change.title)}</summary>
+								<summary class="flex min-h-11 w-fit items-center text-soft underline decoration-line underline-offset-4">{text.moreIn(change.holes!.length - FIRST, change.title)}</summary>
 								{@render list(change.holes!.slice(FIRST))}
 							</details>
 						{/if}
@@ -99,7 +99,7 @@
 
 {#snippet others(name: string, changes: PackageChange[])}
 	<details class="group/others">
-		<summary class="flex min-h-11 w-fit list-none items-center gap-1 text-soft [&::-webkit-details-marker]:hidden">
+		<summary class="flex min-h-11 w-fit items-center gap-1 text-soft">
 			{name} ({packageCount(changes)})<ChevronDown size={16} class="transition-transform group-open/others:rotate-180" aria-hidden="true" />
 		</summary>
 		<ul class="grid gap-2 pt-1 pb-2">

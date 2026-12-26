@@ -11,7 +11,7 @@
 <span class="relative grid size-24 shrink-0 place-items-center sm:size-28" role="img" aria-label={t().storage.usedShare(caption, formatPercent(value))} style:--glow={color}>
 	<svg viewBox="0 0 100 100" class="absolute inset-0 size-full -rotate-90 overflow-visible" fill="none" stroke-width="5">
 		<circle cx="50" cy="50" r="40" class="stroke-line" />
-		<circle cx="50" cy="50" r="40" class="glow stroke-(--glow) transition-[stroke-dasharray] duration-700" pathLength="100" stroke-linecap="round" stroke-dasharray="{filled} 100" />
+		<circle cx="50" cy="50" r="40" class="ring-in glow stroke-(--glow) transition-[stroke-dasharray] duration-700" pathLength="100" stroke-linecap="round" stroke-dasharray="{filled} 100" />
 	</svg>
 	<span class="max-w-16 text-center leading-none">
 		<span class="block text-2xl font-semibold tracking-tight whitespace-nowrap tabular-nums">{formatPercent(value)}</span>

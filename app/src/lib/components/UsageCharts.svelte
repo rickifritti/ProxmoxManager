@@ -14,5 +14,5 @@
 	});
 </script>
 
-<HistoryChart title={text.cpu} points={history.map((p) => ({ time: p.time, value: p.cpu }))} max={cpuScale} format={formatPercent} {range} />
-<HistoryChart title={text.ram} points={history.map((p) => ({ time: p.time, value: p.mem }))} max={maxMem || 1} format={formatBytes} {range} />
+<HistoryChart title={text.cpu} points={history.map((p) => ({ time: p.time, value: p.cpu }))} max={cpuScale} format={formatPercent} {range} color="var(--load)" />
+<HistoryChart title={text.ram} points={history.map((p) => ({ time: p.time, value: p.mem }))} max={maxMem || 1} format={formatBytes} {range} color="var(--load)" />

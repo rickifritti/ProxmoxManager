@@ -58,10 +58,12 @@ export function toService(
 	const { isOwn, busy, turnedOff, update = null, os = null, updating = null } = context;
 	const guess = guessApp(guest.name, guest.type);
 	const mayBeOff = settings?.mayBeOff ?? false;
+	const icon = settings?.icon ?? guess.icon;
 	return {
 		...guest,
 		title: settings?.displayName ?? guess.title,
-		icon: settings?.icon ?? guess.icon,
+		icon,
+		logo: icon !== guess.icon ? null : isOwn ? 'proxmoxmanager' : guess.logo,
 		link: settings?.link ?? null,
 		favorite: settings?.favorite ?? false,
 		mayBeOff,

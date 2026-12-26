@@ -27,7 +27,7 @@
 </script>
 
 <div>
-	<div class="flex items-baseline justify-between gap-3">
+	<div class="flex min-h-7 items-center justify-between gap-3">
 		<span class="text-soft">{label}</span>
 		<span class="flex items-center gap-1.5 font-medium">
 			{#if level !== 'normal'}

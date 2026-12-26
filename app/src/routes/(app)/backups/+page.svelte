@@ -13,7 +13,7 @@
 	import BackupDays from '#lib/components/BackupDays.svelte';
 	import BackupTimeline from '#lib/components/BackupTimeline.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
-	import ServiceIcon from '#lib/components/ServiceIcon.svelte';
+	import ServiceMark from '#lib/components/ServiceMark.svelte';
 	import ServiceRing from '#lib/components/ServiceRing.svelte';
 	import StatusPill from '#lib/components/StatusPill.svelte';
 	import UpdateSnapshots from '#lib/components/UpdateSnapshots.svelte';
@@ -91,7 +91,7 @@
 				<h2 class="flex gap-2 font-semibold"><X size={22} class="shrink-0 text-bad" aria-hidden="true" />{text.job.title(job.node)}</h2>
 				<p class="mt-1">{text.job.text(formatMoment(job.at), backupReason(job.error))}</p>
 				<details class="mt-1 text-sm text-soft">
-					<summary class="py-1">{t().general.original}</summary>
+					<summary class="fold py-1">{t().general.original}</summary>
 					<p class="mt-1 rounded-lg bg-sunken p-3 font-mono wrap-anywhere">{job.error}</p>
 				</details>
 			</section>
@@ -120,7 +120,7 @@
 					{#each exempt as { service, info } (service.vmid)}
 						<li>
 							<a class="card flex items-center gap-3 px-4 py-3 transition-colors hover:border-soft/50" href={resolve('/(app)/dienst/[vmid=vmid]#backups', { vmid: String(service.vmid) })}>
-								<span class="shrink-0 text-soft"><ServiceIcon name={service.icon} size={22} /></span>
+								<ServiceMark icon={service.icon} logo={service.logo} size={22} />
 								<span class="min-w-0 flex-1">
 									<span class="block font-medium wrap-anywhere">{service.title}</span>
 									{#if info.lastSuccess !== null}<span class="block text-sm text-soft">{text.lastBackup(formatMoment(info.lastSuccess))}</span>{/if}
@@ -136,7 +136,7 @@
 		{#if data.updateSnapshots.list.length > 0}<UpdateSnapshots snapshots={data.updateSnapshots.list} days={data.updateSnapshots.days} />{/if}
 
 		<details class="card group mt-8">
-			<summary class="flex min-h-14 list-none items-center justify-between gap-3 px-4 sm:px-5 [&::-webkit-details-marker]:hidden">
+			<summary class="flex min-h-14 items-center justify-between gap-3 px-4 sm:px-5">
 				<span class="font-medium">{text.knows.title}</span>
 				<ChevronDown size={20} class="shrink-0 text-soft transition-transform group-open:rotate-180" aria-hidden="true" />
 			</summary>
@@ -160,7 +160,7 @@
 				{const calm = $derived(info.tone === 'good')}
 				<li>
 					<a class="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-sunken/50 sm:px-5" href={resolve('/(app)/dienst/[vmid=vmid]#backups', { vmid: String(service.vmid) })}>
-						<span class="shrink-0 text-soft"><ServiceIcon name={service.icon} size={22} /></span>
+						<ServiceMark icon={service.icon} logo={service.logo} size={22} />
 						<span class="min-w-0 flex-1">
 							<span class="flex flex-wrap items-center gap-x-4 gap-y-0.5">
 								<span class="min-w-0 flex-1 font-medium wrap-anywhere">{service.title}</span>

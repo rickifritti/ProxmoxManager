@@ -28,7 +28,7 @@ export default {
 	usedShare: (name, share) => `${name}: ${share} used`,
 	forecast: {
 		unknown: 'Not enough data for a forecast yet.',
-		steady: 'Not expected to fill up in the next 12 months.',
+		steady: 'Enough for more than a year.',
 		tomorrow: 'Expected to be full tomorrow if this continues.',
 		days: (count) => `Full in about ${count} days if this continues.`,
 		weeks: (count) => `Full in about ${count} weeks if this continues.`,
