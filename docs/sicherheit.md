@@ -1,0 +1,247 @@
+# Sicherheit
+
+Hier steht, wie ProxmoxManager aufgebaut ist, was er darf, was im schlimmsten Fall passieren kann und wie du ihn absicherst. Stand: v1.3.1.
+
+ProxmoxManager ist ein Hobbyprojekt. Eine unabhängige Prüfung gab es bisher nicht. Eine Lücke gefunden? [So meldest du sie privat](../SECURITY.md).
+
+- [Das Wichtigste in Kürze](#das-wichtigste-in-kürze)
+- [Aufbau](#aufbau)
+- [Berechtigungen](#berechtigungen)
+- [Was passieren kann](#was-passieren-kann)
+- [Absichern](#absichern)
+- [Backup und Wiederherstellung](#backup-und-wiederherstellung)
+- [Im Notfall](#im-notfall)
+- [Releases und Updates](#releases-und-updates)
+
+## Das Wichtigste in Kürze
+
+1. **Gib die App nie im Internet frei.** Für unterwegs nimmst du ein VPN.
+2. **Schalte die Zwei-Faktor-Anmeldung ein.** Jeder Login darf in der App alles.
+3. **Behandle Backups des Containers wie ein Passwort.** Die Schlüssel liegen darin.
+4. **Der Update Agent läuft als root auf dem Host.** Er ist freiwillig. Die Übersicht und das Starten und Stoppen gehen auch ohne ihn.
+
+## Aufbau
+
+```mermaid
+flowchart LR
+    B["Dein Browser"]
+    N["Internet<br>GitHub, ntfy und andere"]
+    subgraph C["Container proxmoxmanager"]
+        A["App<br>ohne root-Rechte"]
+    end
+    subgraph H["Jeder Proxmox-Host"]
+        P["Proxmox-API"]
+        U["Update Agent<br>root, freiwillig"]
+        G["Deine Container"]
+    end
+    B -- "Port 443<br>Passwort, zweiter Faktor" --> A
+    A -- "Port 8006<br>API-Schlüssel" --> P
+    A -- "Port 8010<br>Token dieses Hosts" --> U
+    U -- "feste Befehle" --> G
+    A -- "HTTPS" --> N
+```
+
+Alle Verbindungen der App sind verschlüsselt. Die einzige Ausnahme ist ein eigener ntfy-Server, wenn du ihn ohne HTTPS einträgst. Bei Proxmox und beim Agent prüft sie immer auch das Zertifikat. Einen Schalter dagegen gibt es nicht.
+
+| Teil | Wie er begrenzt ist |
+|---|---|
+| Container | Unprivilegiert. SSH ist aus |
+| App | Läuft unter einem eigenen Nutzer ohne root-Rechte. Ihren eigenen Code und die Dateien des Systems kann sie nicht ändern |
+| Zugriff auf Proxmox | Eigener API-Schlüssel mit wenigen Rechten. Die Grenzen setzt Proxmox selbst |
+| Update Agent | Root. Die Grenzen setzt sein eigenes Programm, nicht Proxmox. Er antwortet nur der IP der App und nur mit Token |
+
+### Anmeldung
+
+- **Passwort:** mindestens 12 Zeichen, sehr häufige werden abgelehnt. Gespeichert wird nur ein Hash (scrypt).
+- **Sperre:** Nach 5 falschen Versuchen ist die Adresse 15 Minuten gesperrt. Falsche Codes für den zweiten Faktor zählen zusätzlich für den Nutzer.
+- **Abmeldung:** nach 7 Tagen ohne Benutzung, spätestens nach 30 Tagen. Ein neues Passwort meldet alle anderen Geräte ab.
+- **Log:** Anmeldungen, Fehlversuche und Sperren stehen im [Log des Containers](installation.md#passwörter-und-log).
+- **Im Browser:** Das Cookie ist für Skripte nicht lesbar und geht nur über HTTPS. Jede Änderung braucht ein zusätzliches Token. Skripte von fremden Seiten sind gesperrt, und keine andere Seite kann die App einbetten.
+
+**Kein HSTS:** Diese Einstellung zwingt Browser zu HTTPS. Browser beachten sie bei IP-Adressen nicht, und so wird die App normalerweise geöffnet. Unverschlüsselt antwortet die App ohnehin nie.
+
+### Wo die Geheimnisse liegen
+
+| Was | Wo | Wer es lesen kann |
+|---|---|---|
+| API-Schlüssel und die Tokens der Agents | `/etc/proxmoxmanager/env` im Container | root im Container und die laufende App |
+| Schlüssel der eigenen CA | `/etc/proxmoxmanager/certs/ca.key` im Container | nur root im Container |
+| Passwort und Wiederherstellungscodes, nur als Hash | Datenbank in `/var/lib/proxmoxmanager` | root im Container und die App |
+| Geheimnis für die Codes vom Handy, Thema von ntfy, lesbar | dieselbe Datenbank | root im Container und die App |
+| Token des Agents | `/etc/proxmoxmanager-helper/token` auf jedem Host | nur root auf dem Host |
+
+Der root eines Proxmox-Hosts kommt an alles, was auf diesem Host liegt. Davor kann sich kein Container schützen.
+
+### Was ins Internet geht
+
+| Ziel | Wofür | Was übertragen wird |
+|---|---|---|
+| GitHub | neue Versionen von ProxmoxManager und deinen Apps | Namen der Projekte |
+| npm, PyPI, Apache, OpenProject | neue Versionen einzelner Apps | Namen der Projekte |
+| `api.osv.dev`, `www.cisa.gov` | [bekannte Lücken](updates.md#profi-ansicht), nur mit eingeschalteter Profi-Ansicht | Namen und Versionen der Pakete aus Debian und Ubuntu |
+| `ntfy.sh` oder dein eigener Server | [Benachrichtigungen](benachrichtigungen.md#was-verschickt-wird), voreingestellt aus | die Nachricht, auf Wunsch ohne Namen |
+| Paketquellen von Debian | Updates des eigenen Containers | was `apt` immer überträgt |
+
+Jeder dieser Server sieht deine öffentliche IP. Ein Konto, eine Kennung oder Nutzungsdaten schickt die App nicht mit.
+
+## Berechtigungen
+
+### Der API-Schlüssel in Proxmox
+
+Die Installation legt die Rolle `ProxmoxManager` an. Sie gilt für den ganzen Cluster.
+
+| Recht | Wofür | Ohne dieses Recht |
+|---|---|---|
+| `VM.Audit` | Container und VMs, ihre Einstellungen und Snapshots ansehen | sind keine Dienste sichtbar |
+| `Sys.Audit` | Hosts, Aufgaben, Backup-Jobs und deren Protokolle ansehen | funktioniert die App nicht |
+| `Datastore.Audit` | Speicher und ihren Verlauf ansehen | fehlen die Speicher |
+| `VM.PowerMgmt` | Container und VMs starten, stoppen und neu starten | ist die App [nur zum Zusehen](installation.md#einstellungen-von-hand) |
+| `SDN.Audit`, nicht voreingestellt | Bridges auf der Seite eines Hosts ansehen | fehlen nur die Bridges |
+
+**Das darf der Schlüssel nicht:** Container und VMs anlegen, ändern oder löschen, ihre Konsole öffnen, Backups machen, zurückspielen oder löschen, Hosts neu starten, Nutzer und Rechte ändern.
+
+**Das darf er lesen, auch wenn es nicht jeder erwartet:** die Einstellungen aller Container und VMs, samt dem Feld „Notizen“. Schreib dort keine Passwörter hinein.
+
+### Der Update Agent
+
+Er kennt vier Aufträge: App aktualisieren, Pakete aktualisieren, auf einen eigenen Snapshot zurückrollen und einen eigenen Snapshot löschen. Vor einem Update macht er auf Wunsch einen Snapshot oder ein Backup. Außerdem liest er Versionen, wartende Pakete, den freien Speicher und die letzten Log-Zeilen eines Containers.
+
+Die ganze Liste mit allen Befehlen zeigt die App unter „Einstellungen“ > „Update Agent“ > „Was darf der Agent?“. Dort siehst du auch, welche Rechte dein API-Schlüssel gerade wirklich hat. Mehr dazu unter [Update Agent](update-agent.md).
+
+### In der App
+
+Jeder Login darf alles. Nutzer, die nur lesen dürfen, gibt es noch nicht. Den eigenen Container kann die App weder ausschalten noch über den Agent aktualisieren.
+
+## Was passieren kann
+
+| Jemand hat … | Das kann er | Das kann er nicht |
+|---|---|---|
+| **dein Passwort**, ohne zweiten Faktor | Container und VMs stoppen, Updates starten, auf Snapshots von ProxmoxManager zurückrollen (was seitdem dazukam, ist weg), Logs lesen, dich durch einen eigenen zweiten Faktor aussperren | freie Befehle ausführen, Backups löschen, die Schlüssel auslesen |
+| **ein Gerät, auf dem du angemeldet bist** | dasselbe, aber ohne dich auszusperren | Passwort oder zweiten Faktor ändern, dafür braucht er dein Passwort |
+| **die App selbst übernommen**, durch eine Lücke | wie mit dem Passwort, dazu die Schlüssel und die Datenbank lesen | auf dem Host freie Befehle ausführen, den Code der App dauerhaft ändern |
+| **den API-Schlüssel** | im Rahmen der Rechte oben lesen, starten und stoppen, von jedem Gerät, das Port 8006 erreicht | Updates starten, zurückrollen, Logs aus Containern lesen |
+| **das Token eines Agents** | allein nichts, er braucht auch die IP der App. Mit beidem: Aufträge und Logs auf diesem Host | freie Befehle, andere Hosts |
+| **einen deiner Container übernommen** | falsche Versionen melden, das Update in diesem Container verändern, die Anmeldeseite aufrufen, wenn dein Netz das zulässt | über den Agent in andere Container oder auf den Host |
+| **das GitHub-Konto des Projekts** | neue Installationen angreifen, denn `install.sh` und diese Anleitung liegen dort | ein Update in deine App bringen, dafür fehlt ihm der [Schlüssel](#releases-und-updates) |
+| **root auf einem Proxmox-Host** | alles auf diesem Host | – |
+
+„Kann er nicht“ heißt: So ist es gebaut. Eine unbekannte Lücke kann das ändern, am schwersten wöge sie im Update Agent, weil er root ist.
+
+**Davor schützt ProxmoxManager nicht:**
+
+- **Schadcode in den Updates deiner Apps.** Der Agent startet den Update-Befehl, den der Container mitbringt. Was dieser lädt, prüft er nicht. Ein Snapshot hilft dir zurück.
+- **Privilegierte Container.** Sie sind schwächer vom Host getrennt, mit und ohne ProxmoxManager.
+- **Die erste Installation.** Sie prüft die Prüfsumme, aber noch keine Unterschrift.
+- **Eine weggeklickte Warnung im Browser.** Ohne eingerichtetes Zertifikat merkst du nicht, wenn sich im Netz jemand dazwischensetzt.
+
+## Absichern
+
+Das Wichtigste zuerst:
+
+- [ ] **Kein Zugriff aus dem Internet:** keine Portfreigabe im Router, kein öffentlicher Tunnel. Unterwegs per VPN, zum Beispiel WireGuard.
+- [ ] **Zwei-Faktor-Anmeldung** unter „Konto“ einschalten. Die Wiederherstellungscodes gehören nicht aufs Handy.
+- [ ] **Auch Proxmox selbst** mit einem zweiten Faktor schützen. Wer dort root ist, braucht ProxmoxManager nicht.
+- [ ] **[Zertifikat einrichten](installation.md#4-optional-geräte-einrichten)** auf jedem Gerät. Danach ist eine Warnung im Browser ein echtes Warnzeichen.
+- [ ] **Updates einspielen:** ProxmoxManager, den Update Agent und [Debian im Container](updates.md#container-von-proxmoxmanager).
+- [ ] **Netz begrenzen**, siehe unten.
+- [ ] **Backups schützen**, siehe [nächster Abschnitt](#backup-und-wiederherstellung).
+- [ ] **Nur einrichten, was du brauchst:** Den Update Agent nur auf Hosts, deren Container du aus der App aktualisieren willst. Zum reinen Zusehen reicht der API-Schlüssel [ohne `VM.PowerMgmt`](installation.md#einstellungen-von-hand). Updates über den Agent gehen damit trotzdem noch, lass ihn dann weg.
+
+### Welche Verbindungen es braucht
+
+| Von | Nach | Port | Wofür |
+|---|---|---|---|
+| deinen Geräten | Container der App | 443 | Bedienung |
+| Container der App | jedem Proxmox-Host | 8006 | Proxmox-API |
+| Container der App | jedem Host mit Update Agent | 8010 | Update Agent |
+| Container der App | Internet | 443, für Debian auch 80 | siehe [Was ins Internet geht](#was-ins-internet-geht) |
+| Host mit Update Agent | deinen Diensten | deren Port | Funktionscheck nach einem Update |
+
+Alles andere kannst du in deiner Firewall sperren. Port 443 der App brauchen nur deine eigenen Geräte, keine Gäste, Kameras oder Steckdosen. Port 8010 sperrt der Agent selbst für alle außer der App.
+
+**Reverse Proxy davor?** Dann sieht die App bei jeder Anmeldung nur dessen Adresse. Fünf falsche Versuche sperren dann alle für 15 Minuten aus, und im Log steht nicht mehr, woher sie kamen.
+
+## Backup und Wiederherstellung
+
+### Was im Container steckt
+
+Namen, Links und Favoriten deiner Dienste, Zeitpläne samt Verlauf, Benachrichtigungen, dein Login und alle [Geheimnisse](#wo-die-geheimnisse-liegen). Deine anderen Container hängen nicht davon ab. Fällt ProxmoxManager aus, laufen sie weiter.
+
+### Sichern
+
+Nimm den Container `proxmoxmanager` in deinen normalen Backup-Job in Proxmox auf. Mehr braucht es nicht.
+
+**Wer das Backup lesen kann, hat die Schlüssel.** Dazu gehört auch der Schlüssel der CA, der deine Geräte vertrauen. Damit lassen sich gültige Zertifikate für alle privaten IP-Adressen ausstellen. Deshalb:
+
+- Lass nur Leute an den Speicher, die auch root auf deinen Hosts sein dürften.
+- Liegt das Backup außer Haus, verschlüssele es. Der Proxmox Backup Server kann das, bevor die Daten deinen Host verlassen.
+
+Vor jedem Update der App sichert sie ihre Datenbank selbst und kommt zurück, wenn die neue Version nicht startet. Das ersetzt kein Backup, denn die Kopie liegt im selben Container.
+
+### Wiederherstellen
+
+**Nimm dieselbe VMID und dieselbe IP.** Dann passt alles sofort wieder zusammen: Der API-Schlüssel ist im Cluster gespeichert und nicht im Container, und die Agents kennen die App an ihrer IP.
+
+1. Das Backup in Proxmox zurückspielen:
+   - **Den Container gibt es noch:** stoppen, anklicken, „Backup“ öffnen, das Backup auswählen und „Wiederherstellen“. Das überschreibt ihn.
+   - **Es gibt ihn nicht mehr:** den Speicher mit den Backups anklicken, „Backups“ öffnen, das Backup auswählen, „Wiederherstellen“ und die alte VMID eintragen.
+2. Den Container starten. Es darf nie eine zweite Kopie davon laufen, sonst starten Zeitpläne doppelt.
+3. Anmelden. Es gelten Passwort und zweiter Faktor vom Zeitpunkt des Backups.
+4. Unter „Einstellungen“ > „Update Agent“ nachsehen, ob jeder Host „Aktuell“ ist.
+
+| Was anders ist | Was zu tun ist |
+|---|---|
+| Andere VMID | **Unbedingt anpassen**, sonst schützen App und Agent den falschen Container: `OWN_VMID` in `/etc/proxmoxmanager/env` ändern, `systemctl restart proxmoxmanager`, danach den Agent auf jedem Host neu installieren |
+| Andere IP | Den Agent auf jedem Host neu installieren. Das Zertifikat erneuert der Container beim Start selbst |
+| Token oder API-Schlüssel nach dem Backup erneuert | Neu eintragen, siehe [Update Agent](update-agent.md#in-der-app-einrichten) und [API-Key](installation.md#api-key) |
+| Proxmox ganz neu aufgesetzt | Rolle, Nutzer, Schlüssel und CA fehlen dort. Dann ist eine [neue Installation](installation.md) der einfachere Weg |
+
+**Kein Backup da?** Installiere ProxmoxManager neu und richte den Agent auf jedem Host neu ein. Weg sind nur die Einstellungen in der App. Den alten API-Schlüssel löscht `pveum user token remove proxmoxmanager@pve app-<alte VMID>` auf einem Host.
+
+## Im Notfall
+
+**Nur das Passwort ist bekannt geworden:** Unter „Konto“ ändern. Das meldet alle anderen Geräte ab. Kommst du nicht mehr hinein, hilft `proxmoxmanager-passwort` in der Konsole des Containers. Es kann auch den zweiten Faktor ausschalten.
+
+**Du glaubst, jemand war in der App oder im Container:** Mach zuerst alles zu. `<VMID>` ist die Nummer des Containers.
+
+1. App anhalten, auf dem Host, auf dem der Container liegt:
+
+   ```sh
+   pct stop <VMID>
+   ```
+
+2. API-Schlüssel sperren, auf einem beliebigen Host:
+
+   ```sh
+   pveum user token remove proxmoxmanager@pve app-<VMID>
+   ```
+
+3. Update Agent anhalten, auf jedem Host:
+
+   ```sh
+   systemctl disable --now proxmoxmanager-helper
+   ```
+
+4. Nachsehen, was passiert ist:
+
+   | Wo | Was dort steht |
+   |---|---|
+   | `journalctl -u proxmoxmanager-helper` auf jedem Host | jeder Auftrag an den Agent mit VMID |
+   | Aufgaben in Proxmox | was der Nutzer `proxmoxmanager@pve` gestartet und gestoppt hat |
+   | `journalctl -u proxmoxmanager` im Container | Anmeldungen mit Adresse. Dafür muss er laufen, trenne vorher in Proxmox sein Netz |
+
+5. Neu anfangen: Installiere ProxmoxManager neu, statt den alten Container weiterzubenutzen. Entferne vorher den Agent auf [jedem Host](update-agent.md#entfernen), dann bekommt er bei der Einrichtung ein neues Token. Entferne auch das alte Zertifikat „ProxmoxManager CA“ von deinen Geräten.
+
+Liegt es an einer Lücke in ProxmoxManager, [melde sie bitte privat](../SECURITY.md).
+
+## Releases und Updates
+
+- **Unterschrift:** Jedes Release ist mit einem Schlüssel unterschrieben, der nicht auf GitHub liegt. Er ist mit einer Passphrase verschlüsselt. Die App installiert ein Update nur, wenn die Unterschrift zum Schlüssel der laufenden Version passt. Der Befehl für den Update Agent prüft sie ebenfalls.
+- **Nachgebaut:** GitHub baut nur einen Entwurf. Vor dem Unterschreiben wird das Release auf einem eigenen Rechner noch einmal gebaut und Datei für Datei verglichen.
+- **Unveränderlich:** Die Dateien eines veröffentlichten Releases lassen sich nicht mehr austauschen.
+- **Nie rückwärts:** Die App nimmt nur höhere Versionen an. Eine alte Version mit bekannten Lücken lässt sich ihr nicht unterschieben.
+- **Kein stilles Update:** ProxmoxManager aktualisiert sich nur, wenn du es startest.
+- **Tests:** Schlägt vor einem Release ein Test fehl, entsteht keines.
+- **Fremde Bausteine:** GitHub prüft sie jede Woche auf bekannte Lücken. Jedem Release liegt eine Liste aller Bausteine bei (SBOM). [So schnell kommen Korrekturen](../SECURITY.md#wie-schnell-eine-korrektur-kommt).
+
+**Selbst prüfen:** Der [Befehl für den Update Agent](update-agent.md#1-host-agent-installieren) zeigt, wie du die Unterschrift von `SHA256SUMS` prüfst. Darin steht die Prüfsumme jeder Datei, auch die von `install.sh` und der Liste der Bausteine.

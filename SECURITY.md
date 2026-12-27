@@ -1,5 +1,7 @@
 # Sicherheit
 
+Wie ProxmoxManager aufgebaut ist, was er darf und wie du ihn absicherst, steht unter [Sicherheit im Detail](docs/sicherheit.md).
+
 ## Eine Lücke melden
 
 Bitte **nicht** als öffentliches Issue, sondern privat: [Lücke melden](https://github.com/rickifritti/ProxmoxManager/security/advisories/new). Du brauchst dafür ein Konto bei GitHub. Die Meldung ist nicht öffentlich.

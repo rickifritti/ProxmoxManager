@@ -148,6 +148,7 @@ Eine unabhängige Prüfung von außen gab es bisher nicht. Der Code ist offen, s
 | [Benachrichtigungen](docs/benachrichtigungen.md) | Einrichten auf dem Handy, Auswahl, Hilfe bei fehlendem Push |
 | [Update Agent](docs/update-agent.md) | Einrichten, aktualisieren, Token, von Hand, Entfernen |
 | [Installation](docs/installation.md) | Zertifikat, Passwörter, Zwei-Faktor-Anmeldung, API-Key, Fehlermeldungen, Entfernen |
+| [Sicherheit](docs/sicherheit.md) | Aufbau, Rechte, was passieren kann, Absichern, Backup, Notfall |
 | [Entwicklung](docs/entwicklung.md) | Demo ohne Proxmox, Tests, Stand des Projekts |
 | [Änderungen](CHANGELOG.md) | Was in welcher Version neu ist |
 
