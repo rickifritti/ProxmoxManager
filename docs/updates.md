@@ -68,6 +68,7 @@ Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein
 - **Der Score ist kein Urteil über deinen Container.** Er sagt nicht, ob die Lücke dich dort wirklich trifft.
 - **Was nach draußen geht:** Namen und Versionen der Pakete an [OSV.dev](https://osv.dev), eine offene Datenbank von Google. Namen und Adressen deiner Container nicht. Ist die Ansicht aus, wird nichts abgefragt.
 - **Lücken im Kernel** zählen nicht mit, weil Container den Kernel vom Host nutzen.
+- **Eigener Container:** Auch beim Container von ProxmoxManager siehst du die Pakete und Lücken. Aktualisieren musst du ihn weiter selbst.
 - **Hosts:** Auch bei den [Proxmox-Hosts](#proxmox-hosts) siehst du die Lücken, außer bei Paketen von Proxmox.
 - **Nur OS:** Für die Apps selbst gibt es keine vergleichbar vollständige Quelle.
 

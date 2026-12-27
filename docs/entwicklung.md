@@ -261,6 +261,7 @@ Am echten Proxmox geprüft (26.12.2026): Eigener Token je Host. Nicht gezielt ge
 - **Die App fragt nur.** Sie legt die leere Datei `packages-request` in ihren Datenordner, wenn die letzte Antwort älter als 6 Stunden ist oder seitdem etwas installiert wurde. Der Systemdienst installiert nichts.
 - **Eigenes Feld:** Der Stand steht in `HomeData.ownSystem`, nicht in `service.os`. Alles mit `service.os` kann die App aktualisieren, auch nach Zeitplan.
 - **Eigene Regeln für die Zeilen von `apt-get`:** Sie stehen auch in `helper/system.go`. Ändere immer beide Stellen.
+- **Lücken in der Profi-Ansicht (ab v1.3.1):** `packages.sh` schreibt auch die Quellpakete auf, nachgeschlagen wird wie bei den anderen Containern in `vulnerabilities.ts`. Fehlen die Quellen, weil die letzte Antwort noch von v1.3.0 ist, fragt die App einmal neu.
 
 Am echten Proxmox geprüft (26.12.2026): Die wartenden Pakete stehen unter „Updates“ > „OS“. Nicht gezielt geprüft: Nach `apt upgrade` in der Konsole wird daraus „aktuell“.
 

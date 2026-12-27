@@ -202,6 +202,13 @@ export function loadSecurity(services: Service[]): Record<number, SecurityInfo> 
 	);
 }
 
+/** The same for the container that the app itself runs in. null if nothing waits there. */
+export function loadOwnSecurity(os: OsInfo | null): SecurityInfo | null {
+	if (os?.state !== 'available') return null;
+	const system = getOwnSystem().packages();
+	return system ? getVulnerabilities().view(system) : { state: 'checking' };
+}
+
 let backups: Backups | undefined;
 function getBackups(): Backups {
 	if (!backups) {

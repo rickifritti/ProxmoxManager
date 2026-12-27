@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { t } from '../../i18n/index.ts';
 import type { OsInfo } from '../../types.ts';
+import { demoOwnPackages } from '../helper/demo.ts';
+import type { HelperPackage, HelperSystem } from '../helper/source.ts';
 
 const HOUR = 3600;
 /** How long the number of waiting packages is believed, as in the helper */
@@ -14,7 +16,11 @@ const TOO_OLD = 24 * HOUR;
 /** Packages are being installed as long as their list keeps changing. */
 const QUIET = 60;
 const names: Record<string, string> = { debian: 'Debian', ubuntu: 'Ubuntu' };
-const LINE = /^Inst ([a-z0-9][a-z0-9+.:-]{0,80}) (?:\[[^\]]*\] )?\(\S+ ([^[)]*)/;
+const MARKER = '\n@@proxmoxmanager-sources@@\n';
+const MAX_PACKAGES = 1000;
+const LINE = /^Inst ([a-z0-9][a-z0-9+.:-]{0,80}) (?:\[([^\]]*)\] )?\((\S+) ([^[)]*)/;
+const NAME = /^[a-z0-9][a-z0-9+.-]{0,80}$/;
+const VERSION = /^[0-9][A-Za-z0-9.+~:-]{0,100}$/;
 
 export interface Waiting {
 	at: number;
@@ -23,15 +29,70 @@ export interface Waiting {
 	packages: number;
 	security: number;
 	other: string[];
+	/** null: written by an older version, which did not note the sources */
+	list: HelperPackage[] | null;
 	error: 'sources' | 'check' | null;
+}
+
+interface Origin {
+	name: string;
+	version: string;
+}
+
+/** The source package of each package and its version. The keys are "name version". */
+function readSources(content: string): Map<string, Origin> {
+	const origins = new Map<string, Origin>();
+	let [name, version, source] = ['', '', ''];
+	const keep = () => {
+		if (!name || !version) return;
+		// Without this line, or without a version in it, the source is called the same.
+		const [, from, number] = /^(\S+)(?: \((\S+)\))?$/.exec(source) ?? [];
+		origins.set(`${name} ${version}`, { name: from ?? name, version: number ?? version });
+	};
+	for (const line of content.split('\n')) {
+		const [, key, value = ''] = /^(\w+): (.*)$/.exec(line.trim()) ?? [];
+		if (key === 'Installed') {
+			const [installed, number, from, fromNumber, more] = value.split(/\s+/);
+			if (fromNumber && more === undefined) origins.set(`${installed} ${number}`, { name: from!, version: fromNumber });
+		} else if (key === 'Package') {
+			keep();
+			[name, version, source] = [value, '', ''];
+		} else if (key === 'Version') version = value;
+		else if (key === 'Source') source = value;
+	}
+	keep();
+	return origins;
+}
+
+function toPackage([, name, from, to, origin]: RegExpExecArray, origins: Map<string, Origin>): HelperPackage {
+	const originOf = (version: string) => {
+		const found = origins.get(`${name!.split(':')[0]} ${version}`);
+		return found && NAME.test(found.name) && VERSION.test(found.version) ? found : null;
+	};
+	const after = originOf(to!);
+	const before = from ? originOf(from) : null;
+	// Compared is only what comes from the same source.
+	const known = after !== null && (!from || before?.name === after.name);
+	return {
+		name: name!,
+		from: from || null,
+		to: to!,
+		security: /security/i.test(origin!),
+		foreign: !/^(Debian|Ubuntu)/.test(origin!),
+		source: known ? after.name : null,
+		sourceFrom: known ? (before?.version ?? null) : null,
+		sourceTo: known ? after.version : null
+	};
 }
 
 /** Reads what deploy/container/packages.sh writes. The rules for the lines are the same as in helper/system.go. */
 export function readWaiting(content: string): Waiting {
-	const field = (name: string) => new RegExp(`^${name}=(.*)$`, 'm').exec(content)?.[1] ?? '';
-	const found = content.split('\n').flatMap((line) => {
-		const [, name, origin] = LINE.exec(line) ?? [];
-		return name && origin !== undefined ? [{ name, origin }] : [];
+	const [head = '', sources] = content.split(MARKER);
+	const field = (name: string) => new RegExp(`^${name}=(.*)$`, 'm').exec(head)?.[1] ?? '';
+	const origins = readSources(sources ?? '');
+	const found = head.split('\n').flatMap((line) => {
+		const match = LINE.exec(line);
+		return match ? [toPackage(match, origins)] : [];
 	});
 	const system = names[field('ID')];
 	const version = field('VERSION');
@@ -39,8 +100,9 @@ export function readWaiting(content: string): Waiting {
 		at: Number(field('AT')) || 0,
 		name: system ? (/^\d[\d.]{0,9}$/.test(version) ? `${system} ${version}` : system) : null,
 		packages: found.length,
-		security: found.filter(({ origin }) => /security/i.test(origin)).length,
-		other: found.filter(({ origin }) => !/^(Debian|Ubuntu)/.test(origin)).map(({ name }) => name).slice(0, 5),
+		security: found.filter((entry) => entry.security).length,
+		other: found.filter((entry) => entry.foreign).map(({ name }) => name).slice(0, 5),
+		list: sources === undefined ? null : found.slice(0, MAX_PACKAGES),
 		// Nothing found, but not everything was asked: that is not the same as "up to date".
 		error: !field('COMPLETE') ? 'check' : field('INCOMPLETE') && found.length === 0 ? 'sources' : null
 	};
@@ -49,6 +111,8 @@ export function readWaiting(content: string): Waiting {
 export interface OwnSystem {
 	/** What is known, at once. Asks for a new look if that is too old. null if nobody can look. */
 	view(): OsInfo | null;
+	/** The waiting packages one by one. null if they are not known yet. */
+	packages(): Pick<HelperSystem, 'name' | 'packages' | 'list'> | null;
 }
 
 export interface OwnSystemDeps {
@@ -96,7 +160,9 @@ export function createOwnSystem({ requestFile, resultFile, packagesFile, unitFil
 			const changedAt = Math.floor((statSync(packagesFile, { throwIfNoEntry: false })?.mtimeMs ?? 0) / 1000);
 			const outdated = found === null || found.at < changedAt;
 			const unanswered = askedAt > 0 && (found?.at ?? 0) < askedAt;
-			const old = outdated || now() - found.at > (found.error ? RETRY : FRESH);
+			// After an update of the app, the last answer may still be one without the sources.
+			const incomplete = found?.list === null && askedAt === 0;
+			const old = outdated || incomplete || now() - found.at > (found.error ? RETRY : FRESH);
 			if (old && now() - changedAt >= QUIET && (!unanswered || now() - askedAt >= RETRY)) ask();
 
 			const failed: OsInfo = { state: 'unknown', reason: t().updates.reasons.failed };
@@ -106,8 +172,18 @@ export function createOwnSystem({ requestFile, resultFile, packagesFile, unitFil
 			if (found.error || now() - found.at > TOO_OLD) return failed;
 			const { name, packages, security, other, at } = found;
 			return packages > 0 ? { state: 'available', name, packages, security, other } : { state: 'current', name, checkedAt: at };
+		},
+		packages() {
+			const found = read();
+			return found?.name && found.list ? { name: found.name, packages: found.packages, list: found.list } : null;
 		}
 	};
 }
 
-export const createDemoOwnSystem = (): OwnSystem => ({ view: () => ({ state: 'available', name: 'Debian 13', packages: 6, security: 2, other: [] }) });
+export function createDemoOwnSystem(): OwnSystem {
+	const [name, list] = ['Debian 13', demoOwnPackages];
+	return {
+		view: () => ({ state: 'available', name, packages: list.length, security: list.filter((entry) => entry.security).length, other: [] }),
+		packages: () => ({ name, packages: list.length, list })
+	};
+}

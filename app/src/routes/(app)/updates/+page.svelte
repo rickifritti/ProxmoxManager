@@ -221,7 +221,7 @@
 		</form>
 	{/if}
 
-	{#if data.own?.service && data.own.os}<OwnSystem service={data.own.service} os={data.own.os} />{/if}
+	{#if data.own?.service && data.own.os}<OwnSystem service={data.own.service} os={data.own.os} security={data.own.security} />{/if}
 	{#if data.hostUpdates.length > 0}<HostUpdates hosts={data.hostUpdates} />{/if}
 
 	{#if data.excluded.length > 0 && !active}

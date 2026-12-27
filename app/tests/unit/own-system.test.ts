@@ -13,6 +13,20 @@ Inst linux-neu (6.12 Debian:13.2/stable [amd64])
 Inst nodejs [24.1] (24.2 Node.js:nodistro [amd64]) []
 Conf libssl3t64 (3.5.4-1~deb13u2 Debian-Security:13/stable-security [amd64])`;
 
+const SOURCES = `@@proxmoxmanager-sources@@
+Installed: libssl3t64 3.5.1-1 openssl 3.5.1-1
+Installed: tzdata 2025b-4 tzdata 2025b-4
+Installed: nodejs 24.1 nodejs 24.1
+Package: libssl3t64
+Source: openssl
+Version: 3.5.4-1~deb13u2
+Package: tzdata
+Version: 2025b-4+deb13u1
+Package: linux-neu
+Version: 6.12
+Source: linux (6.12.1)
+`;
+
 let dir: string;
 let clock: number;
 const file = (name: string) => join(dir, name);
@@ -25,8 +39,8 @@ beforeEach(() => {
 });
 afterEach(() => rmSync(dir, { recursive: true, force: true }));
 const installedAt = (at: number) => utimesSync(file('dpkg'), at, at);
-const result = ({ at = clock, id = 'debian', incomplete = false, complete = true, lines = INST } = {}) =>
-	`AT=${at}\nID=${id}\nVERSION=13\n${incomplete ? 'INCOMPLETE=1\n' : ''}Reading package lists...\n${lines}\n${complete ? 'COMPLETE=1\n' : ''}`;
+const result = ({ at = clock, id = 'debian', incomplete = false, complete = true, lines = INST, sources = SOURCES } = {}) =>
+	`AT=${at}\nID=${id}\nVERSION=13\n${incomplete ? 'INCOMPLETE=1\n' : ''}Reading package lists...\n${lines}\n${complete ? 'COMPLETE=1\n' : ''}${sources}`;
 const answer = (options = {}) => writeFileSync(file('result'), result(options));
 /** What the system service does first */
 const picked = () => rmSync(file('request'));
@@ -35,8 +49,37 @@ describe('OS des eigenen Containers', () => {
 	const setup = () => createOwnSystem({ requestFile: file('request'), resultFile: file('result'), packagesFile: file('dpkg'), unitFile: file('unit'), now: () => clock });
 
 	it('zählt Pakete, Sicherheitsupdates und fremde Quellen', () => {
-		expect(readWaiting(result())).toEqual({ at: clock, name: 'Debian 13', packages: 4, security: 1, other: ['nodejs'], error: null });
+		expect(readWaiting(result())).toMatchObject({ at: clock, name: 'Debian 13', packages: 4, security: 1, other: ['nodejs'], error: null });
 		expect(readWaiting(result({ lines: '' }))).toMatchObject({ packages: 0, error: null });
+	});
+	it('nennt zu jedem Paket die Quelle, wie der Update Agent', () => {
+		const none = { source: null, sourceFrom: null, sourceTo: null };
+		expect(readWaiting(result()).list).toEqual([
+			{ name: 'libssl3t64', from: '3.5.1-1', to: '3.5.4-1~deb13u2', security: true, foreign: false, source: 'openssl', sourceFrom: '3.5.1-1', sourceTo: '3.5.4-1~deb13u2' },
+			{ name: 'tzdata', from: '2025b-4', to: '2025b-4+deb13u1', security: false, foreign: false, source: 'tzdata', sourceFrom: '2025b-4', sourceTo: '2025b-4+deb13u1' },
+			{ name: 'linux-neu', from: null, to: '6.12', security: false, foreign: false, source: 'linux', sourceFrom: null, sourceTo: '6.12.1' },
+			{ name: 'nodejs', from: '24.1', to: '24.2', security: false, foreign: true, ...none }
+		]);
+		// Another source, or nonsense: then it is not known.
+		const odd = (sources: string) => readWaiting(result({ sources: `@@proxmoxmanager-sources@@\n${sources}` })).list![0];
+		expect(odd(SOURCES.split('\n').slice(1).join('\n').replace('openssl 3.5.1-1', 'anders 3.5.1-1'))).toMatchObject(none);
+		expect(odd('Package: libssl3t64\nVersion: 3.5.4-1~deb13u2\nSource: <b>\n')).toMatchObject(none);
+		expect(odd('')).toMatchObject(none);
+	});
+	it('fragt nach dem Update der App einmal nach den Quellen', () => {
+		const own = setup();
+		answer({ sources: '' });
+		expect(own.view()).toMatchObject({ state: 'available', packages: 4 });
+		expect(own.packages()).toBeNull();
+		expect(existsSync(file('request'))).toBe(true);
+		picked();
+		own.view();
+		expect(existsSync(file('request'))).toBe(false);
+		clock += 5;
+		answer();
+		expect(own.view()).toMatchObject({ state: 'available' });
+		expect(own.packages()).toMatchObject({ name: 'Debian 13', packages: 4, list: { length: 4 } });
+		expect(existsSync(file('request'))).toBe(false);
 	});
 	it('hält Unklares nie für aktuell', () => {
 		expect(readWaiting(result({ lines: '', incomplete: true })).error).toBe('sources');
@@ -109,10 +152,11 @@ describe('OS des eigenen Containers', () => {
 describe('Nachsehen im Container', () => {
 	const look = (apt: string) => {
 		mkdirSync(file('bin'), { recursive: true });
-		for (const [name, body] of [['apt-get', `echo "$*" >> '${dir}/calls'\n${apt}`], ['timeout', 'shift; exec "$@"']] as const) {
+		for (const [name, body] of [['apt-get', `echo "$*" >> '${dir}/calls'\n${apt}`], ['timeout', 'shift; exec "$@"'], ['dpkg-query', `grep ^Installed '${file('sources')}'`], ['apt-cache', `echo "$*" >> '${file('shown')}'\nprintf 'Description: x\\n'; grep -v ^Installed '${file('sources')}'`]] as const) {
 			writeFileSync(file(`bin/${name}`), `#!/bin/sh\n${body}\n`);
 			chmodSync(file(`bin/${name}`), 0o755);
 		}
+		writeFileSync(file('sources'), SOURCES);
 		writeFileSync(file('os-release'), 'ID=debian\nVERSION_ID="13"\n');
 		execFileSync('sh', [join(container, 'packages.sh')], { env: { ...process.env, PATH: `${file('bin')}:${process.env.PATH}`, FILE: file('result'), OS_RELEASE: file('os-release') } });
 		return readWaiting(readFileSync(file('result'), 'utf8'));
@@ -125,6 +169,11 @@ describe('Nachsehen im Container', () => {
 		const calls = readFileSync(file('calls'), 'utf8').trim().split('\n');
 		expect(calls).toHaveLength(2);
 		for (const call of calls) expect(call).toMatch(/ update$|^-s .*upgrade$/);
+	});
+	it('schreibt die Quellen der Pakete dazu', () => {
+		expect(look(list).list).toEqual(readWaiting(result()).list);
+		expect(readFileSync(file('shown'), 'utf8').trim()).toBe('show libssl3t64 tzdata linux-neu nodejs');
+		expect(readFileSync(file('result'), 'utf8')).not.toContain('Description');
 	});
 	it('gibt Fehler weiter', () => {
 		expect(look('case "$*" in *update) exit 100 ;; esac').error).toBe('sources');

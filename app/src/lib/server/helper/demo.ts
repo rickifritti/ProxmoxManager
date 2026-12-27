@@ -70,6 +70,14 @@ const systems: Record<number, Partial<HelperSystem>> = {
 	304: { supported: false }
 };
 
+/** Waiting packages of the container that the app itself runs in */
+export const demoOwnPackages: HelperPackage[] = [
+	...from('base-files', '13.8', '13.8+deb13u2', ['base-files']),
+	...from('tzdata', '2025b-4', '2025b-4+deb13u1', ['tzdata']),
+	...libraries,
+	...openssl
+];
+
 /** Packages that Proxmox builds itself */
 const proxmox = (before: string | null, after: string, ...names: string[]): HelperPackage[] =>
 	names.map((name) => ({ name, from: before, to: after, security: false, foreign: true, source: null, sourceFrom: null, sourceTo: null }));

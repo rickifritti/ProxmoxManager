@@ -76,6 +76,21 @@ test('Der eigene Container wird nur angezeigt', async ({ page }) => {
 	await expectNoSidewaysScroll(page);
 });
 
+test('Profi-Ansicht zeigt die Lücken auch beim eigenen Container', async ({ page }) => {
+	await open(page);
+	const own = page.getByRole('region', { name: 'ProxmoxManager', exact: true });
+	await expect(own.getByText(/Lücken/)).toHaveCount(0);
+	await setExpertView(page, true);
+	await expect(own).toContainText('Schließt 9 Lücken, höchster Score 9,8');
+	await own.getByLabel(/Pakete und Lücken$/).click();
+	await expect(own).toContainText('3.5.1-1 → 3.5.4-1~deb13u2');
+	await expect(own.getByRole('link', { name: 'CVE-2025-15467' })).toBeVisible();
+	await expect(own).toContainText('Bitte selbst machen');
+	await expectNoSidewaysScroll(page);
+	await setExpertView(page, false);
+	await expect(own.getByText(/Lücken/)).toHaveCount(0);
+});
+
 test('Proxmox-Hosts stehen unten, nur zum Ansehen', async ({ page }) => {
 	await open(page);
 	const hosts = page.getByRole('region', { name: 'Proxmox-Hosts' });
