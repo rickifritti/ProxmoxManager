@@ -144,7 +144,7 @@ node deploy/check-components.mjs
 | Code des Update Agents | `helper/` | `govulncheck` |
 
 - **Gibt es etwas zu tun, schlägt der Lauf fehl.** GitHub schickt dir dann eine E-Mail. Die Tabelle mit Schwere und Frist steht in der Zusammenfassung des Laufs.
-- **Fristen:** Sie stehen in [SECURITY.md](../SECURITY.md#wie-schnell-eine-korrektur-kommt) und im Skript. Ändere immer beide Stellen.
+- **Fristen:** Sie stehen in [SECURITY.de.md](../SECURITY.de.md#wie-schnell-eine-korrektur-kommt), auf Englisch in [SECURITY.md](../SECURITY.md#how-quickly-a-fix-arrives) und im Skript. Ändere immer alle drei Stellen.
 - **Ob eine Lücke schon ausgenutzt wird,** prüft das Skript nicht. Schau dafür in die [Liste der CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog).
 - **„Nicht geprüft“** heißt, dass eine Quelle nicht geantwortet hat. Auch dann schlägt der Lauf fehl. Starte ihn später noch einmal.
 - **Pause:** GitHub schaltet Läufe nach Zeitplan ab, wenn sich im Projekt 60 Tage nichts ändert. Einschalten geht unter „Actions“.

@@ -139,7 +139,7 @@ The overview and the controls also work without the agent, so you can start with
 
 ## Read more
 
-The guides are only in German so far. The app itself speaks English.
+Apart from the page on security, the guides are only in German so far. The app itself speaks English.
 
 | Page | Content |
 |---|---|
@@ -148,6 +148,7 @@ The guides are only in German so far. The app itself speaks English.
 | [Notifications](docs/benachrichtigungen.md) | Setup on the phone, what to choose, help if no push arrives |
 | [Update Agent](docs/update-agent.md) | Set up, update, token, by hand, remove |
 | [Installation](docs/installation.md) | Certificate, passwords, two-factor sign-in, API key, error messages, remove |
+| [Security](docs/security.md), in English | Architecture, permissions, what can happen, hardening, backup, emergency |
 | [Development](docs/entwicklung.md) | Demo without Proxmox, tests, state of the project |
 | [Changes](CHANGELOG.md) | What is new in which version |
 

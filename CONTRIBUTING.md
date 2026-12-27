@@ -4,7 +4,7 @@ Schön, dass du helfen willst! *English is fine too.*
 
 ## Fehler oder Idee
 
-[Neues Issue](https://github.com/rickifritti/ProxmoxManager/issues/new/choose) öffnen und das passende Formular ausfüllen. Sicherheitslücken bitte [privat melden](SECURITY.md).
+[Neues Issue](https://github.com/rickifritti/ProxmoxManager/issues/new/choose) öffnen und das passende Formular ausfüllen. Sicherheitslücken bitte [privat melden](SECURITY.de.md).
 
 ## Code ändern
 

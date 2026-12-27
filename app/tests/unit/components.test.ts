@@ -57,10 +57,14 @@ describe('Prüfung der Bausteine', () => {
 		expect(text).toContain('- Go: 503');
 		expect(report([], ['Go: 503'])).not.toContain('Keine bekannten Lücken');
 	});
-	it('nennt dieselben Fristen wie SECURITY.md', () => {
-		const policy = readFileSync('../SECURITY.md', 'utf8');
+	it('nennt dieselben Fristen wie SECURITY.md, in beiden Sprachen', () => {
+		const policy = readFileSync('../SECURITY.de.md', 'utf8');
 		expect(policy).toContain(`| Kritisch oder schon ausgenutzt | ${deadline('critical')} |`);
 		expect(policy).toContain(`| Hoch | ${deadline('high')} |`);
+		const english = readFileSync('../SECURITY.md', 'utf8');
+		const days = (severity: string) => /\d+/.exec(deadline(severity))![0];
+		expect(english).toContain(`| Critical or already exploited | within ${days('critical')} days |`);
+		expect(english).toContain(`| High | within ${days('high')} days |`);
 		expect([deadline('moderate'), deadline('low')]).toEqual(['mit dem nächsten Release', 'mit dem nächsten Release']);
 	});
 });

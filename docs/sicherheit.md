@@ -1,8 +1,10 @@
 # Sicherheit
 
+[English](security.md) · **Deutsch**
+
 Hier steht, wie ProxmoxManager aufgebaut ist, was er darf, was im schlimmsten Fall passieren kann und wie du ihn absicherst. Stand: v1.3.1.
 
-ProxmoxManager ist ein Hobbyprojekt. Eine unabhängige Prüfung gab es bisher nicht. Eine Lücke gefunden? [So meldest du sie privat](../SECURITY.md).
+ProxmoxManager ist ein Hobbyprojekt. Eine unabhängige Prüfung gab es bisher nicht. Eine Lücke gefunden? [So meldest du sie privat](../SECURITY.de.md).
 
 - [Das Wichtigste in Kürze](#das-wichtigste-in-kürze)
 - [Aufbau](#aufbau)
@@ -182,6 +184,8 @@ Vor jedem Update der App sichert sie ihre Datenbank selbst und kommt zurück, we
 
 **Nimm dieselbe VMID und dieselbe IP.** Dann passt alles sofort wieder zusammen: Der API-Schlüssel ist im Cluster gespeichert und nicht im Container, und die Agents kennen die App an ihrer IP.
 
+**Noch nicht getestet:** Diese Schritte ergeben sich aus dem Aufbau der App, sind aber noch nicht an einem echten Proxmox ausprobiert. Mach vorher ein frisches Backup, wenn der Container noch läuft.
+
 1. Das Backup in Proxmox zurückspielen:
    - **Den Container gibt es noch:** stoppen, anklicken, „Backup“ öffnen, das Backup auswählen und „Wiederherstellen“. Das überschreibt ihn.
    - **Es gibt ihn nicht mehr:** den Speicher mit den Backups anklicken, „Backups“ öffnen, das Backup auswählen, „Wiederherstellen“ und die alte VMID eintragen.
@@ -216,7 +220,7 @@ Vor jedem Update der App sichert sie ihre Datenbank selbst und kommt zurück, we
    pveum user token remove proxmoxmanager@pve app-<VMID>
    ```
 
-3. Update Agent anhalten, auf jedem Host:
+3. Update Agent anhalten, auf jedem Host. Sein Dienst heißt dort `proxmoxmanager-helper`:
 
    ```sh
    systemctl disable --now proxmoxmanager-helper
@@ -232,7 +236,7 @@ Vor jedem Update der App sichert sie ihre Datenbank selbst und kommt zurück, we
 
 5. Neu anfangen: Installiere ProxmoxManager neu, statt den alten Container weiterzubenutzen. Entferne vorher den Agent auf [jedem Host](update-agent.md#entfernen), dann bekommt er bei der Einrichtung ein neues Token. Entferne auch das alte Zertifikat „ProxmoxManager CA“ von deinen Geräten.
 
-Liegt es an einer Lücke in ProxmoxManager, [melde sie bitte privat](../SECURITY.md).
+Liegt es an einer Lücke in ProxmoxManager, [melde sie bitte privat](../SECURITY.de.md).
 
 ## Releases und Updates
 
@@ -242,6 +246,6 @@ Liegt es an einer Lücke in ProxmoxManager, [melde sie bitte privat](../SECURITY
 - **Nie rückwärts:** Die App nimmt nur höhere Versionen an. Eine alte Version mit bekannten Lücken lässt sich ihr nicht unterschieben.
 - **Kein stilles Update:** ProxmoxManager aktualisiert sich nur, wenn du es startest.
 - **Tests:** Schlägt vor einem Release ein Test fehl, entsteht keines.
-- **Fremde Bausteine:** GitHub prüft sie jede Woche auf bekannte Lücken. Jedem Release liegt eine Liste aller Bausteine bei (SBOM). [So schnell kommen Korrekturen](../SECURITY.md#wie-schnell-eine-korrektur-kommt).
+- **Fremde Bausteine:** GitHub prüft sie jede Woche auf bekannte Lücken. Jedem Release liegt eine Liste aller Bausteine bei (SBOM). [So schnell kommen Korrekturen](../SECURITY.de.md#wie-schnell-eine-korrektur-kommt).
 
 **Selbst prüfen:** Der [Befehl für den Update Agent](update-agent.md#1-host-agent-installieren) zeigt, wie du die Unterschrift von `SHA256SUMS` prüfst. Darin steht die Prüfsumme jeder Datei, auch die von `install.sh` und der Liste der Bausteine.

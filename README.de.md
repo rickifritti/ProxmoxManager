@@ -135,7 +135,7 @@ Der Update Agent läuft auf deinem Host als root. Deshalb ist er eng begrenzt, u
 - **Unterschrift:** Updates der App und des Agents werden nur mit gültiger Unterschrift installiert. Die allererste Installation schützt das noch nicht.
 - **Fremde Bausteine:** GitHub prüft sie jede Woche auf bekannte Lücken.
 
-Eine unabhängige Prüfung von außen gab es bisher nicht. Der Code ist offen, schau gern selbst hinein. Eine Lücke gefunden? [So meldest du sie privat](SECURITY.md).
+Eine unabhängige Prüfung von außen gab es bisher nicht. Der Code ist offen, schau gern selbst hinein. Eine Lücke gefunden? [So meldest du sie privat](SECURITY.de.md).
 
 Übersicht und Steuern gehen auch ohne den Agent. Du kannst also erst einmal ohne ihn anfangen.
 
