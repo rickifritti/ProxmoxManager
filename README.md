@@ -8,11 +8,11 @@
 
 **English** · [Deutsch](README.de.md)
 
-### [▶ Try the demo](https://rickifritti.github.io/ProxmoxManager/)
+### [▶ Try the demo](https://proxmoxmanager.rickifritti.de/#try)
 
 [Set up](#set-up) · [Phone](#on-your-phone) · [Guides](#read-more) · [Releases](https://github.com/rickifritti/ProxmoxManager/releases)
 
-<a href="https://rickifritti.github.io/ProxmoxManager/"><img src="docs/bilder/readme/en/update.webp" alt="An update in fast motion: select two containers, snapshot, update, health check, done"></a>
+<a href="https://proxmoxmanager.rickifritti.de/#try"><img src="docs/bilder/readme/en/update.webp" alt="An update in fast motion: select two containers, snapshot, update, health check, done"></a>
 
 </div>
 

@@ -238,7 +238,7 @@ function racks(width, height, far, near, light) {
 		}).join('');
 	return `<svg width="${width}" height="${height}" style="position:absolute;inset:0">${row([112, 134, 96, 122, 142, 104, 128, 114, 138, 100, 126], 62, far, 0.16)}${row([58, 74, 48, 66, 82, 54, 70, 60, 78, 50, 68], 78, near, 0.22)}</svg>`;
 }
-const font = readFileSync(join(app, '../website/schrift/figtree.woff2')).toString('base64');
+const font = readFileSync(join(app, 'scripts/figtree.woff2')).toString('base64');
 const css = `@font-face{font-family:F;src:url(data:font/woff2;base64,${font});font-weight:300 900}
 *{box-sizing:border-box;margin:0}html,body{background:transparent}body{font-family:F;color:#fff}
 .t{position:relative;overflow:hidden;border-radius:24px}.t::after{content:'';position:absolute;inset:0;border-radius:24px;box-shadow:inset 0 0 0 1px #ffffff26}
