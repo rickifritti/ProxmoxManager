@@ -2,7 +2,7 @@
 // week on GitHub, see .github/workflows/components.yml, and by hand like this:
 //   node deploy/check-components.mjs
 // Ends with 1 if there is something to do, and with 2 if not everything could be checked.
-import { spawnSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import process from 'node:process';
@@ -92,7 +92,7 @@ export function goFindings(current, list) {
 
 /**
  * What govulncheck says about the code of the agent. `go run` ends with 1 itself and only prints the code of the program.
- * @param {{ status: number | null, stdout: string, stderr: string }} result
+ * @param {{ status: number, stdout: string, stderr: string }} result
  * @returns {Finding[]}
  */
 export function agentFindings({ status, stdout, stderr }) {
@@ -125,10 +125,23 @@ async function load(url) {
 	return response.json();
 }
 
+/**
+ * Does not wait in a way that stops everything else: the time for the downloads would run out meanwhile.
+ * @param {string} command @param {string[]} args @param {import('node:child_process').ExecFileOptions} options
+ * @returns {Promise<{ status: number, stdout: string, stderr: string }>}
+ */
+export const run = (command, args, options) =>
+	new Promise((done, reject) => {
+		execFile(command, args, { ...options, encoding: 'utf8', maxBuffer: 2 ** 26 }, (error, stdout, stderr) => {
+			// An exit code is an answer. Anything else means that it did not start or took too long.
+			if (error && typeof error.code !== 'number') reject(error);
+			else done({ status: Number(error?.code ?? 0), stdout, stderr });
+		});
+	});
+
 async function checkNpm() {
 	// It ends with 1 if it finds something. The answer says so too.
-	const { stdout, error } = spawnSync('npm', ['audit', '--package-lock-only', '--json'], { cwd: join(ROOT, 'app'), encoding: 'utf8', timeout: 60_000, maxBuffer: 2 ** 26 });
-	if (error) throw error;
+	const { stdout } = await run('npm', ['audit', '--package-lock-only', '--json'], { cwd: join(ROOT, 'app'), timeout: 60_000 });
 	return npmFindings(JSON.parse(stdout));
 }
 
@@ -149,8 +162,7 @@ const checkGo = async () => goFindings(goVersion(), await load('https://go.dev/d
 /** The code of the agent, with the Go version it is built with */
 async function checkAgent() {
 	const env = { ...process.env, GOTOOLCHAIN: goVersion() };
-	const result = spawnSync('go', ['run', GOVULNCHECK, './...'], { cwd: join(ROOT, 'helper'), env, encoding: 'utf8', timeout: 300_000 });
-	if (result.error) throw result.error;
+	const result = await run('go', ['run', GOVULNCHECK, './...'], { cwd: join(ROOT, 'helper'), env, timeout: 300_000 });
 	console.log(result.stdout);
 	return agentFindings(result);
 }

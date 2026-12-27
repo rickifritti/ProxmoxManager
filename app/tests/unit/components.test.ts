@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { agentFindings, deadline, goFindings, isNewer, nodeFindings, npmFindings, report } from '../../../deploy/check-components.mjs';
+import { agentFindings, deadline, goFindings, isNewer, nodeFindings, npmFindings, report, run } from '../../../deploy/check-components.mjs';
 import { goComponents, makeSbom, npmComponents } from '../../../deploy/sbom.mjs';
 
 describe('Prüfung der Bausteine', () => {
@@ -40,6 +40,15 @@ describe('Prüfung der Bausteine', () => {
 		expect(agentFindings({ status: 1, stdout, stderr: 'exit status 3\n' })).toEqual([{ part: 'Update Agent (Go)', text: 'Something in net/http', todo: true, url: 'https://pkg.go.dev/vuln/GO-2026-1234' }]);
 		expect(() => agentFindings({ status: 1, stdout: '', stderr: 'dial tcp: no such host\nexit status 1\n' })).toThrow();
 		expect(() => agentFindings({ status: 1, stdout: '', stderr: 'exit status 3\n' })).toThrow();
+	});
+	it('wartet auf ein Programm, ohne alles andere anzuhalten', async () => {
+		let ticks = 0;
+		const timer = setInterval(() => ticks++, 20);
+		expect(await run('sh', ['-c', 'sleep 0.4; echo da; exit 3'], {})).toEqual({ status: 3, stdout: 'da\n', stderr: '' });
+		clearInterval(timer);
+		expect(ticks).toBeGreaterThan(3);
+		await expect(run('gibt-es-nicht', [], {})).rejects.toThrow();
+		await expect(run('sleep', ['5'], { timeout: 50 })).rejects.toThrow();
 	});
 	it('sagt nie „keine Lücken“, wenn etwas nicht geprüft ist', () => {
 		expect(report([], [])).toContain('Keine bekannten Lücken.');
