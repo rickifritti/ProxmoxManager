@@ -123,6 +123,22 @@ Auch der Container von ProxmoxManager braucht Updates für Debian. Unter „Upda
 
 Bis v0.6.3 gibt es den Knopf noch nicht. Dann einmal `update` in der Konsole des Containers `proxmoxmanager` eingeben.
 
+## Mit KI gebaut
+
+Fast den gesamten Code schreibt eine KI, Claude Code von Anthropic. Was gebaut wird, entscheide ich, und die App läuft auf meinem eigenen Proxmox-Cluster.
+
+Der Update Agent läuft auf deinem Host als root. Deshalb ist er eng begrenzt, und jedes Release wird geprüft:
+
+- **Feste Aufträge:** Der Agent kennt nur [vier Aufträge](docs/update-agent.md). Freie Befehle nimmt er nicht an.
+- **Nur für die App:** Er antwortet nur ihrer IP, nur mit Token und nur verschlüsselt.
+- **Tests:** GitHub testet jedes Release, bevor es gebaut wird. Schlägt dabei etwas fehl, entsteht keins.
+- **Unterschrift:** Updates der App und des Agents werden nur mit gültiger Unterschrift installiert. Die allererste Installation schützt das noch nicht.
+- **Fremde Bausteine:** GitHub prüft sie jede Woche auf bekannte Lücken.
+
+Eine unabhängige Prüfung von außen gab es bisher nicht. Der Code ist offen, schau gern selbst hinein. Eine Lücke gefunden? [So meldest du sie privat](SECURITY.md).
+
+Übersicht und Steuern gehen auch ohne den Agent. Du kannst also erst einmal ohne ihn anfangen.
+
 ## Mehr dazu
 
 | Seite | Inhalt |

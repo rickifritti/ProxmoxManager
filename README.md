@@ -121,6 +121,22 @@ Every release is signed with a key that is not on GitHub. The app only installs 
 
 The container of ProxmoxManager needs updates for Debian too. “Updates” > “OS” shows how many are waiting and the command for them. You install them [yourself](docs/updates.md#container-von-proxmoxmanager).
 
+## Built with AI
+
+Almost all of the code is written by an AI, Claude Code from Anthropic. I decide what gets built, and the app runs on my own Proxmox cluster.
+
+The Update Agent runs as root on your host. That is why it is tightly limited, and every release is checked:
+
+- **Fixed jobs:** The agent only knows [four jobs](docs/update-agent.md). It does not accept any other commands.
+- **Only for the app:** It only answers the app's IP, only with a token and only over an encrypted connection.
+- **Tests:** GitHub runs the tests before it builds a release. If one fails, there is no release.
+- **Signature:** Updates of the app and the agent are only installed with a valid signature. The very first installation is not covered by this yet.
+- **Third-party components:** GitHub checks them for known vulnerabilities every week.
+
+There has been no independent audit so far. The code is open, so feel free to take a look. Found a vulnerability? [Report it privately](SECURITY.md).
+
+The overview and the controls also work without the agent, so you can start without it.
+
 ## Read more
 
 The guides are only in German so far. The app itself speaks English.

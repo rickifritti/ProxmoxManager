@@ -4,6 +4,46 @@ Newest version first. Each section is also the text of its release on GitHub. Up
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v1.3.1
+
+### English
+
+**Please update the Update Agent on every host after this update.** It contains a security fix that only takes effect then. You find the command under “Settings” > “Update Agent”.
+
+#### New
+
+- **What may the agent do?** Under “Settings” > “Update Agent”, a new button shows what the Update Agent does and with which commands, and which privileges the app's API key has in Proxmox.
+- **Vulnerabilities of the own container:** The expert view now also shows the waiting packages of ProxmoxManager's own container and the vulnerabilities they close.
+- **List of components:** Every release now comes with a list of everything it is built from (SBOM, in the CycloneDX format). GitHub checks these components for known vulnerabilities every week.
+
+#### Changed
+
+- **Signing out automatically:** A device is signed out if you have not used the app on it for 7 days. Until now it was always 30 days, which is still the longest time. A page that only refreshes itself does not count as use.
+
+#### Fixed
+
+- **Update Agent:** Closes a security gap in app updates inside containers.
+- **Updates:** Reloading the page after a finished run no longer causes an error in the background.
+
+### Deutsch
+
+**Bitte aktualisiere nach diesem Update den Update Agent auf jedem Host.** Er enthält eine Sicherheitskorrektur, die erst dann wirkt. Den Befehl findest du unter „Einstellungen“ > „Update Agent“.
+
+#### Neu
+
+- **Was darf der Agent?** Unter „Einstellungen“ > „Update Agent“ zeigt ein neuer Knopf, was der Update Agent tut und mit welchen Befehlen, und welche Rechte der API-Schlüssel der App in Proxmox hat.
+- **Lücken des eigenen Containers:** Die Profi-Ansicht zeigt jetzt auch die wartenden Pakete im Container von ProxmoxManager und welche Sicherheitslücken sie schließen.
+- **Liste der Bausteine:** Bei jedem Release liegt jetzt eine Liste von allem, woraus es gebaut ist (SBOM, im Format CycloneDX). GitHub prüft diese Bausteine jede Woche auf bekannte Lücken.
+
+#### Geändert
+
+- **Automatisch abmelden:** Ein Gerät wird abgemeldet, wenn du die App dort 7 Tage nicht benutzt hast. Bisher waren es immer 30 Tage, das bleibt die längste Zeit. Eine Seite, die sich nur selbst aktualisiert, zählt nicht als Benutzen.
+
+#### Behoben
+
+- **Update Agent:** Schließt eine Sicherheitslücke bei App-Updates in Containern.
+- **Updates:** Lädst du die Seite nach einem fertigen Lauf neu, gibt es im Hintergrund keinen Fehler mehr.
+
 ## v1.3.0
 
 ### English

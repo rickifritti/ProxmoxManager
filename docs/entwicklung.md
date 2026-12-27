@@ -218,7 +218,7 @@ Geräte merken sich ein Symbol unter seiner Adresse. Ändert es sich, zähle des
 
 ## Stand und nächste Schritte
 
-Stand vom 26.12.2026 (v1.3.0). Die Tabelle gilt für v1.0.0. Was danach kam und was noch zu prüfen ist, steht in den Abschnitten darunter. Geplant für v1.3.1: [Sicherheitslücken auch beim eigenen Container](https://github.com/rickifritti/ProxmoxManager/issues/8). Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
+Stand vom 27.12.2026 (v1.3.1). Die Tabelle gilt für v1.0.0. Was danach kam und was noch zu prüfen ist, steht in den Abschnitten darunter. Dieser Abschnitt reicht, um in einem neuen Chat direkt weiterzumachen.
 
 | Bereich | Am echten Proxmox geprüft |
 |---|---|
@@ -288,6 +288,16 @@ Am echten Proxmox geprüft (26.12.2026): Eigener Token je Host. Nicht gezielt ge
 - **Lücken in der Profi-Ansicht (ab v1.3.1):** `packages.sh` schreibt auch die Quellpakete auf, nachgeschlagen wird wie bei den anderen Containern in `vulnerabilities.ts`. Fehlen die Quellen, weil die letzte Antwort noch von v1.3.0 ist, fragt die App einmal neu.
 
 Am echten Proxmox geprüft (26.12.2026): Die wartenden Pakete stehen unter „Updates“ > „OS“. Nicht gezielt geprüft: Nach `apt upgrade` in der Konsole wird daraus „aktuell“.
+
+### Neu in v1.3.1
+
+- Lücken in der Profi-Ansicht auch beim eigenen Container, siehe [OS-Updates des eigenen Containers](#os-updates-des-eigenen-containers-seit-v130)
+- Info-Knopf „Was darf der Agent?“
+- Abmelden nach 7 Tagen ohne Nutzung
+- Wöchentliche Prüfung und Liste der Bausteine, siehe [Bausteine prüfen](#bausteine-prüfen)
+- Sicherheitskorrektur im Update Agent: Beim App-Update kommt der Ordner für das leere `clear` von `mktemp -d`, und der Zeitstempel liegt in `/run`. In `/tmp` darf jeder Nutzer eines Containers schreiben. Deshalb nie einen festen Namen dort benutzen, `TestUpdateIgnoresPreparedFolder` prüft das. Alle Hosts brauchen das Update des Agents.
+
+Noch am echten Proxmox zu prüfen: alles davon, und dass die App beim Update von v1.3.0 die Unterschrift annimmt.
 
 ### Was der Agent darf (ab v1.3.1)
 
