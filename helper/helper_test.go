@@ -192,7 +192,7 @@ func TestUpdateWithSnapshot(t *testing.T) {
 		t.Errorf("Ergebnis: %+v", job)
 	}
 	calls := h.calls()
-	if snapshot, update := strings.Index(calls, "pct snapshot 101 vor-update-"), strings.Index(calls, "pct exec 101 -- bash -c mkdir"); snapshot < 0 || update < snapshot {
+	if snapshot, update := strings.Index(calls, "pct snapshot 101 vor-update-"), strings.Index(calls, "pct exec 101 -- bash -c d=$(mktemp -d)"); snapshot < 0 || update < snapshot {
 		t.Errorf("Der Snapshot muss vor dem Update kommen:\n%s", calls)
 	}
 	chunk, err := h.api.jobs.store.ReadLog(job.ID, 0)
@@ -885,7 +885,7 @@ func TestScriptsInARealShell(t *testing.T) {
 	dir := t.TempDir()
 	// All in one pass: on Linux dir itself is below /tmp and must not be replaced again.
 	run := func(script string, more ...string) string {
-		script = strings.NewReplacer(append([]string{"/usr/bin/update", dir + "/update", "/root", dir, "/tmp/", dir + "/", "/root /tmp", dir}, more...)...).Replace(script)
+		script = strings.NewReplacer(append([]string{"/usr/bin/update", dir + "/update", "/root", dir, "/tmp/", dir + "/", "/run/", dir + "/", "/root /tmp", dir}, more...)...).Replace(script)
 		out, err := exec.Command("/bin/sh", "-c", script).CombinedOutput()
 		if err != nil {
 			t.Fatalf("%v: %s", err, out)
@@ -932,6 +932,69 @@ func TestScriptsInARealShell(t *testing.T) {
 	os.Chtimes(filepath.Join(dir, "x.errinfo"), later, later)
 	if out := run(reasonScript); out != "Platte voll" {
 		t.Errorf("Ursache: %q", out)
+	}
+}
+
+// Any user of a container can write to /tmp. Nothing from there may run as root.
+func TestUpdateIgnoresPreparedFolder(t *testing.T) {
+	t.Parallel()
+	for _, shell := range []string{"/bin/sh", "/bin/bash", "/bin/dash"} {
+		if _, err := os.Stat(shell); err != nil {
+			continue
+		}
+		// start runs the update script with /tmp, /run and the update command in a folder of its own.
+		start := func(update, tmp string) (string, *exec.Cmd, *bytes.Buffer) {
+			dir := t.TempDir()
+			for name, content := range map[string]string{
+				"tmp/.nc/curl": "#!/bin/sh\necho FALSCH\n", "tmp/.nc/clear": "#!/bin/sh\necho FALSCH\n", "run/x": "", "update": update,
+			} {
+				path := filepath.Join(dir, name)
+				os.MkdirAll(filepath.Dir(path), 0o777)
+				if err := os.WriteFile(path, []byte(content), 0o777); err != nil {
+					t.Fatal(err)
+				}
+			}
+			script := strings.NewReplacer("/usr/bin/update", dir+"/update", "/tmp/", dir+"/tmp/", "/run/", dir+"/run/", "timeout -k 30 3600 ", "sh ",
+				// macOS does not look at TMPDIR here.
+				"mktemp -d", "mktemp -d "+filepath.Join(dir, tmp, "tmp.XXXXXX")).Replace(updateScript)
+			cmd := exec.Command(shell, "-c", script)
+			var out bytes.Buffer
+			cmd.Stdout, cmd.Stderr = &out, &out
+			return dir, cmd, &out
+		}
+		empty := func(dir string) {
+			t.Helper()
+			if left, _ := os.ReadDir(filepath.Join(dir, "tmp")); len(left) != 1 {
+				t.Errorf("%s: In /tmp bleibt etwas liegen: %v", shell, left)
+			}
+		}
+
+		dir, cmd, out := start("curl --version >/dev/null 2>&1; curl --version; clear; echo \"clear=$(command -v clear)\"; ls -ld \"${PATH%%:*}\"; exit 113", "tmp")
+		if cmd.Run(); cmd.ProcessState.ExitCode() != 113 {
+			t.Errorf("%s: Exit-Code %d: %s", shell, cmd.ProcessState.ExitCode(), out)
+		}
+		if text := out.String(); strings.Contains(text, "FALSCH") || !strings.Contains(text, "clear="+dir+"/tmp/") || !strings.Contains(text, "drwxr-xr-x") {
+			t.Errorf("%s: %s", shell, text)
+		}
+		empty(dir)
+
+		// No folder, for example because the disk is full: the update runs anyway, without an empty entry in PATH.
+		dir, cmd, out = start("echo \"PATH=$PATH\"; exit 114", "gibt-es-nicht")
+		if cmd.Run(); cmd.ProcessState.ExitCode() != 114 || !strings.Contains(out.String(), "PATH="+os.Getenv("PATH")+"\n") {
+			t.Errorf("%s: Exit-Code %d: %s", shell, cmd.ProcessState.ExitCode(), out)
+		}
+		empty(dir)
+
+		dir, cmd, _ = start("sleep 1", "tmp")
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		time.Sleep(300 * time.Millisecond)
+		cmd.Process.Signal(syscall.SIGTERM)
+		if cmd.Wait(); cmd.ProcessState.ExitCode() != 143 {
+			t.Errorf("%s: abgebrochen mit %v", shell, cmd.ProcessState)
+		}
+		empty(dir)
 	}
 }
 

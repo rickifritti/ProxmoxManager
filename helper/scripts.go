@@ -11,13 +11,18 @@ const (
 	// TERM and PHS_SILENT are set here, because `pct exec` may stop passing on the
 	// environment. `clear` fails without a terminal, so it is replaced by nothing.
 	// `timeout` ends the update inside the container, where the host cannot reach it.
-	updateScript = `mkdir -p /tmp/.nc && printf '#!/bin/sh\n:\n' > /tmp/.nc/clear && chmod +x /tmp/.nc/clear
-: > /tmp/.proxmoxmanager-start
-export PATH=/tmp/.nc:$PATH TERM=dumb PHS_SILENT=1
+	//
+	// The folder for it is new each time and belongs to root. A fixed name in /tmp could
+	// be taken by any user of the container, who would then decide what runs here.
+	// Without the folder the update goes on, and PATH stays as it is.
+	updateScript = `d=$(mktemp -d) && trap 'rm -rf "$d"' EXIT && trap 'exit 143' HUP INT TERM &&
+chmod 755 "$d" && printf '#!/bin/sh\n:\n' > "$d/clear" && chmod 755 "$d/clear" && PATH=$d:$PATH
+touch /run/proxmoxmanager-start
+export PATH TERM=dumb PHS_SILENT=1
 timeout -k 30 3600 /usr/bin/update`
 
 	// The engine of the community scripts notes there what went wrong.
-	reasonScript = `f=$(find /root /tmp -maxdepth 1 -name '*.errinfo' -newer /tmp/.proxmoxmanager-start 2>/dev/null | head -n1)
+	reasonScript = `f=$(find /root /tmp -maxdepth 1 -name '*.errinfo' -newer /run/proxmoxmanager-start 2>/dev/null | head -n1)
 [ -n "$f" ] || exit 0
 m=$(sed -n 's/^MESSAGE=//p' "$f" | head -n1)
 [ -n "$m" ] || m=$(sed -n 's/^COMMAND=//p' "$f" | head -n1)
