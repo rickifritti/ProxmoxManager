@@ -31,16 +31,15 @@ Die Sicherheitslücken siehst du, wenn du in den Einstellungen die [Profi-Ansich
 <p align="center">
   <a href="docs/ueberwachen.md#übersicht"><img src="docs/bilder/readme/de/kachel-uebersicht.webp" width="404" alt="Übersicht: vier Probleme gefunden, dazu Updates, Backups und Speicher auf einen Blick"></a>
   <a href="docs/ueberwachen.md#backups"><img src="docs/bilder/readme/de/kachel-backups.webp" width="404" alt="Backups: 12 von 14 Diensten gesichert, mit Zeitstrahl der letzten zwei Wochen"></a>
-  <a href="docs/updates.md#zeitpläne"><img src="docs/bilder/readme/de/kachel-zeitplaene.webp" width="404" alt="Zeitpläne: jeden Sonntag um 4 Uhr, mit Snapshot und automatischem Zurückrollen"></a>
+  <a href="docs/updates.md#zeitpläne"><img src="docs/bilder/readme/de/kachel-zeitplaene.webp" width="404" alt="Zeitpläne: Verlauf der letzten 12 Wochen mit jedem Lauf und den nächsten Terminen"></a>
   <a href="docs/ueberwachen.md#speicher"><img src="docs/bilder/readme/de/kachel-speicher.webp" width="404" alt="Speicher: pve-2 ist zu 88 Prozent belegt und in etwa 6 Wochen voll"></a>
-  <a href="docs/ueberwachen.md#netzwerk"><img src="docs/bilder/readme/de/kachel-netzwerk.webp" width="404" alt="Netzwerk: Warnung vor einer doppelt vergebenen IP"></a>
-  <a href="docs/ueberwachen.md#ein-dienst-im-detail"><img src="docs/bilder/readme/de/kachel-dienste.webp" width="404" alt="Dienste: Immich und Jellyfin laufen, Paperless ist ausgefallen"></a>
 </p>
 
 **Und außerdem:**
 
 - **[Nachricht aufs Handy](docs/benachrichtigungen.md)**, wenn ein Dienst ausfällt oder ein Backup fehlschlägt
 - **[Aufgaben](docs/ueberwachen.md#aufgaben):** was Proxmox gerade tut und warum etwas fehlgeschlagen ist
+- **[Netzwerk](docs/ueberwachen.md#netzwerk):** warnt dich, wenn eine IP doppelt vergeben ist
 - **[Suche](docs/ueberwachen.md#suche)** mit Cmd+K oder Strg+K, auch für Aktionen: „jelly neu“ startet Jellyfin neu
 - **Logs, Snapshots und Verlauf** auf der Seite jedes Dienstes
 - **[Zwei-Faktor-Anmeldung](docs/installation.md#passwörter-und-log)** mit jeder Authenticator-App, dazu eine Liste der angemeldeten Geräte
@@ -49,7 +48,7 @@ Die Sicherheitslücken siehst du, wenn du in den Einstellungen die [Profi-Ansich
 
 ## Auf dem Handy
 
-<p><img src="docs/bilder/readme/de/iphone.webp" alt="ProxmoxManager auf zwei Handys: die Übersicht und die Seite von Jellyfin"></p>
+<p><img src="docs/bilder/readme/de/geraete.webp" alt="ProxmoxManager am Computer mit der Übersicht und auf dem Handy mit der Seite von Jellyfin"></p>
 
 1. Richte das [Zertifikat auf dem Handy ein](docs/installation.md#4-optional-geräte-einrichten), dann warnt der Browser nicht mehr.
 2. Leg ProxmoxManager auf den Startbildschirm:

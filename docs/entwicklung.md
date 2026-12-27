@@ -162,7 +162,7 @@ Sie liegen je Sprache in `docs/bilder/readme/`. Ein Skript nimmt sie auf dem Mac
 npm run build && npm install --no-save sharp && node scripts/readme-shots.mjs en
 ```
 
-Ohne `en` am Ende macht es die Bilder aller Sprachen. Die Überschriften auf den Kacheln stehen oben im Skript.
+Ohne `en` am Ende macht es die Bilder aller Sprachen. Mit `still` am Ende lässt es die Animation, wie sie ist, dann dauert es nur ein paar Sekunden. Die Überschriften auf den Kacheln stehen oben im Skript. Das Aussehen folgt der Website: einfarbige Flächen und echte Ausschnitte der App.
 
 ## Bilder der Anleitungen
 

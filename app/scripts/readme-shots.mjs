@@ -2,7 +2,8 @@
 // @ts-nocheck A tool for the Mac, not part of the app
 // Makes the pictures of the README from the demo, for every language of the app or only for the ones given.
 // sharp writes the WebP files. Only this script needs it, so it is not a dependency:
-// npm run build && npm install --no-save sharp && node scripts/readme-shots.mjs [en]
+// npm run build && npm install --no-save sharp && node scripts/readme-shots.mjs [en] [still]
+// "still" leaves the animation as it is.
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -22,38 +23,25 @@ const phone = { deviceScaleFactor: 2.5, isMobile: true, hasTouch: true, userAgen
 const ahead = 14 - new Date().getUTCHours();
 const timezoneId = `Etc/GMT${ahead < 0 ? '+' : '-'}${Math.abs(ahead)}`;
 
-/** What stands on the pictures around the app. A new language needs its own entry. */
+/** Title and line on the tiles. A new language needs its own entry. */
 const words = {
 	de: {
-		uebersicht: ['Übersicht', 'Was dich braucht, steht oben.'],
-		backups: ['Backups', 'Sofort sehen, wo eins fehlt.'],
-		zeitplaene: ['Zeitpläne', 'Updates laufen von selbst.'],
-		speicher: ['Speicher', 'Warnt, bevor eine Platte vollläuft.'],
-		netzwerk: ['Netzwerk', 'Doppelte IPs fallen sofort auf.'],
-		dienste: ['Dienste', 'Sehen, was läuft, und mit einem Klick öffnen.'],
-		cve: ['Welche Lücken<br>ein Update schließt', 'Jede CVE mit Score. Markiert, wenn<br>Angreifer sie schon ausnutzen.'],
-		iphone: ['Auf dem Handy<br>wie eine echte App', 'Für iPhone und Android.<br>Kein App Store nötig.']
+		uebersicht: ['Übersicht', 'Was ausgefallen ist, steht ganz oben.'],
+		backups: ['Backups', 'Welches fehlt, zu alt ist oder fehlschlug.'],
+		zeitplaene: ['Zeitpläne mit Verlauf', 'Hier jeden Sonntag um 4 Uhr, mit Snapshot.'],
+		speicher: ['Speicher', 'Wann eine Platte voll ist.'],
+		cve: ['Sicherheitslücken im Blick', 'Welche Lücken ein OS-Update schließt und welche schon ausgenutzt werden.']
 	},
 	en: {
-		uebersicht: ['Overview', 'What needs you is at the top.'],
-		backups: ['Backups', 'See at once where one is missing.'],
-		zeitplaene: ['Schedules', 'Updates run by themselves.'],
-		speicher: ['Storage', 'Warns before a disk fills up.'],
-		netzwerk: ['Network', 'Duplicate IPs stand out at once.'],
-		dienste: ['Services', 'See what is running, open it with one click.'],
-		cve: ['See which CVEs<br>an update fixes', 'Every CVE with its score. Marked if<br>attackers already exploit it.'],
-		iphone: ['On your phone<br>like a real app', 'For iPhone and Android.<br>No app store needed.']
+		uebersicht: ['Overview', 'What is down is at the very top.'],
+		backups: ['Backups', 'Which one is missing, too old or failed.'],
+		zeitplaene: ['Schedules with history', 'Here every Sunday at 4 am, with snapshot.'],
+		speicher: ['Storage', 'When a disk will be full.'],
+		cve: ['Vulnerabilities at a glance', 'Which ones an OS update fixes and which are already exploited.']
 	}
 };
-/** Name, app cards on it, colours of the background from top to bottom, colours of the racks far and near */
-const tiles = [
-	['uebersicht', ['uebersicht'], '#2a1512,#5a2c22', '#4a271f', '#2c1612'],
-	['backups', ['backups'], '#0c211a,#1b4a38', '#1a4031', '#0e261d'],
-	['zeitplaene', ['zeitplaene'], '#0f1a2e,#223f69', '#1f375a', '#111f36'],
-	['speicher', ['speicher'], '#251a0b,#553c16', '#483314', '#2a1d0b'],
-	['netzwerk', ['netzwerk-1', 'netzwerk-2'], '#0c2024,#1c484f', '#1b3f45', '#0e2529'],
-	['dienste', ['dienst-1', 'dienst-2', 'dienst-3', 'dienst-4'], '#1a152c,#3b3063', '#322955', '#1c1733']
-];
+/** The tiles and the cut-outs on them */
+const tiles = { uebersicht: ['uebersicht'], backups: ['backups'], zeitplaene: ['verlauf'], speicher: ['speicher', 'pool'] };
 
 /** Runs the demo, signs in and gives the work a way to open more windows. */
 async function withDemo(browser, language, port, work) {
@@ -95,7 +83,7 @@ async function noBanner(page, text) {
 	await later.waitFor({ state: 'hidden' });
 }
 
-/** Single cards of the app, and two whole screens for the phones */
+/** Single cards of the app, and two whole screens for the devices */
 const takeCards = (browser, language, port, file) =>
 	withDemo(browser, language, port, async ({ text, signIn, open }) => {
 		const { context } = await signIn({ viewport: { width: 390, height: 1600 }, reducedMotion: 'reduce', ...phone });
@@ -106,29 +94,36 @@ const takeCards = (browser, language, port, file) =>
 			await open(page, path, css);
 			return page;
 		};
-		const card = async (name, path, selector, index = 0) => (await show(path, 390, 1600, hideBars)).locator(selector).nth(index).screenshot({ path: file(name) });
-		const services = async () => {
-			const found = (await show('/', 480, 1600, hideBars)).locator('main article.card');
-			for (const index of [0, 1, 2, 3]) await found.nth(index).screenshot({ path: file(`dienst-${index + 1}`) });
+		const card = async (name, path, index = 0) => (await show(path, 390, 1600, hideBars)).locator('main .card').nth(index).screenshot({ path: file(name) });
+		const history = async () => {
+			// The schedule of the demo runs at 4 am in this time zone
+			const { page } = await signIn({ viewport: { width: 390, height: 1600 }, reducedMotion: 'reduce', ...phone, timezoneId: 'Europe/Berlin' });
+			await open(page, '/zeitplaene', hideBars);
+			const first = page.locator('main .card').first();
+			const [box, title] = await Promise.all([first.boundingBox(), first.getByText(text.schedules.history.title, { exact: true }).boundingBox()]);
+			const top = title.y - 14;
+			await page.screenshot({ path: file('verlauf'), clip: { x: box.x + 1, y: top, width: box.width - 2, height: box.y + box.height - top } });
 		};
-		const screen = async (name, path) => (await show(path, 390, 780, hideDemo)).screenshot({ path: file(name) });
 		const vulnerabilities = async () => {
-			const page = await show('/updates?art=os', 700, 2200, hideBars);
+			const page = await show('/updates?art=os', 810, 2200, hideBars);
 			await page.getByLabel(text.security.details('Grafana')).click();
 			await page.waitForTimeout(400);
-			const box = await page.getByText(text.security.closes(11, null)).first().boundingBox();
-			await page.screenshot({ path: file('cve'), clip: { x: box.x - 20, y: box.y - 18, width: 500, height: 400 } });
+			const box = await page.locator('input[name=vmid][value="105"]').locator('xpath=ancestor::li[1]').boundingBox();
+			await page.screenshot({ path: file('cve'), clip: { x: box.x, y: box.y, width: box.width, height: 420 } });
+		};
+		const mac = async () => {
+			const { page } = await signIn({ viewport: { width: 1060, height: 680 }, reducedMotion: 'reduce', deviceScaleFactor: 2 });
+			await open(page, '/', hideDemo);
+			await page.screenshot({ path: file('mac') });
 		};
 		await Promise.all([
-			card('uebersicht', '/', 'main .card'),
-			card('backups', '/backups', 'main .card'),
-			card('zeitplaene', '/zeitplaene', 'main .card'),
-			card('speicher', '/speicher', 'main .card'),
-			card('netzwerk-1', '/netzwerk', 'main .card'),
-			card('netzwerk-2', '/netzwerk', 'main section.card', 1),
-			services(),
-			screen('iphone-start', '/'),
-			screen('iphone-dienst', '/dienst/104'),
+			card('uebersicht', '/'),
+			card('backups', '/backups'),
+			card('speicher', '/speicher'),
+			card('pool', '/speicher', 2),
+			history(),
+			show('/dienst/104', 390, 780, hideDemo).then((page) => page.screenshot({ path: file('handy') })),
+			mac(),
 			vulnerabilities()
 		]);
 	});
@@ -222,52 +217,31 @@ async function film(browser, language, port, file, target) {
 	await sharp(pictures, { join: { animated: true } }).webp({ quality: 80, alphaQuality: 90, loop: 0, delay: frames.map(({ delay }) => delay), effort: 4 }).toFile(target);
 }
 
-/** Two rows of server racks as the ground */
-function racks(width, height, far, near, light) {
-	const scale = width > 500 ? 0.72 : 1;
-	const row = (heights, step, fill, opacity) =>
-		Array.from({ length: Math.ceil((width + 20) / step) }, (_, i) => {
-			const [x, tall] = [i * step - 10, heights[i % heights.length] * scale];
-			let rack = `<rect x="${x}" y="${height - tall}" width="${step - 6}" height="${tall + 20}" rx="5" fill="${fill}"/>`;
-			for (let y = height - tall + 9, k = 0; y < height; y += 13, k++) {
-				const dot = x + step - 17;
-				rack += `<rect x="${x + 6}" y="${y}" width="${step - 18}" height="7" rx="2" fill="#000" opacity="${opacity}"/>`;
-				if (dot <= width - 8) rack += `<circle cx="${dot}" cy="${y + 3.5}" r="1.5" fill="${(i * 5 + k * 3) % 7 === 0 ? '#ffd23f' : light}" fill-opacity=".7"/>`;
-			}
-			return rack;
-		}).join('');
-	return `<svg width="${width}" height="${height}" style="position:absolute;inset:0">${row([112, 134, 96, 122, 142, 104, 128, 114, 138, 100, 126], 62, far, 0.16)}${row([58, 74, 48, 66, 82, 54, 70, 60, 78, 50, 68], 78, near, 0.22)}</svg>`;
-}
 const font = readFileSync(join(app, 'scripts/figtree.woff2')).toString('base64');
+/** The look of the website: plain surfaces, real cut-outs of the app */
 const css = `@font-face{font-family:F;src:url(data:font/woff2;base64,${font});font-weight:300 900}
-*{box-sizing:border-box;margin:0}html,body{background:transparent}body{font-family:F;color:#fff}
-.t{position:relative;overflow:hidden;border-radius:24px}.t::after{content:'';position:absolute;inset:0;border-radius:24px;box-shadow:inset 0 0 0 1px #ffffff26}
-h2{position:absolute;left:26px;top:22px;font-size:27px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
-.s{position:absolute;left:26px;top:57px;font-size:14px;font-weight:450;color:#ffffffe0}
-.wide h2{left:36px;top:52px;font-size:36px;line-height:1.08}.wide .s{left:36px;top:144px;font-size:16px;line-height:1.35}
-.c{position:absolute;left:26px;top:92px;width:358px;display:grid;gap:10px}.g{position:relative}
-.g i{position:absolute;inset:0;border-radius:20px;overflow:hidden;box-shadow:0 10px 28px #0007}
-.g i::after{content:'';position:absolute;inset:0;border-radius:20px;background:linear-gradient(160deg,#ffffff12,#ffffff03 40%,#00000026),#0000003d;box-shadow:inset 0 0 0 1px #ffffff24,inset 0 1px 0 #ffffff38}
-.g i>div{position:absolute;filter:blur(11px)}.g img{position:relative;width:100%;display:block;border-radius:20px;mix-blend-mode:screen;filter:brightness(1.05) contrast(1.14)}
-.p{position:absolute;width:196px;height:420px;border-radius:32px;background:#000;box-shadow:0 0 0 1px #6b7590,0 10px 34px #000a;padding:6px}
-.p div{height:100%;border-radius:26px;overflow:hidden;background:#111}.p img{width:184px;margin-top:8px;display:block}`;
+*{box-sizing:border-box;margin:0}html,body{background:transparent}body{font-family:F;color:#f4f4f4}img{display:block;width:100%}
+.t{position:relative;overflow:hidden;border-radius:22px;background:#242425}.red{background:#3b2a2a}
+h2{position:absolute;left:26px;top:22px;font-size:21px;font-weight:700;letter-spacing:-.015em;line-height:1.2}
+.s{position:absolute;left:26px;top:50px;font-size:15.5px;line-height:1.4;color:#b9b9bc}
+.c{position:absolute;left:26px;right:26px;top:92px;display:grid;gap:10px}.c img{border-radius:20px;overflow:hidden;background:#1c1c1c;box-shadow:0 0 0 1px #80808024,0 16px 36px #00000040}
+.mac{position:absolute;left:30px;top:30px;width:690px;border-radius:11px;overflow:hidden;background:#2c2c2e;box-shadow:0 0 0 1px #80808040,0 16px 40px #0005}
+.bar{display:flex;align-items:center;gap:6px;height:27px;padding:0 11px}.bar i{width:9px;height:9px;border-radius:50%;background:#58585d}
+.bar span{margin:0 auto;translate:-20px;padding:2px 30px;border-radius:5px;background:#1b1b1c;color:#b0b0b0;font-size:10px}
+.phone{position:absolute;right:30px;bottom:28px;width:196px;padding:6px;border-radius:33px;background:#17171a;box-shadow:0 16px 40px #0009,inset 0 0 0 1.5px #55555c}
+.phone div{position:relative;padding:10px 0 12px;border-radius:27px;overflow:hidden;background:linear-gradient(#121212 50%,#1c1c1c 50%)}
+.phone div::after{content:'';position:absolute;bottom:5px;left:34%;right:34%;height:3px;border-radius:9px;background:#f4f4f4}`;
 
-/** Puts the cards on coloured tiles, behind frosted glass. */
+/** Puts the cards on plain tiles and the two screens into devices. */
 async function compose(browser, language, file, target) {
-	const image = (name) => `data:image/png;base64,${readFileSync(file(name)).toString('base64')}`;
-	const tile = ([title, line], width, height, colours, ground, content) =>
-		[width, height, `<div class="t ${width > 500 ? 'wide' : ''}" style="width:${width}px;height:${height}px;background:linear-gradient(${colours})">${ground}<h2>${title}</h2><p class="s">${line}</p>${content}</div>`];
-	const said = words[language];
-	const all = Object.fromEntries(
-		tiles.map(([name, cards, colours, far, near]) => [
-			`kachel-${name}`,
-			tile(said[name], 410, 340, colours, racks(410, 340, far, near, '#9dffc4'), `<div class="c">${cards.map((card) => `<div class="g"><i></i><img src="${image(card)}"></div>`).join('')}</div>`)
-		])
-	);
-	all.cve = tile(said.cve, 830, 320, '#1f0c11,#511d27', racks(830, 320, '#431a22', '#270f15', '#e08a8f'),
-		`<div class="g" style="position:absolute;left:386px;top:34px;width:418px;height:320px"><i></i><div style="position:absolute;inset:0;overflow:hidden;border-radius:20px;mix-blend-mode:screen"><img src="${image('cve')}" style="position:absolute;top:-11px;mix-blend-mode:normal;border-radius:0"></div></div>`);
-	const iphone = (name, left, top) => `<div class="p" style="left:${left}px;top:${top}px"><div><img src="${image(name)}"></div></div>`;
-	all.iphone = tile(said.iphone, 830, 320, '#071026,#26305a', racks(830, 320, '#26335a', '#131c38', '#8fd8ff'), iphone('iphone-start', 384, 28) + iphone('iphone-dienst', 602, 74));
+	const image = (name) => `<img src="data:image/png;base64,${readFileSync(file(name)).toString('base64')}">`;
+	const tile = (name, cuts, width, height, kind = '') => {
+		const [title, line] = words[language][name];
+		return [width, height, `<div class="t ${kind}" style="width:${width}px;height:${height}px"><h2>${title}</h2><p class="s">${line}</p><div class="c">${cuts.map(image).join('')}</div></div>`];
+	};
+	const all = Object.fromEntries(Object.entries(tiles).map(([name, cuts]) => [`kachel-${name}`, tile(name, cuts, 410, 380)]));
+	all.cve = tile('cve', ['cve'], 830, 440, 'red');
+	all.geraete = [830, 530, `<div class="t" style="width:830px;height:530px"><div class="mac"><div class="bar"><i></i><i></i><i></i><span>https://192.168.1.50</span></div>${image('mac')}</div><div class="phone"><div>${image('handy')}</div></div></div>`];
 
 	const context = await browser.newContext({ deviceScaleFactor: 2.5 });
 	await Promise.all(
@@ -278,16 +252,6 @@ async function compose(browser, language, file, target) {
 			await page.evaluate(async () => {
 				await document.fonts.ready;
 				await Promise.all([...document.images].map((picture) => picture.decode()));
-				// Frosted glass: a blurred copy of the background behind each card
-				const ground = document.querySelector('.t');
-				const outer = ground.getBoundingClientRect();
-				for (const glass of document.querySelectorAll('.g i')) {
-					const inner = glass.getBoundingClientRect();
-					const copy = document.createElement('div');
-					copy.style.cssText = `left:${outer.x - inner.x}px;top:${outer.y - inner.y}px;width:${outer.width}px;height:${outer.height}px;background:${ground.style.background}`;
-					copy.append(ground.querySelector('svg').cloneNode(true));
-					glass.append(copy);
-				}
 			});
 			await page.waitForTimeout(200);
 			await sharp(await page.screenshot({ omitBackground: true })).webp({ quality: 88, alphaQuality: 100, smartSubsample: true }).toFile(join(target, `${name}.webp`));
@@ -295,7 +259,9 @@ async function compose(browser, language, file, target) {
 	);
 }
 
-const wanted = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(languages);
+const given = process.argv.slice(2).filter((word) => word !== 'still');
+const still = process.argv.includes('still');
+const wanted = given.length ? given : Object.keys(languages);
 const browser = await webkit.launch();
 try {
 	await Promise.all(
@@ -306,7 +272,7 @@ try {
 			mkdirSync(target, { recursive: true });
 			await Promise.all([
 				takeCards(browser, language, 4420 + index * 2, file).then(() => compose(browser, language, file, target)),
-				film(browser, language, 4421 + index * 2, file, join(target, 'update.webp'))
+				still || film(browser, language, 4421 + index * 2, file, join(target, 'update.webp'))
 			]);
 			console.log(language, 'done');
 		})

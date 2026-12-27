@@ -31,16 +31,15 @@ To see the vulnerabilities, turn on the [expert view](docs/updates.md#profi-ansi
 <p align="center">
   <a href="docs/ueberwachen.md#übersicht"><img src="docs/bilder/readme/en/kachel-uebersicht.webp" width="404" alt="Overview: four problems found, with updates, backups and storage at a glance"></a>
   <a href="docs/ueberwachen.md#backups"><img src="docs/bilder/readme/en/kachel-backups.webp" width="404" alt="Backups: 12 of 14 services backed up, with a timeline of the last two weeks"></a>
-  <a href="docs/updates.md#zeitpläne"><img src="docs/bilder/readme/en/kachel-zeitplaene.webp" width="404" alt="Schedules: every Sunday at 4 am, with snapshot and automatic rollback"></a>
+  <a href="docs/updates.md#zeitpläne"><img src="docs/bilder/readme/en/kachel-zeitplaene.webp" width="404" alt="Schedules: history of the last 12 weeks with every run and the next dates"></a>
   <a href="docs/ueberwachen.md#speicher"><img src="docs/bilder/readme/en/kachel-speicher.webp" width="404" alt="Storage: pve-2 is 88 percent full and will run out in about 6 weeks"></a>
-  <a href="docs/ueberwachen.md#netzwerk"><img src="docs/bilder/readme/en/kachel-netzwerk.webp" width="404" alt="Network: warning about an IP that is used more than once"></a>
-  <a href="docs/ueberwachen.md#ein-dienst-im-detail"><img src="docs/bilder/readme/en/kachel-dienste.webp" width="404" alt="Services: Immich and Jellyfin are running, Paperless is down"></a>
 </p>
 
 **And also:**
 
 - **[Messages on your phone](docs/benachrichtigungen.md)** when a service goes down or a backup fails
 - **[Tasks](docs/ueberwachen.md#aufgaben):** what Proxmox is doing right now and why something failed
+- **[Network](docs/ueberwachen.md#netzwerk):** warns you when an IP is used more than once
 - **[Search](docs/ueberwachen.md#suche)** with Cmd+K or Ctrl+K, for actions too: “restart jelly” restarts Jellyfin
 - **Logs, snapshots and history** on the page of every service
 - **[Two-factor sign-in](docs/installation.md#passwörter-und-log)** with any authenticator app, and a list of the devices that are signed in
@@ -49,7 +48,7 @@ To see the vulnerabilities, turn on the [expert view](docs/updates.md#profi-ansi
 
 ## On your phone
 
-<p><img src="docs/bilder/readme/en/iphone.webp" alt="ProxmoxManager on two phones: the overview and the page of Jellyfin"></p>
+<p><img src="docs/bilder/readme/en/geraete.webp" alt="ProxmoxManager on the computer with the overview, and on the phone with the page of Jellyfin"></p>
 
 1. Make your phone trust the certificate, then the browser no longer warns you. You find the steps in ProxmoxManager under “Settings” > “Get rid of the browser warning”.
 2. Put ProxmoxManager on your home screen:
