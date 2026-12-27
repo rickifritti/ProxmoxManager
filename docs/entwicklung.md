@@ -297,7 +297,7 @@ Am echten Proxmox geprüft (26.12.2026): Die wartenden Pakete stehen unter „Up
 - Wöchentliche Prüfung und Liste der Bausteine, siehe [Bausteine prüfen](#bausteine-prüfen)
 - Sicherheitskorrektur im Update Agent: Beim App-Update kommt der Ordner für das leere `clear` von `mktemp -d`, und der Zeitstempel liegt in `/run`. In `/tmp` darf jeder Nutzer eines Containers schreiben. Deshalb nie einen festen Namen dort benutzen, `TestUpdateIgnoresPreparedFolder` prüft das. Alle Hosts brauchen das Update des Agents.
 
-Noch am echten Proxmox zu prüfen: alles davon, und dass die App beim Update von v1.3.0 die Unterschrift annimmt.
+Am echten Proxmox geprüft (27.12.2026): Update per Klick von v1.3.0 mit Prüfung der Unterschrift, Update Agent auf beiden Hosts, danach ein App-Update in einem Container. Nicht gezielt geprüft: Lücken des eigenen Containers, Info-Knopf, Abmelden nach 7 Tagen.
 
 ### Was der Agent darf (ab v1.3.1)
 
@@ -309,7 +309,7 @@ Noch am echten Proxmox zu prüfen: alles davon, und dass die App beim Update von
 
 Wie es geht, steht unter [Schlüssel für die Releases](#schlüssel-für-die-releases).
 
-Am echten Proxmox geprüft (26.12.2026): v1.3.0 unterschrieben und veröffentlicht, Update per Klick von v1.2.1. Noch zu prüfen: Die App prüft die Unterschrift zum ersten Mal beim Update auf die Version nach v1.3.0.
+Am echten Proxmox geprüft (26.12.2026): v1.3.0 unterschrieben und veröffentlicht, Update per Klick von v1.2.1. Seit dem Update auf v1.3.1 (27.12.2026) ist auch bestätigt, dass die App die Unterschrift prüft und annimmt.
 
 ### Härtung (v1.2.1)
 
