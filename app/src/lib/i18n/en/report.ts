@@ -5,7 +5,7 @@ const plural = pluralOf('en');
 
 export default {
 	title: 'Security report',
-	hint: 'Vulnerabilities, updates and backups on one or two pages, also as a PDF',
+	hint: 'Vulnerabilities, updates and backups on a few pages, also as a PDF',
 	about: 'What the app knows about the security of your cluster right now.',
 	save: 'Save as PDF',
 	saveHint: 'This opens the print window. Choose “Save as PDF” there.',
@@ -87,6 +87,15 @@ export default {
 		keyMore: 'Has more privileges than it needs',
 		agent: (host) => `Update Agent on ${host}`,
 		agentStates: { current: 'Up to date', outdated: 'Outdated', missing: 'Not set up', problem: 'Reports a problem', offline: 'Host is offline', checking: 'Being checked', unknown: 'Unknown' }
+	},
+	list: {
+		title: 'The vulnerabilities in detail',
+		about: 'The waiting OS updates fix them. Each one is listed once, even if several systems have it.',
+		id: 'CVE ID',
+		score: 'Score',
+		packages: 'Package',
+		systems: 'Systems',
+		exploited: 'already exploited'
 	},
 	unknown: {
 		title: 'What this report does not know',

@@ -5,7 +5,7 @@ const plural = pluralOf('de');
 /** The security report, made for printing */
 export default {
 	title: 'Sicherheitsbericht',
-	hint: 'Lücken, Updates und Backups auf ein bis zwei Seiten, auch als PDF',
+	hint: 'Lücken, Updates und Backups auf wenigen Seiten, auch als PDF',
 	about: 'Was die App gerade über die Sicherheit deines Clusters weiß.',
 	save: 'Als PDF speichern',
 	saveHint: 'Es öffnet sich das Druckfenster. Dort wählst du „Als PDF speichern“.',
@@ -88,6 +88,15 @@ export default {
 		keyMore: 'Hat mehr Rechte als nötig',
 		agent: (host: string) => `Update Agent auf ${host}`,
 		agentStates: { current: 'Aktuell', outdated: 'Veraltet', missing: 'Nicht eingerichtet', problem: 'Meldet ein Problem', offline: 'Host ist offline', checking: 'Wird geprüft', unknown: 'Unbekannt' }
+	},
+	list: {
+		title: 'Die Lücken im Einzelnen',
+		about: 'Die wartenden OS-Updates schließen sie. Jede steht nur einmal hier, auch wenn mehrere Systeme sie haben.',
+		id: 'CVE-ID',
+		score: 'Score',
+		packages: 'Paket',
+		systems: 'Systeme',
+		exploited: 'schon ausgenutzt'
 	},
 	unknown: {
 		title: 'Was dieser Bericht nicht weiß',

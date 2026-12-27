@@ -18,6 +18,7 @@
 	const version = $derived(data.selfUpdate ? { now: data.selfUpdate.version, newer: data.selfUpdate.newer[0]?.version ?? null } : null);
 	const report = $derived(data.found ? buildReport({ ...data, version }) : null);
 	const securitySystems = $derived(report?.systems.filter((row) => row.securityPackages > 0).length ?? 0);
+	const exploited = $derived(report?.holes?.filter((hole) => hole.exploited).length ?? 0);
 	/** The browser suggests it as the name of the file. */
 	const fileName = $derived(`${text.title} ProxmoxManager${data.found ? ` ${new Date(data.at * 1000).toLocaleDateString('sv-SE')}` : ''}`);
 
@@ -39,9 +40,9 @@
 						? { label: text.tiles.holes, value: '–', note: text.tiles.notAsked, css: 'text-soft' }
 						: {
 								label: text.tiles.holes,
-								value: formatNumber(report.holes.count),
-								note: report.holes.count === 0 ? text.tiles.holesNone : report.holes.exploited > 0 ? text.tiles.holesExploited(report.holes.exploited) : text.tiles.holesOpen,
-								css: report.holes.exploited > 0 ? 'text-bad' : report.holes.count > 0 ? 'text-warn' : 'text-soft'
+								value: formatNumber(report.holes.length),
+								note: report.holes.length === 0 ? text.tiles.holesNone : exploited > 0 ? text.tiles.holesExploited(exploited) : text.tiles.holesOpen,
+								css: exploited > 0 ? 'text-bad' : report.holes.length > 0 ? 'text-warn' : 'text-soft'
 							},
 					{ label: text.tiles.security, value: formatNumber(report.systems.reduce((sum, row) => sum + row.securityPackages, 0)), note: text.tiles.securityOn(securitySystems), css: securitySystems > 0 ? 'text-warn' : 'text-soft' },
 					{ label: text.tiles.backups, value: `${report.backups.good}/${report.backups.wanted}`, note: text.tiles.backedUp, css: report.backups.troubled.length > 0 ? 'text-warn' : 'text-soft' },
@@ -199,6 +200,46 @@
 				{/each}
 			</dl>
 		</section>
+
+		{#if report.holes && report.holes.length > 0}
+			<section class="mt-7" aria-labelledby="list">
+				<div class="break-after-avoid">
+					<h2 id="list" class="section-title">{text.list.title}</h2>
+					<p class="mt-1 mb-3 text-sm text-soft">{text.list.about}</p>
+				</div>
+				<div class="card overflow-hidden">
+					<table class="w-full sm:table-fixed text-left text-sm">
+						<thead class="text-soft max-sm:sr-only">
+							<tr class="border-b border-line">
+								<th class="w-[23%] px-5 py-2.5 font-medium sm:px-6" scope="col">{text.list.id}</th>
+								<th class="w-[21%] px-3 py-2.5 font-medium" scope="col">{text.list.score}</th>
+								<th class="w-[22%] px-3 py-2.5 font-medium" scope="col">{text.list.packages}</th>
+								<th class="px-5 py-2.5 font-medium sm:px-6" scope="col">{text.list.systems}</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-line">
+							{#each report.holes as hole (hole.id)}
+								{const { label, level } = $derived(severity(hole.score))}
+								<tr class="break-inside-avoid align-top max-sm:block max-sm:px-5 max-sm:py-3">
+									<th class="font-medium whitespace-nowrap tabular-nums max-sm:block sm:px-6 sm:py-2" scope="row">
+										<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- external address -->
+										<a class="underline decoration-line underline-offset-4 hover:decoration-soft" href={hole.url} target="_blank" rel="noopener noreferrer">{hole.id}</a>
+									</th>
+									<td class="max-sm:my-1.5 max-sm:block sm:px-3 sm:py-1.5">
+										<span class="flex flex-wrap items-center gap-1">
+											<span class="rounded-full {level === 'unknown' ? '' : 'px-2.5'} py-0.5 font-medium whitespace-nowrap tabular-nums {levels[level]}">{hole.score === null ? '' : `${scoreText(hole.score)} `}{label}</span>
+											{#if hole.exploited}<span class="inline-flex items-center gap-1 rounded-full bg-bad-bg px-2.5 py-0.5 font-medium whitespace-nowrap text-bad"><Flame size={14} aria-hidden="true" />{text.list.exploited}</span>{/if}
+										</span>
+									</td>
+									<td class="wrap-anywhere max-sm:block sm:px-3 sm:py-2">{hole.packages.join(', ')}</td>
+									<td class="text-soft wrap-anywhere max-sm:block sm:px-6 sm:py-2">{hole.systems.join(', ')}</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</section>
+		{/if}
 
 		<section class="mt-7 break-inside-avoid" aria-labelledby="unknown">
 			<h2 id="unknown" class="section-title mb-3">{text.unknown.title}</h2>

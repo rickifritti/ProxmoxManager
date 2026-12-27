@@ -1,8 +1,8 @@
 import { sortPrivileges } from './agent-rights.ts';
 import { byBackupUrgency, backupText } from './backups.ts';
 import { t } from './i18n/index.ts';
-import { closedHoles, packageCount } from './security.ts';
-import type { BackupInfo, HelperHost, HostUpdate, OsInfo, SecurityInfo, Service } from './types.ts';
+import { byDanger as byHoleDanger, closedHoles, packageCount } from './security.ts';
+import type { BackupInfo, ClosedHole, HelperHost, HostUpdate, OsInfo, SecurityInfo, Service } from './types.ts';
 import { noOsReason } from './updates.ts';
 
 /** Everything the report is made of. No addresses: someone may pass it on. */
@@ -40,6 +40,12 @@ export interface SystemRow {
 	holes: { count: number; best: number | null; exploited: number; /** Packages for which it is unknown */ unknown: number } | null;
 	checking: boolean;
 }
+/** One hole, however many systems have it */
+export interface HoleRow extends ClosedHole {
+	/** What has to be updated, for example "openssl" */
+	packages: string[];
+	systems: string[];
+}
 export interface OwnLine {
 	id: string;
 	tone: 'good' | 'warn' | 'unknown';
@@ -52,8 +58,8 @@ export interface Report {
 	/** Systems where nothing waits */
 	current: string[];
 	apps: { vmid: number; name: string; from: string; to: string }[];
-	/** Different holes that the waiting updates close, on all systems together. null: not asked. */
-	holes: { count: number; exploited: number } | null;
+	/** Different holes that the waiting updates close, on all systems together, the most dangerous first. null: not asked. */
+	holes: HoleRow[] | null;
 	backups: { good: number; wanted: number; troubled: { vmid: number; name: string; tone: 'bad' | 'warn'; text: string }[]; exempt: string[] };
 	own: OwnLine[];
 	/** What the app cannot say. Whole sentences. */
@@ -92,6 +98,27 @@ const byDanger = (a: SystemRow, b: SystemRow) =>
 	b.securityPackages - a.securityPackages ||
 	a.name.localeCompare(b.name, 'en', { numeric: true });
 
+/** The same hole is often open in several containers, but it is one hole. */
+function mergeHoles(answers: { name: string; info: SecurityInfo | null | undefined }[]): HoleRow[] {
+	const rows = new Map<string, HoleRow>();
+	const add = (list: string[], entry: string) => list.includes(entry) || list.push(entry);
+	for (const { name, info } of answers) {
+		if (info?.state !== 'ready') continue;
+		for (const { title, holes } of info.changes) {
+			for (const hole of holes ?? []) {
+				const row = rows.get(hole.id) ?? { ...hole, packages: [], systems: [] };
+				// Debian and Ubuntu may rate it differently. The higher score counts.
+				if (hole.score !== null) row.score = Math.max(row.score ?? 0, hole.score);
+				row.exploited ||= hole.exploited;
+				add(row.packages, title);
+				add(row.systems, name);
+				rows.set(hole.id, row);
+			}
+		}
+	}
+	return [...rows.values()].sort(byHoleDanger);
+}
+
 export function buildReport(input: ReportInput): Report {
 	const text = t().report;
 	const { services, security, hostUpdates, own, helpers, version } = input;
@@ -109,10 +136,12 @@ export function buildReport(input: ReportInput): Report {
 		...hostUpdates.flatMap(({ name, os }) => (os.state === 'current' ? [name] : []))
 	];
 
-	const answers = [...Object.values(security ?? {}), own.security, ...hostUpdates.map((host) => host.security)];
-	// The same hole is often open in several containers, but it is one hole.
-	const all = new Map(answers.flatMap((info) => (info?.state === 'ready' ? closedHoles(info) : [])).map((hole) => [hole.id, hole]));
-	const holes = security === null ? null : { count: all.size, exploited: [...all.values()].filter((hole) => hole.exploited).length };
+	const answers = [
+		...hostUpdates.map(({ name, security: info }) => ({ name, info })),
+		...services.map(({ vmid, title }) => ({ name: title, info: security?.[vmid] })),
+		{ name: ownName, info: own.security }
+	];
+	const holes = security === null ? null : mergeHoles(answers);
 
 	const withBackup = services
 		.flatMap((service) => {
@@ -190,6 +219,6 @@ export function buildReport(input: ReportInput): Report {
 		backups: { good: wanted.filter(({ info }) => info.tone === 'good').length, wanted: wanted.length, troubled, exempt: withBackup.filter(({ info }) => info.exempt).map(({ service }) => service.title) },
 		own: ownLines,
 		unknown,
-		checking: answers.some((info) => info?.state === 'checking') || services.some(({ os }) => os?.state === 'checking') || own.os?.state === 'checking' || hostUpdates.some(({ os }) => os.state === 'checking')
+		checking: answers.some(({ info }) => info?.state === 'checking') || services.some(({ os }) => os?.state === 'checking') || own.os?.state === 'checking' || hostUpdates.some(({ os }) => os.state === 'checking')
 	};
 }
