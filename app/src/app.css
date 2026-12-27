@@ -67,6 +67,30 @@
 	--on-accent: #140933;
 }
 
+/* On paper always the light design, no matter what the screen shows */
+@page {
+	size: A4;
+	margin: 14mm;
+}
+@media print {
+	:root,
+	[data-theme] {
+		color-scheme: light !important;
+		--page: #fff;
+		--accent: #c25e00;
+		--shadow: transparent;
+		--glow-off: 75%;
+		print-color-adjust: exact;
+		-webkit-print-color-adjust: exact;
+	}
+	html {
+		font-size: 13px;
+	}
+	.card {
+		border-radius: 0.75rem;
+	}
+}
+
 @theme inline {
 	--color-page: var(--page);
 	--color-card: var(--card);

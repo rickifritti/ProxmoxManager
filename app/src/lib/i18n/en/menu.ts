@@ -11,6 +11,7 @@ export default {
 	network: 'Network',
 	settings: 'Settings',
 	account: 'Account',
+	report: 'Security report',
 	tasksRunning: (count) => `${count} running`,
 	runActive: 'a run is active',
 	demo: {
@@ -49,6 +50,7 @@ export default {
 			storage: 'disk drive pool space',
 			network: 'ip address mac vlan bridge lan',
 			settings: 'dark light theme preferences notifications ntfy push phone iphone language',
+			report: 'pdf print security vulnerabilities cve export',
 			account: 'sign out logout password user profile 2fa two factor authenticator devices login',
 			host: 'host node server proxmox network cpu ram',
 			update: 'update upgrade',

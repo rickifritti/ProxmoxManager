@@ -11,6 +11,7 @@ import messages from './messages.ts';
 import network from './network.ts';
 import notify from './notify.ts';
 import overview from './overview.ts';
+import report from './report.ts';
 import schedules from './schedules.ts';
 import security from './security.ts';
 import service from './service.ts';
@@ -25,5 +26,5 @@ export default {
 	name: 'Deutsch',
 	locale: 'de-DE',
 	month: 'numeric' as const,
-	texts: { account, agent, backups, charts, general, helper, host, login, menu, messages, network, notify, overview, schedules, security, service, services, settings, storage, tasks, updates, version }
+	texts: { account, agent, backups, charts, general, helper, host, login, menu, messages, network, notify, overview, report, schedules, security, service, services, settings, storage, tasks, updates, version }
 };
