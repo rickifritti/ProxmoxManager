@@ -20,6 +20,7 @@ umask 022
 	[ -z "$complete" ] || echo COMPLETE=1
 	# Which source each package was built from: security notices name only that.
 	echo '@@proxmoxmanager-sources@@'
+	# shellcheck disable=SC2016 # dpkg-query fills these in, not the shell
 	timeout 30 dpkg-query -W -f 'Installed: ${Package} ${Version} ${source:Package} ${source:Version}\n' 2> /dev/null
 	# shellcheck disable=SC2046 # one argument for each package
 	timeout 30 apt-cache show $(printf '%s\n' "$updates" | sed -n 's/^Inst \([a-z0-9][a-z0-9+.-]*\).*/\1/p') 2> /dev/null | grep -E '^(Package|Version|Source): '

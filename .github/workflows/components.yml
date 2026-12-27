@@ -1,0 +1,31 @@
+# Looks for known vulnerabilities in the npm packages, Node.js, Go and the Update
+# Agent. Fails if there is something to do, and GitHub then sends an e-mail.
+name: Components
+on:
+  schedule:
+    # Mondays. Not at a full hour, when GitHub is busy.
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+  push:
+    paths:
+      - app/package-lock.json
+      - helper/go.mod
+      - deploy/build-release.sh
+      - deploy/check-components.mjs
+      - .github/workflows/components.yml
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: helper/go.mod
+          cache: false
+      - run: node deploy/check-components.mjs

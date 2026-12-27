@@ -127,6 +127,29 @@ Die Go-Version steht fest in `helper/go.mod`. Eine neue ändert den Agent, und a
 
 `update` nimmt nur höhere Versionen. Das Projekt muss dafür öffentlich bleiben.
 
+## Bausteine prüfen
+
+Jeden Montag sucht GitHub nach bekannten Lücken in allem, woraus ein Release besteht (`.github/workflows/components.yml`). Dasselbe läuft, wenn sich an den Bausteinen etwas ändert. Von Hand:
+
+```sh
+# MacBook
+node deploy/check-components.mjs
+```
+
+| Baustein | Version steht in | Quelle |
+|---|---|---|
+| npm-Pakete | `app/package-lock.json` | `npm audit` |
+| Node.js im Release | `deploy/build-release.sh`, Zeile `NODE=` | nodejs.org |
+| Go | `helper/go.mod`, Zeile `toolchain` | go.dev |
+| Code des Update Agents | `helper/` | `govulncheck` |
+
+- **Gibt es etwas zu tun, schlägt der Lauf fehl.** GitHub schickt dir dann eine E-Mail. Die Tabelle mit Schwere und Frist steht in der Zusammenfassung des Laufs.
+- **Fristen:** Sie stehen in [SECURITY.md](../SECURITY.md#wie-schnell-eine-korrektur-kommt) und im Skript. Ändere immer beide Stellen.
+- **Ob eine Lücke schon ausgenutzt wird,** prüft das Skript nicht. Schau dafür in die [Liste der CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog).
+- **„Nicht geprüft“** heißt, dass eine Quelle nicht geantwortet hat. Auch dann schlägt der Lauf fehl. Starte ihn später noch einmal.
+- **Pause:** GitHub schaltet Läufe nach Zeitplan ab, wenn sich im Projekt 60 Tage nichts ändert. Einschalten geht unter „Actions“.
+- **SBOM:** `deploy/sbom.mjs` schreibt die Liste aller Bausteine, `build-release.sh` legt sie zum Release. Sie enthält kein Datum, weil `sign.mjs` sie noch einmal baut und vergleicht.
+
 ## Website in `website/`
 
 Eine Seite je Sprache ohne Build: Englisch auf <https://rickifritti.github.io/ProxmoxManager/>, Deutsch darunter in `de/`. Die englische Adresse leitet beim ersten Besuch nach der Sprache des Browsers weiter, danach gilt die Wahl oben auf der Seite. Zum Ansehen reicht ein Doppelklick auf `website/index.html`. Jeder Push auf `main`, der den Ordner ändert, stellt sie neu online (`.github/workflows/website.yml`).

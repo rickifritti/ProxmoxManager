@@ -42,5 +42,7 @@ tar -czf "$OUT/proxmoxmanager-helper.tar.gz" -C helper/dist proxmoxmanager-helpe
 cp deploy/install.sh "$OUT/"
 # Lets the app tell before an update whether the helpers need one too
 cp "$WORK/proxmoxmanager/helper.sha256" "$OUT/helper.sha256"
+# The list of everything it is made of
+node deploy/sbom.mjs "$VERSION" "$NODE" > "$OUT/proxmoxmanager-sbom.cdx.json"
 (cd "$OUT" && for name in proxmoxmanager-linux-amd64.tar.gz proxmoxmanager-helper.tar.gz; do sum "$name" > "$name.sha256"; done)
 echo "Fertig: dist/ für Version $VERSION"
