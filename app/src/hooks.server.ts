@@ -2,7 +2,7 @@ import { redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { building, dev } from '$app/env';
 import { pickLanguage, t, type Language } from '#lib/i18n/index.ts';
-import { csrfMatches, findSession, touchSession } from '#lib/server/auth/sessions.ts';
+import { csrfMatches, findSession, touchSession, useSession } from '#lib/server/auth/sessions.ts';
 import { getConfig } from '#lib/server/config.ts';
 import { sessionCookieName } from '#lib/server/cookies.ts';
 import { getDb } from '#lib/server/db/index.ts';
@@ -54,6 +54,8 @@ async function answer({ event, resolve }: Parameters<Handle>[0], language: Langu
 			});
 		}
 	}
+	// Someone opens or changes something. A page that refreshes itself does neither, see watchUse() for the rest.
+	if (token && event.locals.session && (changes || event.request.headers.get('sec-fetch-dest') === 'document')) useSession(getDb(), token);
 
 	const theme = toTheme(event.cookies.get('theme'));
 	const response = await resolve(event, {

@@ -58,6 +58,7 @@
 					<code class="mt-1 block font-mono">npm run set-password</code>
 				</p>
 			{/if}
+			{#if data.unused}<p class="mt-3 rounded-xl bg-sunken p-4" role="status">{text.unused}</p>{/if}
 			{#if data.demo}
 				<p class="mt-3 text-sm text-soft">
 					{text.demo} {text.name} <strong class="text-ink">{data.demo.name}</strong>, {text.password}

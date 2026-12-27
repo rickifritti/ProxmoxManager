@@ -238,6 +238,7 @@ Eine Konsole für Container ist bewusst nicht eingebaut.
 - **Ändern** lässt sich der zweite Faktor nur mit Passwort und Code, oder in der Konsole des Containers.
 - **Der QR-Code** entsteht in der App selbst, mit dem Paket `uqr`.
 - **Demo:** Nach einem Neustart gilt wieder `demo`, ohne zweiten Faktor.
+- **Abmelden nach 7 Tagen ohne Nutzung (ab v1.3.1):** `used_at` in der Tabelle `sessions`. Es zählen Seitenaufrufe und Änderungen (`hooks.server.ts`) sowie Klicks, Tasten, Scrollen und das Zurückholen der Seite (`lib/use.ts`, höchstens alle 5 Minuten). `seen_at` ist etwas anderes: Das ändert auch eine Seite, die sich nur selbst aktualisiert.
 
 Am echten Proxmox geprüft (26.12.2026): Zwei-Faktor-Anmeldung mit einer echten Authenticator-App, Geräte abmelden. Nicht gezielt geprüft: Anmelden mit einem Wiederherstellungscode, Ausschalten in der Konsole.
 

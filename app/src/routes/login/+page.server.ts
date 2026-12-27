@@ -1,10 +1,10 @@
 import { fail, redirect } from '@sveltejs/kit';
 import { t } from '#lib/i18n/index.ts';
 import { login, loginWithCode } from '#lib/server/auth/login.ts';
-import { deletePending, findPending } from '#lib/server/auth/sessions.ts';
+import { deletePending, endedUnused, findPending } from '#lib/server/auth/sessions.ts';
 import { hasUsers } from '#lib/server/auth/users.ts';
 import { getConfig } from '#lib/server/config.ts';
-import { clearPendingCookie, pendingCookieName, setPendingCookie, setSessionCookie } from '#lib/server/cookies.ts';
+import { clearPendingCookie, pendingCookieName, sessionCookieName, setPendingCookie, setSessionCookie } from '#lib/server/cookies.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { DEMO_PASSWORD, DEMO_USER } from '#lib/server/demo-setup.ts';
 import type { Actions, PageServerLoad } from './$types';
@@ -12,7 +12,9 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = ({ locals, cookies }) => {
 	if (locals.session) redirect(303, '/');
 	const pending = cookies.get(pendingCookieName());
+	const session = cookies.get(sessionCookieName());
 	return {
+		unused: session !== undefined && endedUnused(getDb(), session),
 		needsCode: pending !== undefined && findPending(getDb(), pending) !== null,
 		demo: getConfig().demo ? { name: DEMO_USER, password: DEMO_PASSWORD } : null,
 		needsUser: !hasUsers(getDb())

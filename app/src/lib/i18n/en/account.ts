@@ -58,7 +58,7 @@ export default {
 	},
 	devices: {
 		title: 'Signed-in devices',
-		about: 'A sign-in lasts 30 days.',
+		about: 'A sign-in lasts 30 days. A device that you do not use for 7 days is signed out earlier. Just leaving a page open does not count as use.',
 		unknown: 'Unknown device',
 		current: 'This device',
 		seen: (moment) => `Last active: ${moment}`,

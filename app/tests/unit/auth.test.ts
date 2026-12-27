@@ -7,8 +7,14 @@ import {
 	createSession,
 	csrfMatches,
 	deleteSession,
+	endedUnused,
+	endSessions,
 	findSession,
-	SESSION_SECONDS
+	IDLE_SECONDS,
+	listSessions,
+	SESSION_SECONDS,
+	touchSession,
+	useSession
 } from '../../src/lib/server/auth/sessions.ts';
 import { setPassword } from '../../src/lib/server/auth/users.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
@@ -54,6 +60,42 @@ describe('Session', () => {
 		expect(findSession(db, token, 1000 + SESSION_SECONDS * 1000)).toBeNull();
 		deleteSession(db, token);
 		expect(findSession(db, token, 1001)).toBeNull();
+	});
+	describe('endet nach 7 Tagen, in denen niemand die App benutzt', () => {
+		const DAY = 86_400_000;
+		const device = { address: '10.0.0.1', userAgent: 'x' };
+		const known = (token: string, at: number) => findSession(db, token, at) !== null;
+		it('auch wenn eine offene Seite sich immer weiter aktualisiert', () => {
+			const token = createSession(db, 1, 0, device);
+			for (let day = 1; day <= 6; day++) touchSession(db, token, device, day * DAY);
+			expect(known(token, IDLE_SECONDS * 1000 - 1)).toBe(true);
+			expect(known(token, IDLE_SECONDS * 1000)).toBe(false);
+			// Too late: being used again does not bring it back.
+			expect(endedUnused(db, token, 8 * DAY)).toBe(true);
+			expect(listSessions(db, 1, token, 8 * DAY)).toEqual([]);
+		});
+		it('Benutzen verlängert sie, aber nie über 30 Tage hinaus', () => {
+			const token = createSession(db, 1, 0, device);
+			for (let day = 5; day <= 30; day += 5) {
+				expect(known(token, day * DAY - 1)).toBe(true);
+				useSession(db, token, day * DAY - 1);
+			}
+			expect(known(token, SESSION_SECONDS * 1000)).toBe(false);
+			// That is the normal end, so there is no special message.
+			expect(endedUnused(db, token, SESSION_SECONDS * 1000)).toBe(false);
+		});
+		it('nennt den Grund nur, wenn er stimmt', () => {
+			const token = createSession(db, 1, 0);
+			expect(endedUnused(db, token, DAY)).toBe(false);
+			expect(endedUnused(db, 'fremd', 8 * DAY)).toBe(false);
+			// Signing in elsewhere does not take the reason away.
+			const other = createSession(db, 1, 8 * DAY);
+			expect(endedUnused(db, token, 8 * DAY)).toBe(true);
+			// It has ended already, so it does not count when the others are signed out.
+			expect(endSessions(db, 1, other, undefined, 8 * DAY)).toBe(0);
+			deleteSession(db, token);
+			expect(endedUnused(db, token, 8 * DAY)).toBe(false);
+		});
 	});
 	it('prüft den CSRF-Wert', () => {
 		expect(csrfMatches('abc', 'abc')).toBe(true);

@@ -1,3 +1,4 @@
+import { DatabaseSync } from 'node:sqlite';
 import { expect, test, type Page } from '@playwright/test';
 import { codeAt } from '../../src/lib/server/auth/second-factor.ts';
 import { expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
@@ -116,6 +117,52 @@ test('Geräte: einzeln und alle anderen abmelden', async ({ page, browser, baseU
 		await expect(other).toHaveURL('/login');
 		await other.context().close();
 	}
+});
+
+test('Nach 7 Tagen ohne Nutzung abgemeldet, eine offene Seite allein zählt nicht', async ({ page }) => {
+	const DAY = 86_400_000;
+	/** The newest session is the one of this test. */
+	const newest = 'token_hash = (SELECT token_hash FROM sessions ORDER BY created_at DESC LIMIT 1)';
+	const inDb = <T>(run: (db: DatabaseSync) => T): T => {
+		const db = new DatabaseSync(`test-results/data-${test.info().project.name}/demo.db`);
+		try {
+			db.exec('PRAGMA busy_timeout = 3000');
+			return run(db);
+		} finally {
+			db.close();
+		}
+	};
+	const setUsed = (daysAgo: number) => inDb((db) => db.prepare(`UPDATE sessions SET used_at = ? WHERE ${newest}`).run(Date.now() - daysAgo * DAY));
+	const usedDaysAgo = () => inDb((db) => Math.round((Date.now() - (db.prepare(`SELECT used_at FROM sessions WHERE ${newest}`).get() as { used_at: number }).used_at) / DAY));
+	const refreshed = () => page.waitForResponse((response) => response.url().includes('__data.json'));
+
+	await page.clock.install();
+	await login(page);
+	await page.goto('/speicher');
+	setUsed(6);
+	for (let round = 0; round < 2; round++) await Promise.all([refreshed(), page.clock.runFor(10_000)]);
+	expect(usedDaysAgo()).toBe(6);
+	// A key counts, but it is not reported more often than every five minutes.
+	await page.clock.runFor(5 * 60_000);
+	expect(usedDaysAgo()).toBe(6);
+	await page.keyboard.press('Shift');
+	await expect.poll(usedDaysAgo).toBe(0);
+	setUsed(6);
+	await page.goto('/speicher');
+	expect(usedDaysAgo()).toBe(0);
+
+	setUsed(8);
+	await page.clock.runFor(10_000);
+	await expect(page).toHaveURL('/login');
+	const reason = page.getByText('Du hast ProxmoxManager hier 7 Tage nicht benutzt.');
+	await expect(reason).toBeVisible();
+	await expectNoSidewaysScroll(page);
+	await signIn(page);
+	await expect(page).toHaveURL('/');
+	await page.goto(PAGE);
+	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
+	await expect(page.getByLabel('Passwort')).toBeVisible();
+	await expect(reason).toHaveCount(0);
 });
 
 // The last one, because the password "demo" is gone afterwards.

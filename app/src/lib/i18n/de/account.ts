@@ -56,7 +56,7 @@ export default {
 	},
 	devices: {
 		title: 'Angemeldete Geräte',
-		about: 'Eine Anmeldung gilt 30 Tage.',
+		about: 'Eine Anmeldung gilt 30 Tage. Benutzt du ein Gerät 7 Tage lang nicht, wird es schon vorher abgemeldet. Eine offene Seite allein zählt nicht als Benutzen.',
 		unknown: 'Unbekanntes Gerät',
 		current: 'Dieses Gerät',
 		seen: (moment: string) => `Zuletzt aktiv: ${moment}`,

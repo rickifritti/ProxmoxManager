@@ -7,6 +7,7 @@ export default {
 	submit: 'Sign in',
 	busy: 'One moment …',
 	noUser: 'There is no user yet. Create one on the server:',
+	unused: 'You have not used ProxmoxManager here for 7 days, so you have been signed out.',
 	demo: 'Demo mode with sample data.',
 	missing: 'Enter your name and password.',
 	locked: (minutes) => `Too many failed attempts. Try again in ${minutes} min.`,

@@ -193,11 +193,11 @@ describe('Geräte', () => {
 		await setPassword(db, 'mia', 'anderes-langes-passwort');
 		const [own, second, third, foreign] = [1, 1, 1, 2].map((user) => createSession(db, user, NOW));
 		const idOf = (token: string, user = 1) => listSessions(db, user, token, NOW)[0]!.id;
-		expect(endSessions(db, 1, own!, idOf(own!))).toBe(0);
-		expect(endSessions(db, 1, own!, idOf(foreign!, 2))).toBe(0);
-		expect(endSessions(db, 1, own!, idOf(second!))).toBe(1);
+		expect(endSessions(db, 1, own!, idOf(own!), NOW)).toBe(0);
+		expect(endSessions(db, 1, own!, idOf(foreign!, 2), NOW)).toBe(0);
+		expect(endSessions(db, 1, own!, idOf(second!), NOW)).toBe(1);
 		expect(findSession(db, third!, NOW)).not.toBeNull();
-		expect(endSessions(db, 1, own!)).toBe(1);
+		expect(endSessions(db, 1, own!, undefined, NOW)).toBe(1);
 		expect([own, second, third, foreign].map((token) => findSession(db, token!, NOW) !== null)).toEqual([true, false, false, true]);
 	});
 	it.each([
@@ -213,18 +213,42 @@ describe('Geräte', () => {
 });
 
 it('nach dem Update der App bleiben alle angemeldet', () => {
+	const now = Date.now();
 	const dir = mkdtempSync(join(tmpdir(), 'pm-sessions-'));
 	try {
 		const path = join(dir, 'app.db');
 		const before = openDatabase(path, 10);
 		before.exec("INSERT INTO users VALUES (1, 'rick', 'x', 0)");
-		before.prepare('INSERT INTO sessions VALUES (?, 1, ?, ?)').run(createHash('sha256').update('alt').digest('hex'), 'csrf', NOW + 1000);
+		before.prepare('INSERT INTO sessions VALUES (?, 1, ?, ?)').run(createHash('sha256').update('alt').digest('hex'), 'csrf', now + 1000);
 		before.close();
 		const after = openDatabase(path);
-		expect(findSession(after, 'alt', NOW)).toEqual({ userId: 1, userName: 'rick', csrfToken: 'csrf' });
-		expect(listSessions(after, 1, 'alt', NOW)).toMatchObject([{ current: true, createdAt: null, seenAt: null, address: null }]);
-		touchSession(after, 'alt', { address: '10.0.0.2', userAgent: 'x' }, NOW);
-		expect(listSessions(after, 1, 'alt', NOW)).toMatchObject([{ createdAt: null, seenAt: NOW, address: '10.0.0.2' }]);
+		expect(findSession(after, 'alt', now)).toEqual({ userId: 1, userName: 'rick', csrfToken: 'csrf' });
+		expect(listSessions(after, 1, 'alt', now)).toMatchObject([{ current: true, createdAt: null, seenAt: null, address: null }]);
+		touchSession(after, 'alt', { address: '10.0.0.2', userAgent: 'x' }, now);
+		expect(listSessions(after, 1, 'alt', now)).toMatchObject([{ createdAt: null, seenAt: now, address: '10.0.0.2' }]);
+		after.close();
+	} finally {
+		rmSync(dir, { recursive: true });
+	}
+});
+
+it('nach dem Update enden nur Geräte, die schon 7 Tage weg waren', () => {
+	const now = Date.now();
+	const dir = mkdtempSync(join(tmpdir(), 'pm-sessions-'));
+	try {
+		const path = join(dir, 'app.db');
+		const before = openDatabase(path, 11);
+		before.exec("INSERT INTO users VALUES (1, 'rick', 'x', 0)");
+		for (const [token, days] of [['neulich', 2], ['lange weg', 9]] as const) {
+			const at = now - days * 86_400_000;
+			before
+				.prepare('INSERT INTO sessions (token_hash, user_id, csrf_token, expires_at, created_at, seen_at) VALUES (?, 1, ?, ?, ?, ?)')
+				.run(createHash('sha256').update(token).digest('hex'), 'csrf', at + 30 * 86_400_000, at, at);
+		}
+		before.close();
+		const after = openDatabase(path);
+		expect(findSession(after, 'neulich', now)).not.toBeNull();
+		expect(findSession(after, 'lange weg', now)).toBeNull();
 		after.close();
 	} finally {
 		rmSync(dir, { recursive: true });

@@ -16,6 +16,7 @@
 	import Notices from '#lib/components/Notices.svelte';
 	import SelfUpdateDialog from '#lib/components/SelfUpdateDialog.svelte';
 	import SearchDialog from '#lib/components/SearchDialog.svelte';
+	import { watchUse } from '#lib/use.ts';
 	import { Control, setControl } from '#lib/control.svelte.ts';
 	import type { HostUpdate, SecurityInfo } from '#lib/types.ts';
 	import type { LayoutProps } from './$types';
@@ -47,6 +48,8 @@
 			});
 		});
 	});
+
+	$effect(() => watchUse(() => data.csrf));
 
 	// Keeps the page current while someone is looking at it, and faster while something happens.
 	const checking = $derived([

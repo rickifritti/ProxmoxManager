@@ -5,6 +5,7 @@ export default {
 	submit: 'Anmelden',
 	busy: 'Einen Moment …',
 	noUser: 'Es gibt noch keinen Nutzer. Lege ihn auf dem Server an:',
+	unused: 'Du hast ProxmoxManager hier 7 Tage nicht benutzt. Deshalb wurdest du abgemeldet.',
 	demo: 'Demo-Modus mit Beispieldaten.',
 	missing: 'Gib Name und Passwort ein.',
 	locked: (minutes: number) => `Zu viele Fehlversuche. Versuche es in ${minutes} Min. wieder.`,

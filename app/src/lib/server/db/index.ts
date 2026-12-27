@@ -198,6 +198,11 @@ const migrations = [
 		user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 		expires_at INTEGER NOT NULL
 	) STRICT;
+	`,
+	`
+	-- When someone really used the app there. seen_at also counts pages that refresh themselves.
+	ALTER TABLE sessions ADD COLUMN used_at INTEGER;
+	UPDATE sessions SET used_at = COALESCE(seen_at, unixepoch() * 1000);
 	`
 ];
 

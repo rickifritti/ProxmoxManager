@@ -140,6 +140,7 @@ In der App unter „Konto“, dem Personen-Symbol oben rechts:
 - **Passwort ändern:** Alle anderen Geräte werden dabei abgemeldet.
 - **Zwei-Faktor-Anmeldung:** Nach dem Passwort fragt die App noch nach einem Code vom Handy. Das geht mit jeder Authenticator-App, zum Beispiel Apple Passwörter, Google Authenticator, Aegis oder 2FAS. Beim Einrichten bekommst du 10 Wiederherstellungscodes. Speichere sie nicht auf dem Handy, denn sie helfen, wenn es weg ist.
 - **Angemeldete Geräte:** Du siehst, wo du angemeldet bist, und kannst einzelne oder alle anderen Geräte abmelden.
+- **Automatisch abgemeldet** wird ein Gerät nach 7 Tagen, in denen du die App dort nicht benutzt, spätestens aber nach 30 Tagen. Eine offene Seite, die sich nur von selbst aktualisiert, zählt nicht als Benutzen. Updates, Zeitpläne und Nachrichten aufs Handy laufen auch ohne Anmeldung weiter.
 
 Alles in der Konsole des Containers, angemeldet als `root`:
 
