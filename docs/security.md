@@ -186,10 +186,8 @@ Before every update of the app, its database is saved, and it comes back if the 
 
 **Use the same VMID and the same IP.** Then everything fits together again right away: The API key is stored in the cluster and not in the container, and the agents recognize the app by its IP.
 
-**Not tested yet:** These steps follow from how the app is built, but have not been tried on a real Proxmox yet. Make a fresh backup first if the container is still running.
-
 1. Restore the backup in Proxmox:
-   - **The container still exists:** stop it, click it, open “Backup”, select the backup and choose “Restore”. This overwrites it.
+   - **The container still exists:** stop it, click it, open “Backup”, select the backup and choose “Restore”. This overwrites it, so make a fresh backup first if it is still running.
    - **It no longer exists:** click the storage with the backups, open “Backups”, select the backup, choose “Restore” and enter the old VMID.
 2. Start the container. A second copy of it must never run at the same time, otherwise schedules start twice.
 3. Sign in. The password and second factor from the time of the backup apply.

@@ -184,10 +184,8 @@ Vor jedem Update der App sichert sie ihre Datenbank selbst und kommt zurück, we
 
 **Nimm dieselbe VMID und dieselbe IP.** Dann passt alles sofort wieder zusammen: Der API-Schlüssel ist im Cluster gespeichert und nicht im Container, und die Agents kennen die App an ihrer IP.
 
-**Noch nicht getestet:** Diese Schritte ergeben sich aus dem Aufbau der App, sind aber noch nicht an einem echten Proxmox ausprobiert. Mach vorher ein frisches Backup, wenn der Container noch läuft.
-
 1. Das Backup in Proxmox zurückspielen:
-   - **Den Container gibt es noch:** stoppen, anklicken, „Backup“ öffnen, das Backup auswählen und „Wiederherstellen“. Das überschreibt ihn.
+   - **Den Container gibt es noch:** stoppen, anklicken, „Backup“ öffnen, das Backup auswählen und „Wiederherstellen“. Das überschreibt ihn, mach also vorher ein frisches Backup, wenn er noch läuft.
    - **Es gibt ihn nicht mehr:** den Speicher mit den Backups anklicken, „Backups“ öffnen, das Backup auswählen, „Wiederherstellen“ und die alte VMID eintragen.
 2. Den Container starten. Es darf nie eine zweite Kopie davon laufen, sonst starten Zeitpläne doppelt.
 3. Anmelden. Es gelten Passwort und zweiter Faktor vom Zeitpunkt des Backups.
