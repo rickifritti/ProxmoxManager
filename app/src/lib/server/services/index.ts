@@ -1055,6 +1055,12 @@ function ownAddress(hostIps: string[]): string | null {
 let readHostAddress: ((node: string) => Promise<string | null>) | undefined;
 
 /** The helpers of all hosts, with everything their commands need. The tokens are not part of it. */
+/** What the API key of the app may do. null if Proxmox does not tell. */
+export const loadPrivileges = (): Promise<string[] | null> =>
+	getSource()
+		.privileges()
+		.catch(() => null);
+
 export async function loadHelpers(): Promise<Result<HelpersView>> {
 	const home = await loadHome();
 	if (!home.ok) return home;

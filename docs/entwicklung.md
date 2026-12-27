@@ -265,6 +265,12 @@ Am echten Proxmox geprüft (26.12.2026): Eigener Token je Host. Nicht gezielt ge
 
 Am echten Proxmox geprüft (26.12.2026): Die wartenden Pakete stehen unter „Updates“ > „OS“. Nicht gezielt geprüft: Nach `apt upgrade` in der Konsole wird daraus „aktuell“.
 
+### Was der Agent darf (ab v1.3.1)
+
+- **Info-Knopf:** `AgentRights.svelte` auf der Seite „Update Agent“, Befehle in `app/src/lib/agent-rights.ts`, Texte in `i18n/*/agent.ts` unter `rights`.
+- **Ändert sich, was der Agent aufruft,** passe die Liste an. `agent-rights.test.ts` vergleicht sie mit `helper/*.go` und schlägt sonst fehl.
+- **Rechte des API-Schlüssels** liest die App aus `/access/permissions`, weil man sie in Proxmox ändern kann.
+
 ### Signierte Releases (seit v1.3.0)
 
 Wie es geht, steht unter [Schlüssel für die Releases](#schlüssel-für-die-releases).

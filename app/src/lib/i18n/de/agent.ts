@@ -54,5 +54,49 @@ export default {
 		renew: 'Token erneuern',
 		renewAbout: 'Nur nötig, wenn jemand den Token gesehen haben könnte.',
 		between: 'Zwischen Schritt 1 und 2 steht der Host hier kurz als „Problem“.'
+	},
+	/** The info button. The commands are in agent-rights.ts. */
+	rights: {
+		title: 'Was darf der Agent?',
+		root: 'Er läuft als root und könnte damit technisch alles auf dem Host. Die Grenzen hier setzt sein eigenes Programm, nicht Proxmox. Aufträge nimmt er nur von dieser App an.',
+		doesTitle: 'Das macht er',
+		does: {
+			apps: 'Apps in Containern aktualisieren. Dafür startet er den Befehl „update“, den der Container mitbringt.',
+			system: 'Pakete in Containern mit Debian oder Ubuntu aktualisieren',
+			restart: 'Einen Container nach einem OS-Update neu starten, wenn es nötig ist',
+			snapshot: 'Vor einem Update einen Snapshot machen',
+			backup: 'Oder ein Backup. Ältere Backups bleiben dabei erhalten.',
+			rollback: 'Auf einen Snapshot zurückrollen, den er selbst gemacht hat',
+			cleanup: 'Seine eigenen alten Snapshots löschen'
+		},
+		readsTitle: 'Das liest er',
+		reads: {
+			waiting: 'Wartende Updates in Containern. Dafür lädt er dort die Paketlisten neu.',
+			versions: 'Welche App in welcher Version im Container steckt',
+			host: 'Wartende Updates auf dem Host',
+			log: 'Die letzten 200 Log-Zeilen eines Containers, wenn du sie öffnest',
+			containers: 'Welche Container es gibt, ihre Einstellungen und Snapshots',
+			storage: 'Den freien Speicher'
+		},
+		neverTitle: 'Das macht er nicht',
+		never: [
+			'Freie Befehle annehmen',
+			'Auf dem Host etwas installieren',
+			'Backups oder deine eigenen Snapshots löschen',
+			'Den Container von ProxmoxManager anfassen'
+		],
+		key: {
+			title: 'Der API-Schlüssel der App',
+			about: 'Damit fragt die App Proxmox direkt, ohne den Agent. Diese Grenzen setzt Proxmox selbst.',
+			used: {
+				'VM.Audit': 'Container und VMs ansehen',
+				'Sys.Audit': 'Hosts, Aufgaben und ihre Protokolle ansehen',
+				'Datastore.Audit': 'Speicher ansehen',
+				'VM.PowerMgmt': 'Container und VMs starten, stoppen und neu starten',
+				'SDN.Audit': 'Bridges ansehen'
+			},
+			more: 'Der Schlüssel darf noch mehr, die App braucht das nicht:',
+			unknown: 'Die Rechte ließen sich gerade nicht abfragen.'
+		}
 	}
 };

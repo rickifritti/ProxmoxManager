@@ -52,6 +52,27 @@ test('Ohne Agent lässt sich jeder Host einrichten, danach ist Ruhe', async ({ p
 	await expect(page.getByText('Update Agent aktualisieren:')).toHaveCount(0);
 });
 
+test('Der Info-Knopf zeigt, was Agent und API-Schlüssel dürfen', async ({ page }) => {
+	await login(page, 'healthy');
+	await page.goto('/einstellungen/update-agent');
+	await page.getByRole('button', { name: 'Was darf der Agent?' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Was darf der Agent?' });
+	await expect(dialog).toContainText('Er läuft als root');
+	await expect(dialog).toContainText('pct snapshot <VMID>');
+	await expect(dialog).toContainText('Freie Befehle annehmen');
+	await expect(dialog).toContainText('VM.PowerMgmt');
+	await expect(dialog).not.toContainText('SDN.Audit');
+	await expect(dialog).not.toContainText('Der Schlüssel darf noch mehr');
+	await expect(dialog.getByRole('checkbox')).toHaveCount(0);
+	// The end of the long list can be reached, and the button is always there.
+	await expect(dialog.getByRole('button', { name: 'Schließen' })).toBeInViewport();
+	await dialog.getByText('VM.PowerMgmt').scrollIntoViewIfNeeded();
+	await expect(dialog.getByText('VM.PowerMgmt')).toBeInViewport();
+	await expectNoSidewaysScroll(page);
+	await dialog.getByRole('button', { name: 'Schließen' }).click();
+	await expect(dialog).toBeHidden();
+});
+
 test('Die alte Adresse führt zum Update Agent', async ({ page }) => {
 	await login(page, 'healthy');
 	await page.goto('/einstellungen/update-helfer');

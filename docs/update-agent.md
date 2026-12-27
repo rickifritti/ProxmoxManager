@@ -11,6 +11,8 @@ Der Agent läuft als root. Deshalb ist er eng begrenzt:
 - Den Container der App fasst er nie an.
 - Er löscht nur Snapshots, die er selbst vor einem Update angelegt hat. Snapshots von Hand und Backups fasst er nie an.
 
+Dasselbe steht auch in der App: „Einstellungen“ > „Update Agent“ > „Was darf der Agent?“. Dort siehst du auch die Befehle und welche Rechte der API-Schlüssel der App in Proxmox hat.
+
 ## In der App einrichten
 
 Unter „Einstellungen“ > „Update Agent“ steht jeder Host deines Clusters mit den fertigen Befehlen. Deine IPs sind schon eingetragen.

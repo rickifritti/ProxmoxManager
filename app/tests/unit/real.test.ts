@@ -181,6 +181,12 @@ describe('Proxmox-Anbindung', () => {
 		];
 		expect(await source().poolStorages()).toEqual([{ storage: 'local-lvm', vg: 'pve', pool: 'data', nodes: ['a', 'b'] }]);
 	});
+	it('liest, was der API-Schlüssel darf', async () => {
+		answers['/access/permissions'] = { '/': { 'VM.Audit': 1, 'Sys.Audit': 1 }, '/vms': { 'VM.Audit': 1, 'VM.PowerMgmt': 0 } };
+		expect(await source().privileges()).toEqual(['Sys.Audit', 'VM.Audit', 'VM.PowerMgmt']);
+		answers['/access/permissions'] = {};
+		expect(await source().privileges()).toEqual([]);
+	});
 	it('übernimmt Lücken im Verlauf', async () => {
 		answers['/nodes/a/lxc/101/rrddata'] = [{ time: 120, cpu: 0.5, mem: 7, netin: 10, netout: 20 }, { time: 60 }];
 		expect(await source().history({ vmid: 101, type: 'lxc', node: 'a' }, 'hour')).toEqual([

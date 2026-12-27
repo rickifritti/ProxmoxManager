@@ -332,3 +332,9 @@ export function parseTasks(value: unknown): Task[] {
 		})
 		.sort((a, b) => b.startedAt - a.startedAt);
 }
+
+/** Proxmox lists the privileges for every path. Here it only counts whether there is one at all. */
+export function parsePrivileges(data: unknown): string[] {
+	const paths = Object.values((data ?? {}) as Record<string, unknown>);
+	return [...new Set(paths.flatMap((entry) => (entry && typeof entry === 'object' ? Object.keys(entry) : [])))].sort();
+}

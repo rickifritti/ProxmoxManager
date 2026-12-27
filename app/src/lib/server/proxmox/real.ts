@@ -15,6 +15,7 @@ import {
 	parseNodes,
 	parsePools,
 	parsePoolStorages,
+	parsePrivileges,
 	parseSnapshots,
 	parseStatus,
 	parseStorageHistory,
@@ -116,6 +117,7 @@ export function createRealSource(config: ProxmoxConfig): ProxmoxSource {
 					cf: 'AVERAGE'
 				})
 			),
+		privileges: async () => parsePrivileges(await client.get('/access/permissions')),
 		power: async (guest, action) => {
 			// Otherwise a shutdown that hangs would block the hard stop. HA refuses the option.
 			const params: Record<string, string> =

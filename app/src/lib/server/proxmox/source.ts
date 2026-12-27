@@ -47,6 +47,8 @@ export interface ProxmoxSource {
 	poolStorages(): Promise<PoolStorage[]>;
 	/** The last 30 days */
 	storageHistory(node: string, storage: string): Promise<StoragePoint[]>;
+	/** What the API key of this app may do, for example VM.Audit */
+	privileges(): Promise<string[]>;
 	/** Starts the action and returns the UPID of its task */
 	power(guest: GuestRef & Pick<Guest, 'ha'>, action: PowerAction): Promise<string>;
 }

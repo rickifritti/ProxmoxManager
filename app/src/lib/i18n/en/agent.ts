@@ -51,5 +51,48 @@ export default {
 		renew: 'Renew the token',
 		renewAbout: 'Only needed if someone could have seen the token.',
 		between: 'Between step 1 and 2, the host is briefly shown as “Problem” here.'
+	},
+	rights: {
+		title: 'What may the agent do?',
+		root: 'It runs as root, so technically it could do anything on the host. The limits listed here are set by its own program, not by Proxmox. It only takes orders from this app.',
+		doesTitle: 'What it does',
+		does: {
+			apps: 'Update apps in containers. For this it starts the command “update” that comes with the container.',
+			system: 'Update packages in containers with Debian or Ubuntu',
+			restart: 'Restart a container after an OS update if that is needed',
+			snapshot: 'Make a snapshot before an update',
+			backup: 'Or a backup. Older backups are kept.',
+			rollback: 'Roll back to a snapshot that it made itself',
+			cleanup: 'Delete its own old snapshots'
+		},
+		readsTitle: 'What it reads',
+		reads: {
+			waiting: 'Waiting updates in containers. For this it reloads the package lists there.',
+			versions: 'Which app is in a container, and its version',
+			host: 'Waiting updates on the host',
+			log: 'The last 200 log lines of a container, when you open them',
+			containers: 'Which containers there are, their settings and snapshots',
+			storage: 'The free storage'
+		},
+		neverTitle: 'What it does not do',
+		never: [
+			'Accept arbitrary commands',
+			'Install anything on the host',
+			'Delete backups or your own snapshots',
+			'Touch the container of ProxmoxManager'
+		],
+		key: {
+			title: 'The API key of the app',
+			about: 'The app uses it to ask Proxmox directly, without the agent. These limits are set by Proxmox itself.',
+			used: {
+				'VM.Audit': 'View containers and VMs',
+				'Sys.Audit': 'View hosts, tasks and their logs',
+				'Datastore.Audit': 'View storage',
+				'VM.PowerMgmt': 'Start, stop and restart containers and VMs',
+				'SDN.Audit': 'View bridges'
+			},
+			more: 'The key may do even more, which the app does not need:',
+			unknown: 'The rights could not be read right now.'
+		}
 	}
 } satisfies Texts['agent'];

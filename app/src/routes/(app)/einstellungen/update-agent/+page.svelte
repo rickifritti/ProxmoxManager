@@ -8,6 +8,7 @@
 	import { untrack } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/index.ts';
+	import AgentRights from '#lib/components/AgentRights.svelte';
 	import CommandBox from '#lib/components/CommandBox.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import { inputProblem, readVmid, renewSteps, setupSteps, updateCommand, type CommandStep } from '#lib/helper-commands.ts';
@@ -48,6 +49,7 @@
 	</a>
 	<h1 class="text-3xl font-semibold tracking-tight">{text.title}</h1>
 	<p class="mt-1 text-soft">{text.about}</p>
+	<AgentRights privileges={data.privileges} />
 
 	{#if !data.helpers.ok}
 		<div class="card mt-6 p-5"><ProblemCard problem={data.helpers.problem} /></div>

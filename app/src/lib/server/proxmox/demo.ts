@@ -331,6 +331,10 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 				.map(toTask)
 				.sort((a, b) => b.startedAt - a.startedAt);
 		},
+		async privileges() {
+			check();
+			return ['Datastore.Audit', 'Sys.Audit', 'VM.Audit', 'VM.PowerMgmt'];
+		},
 		async poolStorages() {
 			check();
 			return [{ storage: 'local-lvm', vg: 'pve', pool: 'data', nodes: null }];
