@@ -11,17 +11,22 @@ export default {
 	saveHint: 'Es öffnet sich das Druckfenster. Dort wählst du „Als PDF speichern“.',
 	private: 'Der Bericht zeigt, wo du angreifbar bist. Gib ihn nur an Leute weiter, denen du vertraust. IP-Adressen stehen nicht darin.',
 	checking: 'Die App sieht noch nach. Warte kurz, dann ist der Bericht vollständig.',
+	incomplete: 'Dieser Bericht ist unvollständig. Beim Speichern hat die App noch nachgesehen.',
 	asOf: (moment: string) => `Stand: ${moment}`,
 	headline: {
 		open: (count: number) => plural(count, { one: 'Ein Punkt ist offen', other: `${count} Punkte sind offen` }),
 		good: 'Nichts offen',
-		but: 'Was die App nicht weiß, steht am Ende.'
+		but: 'Was die App nicht weiß, steht unter „Was dieser Bericht nicht weiß“.'
 	},
 	tiles: {
 		holes: 'Bekannte Lücken',
 		holesNone: 'keine offen',
 		holesExploited: (count: number) => `${count} schon ausgenutzt`,
 		holesOpen: 'mit Update zu schließen',
+		holesPartly: 'teils unbekannt',
+		holesUnavailable: 'nicht abrufbar',
+		holesChecking: 'wird geprüft',
+		exploitedUnknown: 'ob ausgenutzt, ist unbekannt',
 		notAsked: 'nicht abgefragt',
 		security: 'Sicherheitsupdates',
 		securityOn: (count: number) => plural(count, { one: 'auf 1 System', other: `auf ${count} Systemen` }),
@@ -105,6 +110,8 @@ export default {
 		vms: (services: string) => `Was in den VMs wartet: ${services}`,
 		others: (services: string) => `Was in Containern ohne Debian oder Ubuntu wartet: ${services}`,
 		holes: (systems: string) => `Bei einem Teil der Pakete, welche Lücken sie schließen: ${systems}`,
+		offline: 'Ob es weitere Lücken gibt. Nicht alles ließ sich abfragen.',
+		exploited: 'Ob Lücken schon ausgenutzt werden. Die Liste dazu ließ sich nicht abrufen.',
 		backups: (services: string) => `Ob diese Dienste gesichert sind: ${services}`,
 		logs: (hosts: string) => `Was in den Protokollen von ${hosts} steht. Die Angaben zu Backups können veraltet sein.`,
 		always: ['Lücken, für die es noch kein Update gibt', 'Ob Backups sich wirklich zurückspielen lassen', 'Offene Ports, Firewall-Regeln, Passwörter und Einstellungen deiner Dienste']

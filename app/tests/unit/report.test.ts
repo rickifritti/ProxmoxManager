@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { t } from '#lib/i18n/index.ts';
 import { buildReport, type ReportInput } from '#lib/report.ts';
 import type { ClosedHole, SecurityInfo, Service } from '#lib/types.ts';
 
@@ -43,5 +44,33 @@ describe('Liste der Lücken im Sicherheitsbericht', () => {
 	it('unterscheidet „nicht abgefragt“ von „keine“', () => {
 		expect(report(null).holes).toBeNull();
 		expect(report({ 101: ready({ a: null }) }).holes).toEqual([]);
+	});
+});
+
+describe('Was der Bericht über Lücken nicht weiß', () => {
+	const answer = (packages: Record<string, ClosedHole[] | null>, rest: object) => ({ ...ready(packages), ...rest }) as SecurityInfo;
+	const de = t().report.unknown;
+
+	it('hält „nicht abrufbar“ nicht für „keine Lücken“', () => {
+		for (const info of [answer({ a: null }, { offline: true }), { state: 'failed' }, { state: 'outdated' }] as SecurityInfo[]) {
+			const result = report({ 101: info, 102: ready({ a: [] }) });
+			expect(result.holesState).toBe('unavailable');
+			expect(result.unknown).toContain(de.offline);
+		}
+	});
+	it('kennt „wird geprüft“, „teils unbekannt“ und „bekannt“', () => {
+		expect(report({ 101: { state: 'checking' }, 102: ready({ a: [] }) })).toMatchObject({ holesState: 'checking', checking: true });
+		expect(report({ 101: ready({ a: null }), 102: ready({ a: [] }) }).holesState).toBe('partly');
+		expect(report({ 101: ready({ a: [] }), 102: ready({ a: [] }) }).holesState).toBe('known');
+		expect(report(null).holesState).toBe('off');
+	});
+	it('sagt es, wenn die Liste der ausgenutzten Lücken fehlt', () => {
+		const some = { a: [hole('CVE-2025-1', 7)] };
+		const missing = report({ 101: answer(some, { exploitedKnown: false }) });
+		expect(missing.exploitedKnown).toBe(false);
+		expect(missing.unknown).toContain(de.exploited);
+		const known = report({ 101: ready(some) });
+		expect(known.exploitedKnown).toBe(true);
+		expect(known.unknown).not.toContain(de.exploited);
 	});
 });

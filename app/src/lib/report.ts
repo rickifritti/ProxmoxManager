@@ -60,6 +60,10 @@ export interface Report {
 	apps: { vmid: number; name: string; from: string; to: string }[];
 	/** Different holes that the waiting updates close, on all systems together, the most dangerous first. null: not asked. */
 	holes: HoleRow[] | null;
+	/** How far `holes` can be trusted. An empty list means "none" only if it is `known`. */
+	holesState: 'off' | 'checking' | 'unavailable' | 'partly' | 'known';
+	/** Whether the list of exploited holes could be asked */
+	exploitedKnown: boolean;
 	backups: { good: number; wanted: number; troubled: { vmid: number; name: string; tone: 'bad' | 'warn'; text: string }[]; exempt: string[] };
 	own: OwnLine[];
 	/** What the app cannot say. Whole sentences. */
@@ -142,6 +146,15 @@ export function buildReport(input: ReportInput): Report {
 		{ name: ownName, info: own.security }
 	];
 	const holes = security === null ? null : mergeHoles(answers);
+	const asked = answers.flatMap(({ info }) => info ?? []);
+	const unreachable = asked.some((info) => info.state === 'failed' || info.state === 'outdated' || (info.state === 'ready' && info.offline));
+	const exploitedKnown = asked.every((info) => info.state !== 'ready' || info.exploitedKnown);
+	const holesState: Report['holesState'] =
+		security === null ? 'off'
+		: asked.some((info) => info.state === 'checking') ? 'checking'
+		: unreachable ? 'unavailable'
+		: systems.some((row) => row.holes === null || row.holes.unknown > 0) ? 'partly'
+		: 'known';
 
 	const withBackup = services
 		.flatMap((service) => {
@@ -205,6 +218,8 @@ export function buildReport(input: ReportInput): Report {
 		vms.length > 0 && gaps.vms(names(vms)),
 		others.length > 0 && gaps.others(names(others)),
 		noAnswer.length > 0 && gaps.holes(names(noAnswer)),
+		holesState === 'unavailable' && gaps.offline,
+		!exploitedKnown && gaps.exploited,
 		backupUnclear.length > 0 && gaps.backups(names(backupUnclear)),
 		input.unreadableHosts.length > 0 && gaps.logs(names(input.unreadableHosts)),
 		...gaps.always
@@ -216,6 +231,8 @@ export function buildReport(input: ReportInput): Report {
 		current,
 		apps: services.flatMap(({ vmid, title, update }) => (update?.state === 'available' ? [{ vmid, name: title, from: update.installed, to: update.latest }] : [])),
 		holes,
+		holesState,
+		exploitedKnown,
 		backups: { good: wanted.filter(({ info }) => info.tone === 'good').length, wanted: wanted.length, troubled, exempt: withBackup.filter(({ info }) => info.exempt).map(({ service }) => service.title) },
 		own: ownLines,
 		unknown,

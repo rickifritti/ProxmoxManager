@@ -8,7 +8,7 @@
 	import { t } from '#lib/i18n/index.ts';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import { formatDate, formatNumber } from '#lib/format.ts';
-	import { buildReport } from '#lib/report.ts';
+	import { buildReport, type Report } from '#lib/report.ts';
 	import { scoreText, severity } from '#lib/security.ts';
 	import type { PageProps } from './$types';
 
@@ -32,18 +32,24 @@
 	const worst = $derived(!report || report.findings.length === 0 ? 'good' : report.findings.some(({ tone }) => tone === 'bad') ? 'bad' : 'warn');
 	const top = $derived(looks[worst]);
 
+	/** "0" stands here only if the app really knows it. */
+	function holesTile({ holes, holesState, exploitedKnown }: Report): { value: string; note: string; css: string } {
+		if (holes === null) return { value: '–', note: text.tiles.notAsked, css: 'text-soft' };
+		if (holes.length === 0) {
+			if (holesState === 'checking') return { value: '–', note: text.tiles.holesChecking, css: 'text-soft' };
+			if (holesState === 'unavailable') return { value: '–', note: text.tiles.holesUnavailable, css: 'text-warn' };
+			return { value: '0', note: holesState === 'partly' ? text.tiles.holesPartly : text.tiles.holesNone, css: 'text-soft' };
+		}
+		const value = formatNumber(holes.length);
+		if (exploited > 0) return { value, note: text.tiles.holesExploited(exploited), css: 'text-bad' };
+		return { value, note: exploitedKnown ? text.tiles.holesOpen : text.tiles.exploitedUnknown, css: 'text-warn' };
+	}
+
 	const tiles = $derived(
 		!report
 			? []
 			: [
-					report.holes === null
-						? { label: text.tiles.holes, value: '–', note: text.tiles.notAsked, css: 'text-soft' }
-						: {
-								label: text.tiles.holes,
-								value: formatNumber(report.holes.length),
-								note: report.holes.length === 0 ? text.tiles.holesNone : exploited > 0 ? text.tiles.holesExploited(exploited) : text.tiles.holesOpen,
-								css: exploited > 0 ? 'text-bad' : report.holes.length > 0 ? 'text-warn' : 'text-soft'
-							},
+					{ label: text.tiles.holes, ...holesTile(report) },
 					{ label: text.tiles.security, value: formatNumber(report.systems.reduce((sum, row) => sum + row.securityPackages, 0)), note: text.tiles.securityOn(securitySystems), css: securitySystems > 0 ? 'text-warn' : 'text-soft' },
 					{ label: text.tiles.backups, value: `${report.backups.good}/${report.backups.wanted}`, note: text.tiles.backedUp, css: report.backups.troubled.length > 0 ? 'text-warn' : 'text-soft' },
 					{ label: text.tiles.signIn, value: data.found && data.secondFactor ? text.tiles.factorOn : text.tiles.factorOff, note: data.found && data.secondFactor ? text.tiles.factorOnText : text.tiles.factorOffText, css: data.found && data.secondFactor ? 'text-soft' : 'text-warn' }
@@ -65,6 +71,7 @@
 			</div>
 			<button class="btn btn-main max-sm:w-full print:hidden" onclick={() => window.print()}><Printer size={18} aria-hidden="true" />{text.save}</button>
 		</div>
+		{#if report.checking}<p class="mt-3 hidden text-sm font-medium text-warn print:block">{text.incomplete}</p>{/if}
 		<p class="mt-3 text-sm text-soft print:hidden" role="status">{report.checking ? text.checking : `${text.saveHint} ${text.private}`}</p>
 
 		<section class="card mt-5 break-inside-avoid overflow-hidden" aria-labelledby="open">
@@ -201,6 +208,13 @@
 			</dl>
 		</section>
 
+		<section class="mt-7 break-inside-avoid" aria-labelledby="unknown">
+			<h2 id="unknown" class="section-title mb-3">{text.unknown.title}</h2>
+			<ul class="grid list-disc gap-1 pl-5 text-sm text-soft marker:text-soft">
+				{#each report.unknown as line (line)}<li class="wrap-anywhere">{line}</li>{/each}
+			</ul>
+		</section>
+
 		{#if report.holes && report.holes.length > 0}
 			<section class="mt-7" aria-labelledby="list">
 				<div class="break-after-avoid">
@@ -241,12 +255,6 @@
 			</section>
 		{/if}
 
-		<section class="mt-7 break-inside-avoid" aria-labelledby="unknown">
-			<h2 id="unknown" class="section-title mb-3">{text.unknown.title}</h2>
-			<ul class="grid list-disc gap-1 pl-5 text-sm text-soft marker:text-soft">
-				{#each report.unknown as line (line)}<li class="wrap-anywhere">{line}</li>{/each}
-			</ul>
-		</section>
 		<p class="mt-7 border-t border-line pt-3 text-sm text-soft">{text.madeWith(version?.now ?? '')}</p>
 	</div>
 {/if}

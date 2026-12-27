@@ -11,17 +11,22 @@ export default {
 	saveHint: 'This opens the print window. Choose “Save as PDF” there.',
 	private: 'The report shows where you are vulnerable. Only pass it on to people you trust. It contains no IP addresses.',
 	checking: 'The app is still looking. Wait a moment, then the report is complete.',
+	incomplete: 'This report is incomplete. The app was still looking when it was saved.',
 	asOf: (moment) => `As of ${moment}`,
 	headline: {
 		open: (count) => plural(count, { one: 'One thing is open', other: `${count} things are open` }),
 		good: 'Nothing open',
-		but: 'What the app does not know is listed at the end.'
+		but: 'What the app does not know is listed under “What this report does not know”.'
 	},
 	tiles: {
 		holes: 'Known vulnerabilities',
 		holesNone: 'none open',
 		holesExploited: (count) => `${count} already exploited`,
 		holesOpen: 'fixed by updates',
+		holesPartly: 'partly unknown',
+		holesUnavailable: 'could not be looked up',
+		holesChecking: 'being checked',
+		exploitedUnknown: 'unknown if exploited',
 		notAsked: 'not looked up',
 		security: 'Security updates',
 		securityOn: (count) => plural(count, { one: 'on 1 system', other: `on ${count} systems` }),
@@ -104,6 +109,8 @@ export default {
 		vms: (services) => `What is waiting in the VMs: ${services}`,
 		others: (services) => `What is waiting in containers without Debian or Ubuntu: ${services}`,
 		holes: (systems) => `For some of the packages, which vulnerabilities they fix: ${systems}`,
+		offline: 'Whether there are more vulnerabilities. Not everything could be looked up.',
+		exploited: 'Whether vulnerabilities are already exploited. The list could not be loaded.',
 		backups: (services) => `Whether these services are backed up: ${services}`,
 		logs: (hosts) => `What is in the logs of ${hosts}. The details on backups may be outdated.`,
 		always: ['Vulnerabilities that no update fixes yet', 'Whether backups can really be restored', 'Open ports, firewall rules, passwords and settings of your services']
