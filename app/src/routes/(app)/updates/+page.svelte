@@ -125,7 +125,12 @@
 		</nav>
 	</div>
 
-	{#if data.run && active}<BulkRunCard run={data.run} csrf={data.csrf} />{/if}
+	{#if data.run}
+		<form id="run" class="hidden" method="POST" action="?{kind === 'os' ? 'art=os&' : ''}/{active ? 'cancel' : 'dismiss'}" {@attach fromAction(enhance)}>
+			<input type="hidden" name="csrf" value={data.csrf} />
+		</form>
+	{/if}
+	{#if data.run && active}<BulkRunCard run={data.run} form="run" />{/if}
 
 	{#if services.length === 0}
 		<p class="mt-5 text-soft">{text.none[kind]}</p>
@@ -148,7 +153,7 @@
 			</section>
 			{#if kind === 'os' && waiting.length > 0}<p class="mt-2 px-1 text-sm text-soft">{text.restartNote}</p>{/if}
 
-			{#if data.run}<BulkRunCard run={data.run} csrf={data.csrf} />{/if}
+			{#if data.run}<BulkRunCard run={data.run} form="run" />{/if}
 
 			{#if unclear.length > 0}
 				<section class="mt-8" aria-labelledby="unclear">

@@ -65,6 +65,8 @@ test.describe('Browser auf Englisch', () => {
 		await page.context().addCookies([{ name: 'language', value: 'de', url: page.url() }]);
 		await page.reload();
 		await expect(page.getByRole('region', { name: 'Letzter Lauf' })).toContainText('Dieses Update stellt Fragen');
+		// A form inside a form gets lost when the browser reads the page, and the scripts then fail.
+		await expect(page.locator('form form')).toHaveCount(0);
 	});
 	test('Backups, Aufgaben und Speicher', async ({ page }) => {
 		await signIn(page, 'problems');

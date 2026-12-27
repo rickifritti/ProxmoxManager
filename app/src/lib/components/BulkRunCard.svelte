@@ -6,9 +6,6 @@
 	import Undo from '@lucide/svelte/icons/undo-2';
 	import Warn from '@lucide/svelte/icons/triangle-alert';
 	import X from '@lucide/svelte/icons/circle-x';
-	import { fromAction } from 'svelte/attachments';
-	import { page } from '$app/state';
-	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
 	import { t } from '#lib/i18n/index.ts';
 	import { formatShortDate, formatSpan } from '#lib/format.ts';
@@ -17,7 +14,8 @@
 	import LightLine from './LightLine.svelte';
 	import { osResult, resultText, runShare } from '#lib/updates.ts';
 
-	let { run, csrf }: { run: BulkRun; csrf: string } = $props();
+	/** form: id of the form that the button sends. The card may stand inside another form, so it has none itself. */
+	let { run, form }: { run: BulkRun; form: string } = $props();
 	const text = t().updates.run;
 
 	const active = $derived(run.endedAt === null);
@@ -63,10 +61,7 @@
 			</p>
 		</div>
 		{#if !active || !run.cancelled}
-			<form method="POST" action="?{page.url.searchParams.get('art') === 'os' ? 'art=os&' : ''}/{active ? 'cancel' : 'dismiss'}" {@attach fromAction(enhance)}>
-				<input type="hidden" name="csrf" value={csrf} />
-				<button class="btn">{active ? t().general.cancel : text.dismiss}</button>
-			</form>
+			<button class="btn" {form}>{active ? t().general.cancel : text.dismiss}</button>
 		{/if}
 	</div>
 	{#if active}
