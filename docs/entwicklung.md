@@ -53,7 +53,7 @@ So kommt eine Sprache dazu:
 3. In `i18n/index.ts` bei `languages` eintragen.
 4. Dasselbe für die Konsole: in `deploy/install.sh`, `deploy/container/texts.sh`, `deploy/container/texts.mjs` und `helper/deploy/install.sh` die englischen Texte kopieren, übersetzen und die Sprache oben eintragen.
 
-Auswahl in den Einstellungen, Erkennung über den Browser, Zahlen und Daten folgen von selbst. Fehlt ein Text, meldet es `npm run check`, bei der Konsole `npm test`. Die Website geht auch ohne die neue Sprache, siehe [Website](#website-in-website).
+Auswahl in den Einstellungen, Erkennung über den Browser, Zahlen und Daten folgen von selbst. Fehlt ein Text, meldet es `npm run check`, bei der Konsole `npm test`. Die Website hat ihre eigenen Texte und geht auch ohne die neue Sprache.
 
 - **Neuer Text:** erst in `de`, dann in jeder anderen Sprache. Im Code mit `t()` holen, nie fest oben in einem Modul, sonst gilt auf dem Server eine Sprache für alle.
 - **Ganze Sätze:** Texte mit Werten sind Funktionen, weil die Reihenfolge der Wörter je Sprache anders ist. Mehrzahl mit `pluralOf`, es kann auch mehr als zwei Formen.
@@ -150,31 +150,9 @@ node deploy/check-components.mjs
 - **Pause:** GitHub schaltet Läufe nach Zeitplan ab, wenn sich im Projekt 60 Tage nichts ändert. Einschalten geht unter „Actions“.
 - **SBOM:** `deploy/sbom.mjs` schreibt die Liste aller Bausteine, `build-release.sh` legt sie zum Release. Sie enthält kein Datum, weil `sign.mjs` sie noch einmal baut und vergleicht.
 
-## Website in `website/`
+## Website
 
-Eine Seite je Sprache ohne Build: Englisch auf <https://rickifritti.github.io/ProxmoxManager/>, Deutsch darunter in `de/`. Die englische Adresse leitet beim ersten Besuch nach der Sprache des Browsers weiter, danach gilt die Wahl oben auf der Seite. Zum Ansehen reicht ein Doppelklick auf `website/index.html`. Jeder Push auf `main`, der den Ordner ändert, stellt sie neu online (`.github/workflows/website.yml`).
-
-Die Vorschau zum Anklicken besteht aus Bildern der Demo. Sieht die App anders aus, nimmst du sie auf dem Mac in `app/` neu auf, das dauert etwa eine Minute:
-
-```sh
-npm run build && node scripts/website-shots.mjs
-```
-
-Mit `en` am Ende macht es nur die englischen. Das Skript schreibt auch die Stellen zum Anklicken (`screens/`) und das Vorschaubild für Links (`vorschau.png`).
-
-| Was | Wo |
-|---|---|
-| Text der Seite | `index.html`, `de/index.html` |
-| Text der Vorschau und der Zeichnungen | `texts/en.js`, `texts/de.js` |
-| Verhalten und Aussehen, für alle Sprachen gleich | `app.js`, `style.css` |
-
-So kommt eine Sprache dazu, die App muss sie schon können:
-
-1. `de/index.html` nach `fr/index.html` und `texts/en.js` nach `texts/fr.js` kopieren und übersetzen. In `fr/index.html` auch `lang`, die eigenen Adressen im Kopf und die Dateien am Ende anpassen.
-2. In jeder Seite die neue Sprache im Kopf (`hreflang`) und oben neben „GitHub“ verlinken.
-3. Bilder aufnehmen: `node scripts/website-shots.mjs fr`.
-
-`npm test` meldet, wenn einer Seite etwas fehlt.
+Die Website liegt auf <https://proxmoxmanager.rickifritti.de/>, Englisch oben und Deutsch darunter in `de/`. Sie hat ein eigenes Projekt und gehört nicht mehr zu diesem Repository. Die Bilder ihrer Demo nimmt sie aus dieser App auf, die Anleitungen aus `docs/`.
 
 ## Bilder der README
 
@@ -212,7 +190,7 @@ So kommt ein Logo dazu:
 
 Hat ein Logo eine eigene Lizenz, bricht das Skript ab, bis unter `makers` steht, von wem es ist. Das gehört dann auch in den Abschnitt „Lizenz“ beider README.
 
-Vom App-Symbol gibt es zwei Fassungen: `docs/bilder/readme/icon.svg` mit Ring ist die Vorlage für die PNG-Dateien in `app/static/`. `app/static/icon.svg` ohne Ring ist für den kleinen Tab im Browser. In `website/` liegen Kopien.
+Vom App-Symbol gibt es zwei Fassungen: `docs/bilder/readme/icon.svg` mit Ring ist die Vorlage für die PNG-Dateien in `app/static/`. `app/static/icon.svg` ohne Ring ist für den kleinen Tab im Browser. Die Website hat Kopien.
 
 Geräte merken sich ein Symbol unter seiner Adresse. Ändert es sich, zähle deshalb in `app/src/app.html` und `app/static/manifest.webmanifest` die Zahl hinter `?v=` hoch.
 
