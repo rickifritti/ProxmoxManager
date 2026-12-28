@@ -59,6 +59,20 @@ test('Ohne Sicherung gibt es kein Zurück, Eingaben sind kein Fehler', async ({ 
 	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Alles läuft');
 });
 
+test('Die Sicherung lässt sich ohne Update merken', async ({ page }) => {
+	await reset(page);
+	for (const choice of ['Backup', 'Snapshot']) {
+		await page.goto('/dienst/102');
+		await panel(page).getByText(choice, { exact: true }).click();
+		await panel(page).getByRole('button', { name: 'Für diesen Dienst merken' }).click();
+		await expect(panel(page).getByRole('status')).toHaveText(`Gemerkt: Für diesen Dienst ist ab jetzt „${choice}“ vorgewählt.`);
+		await expectNoSidewaysScroll(page);
+		await page.goto('/dienst/102');
+		await expect(panel(page).getByRole('radio', { name: choice })).toBeChecked();
+		await expect(panel(page).getByRole('button', { name: 'Für diesen Dienst merken' })).toHaveCount(0);
+	}
+});
+
 test('Bind-Mount, eigener Container und fehlender Agent', async ({ page, context, baseURL }) => {
 	await reset(page);
 	await page.goto('/dienst/104');

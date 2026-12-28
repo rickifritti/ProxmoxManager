@@ -27,6 +27,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Sign-in on a slow connection:** A name that was entered before the page had fully loaded no longer disappears.
 - **Narrow phones:** The top bar now fits on very small screens.
 - **Progress bar in Safari:** While updates run, the ring at the tip of the bar now moves along properly.
+- **Remembering the backup choice:** For a service, “Remember for this service” now saves right away. Until now it was only saved when an update was started.
 - **Containers without snapshots:** If a disk of the container is on a storage that does not support snapshots, for example on NFS, “Snapshot” can no longer be chosen. The app suggests a backup instead, also in schedules. Until now the update failed.
 
 ### Deutsch
@@ -50,6 +51,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Anmeldung bei langsamer Verbindung:** Ein Name, der vor dem vollständigen Laden der Seite eingetragen wurde, verschwindet nicht mehr.
 - **Schmale Handys:** Die Kopfzeile passt jetzt auch auf sehr kleine Bildschirme.
 - **Fortschrittsbalken in Safari:** Während Updates laufen, wandert der Kreis an der Spitze des Balkens jetzt sauber mit.
+- **Sicherung merken:** „Für diesen Dienst merken“ speichert jetzt sofort. Bisher wurde es erst gespeichert, wenn auch ein Update gestartet wurde.
 - **Container ohne Snapshots:** Liegt eine Platte des Containers auf einem Speicher, der keine Snapshots kann, zum Beispiel auf NFS, lässt sich „Snapshot“ nicht mehr wählen. Die App schlägt stattdessen ein Backup vor, auch bei Zeitplänen. Bisher schlug das Update dann fehl.
 
 ## v1.3.3

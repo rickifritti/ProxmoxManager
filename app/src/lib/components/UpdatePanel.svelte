@@ -21,6 +21,7 @@
 		service,
 		update,
 		message,
+		remembered,
 		csrf
 	}: {
 		service: Service;
@@ -38,6 +39,8 @@
 		};
 		/** Why the last click was refused */
 		message: string | null;
+		/** The choice was just saved for this service */
+		remembered: boolean;
 		csrf: string;
 	} = $props();
 	const control = getControl();
@@ -74,7 +77,7 @@
 	const submitUpdate: FormSubmit = (input) => {
 		const after = submit(input);
 		return async (result) => {
-			// The choice was for this run only.
+			// The choice was for this run only, or it is the default from now on.
 			if (result.result.type === 'success') picked = null;
 			await (await after)?.(result);
 		};
@@ -233,10 +236,9 @@
 				{#if blocked[entry]}<p class="mt-1 text-sm text-soft wrap-anywhere">{blocked[entry]}</p>{/if}
 			{/each}
 			{#if choice !== update.choice}
-				<label class="mt-2 flex min-h-11 items-center gap-3">
-					<input class="check" type="checkbox" name="remember" />
-					<span>{panel.remember}</span>
-				</label>
+				<button class="btn mt-3" formaction="?/remember" disabled={sending}>{panel.remember}</button>
+			{:else if remembered}
+				<p class="mt-2 text-sm text-soft" role="status">{panel.remembered(text.backups[update.choice].label)}</p>
 			{/if}
 			<div class="mt-4 flex flex-wrap items-center gap-3">
 				{#if service.update}

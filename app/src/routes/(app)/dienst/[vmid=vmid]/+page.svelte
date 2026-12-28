@@ -126,7 +126,7 @@
 
 		<div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:*:only:col-span-2">
 			{#if data.update}
-				<UpdatePanel {service} update={data.update} message={form && 'updateMessage' in form ? (form.updateMessage ?? null) : null} csrf={data.csrf} />
+				<UpdatePanel {service} update={data.update} message={form && 'updateMessage' in form ? (form.updateMessage ?? null) : null} remembered={Boolean(form && 'remembered' in form)} csrf={data.csrf} />
 			{:else if noUpdateReason(service)}
 				<section class="card scroll-mt-20 p-5 sm:p-6" id="update">
 					<h2 class="section-title">{text.update}</h2>

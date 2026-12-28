@@ -53,12 +53,17 @@ export function internalAddress(raw: string | null): string | null {
 	return isPrivate && !url.username && !url.password ? url.href : null;
 }
 
+export function parseChoice(form: FormData): Parsed<BackupChoice> {
+	const choice = form.get('backup');
+	return isBackupChoice(choice) ? { ok: true, value: choice } : { ok: false, message: t().updates.refused.pickBackup };
+}
+
 export function parseBackup(form: FormData): Parsed<{ kind: UpdateKind; choice: BackupChoice; remember: boolean }> {
 	const kind = form.get('kind');
 	if (!isUpdateKind(kind)) return { ok: false, message: t().updates.refused.pickKind };
-	const choice = form.get('backup');
-	if (!isBackupChoice(choice)) return { ok: false, message: t().updates.refused.pickBackup };
-	return { ok: true, value: { kind, choice, remember: form.get('remember') === 'on' } };
+	const choice = parseChoice(form);
+	if (!choice.ok) return choice;
+	return { ok: true, value: { kind, choice: choice.value, remember: form.get('remember') === 'on' } };
 }
 
 export interface BulkRequest {

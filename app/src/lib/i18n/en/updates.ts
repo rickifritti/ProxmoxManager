@@ -189,6 +189,7 @@ export default {
 		noSnapshot: (folders) => `A snapshot is not possible here, because the container uses a folder of the host: ${folders}`,
 		noStorage: '“Backup” is not possible: Proxmox has no storage for it on this host.',
 		remember: 'Remember for this service',
+		remembered: (choice) => `Saved: “${choice}” is now the default for this service.`,
 		startSystem: 'Update OS',
 		earlier: 'Earlier runs',
 		rolledBackMark: 'rolled back',

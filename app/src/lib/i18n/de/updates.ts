@@ -199,6 +199,7 @@ export default {
 		noSnapshot: (folders: string) => `Ein Snapshot ist hier nicht möglich, weil der Container einen Ordner vom Host nutzt: ${folders}`,
 		noStorage: '„Backup“ ist nicht möglich: In Proxmox gibt es auf diesem Host keinen Speicher dafür.',
 		remember: 'Für diesen Dienst merken',
+		remembered: (choice: string) => `Gemerkt: Für diesen Dienst ist ab jetzt „${choice}“ vorgewählt.`,
 		startSystem: 'OS aktualisieren',
 		earlier: 'Frühere Läufe',
 		rolledBackMark: 'zurückgerollt',
