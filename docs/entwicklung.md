@@ -467,6 +467,7 @@ Seite `/bericht`, verlinkt nur in den Einstellungen und in der Suche. Die Logik 
 | Speichern, warten, ausfallen lassen | `app/src/lib/server/services/schedules.ts` |
 | Auswahl der Container und Start (`launchSchedule`) | `app/src/lib/server/services/index.ts` |
 | Seite „Zeitpläne“ | `app/src/routes/(app)/zeitplaene/` |
+| Dasselbe für die iPhone-App | `app/src/routes/api/v1/schedules/` |
 | Verlauf: Zeitraum und Platz auf der Achse | `app/src/lib/schedule-axis.ts` |
 | Verlauf: Anzeige | `app/src/lib/components/ScheduleHistory.svelte` |
 | Leuchtende Zeichen und Linie, auch für die Backups | `app/src/lib/timeline.ts`, `app/src/lib/components/Timeline*.svelte` |

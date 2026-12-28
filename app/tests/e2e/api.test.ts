@@ -17,7 +17,7 @@ test('nennt sich ohne Anmeldung, aber nicht die Version', async ({ request }) =>
 });
 
 test('ohne Token gibt es nichts, auch keine Umleitung', async ({ request }) => {
-	for (const path of ['home', 'services/104', 'services/104/log', 'updates', 'backups', 'storage', 'gibtsnicht']) {
+	for (const path of ['home', 'services/104', 'services/104/log', 'updates', 'schedules', 'backups', 'storage', 'gibtsnicht']) {
 		const answer = await request.get(`${V1}/${path}`, { maxRedirects: 0 });
 		expect([path, answer.status()]).toEqual([path, 401]);
 		expect(await answer.json()).toMatchObject({ reason: 'signed-out' });

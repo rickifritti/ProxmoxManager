@@ -2,6 +2,7 @@ import { t } from '../i18n/index.ts';
 import { jobName, runShare, stepState, stepsOf } from '../updates.ts';
 import type { BulkRun, Job } from '../types.ts';
 import { toProblem } from './proxmox/source.ts';
+import { parseSchedule } from './services/input.ts';
 import { Refused } from './services/power.ts';
 
 /**
@@ -47,6 +48,10 @@ export function toForm(body: Body): FormData {
 	}
 	return form;
 }
+
+/** { kind, repeat, weekday, monthday, time, zone, vmids, backup, onError, autoRollback }. `vmids: null` means all, also those to come. */
+export const toSchedule = ({ vmids, ...rest }: Body) =>
+	parseSchedule(toForm({ ...rest, scope: vmids === null ? 'all' : Array.isArray(vmids) ? 'some' : '', vmid: vmids }));
 
 /** Runs a change. What the app refuses on purpose becomes a message for the user. */
 export async function change(work: () => unknown): Promise<Response> {
