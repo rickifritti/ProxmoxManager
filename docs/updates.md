@@ -57,20 +57,23 @@ Etwa eine Minute danach prüft die App automatisch erneut.
 
 <img src="bilder/anleitungen/de/profi-ansicht.webp" width="640" alt="Profi-Ansicht mit Lücken, Scores und Markierung für schon ausgenutzte Lücken">
 
-Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein, für jedes Gerät einzeln. Am Anfang ist sie aus. Ist sie an, siehst du unter „Updates“ > „OS“ bei jedem Container, welche bekannten Sicherheitslücken (CVE) das Update schließt. Aufgeklappt steht dort jedes Paket mit alter und neuer Version.
+Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein, für jedes Gerät einzeln. Am Anfang ist sie aus. Ist sie an, siehst du unter „Updates“ > „OS“ bei jedem Container, welche bekannten Sicherheitslücken (CVE) das Update schließt. Aufgeklappt steht dort jedes Paket mit alter und neuer Version. Unter „Updates“ > „Apps“ steht dasselbe für die Updates der Apps.
 
 | Anzeige | Bedeutung |
 |---|---|
-| **Score** | Wie schwerwiegend die Lücke sein kann, von 0 bis 10 (CVSS 3). Ab 9 kritisch, ab 7 hoch, ab 4 mittel |
+| **Score** | Wie schwerwiegend die Lücke sein kann, von 0 bis 10 (CVSS 3, oder CVSS 4, wenn es nur den gibt). Ab 9 kritisch, ab 7 hoch, ab 4 mittel |
 | **Wird schon ausgenutzt** | Angreifer nutzen die Lücke bereits, laut der [Liste der US-Behörde CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog). Hier zuerst aktualisieren |
-| **Unbekannt** | Es gibt keine Daten, zum Beispiel bei Paketen, die nicht von Debian oder Ubuntu kommen |
+| **Unbekannt** | Es gibt keine Daten, zum Beispiel bei den meisten Paketen, die nicht von Debian oder Ubuntu kommen |
+| **Nur neu gepackt** | Das Programm hat dieselbe Version wie vorher, nur das Paket ist neu |
 
 - **Der Score ist kein Urteil über deinen Container.** Er sagt nichts darüber aus, ob die Lücke dich dort tatsächlich betrifft.
-- **Was übertragen wird:** Namen und Versionen der Pakete an [OSV.dev](https://osv.dev), eine offene Datenbank von Google. Namen und Adressen deiner Container werden nicht übertragen. Ist die Ansicht aus, wird nichts abgefragt.
+- **Was übertragen wird:** Namen und Versionen der Pakete an [OSV.dev](https://osv.dev), eine offene Datenbank von Google. Bei den Apps fragt die App GitHub nach dem jeweiligen Projekt. Namen und Adressen deiner Container werden nicht übertragen. Ist die Ansicht aus, wird nichts abgefragt.
+- **Bekannte Programme aus anderen Quellen:** Hier vergleicht die App die Version des Programms selbst. Das geht bei PHP, Node.js, Java, Python, .NET, Apache, Tomcat, nginx, HAProxy, MariaDB, PostgreSQL, MongoDB, Redis, Valkey, Elasticsearch, Kibana, Logstash, Grafana, RabbitMQ, Cassandra, CouchDB, GitLab, Jenkins, Vault, Consul, containerd, Caddy, CrowdSec, NetBird und GitHub CLI, wenn sie über `apt` installiert sind. Bei Docker selbst, MySQL, InfluxDB, Zabbix und Jellyfin reichen die Daten dafür nicht.
+- **Neue Lücken** stehen in der Datenbank manchmal erst einige Tage nach dem Update. Warte deshalb nicht, nur weil dort „Schließt keine bekannten Lücken“ steht.
 - **Lücken im Kernel** zählen nicht mit, weil Container den Kernel vom Host nutzen.
 - **Eigener Container:** Auch beim Container von ProxmoxManager siehst du die Pakete und Lücken. Aktualisieren musst du ihn weiter selbst.
 - **Hosts:** Auch bei den [Proxmox-Hosts](#proxmox-hosts) siehst du die Lücken, außer bei Paketen von Proxmox.
-- **Nur OS:** Für die Apps selbst gibt es keine vergleichbar vollständige Quelle.
+- **Apps:** Hier zählen die Sicherheitsmeldungen, die das Projekt auf GitHub veröffentlicht. Sagt eine Meldung nicht eindeutig, welche Versionen betroffen sind, steht „unklar“ dabei. Hat ein Projekt noch nie etwas gemeldet, bleibt es bei „unbekannt“, denn Lücken kann es trotzdem haben. Im Sicherheitsbericht stehen die Lücken der Apps nicht.
 
 ## Proxmox-Hosts
 

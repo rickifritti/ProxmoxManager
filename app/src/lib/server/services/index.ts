@@ -45,7 +45,7 @@ import { getConfig } from '../config.ts';
 import { getDb, openDatabase } from '../db/index.ts';
 import { getAllServiceSettings, getBackupChoice, getBackupDays, getPoolLimit, getSkippedVersion, getSnapshotDays } from '../db/settings.ts';
 import { createDemoSource, type DemoScenario } from '../proxmox/demo.ts';
-import { createDemoHelper, demoReleases } from '../helper/demo.ts';
+import { createDemoHelper, demoProjects, demoReleases } from '../helper/demo.ts';
 import { createRealHelper } from '../helper/real.ts';
 import { translateLog } from '../helper/agent-text.ts';
 import { HelperError, type HelperSource, type LogChunk } from '../helper/source.ts';
@@ -70,6 +70,7 @@ import { changeNotifySettings, createNotifier, getNotifySettings, lookAtHome, lo
 import { addPhone, getAppleKey, hasPhoneOf, listPhones, removePhone, removePhoneOf, sendToPhones, setAppleKey, type AppleKey, type Phone } from './phones.ts';
 import { createSchedules, scheduledChoice, scheduleAttention, toRunItems, type LaunchResult, type Schedules } from './schedules.ts';
 import { createPower, Refused, type Power } from './power.ts';
+import { createAdvisories, type Advisories } from './advisories.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
 import { createDemoSelfUpdate, createSelfUpdate, readRepo, type SelfUpdate } from './self-update.ts';
 import { backupStorage, createUpdates, type Updates } from './updates.ts';
@@ -152,7 +153,7 @@ function getUpdates(): Updates {
 		if (demo) demoHelper = createDemoHelper(demo, getDemoScenario);
 		updates = createUpdates({
 			helper: demoHelper ?? (helper ? createRealHelper(helper) : noHelper),
-			releases: demo ? createDemoReleases(demoReleases) : createReleases(db),
+			releases: demo ? createDemoReleases(demoReleases, demoProjects) : createReleases(db),
 			db,
 			ownVmid,
 			helperBuild: release?.helperBuild ?? null,
@@ -179,6 +180,21 @@ let vulnerabilities: Vulnerabilities | undefined;
 function getVulnerabilities(): Vulnerabilities {
 	getSource();
 	return (vulnerabilities ??= createVulnerabilities(getDb(), demo ? demoWeb : fetch));
+}
+
+let advisories: Advisories | undefined;
+/** The security holes that the waiting updates of the apps close, by VMID. This asks GitHub and CISA, so the same goes as for loadSecurity. */
+export function loadAppSecurity(services: Service[]): Record<number, SecurityInfo> {
+	const { exploited } = getVulnerabilities();
+	const { view } = (advisories ??= createAdvisories(getDb(), exploited, demo ? demoWeb : fetch));
+	return Object.fromEntries(
+		services.flatMap((service) => {
+			const project = service.update?.state === 'available' ? getUpdates().project(service) : null;
+			return project && service.update?.state === 'available'
+				? [[service.vmid, view({ ...project, title: service.title, from: service.update.installed, to: service.update.latest })]]
+				: [];
+		})
+	);
 }
 
 /** The packages that wait on the Proxmox hosts themselves. `withSecurity` asks OSV.dev, see loadSecurity. */

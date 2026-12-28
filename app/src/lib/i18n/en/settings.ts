@@ -9,7 +9,7 @@ export default {
 	colors: 'Colors',
 	themes: { auto: 'Automatic', light: 'Light', dark: 'Dark, orange', green: 'Dark, green', blue: 'Dark, blue', violet: 'Dark, violet' },
 	tech: { label: 'Technical view', hint: 'Shows more values, for example CPU and RAM on the cards' },
-	expert: { label: 'Expert view', hint: 'Shows which vulnerabilities OS updates fix. For this, package names and versions are sent to OSV.dev.' },
+	expert: { label: 'Expert view', hint: 'Shows which vulnerabilities updates fix. For this, package names and versions are sent to OSV.dev, and the names of the apps to GitHub.' },
 	setup: 'Setup',
 	notifications: { title: 'Notifications', off: 'Off', on: 'On', unfinished: 'Setup not finished yet' },
 	helpers: {

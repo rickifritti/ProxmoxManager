@@ -45,9 +45,14 @@ const libraries = [
 ];
 const grafana: HelperPackage = { name: 'grafana', from: '12.3.0', to: '12.3.1', security: false, foreign: true, source: null, sourceFrom: null, sourceTo: null };
 
+/** The same from the repository of a program, not from Debian */
+const foreign = (...args: Parameters<typeof from>): HelperPackage[] => from(...args).map((entry) => ({ ...entry, foreign: true }));
+const php = ['php8.4', 'php8.4-cli', 'php8.4-common', 'php8.4-curl', 'php8.4-fpm', 'php8.4-gmp', 'php8.4-intl', 'php8.4-mbstring', 'php8.4-sqlite3', 'php8.4-xml', 'php8.4-zip'];
+
 /** Waiting packages of the system. A container that is missing here is up to date. */
 const systems: Record<number, Partial<HelperSystem>> = {
-	102: { list: [...basics, ...curl('libcurl4t64')] },
+	101: { supported: false },
+	102: { list: [...basics, ...curl('libcurl4t64'), ...foreign('nodejs', '22.21.1-1nodesource1', '22.21.1-2nodesource1', ['nodejs'])] },
 	105: { list: [...basics, ...libraries, ...openssl, ...from('sudo', '1.9.16p2-2', '1.9.16p2-3+deb13u1', ['sudo'], true), grafana] },
 	202: {
 		list: [
@@ -55,7 +60,8 @@ const systems: Record<number, Partial<HelperSystem>> = {
 			...from('libpng1.6', '1.6.48-1', '1.6.48-1+deb13u1', ['libpng16-16t64'], true),
 			...from('glibc', '2.41-12', '2.41-12+deb13u1', ['libc-bin', 'libc6', 'locales']),
 			...from('perl', '5.40.1-6', '5.40.1-6+deb13u1', ['perl', 'perl-base', 'perl-modules-5.40']),
-			...from('bash', '5.2.37-2', '5.2.37-2+deb13u1', ['bash'])
+			...from('bash', '5.2.37-2', '5.2.37-2+deb13u1', ['bash']),
+			...foreign('nodejs', '22.11.0-1nodesource1', '22.13.1-1nodesource1', ['nodejs'])
 		]
 	},
 	203: {
@@ -67,7 +73,7 @@ const systems: Record<number, Partial<HelperSystem>> = {
 		]
 	},
 	303: { name: 'Ubuntu 24.04', error: 'sources' },
-	304: { supported: false }
+	304: { list: [...basics, ...foreign('php8.4', '8.4.28-1+debsuryorg13.1+1', '8.4.29-2+debsuryorg13.1+1', php)] }
 };
 
 /** Waiting packages of the container that the app itself runs in */
@@ -105,10 +111,18 @@ export const demoReleases: Record<string, string> = {
 	vaultwarden: '1.35.1',
 	grafana: '12.3.1',
 	'paperless-ngx': '2.20.3',
-	immich: '2.4.0',
+	immich: '2.6.3',
 	mealie: '3.8.0',
 	uptimekuma: '2.0.2',
 	freshrss: '1.28.0'
+};
+
+/** Where the apps come from. For Grafana it is not known, as in its real script. */
+export const demoProjects: Record<string, string> = {
+	nginxproxymanager: 'NginxProxyManager/nginx-proxy-manager',
+	'paperless-ngx': 'paperless-ngx/paperless-ngx',
+	immich: 'immich-app/immich',
+	mealie: 'mealie-recipes/mealie'
 };
 
 interface DemoJob extends HelperJob {

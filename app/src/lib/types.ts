@@ -312,9 +312,9 @@ export interface HostUpdate {
 
 /** A known security hole that an update closes */
 export interface ClosedHole {
-	/** For example CVE-2025-15467 */
+	/** For example CVE-2025-15467, or the number at GitHub if there is no CVE */
 	id: string;
-	/** CVSS 3, from 0 to 10. null: unknown. */
+	/** CVSS 3 from 0 to 10, or CVSS 4 if there is only that. null: unknown. */
 	score: number | null;
 	/** On the list of holes that are used for attacks */
 	exploited: boolean;
@@ -331,6 +331,8 @@ export interface PackageChange {
 	security: boolean;
 	/** Does not come from Debian or Ubuntu */
 	foreign: boolean;
+	/** The program, for example "PHP", if its version stays the same and only the package is new */
+	packedAgain: string | null;
 	/** Belongs to the kernel. A container uses that of its host, so its holes do not count here. */
 	kernel: boolean;
 	/** null: unknown, which is not the same as none */
@@ -346,6 +348,11 @@ export type SecurityInfo =
 			changes: PackageChange[];
 			/** Packages that the helper has counted, but not listed */
 			missing: number;
+			/**
+			 * Only for the update of an app. `unclear`: advisories that do not say clearly whether they concern
+			 * this update. `silent`: the project has never published one.
+			 */
+			app?: { unclear: number; silent: boolean };
 			exploitedKnown: boolean;
 			/** Not everything could be asked */
 			offline: boolean;

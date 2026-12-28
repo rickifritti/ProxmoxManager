@@ -90,6 +90,8 @@ const showJob = (job: KeptJob): Job => ({ ...job, problem: job.problem && showPr
 interface HostState {
 	jobs: Remembered<KeptJob[]>;
 	infos: Remembered<Map<number, KeptInfo>>;
+	/** The community script of each container */
+	scripts: Map<number, string>;
 	systems: Remembered<Map<number, HelperSystem>>;
 	build: Remembered<{ build: string | null }>;
 	/** `raw` is null if the helper is too old to look at its host. */
@@ -131,8 +133,10 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		if (known) return known;
 		const state: HostState = {
 			jobs: new Remembered(jobsTtl, () => loadJobs(node, state)),
+			scripts: new Map(),
 			infos: new Remembered(INFO_TTL, async () => {
 				const containers = await helper.containers(node);
+				for (const { vmid, script } of containers) state.scripts.set(vmid, script);
 				return new Map(
 					await Promise.all(containers.map(async (c) => [c.vmid, await releases.compare(c)] as const))
 				);
@@ -275,6 +279,12 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 			return raw ? { os: toHostOs(raw), restart: raw.restart, raw } : { os: { state: 'outdated' }, restart: false, raw };
 		},
 		/** The waiting packages as the helper reports them. Undefined: nothing is known yet. */
+		/** The community script of a container and its project on GitHub. null if one of them is not known. */
+		project(guest: Pick<Guest, 'vmid' | 'node'>): { script: string; repo: string } | null {
+			const script = hosts.get(guest.node)?.scripts.get(guest.vmid);
+			const repo = script ? releases.project(script) : null;
+			return script && repo ? { script, repo } : null;
+		},
 		system: (guest: Pick<Guest, 'vmid' | 'node'>): HelperSystem | undefined => hosts.get(guest.node)?.systems.value?.get(guest.vmid),
 		info(guest: Guest): UpdateInfo | null {
 			if (!isUpdatable(guest) || guest.vmid === ownVmid) return null;

@@ -81,7 +81,7 @@ describe('Warteschlange', () => {
 	});
 	it('aktualisiert das OS, mit eigenem Snapshot und ohne die App anzufassen', async () => {
 		const spy = vi.spyOn(helper, 'start');
-		bulk.start([105, 304, 203].map((vmid) => ({ vmid, title: `T${vmid}`, choice: 'snapshot' as const })), 'continue', null, 'os');
+		bulk.start([105, 101, 203].map((vmid) => ({ vmid, title: `T${vmid}`, choice: 'snapshot' as const })), 'continue', null, 'os');
 		await toEnd();
 		const run = bulk.latest()!;
 		expect(run.kind).toBe('os');

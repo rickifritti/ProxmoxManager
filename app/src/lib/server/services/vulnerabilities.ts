@@ -3,6 +3,7 @@ import { byDanger } from '../../security.ts';
 import type { ClosedHole, PackageChange, SecurityInfo } from '../../types.ts';
 import type { HelperPackage, HelperSystem } from '../helper/source.ts';
 import { baseScore } from './cvss.ts';
+import { programUpdate } from './programs.ts';
 
 const HOUR = 3_600_000;
 const VERSION_TTL = 12 * HOUR;
@@ -21,7 +22,10 @@ export const EXPLOITED = 'https://www.cisa.gov/sites/default/files/feeds/known_e
 const BATCH = 200;
 const PARALLEL = 8;
 
-const HOLE = /^(DEBIAN|UBUNTU)-(CVE-\d{4}-\d{4,10})$/;
+/** Without a prefix it was found for a program itself, see programs.ts. */
+const HOLE = /^(?:(DEBIAN|UBUNTU)-)?(CVE-\d{4}-\d{4,10}|GHSA(?:-[0-9a-z]{4}){3}|GO-\d{4}-\d{4,10})$/;
+/** "BIT-php-2024-8928" is CVE-2024-8928 in PHP. */
+const plainId = (id: string) => id.replace(/^BIT-[a-z0-9-]+?-(\d{4}-\d{4,10})$/, 'CVE-$1');
 /** Kernel packages, for example linux-libc-dev, but not every source that starts like this */
 const KERNEL = /^linux(-(signed|meta|hwe|restricted|firmware|aws|azure|gcp|oem)\b.*)?$/;
 const isKernel = ({ source, foreign }: HelperPackage) => !foreign && source !== null && KERNEL.test(source);
@@ -44,7 +48,7 @@ const ecosystem = (system: string) => (/^(Debian|Ubuntu) \d+(\.\d+)?$/.test(syst
 function group(packages: HelperPackage[]): { entry: HelperPackage; names: string[]; security: boolean }[] {
 	const groups = new Map<string, { entry: HelperPackage; names: string[]; security: boolean }>();
 	for (const entry of packages) {
-		const key = entry.source && !entry.foreign ? JSON.stringify([entry.source, entry.sourceFrom, entry.sourceTo, entry.from === null]) : `package ${entry.name}`;
+		const key = entry.source && (!entry.foreign || programUpdate(entry)) ? JSON.stringify([entry.source, entry.sourceFrom, entry.sourceTo, entry.from === null]) : `package ${entry.name}`;
 		const known = groups.get(key);
 		if (known) {
 			known.names.push(entry.name);
@@ -56,7 +60,8 @@ function group(packages: HelperPackage[]): { entry: HelperPackage; names: string
 
 /**
  * Tells which known holes an update closes: those of the installed version that the new
- * one no longer has. Only names and versions of packages from Debian and Ubuntu are sent.
+ * one no longer has. Only names and versions are sent: of packages from Debian and Ubuntu,
+ * and of the well-known programs in programs.ts.
  */
 export function createVulnerabilities(db: DatabaseSync, load: typeof fetch = fetch) {
 	const results = new Map<string, { value: SecurityInfo; until: number }>();
@@ -86,9 +91,31 @@ export function createVulnerabilities(db: DatabaseSync, load: typeof fetch = fet
 
 	const versionKey = (eco: string, { name, version }: Lookup) => `osv:${eco}:${name}:${version}`;
 
+	/** The list for Go has the same hole under several numbers. The CVE counts, or else that of GitHub. */
+	async function askNames(ids: string[]): Promise<Map<string, string>> {
+		const names = new Map<string, string>();
+		const open = [...new Set(ids)];
+		await Promise.all(
+			Array.from({ length: PARALLEL }, async () => {
+				for (let id = open.pop(); id; id = open.pop()) {
+					const key = `osv:name:${id}`;
+					const known = remembered(key, () => SCORE_TTL);
+					if (!known?.fresh) {
+						const hole = (await request(`${OSV}/vulns/${id}`)) as { aliases?: unknown } | null;
+						const all = [id, ...strings(hole?.aliases)].filter((name) => HOLE.test(name)).sort();
+						remember(key, all.find((name) => name.startsWith('CVE-')) ?? all.find((name) => name.startsWith('GHSA-')) ?? id);
+					}
+					names.set(id, remembered(key, () => SCORE_TTL)!.value as string);
+				}
+			})
+		);
+		return names;
+	}
+
 	/** Asks for the holes of many versions at once. Every answer has to be complete, or the comparison would be wrong. */
 	async function askVersions(eco: string, lookups: Lookup[]) {
 		let open = lookups.map((lookup) => ({ lookup, ids: [] as string[], page: undefined as string | undefined }));
+		const done: typeof open = [];
 		for (let round = 0; open.length > 0; round++) {
 			if (round === 20) throw new Error('Zu viele Seiten');
 			const next: typeof open = [];
@@ -104,19 +131,25 @@ export function createVulnerabilities(db: DatabaseSync, load: typeof fetch = fet
 				if (answer?.results?.length !== part.length) throw new Error('Unerwartete Antwort');
 				answer.results.forEach((result, index) => {
 					const entry = part[index]!;
-					entry.ids.push(...strings(result?.vulns?.map((hole) => hole.id)).filter((id) => HOLE.test(id)));
+					entry.ids.push(...strings(result?.vulns?.map((hole) => hole.id)).map(plainId).filter((id) => HOLE.test(id)));
 					entry.page = result?.next_page_token || undefined;
 					if (entry.page) next.push(entry);
-					else remember(versionKey(eco, entry.lookup), entry.ids);
+					else done.push(entry);
 				});
 			}
 			open = next;
 		}
+		const names = eco === 'Go' ? await askNames(done.flatMap(({ ids }) => ids)) : null;
+		for (const { lookup, ids } of done) remember(versionKey(eco, lookup), names ? [...new Set(ids.map((id) => names.get(id)!))] : ids);
 	}
 
 	async function askScore(id: string) {
 		const hole = (await request(`${OSV}/vulns/${id}`)) as { severity?: { score?: unknown }[] } | null;
-		const scores = strings(hole?.severity?.map((entry) => entry.score)).flatMap((vector) => baseScore(vector) ?? []);
+		const vectors = strings(hole?.severity?.map((entry) => entry.score));
+		const scoresOf = (list: string[]) => list.flatMap((vector) => baseScore(vector) ?? []);
+		// CVSS 4 only if there is nothing else, so that most scores can be compared with each other.
+		const old = scoresOf(vectors.filter((vector) => vector.startsWith('CVSS:3')));
+		const scores = old.length > 0 ? old : scoresOf(vectors);
 		// Sometimes two sources disagree. The worse one counts.
 		remember(`score:${id}`, scores.length > 0 ? Math.max(...scores) : null);
 	}
@@ -154,14 +187,35 @@ export function createVulnerabilities(db: DatabaseSync, load: typeof fetch = fet
 			if (wanted.size > 0) await attempt(() => askVersions(eco, [...wanted.values()]));
 		}
 
-		const idsOf = (name: string, version: string) => {
-			const known = remembered(versionKey(eco!, { name, version }), () => VERSION_TTL);
+		for (const list of ['Bitnami', 'Go'] as const) {
+			const wanted = new Map<string, Lookup>();
+			for (const { entry } of groups) {
+				const update = programUpdate(entry);
+				if (update?.list !== list || update.same) continue;
+				for (const lookup of [update.from, update.to, update.probe]) {
+					const key = versionKey(list, lookup);
+					if (!remembered(key, () => VERSION_TTL)?.fresh) wanted.set(key, lookup);
+				}
+			}
+			if (wanted.size > 0) await attempt(() => askVersions(list, [...wanted.values()]));
+		}
+
+		const idsOf = (name: string, version: string, from = eco!) => {
+			const known = remembered(versionKey(from, { name, version }), () => VERSION_TTL);
 			return known ? strings(known.value) : null;
 		};
 		/** null: not known */
 		function closed(entry: HelperPackage): string[] | null {
 			// Something new cannot close a hole.
 			if ((entry.from === null && !entry.foreign) || isKernel(entry)) return [];
+			const update = programUpdate(entry);
+			if (update) {
+				if (update.same) return update.bundles ? null : [];
+				const [before, after, probe] = [update.from, update.to, update.probe].map(({ name, version }) => idsOf(name, version, update.list));
+				if (!before || !after || !probe?.length) return null;
+				const gone = before.filter((id) => !after.includes(id));
+				return gone.length === 0 && update.bundles ? null : gone;
+			}
 			if (!eco || !comparable(entry)) return null;
 			const [before, after] = [idsOf(entry.source!, entry.sourceFrom!), idsOf(entry.source!, entry.sourceTo!)];
 			return before && after ? before.filter((id) => !after.includes(id)) : null;
@@ -180,14 +234,22 @@ export function createVulnerabilities(db: DatabaseSync, load: typeof fetch = fet
 		const isExploited = new Set(strings(exploited?.value));
 
 		const holeOf = (id: string): ClosedHole => {
-			const [, from, cve] = HOLE.exec(id)!;
+			const [, from, name] = HOLE.exec(id)!;
 			const score = remembered(`score:${id}`, () => SCORE_TTL)?.value;
 			return {
-				id: cve!,
+				id: name!,
 				score: typeof score === 'number' ? score : null,
-				exploited: isExploited.has(cve!),
-				url: from === 'UBUNTU' ? `https://ubuntu.com/security/${cve}` : `https://security-tracker.debian.org/tracker/${cve}`
+				exploited: isExploited.has(name!),
+				url:
+					from === 'UBUNTU' ? `https://ubuntu.com/security/${name}`
+					: from === 'DEBIAN' ? `https://security-tracker.debian.org/tracker/${name}`
+					: name!.startsWith('CVE-') ? `https://nvd.nist.gov/vuln/detail/${name}`
+					: `https://osv.dev/vulnerability/${name}`
 			};
+		};
+		const packedAgain = (entry: HelperPackage) => {
+			const update = programUpdate(entry);
+			return update?.same ? update.label : null;
 		};
 		const changes = found.map(
 			({ entry, names, security, ids: closedIds }): PackageChange => ({
@@ -197,6 +259,7 @@ export function createVulnerabilities(db: DatabaseSync, load: typeof fetch = fet
 				to: names.length === 1 ? entry.to : (entry.sourceTo ?? entry.to),
 				security,
 				foreign: entry.foreign,
+				packedAgain: packedAgain(entry),
 				kernel: isKernel(entry),
 				holes: closedIds?.map(holeOf).sort(byDanger) ?? null
 			})
@@ -233,6 +296,12 @@ export function createVulnerabilities(db: DatabaseSync, load: typeof fetch = fet
 			const known = results.get(key);
 			if (!known || Date.now() > known.until) start(key, input);
 			return known?.value ?? { state: 'checking' };
+		},
+		/** The CVEs that are already used for attacks. null: not known. */
+		async exploited(): Promise<string[] | null> {
+			if (!remembered('exploited', () => EXPLOITED_TTL)?.fresh) await askExploited().catch(() => undefined);
+			const known = remembered('exploited', () => EXPLOITED_TTL);
+			return known && strings(known.value);
 		},
 		/** For tests: until nothing is being looked up any more */
 		settled: () => queue

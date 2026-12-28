@@ -31,7 +31,7 @@
 		<p class="pb-2 text-soft">{text.unknown}.</p>
 	{:else}
 		<details class="group">
-			<summary class="flex min-h-11 items-center justify-between gap-3 py-2" aria-label={text.details(title)}>
+			<summary class="flex min-h-11 items-center justify-between gap-3 py-2" aria-label={info.app ? text.appDetails(title) : text.details(title)}>
 				<span class="flex flex-wrap items-center gap-x-3 gap-y-1">
 					<span class="font-medium">{securityText(info)}</span>
 					{#if exploited > 0}{@render danger(text.exploited(exploited))}{/if}
@@ -40,6 +40,8 @@
 			</summary>
 			<div class="grid gap-4 pt-1 pb-3">
 				{#if info.offline}<p class="text-soft">{text.offline}</p>{/if}
+				{#if info.app?.silent}<p class="text-soft">{text.silent}</p>{/if}
+				{#if info.app && info.app.unclear > 0}<p class="text-soft">{text.unclear}</p>{/if}
 				{#if !info.exploitedKnown}<p class="text-soft">{text.exploitedUnknown}</p>{/if}
 				{#each withHoles as change (change.title + change.to)}
 					<div>
@@ -80,6 +82,7 @@
 	</p>
 	{#if change.packages.length > 1}<p class="text-soft wrap-anywhere">{text.packages(change.packages.join(', '))}</p>{/if}
 	{#if change.foreign}<p class="text-soft">{text.foreign}</p>{/if}
+	{#if change.packedAgain}<p class="text-soft">{text.packedAgain(change.packedAgain)}</p>{/if}
 {/snippet}
 
 {#snippet list(holes: ClosedHole[])}
@@ -88,7 +91,7 @@
 			{const { label, level } = $derived(severity(hole.score))}
 			<li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-0.5">
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- external address -->
-				<a class="inline-flex min-h-9 w-36 items-center gap-1 tabular-nums underline decoration-line underline-offset-4 hover:decoration-soft" href={hole.url} target="_blank" rel="noopener noreferrer">{hole.id}<ExternalLink size={13} class="shrink-0 text-soft" aria-hidden="true" /></a>
+				<a class="inline-flex min-h-9 min-w-36 items-center gap-1 tabular-nums underline decoration-line underline-offset-4 hover:decoration-soft" href={hole.url} target="_blank" rel="noopener noreferrer">{hole.id}<ExternalLink size={13} class="shrink-0 text-soft" aria-hidden="true" /></a>
 				<!-- eslint-enable svelte/no-navigation-without-resolve -->
 				<span class="rounded-full {level === 'unknown' ? '' : 'px-2.5'} py-0.5 font-medium tabular-nums {looks[level]}">{hole.score === null ? '' : `${scoreText(hole.score)} `}{label}</span>
 				{#if hole.exploited}{@render danger(text.isExploited)}{/if}

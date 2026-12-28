@@ -7,7 +7,7 @@ const hole = (id: string, score: number | null, exploited = false): ClosedHole =
 const ready = (packages: Record<string, ClosedHole[] | null>) =>
 	({
 		state: 'ready',
-		changes: Object.entries(packages).map(([title, holes]) => ({ title, packages: [title], from: '1', to: '2', security: true, foreign: false, kernel: false, holes })),
+		changes: Object.entries(packages).map(([title, holes]) => ({ title, packages: [title], from: '1', to: '2', security: true, foreign: false, packedAgain: null, kernel: false, holes })),
 		missing: 0,
 		offline: false,
 		exploitedKnown: true

@@ -1,5 +1,5 @@
 import { fail } from '@sveltejs/kit';
-import { cancelBulk, dismissBulk, loadBulk, loadHome, loadHostUpdates, loadOwnSecurity, loadSecurity, startBulk } from '#lib/server/services/index.ts';
+import { cancelBulk, dismissBulk, loadAppSecurity, loadBulk, loadHome, loadHostUpdates, loadOwnSecurity, loadSecurity, startBulk } from '#lib/server/services/index.ts';
 import { noOsReason, noUpdateReason } from '#lib/updates.ts';
 import { parseBulk } from '#lib/server/services/input.ts';
 import { Refused } from '#lib/server/services/power.ts';
@@ -22,7 +22,7 @@ export const load: PageServerLoad = async ({ url, cookies }) => {
 			return reason ? [{ vmid: service.vmid, title: service.title, icon: service.icon, logo: service.logo, reason }] : [];
 		}),
 		// Off means that nothing is asked about security holes.
-		security: kind === 'os' && expert ? loadSecurity(home.value.services) : null,
+		security: expert ? (kind === 'os' ? loadSecurity : loadAppSecurity)(home.value.services) : null,
 		hostUpdates: kind === 'os' ? loadHostUpdates(home.value.overview.nodes, expert) : [],
 		own:
 			kind === 'os'

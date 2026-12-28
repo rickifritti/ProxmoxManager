@@ -48,18 +48,22 @@ interface OtherSource {
 	/** Where the update command of the script gets its version from */
 	url: (installed: string) => string;
 	read: (body: string) => unknown;
+	/** The project on GitHub, which publishes its security advisories there */
+	repo?: string;
 }
 
 /** Scripts that do not update from GitHub releases, by the name of the script */
 const otherSources = new Map<string, OtherSource>([
 	['n8n', {
 		app: 'n8n',
+		repo: 'n8n-io/n8n',
 		url: () => 'https://registry.npmjs.org/n8n/latest',
 		read: (body) => (JSON.parse(body) as { version?: unknown }).version
 	}],
 	// Its script also checks GitHub, but only for the Ollama that may come with it.
 	['openwebui', {
 		app: 'open-webui',
+		repo: 'open-webui/open-webui',
 		url: () => 'https://pypi.org/pypi/open-webui/json',
 		read: (body) => (JSON.parse(body) as { info?: { version?: unknown } }).info?.version
 	}],
@@ -71,6 +75,7 @@ const otherSources = new Map<string, OtherSource>([
 	// Every major version has its own package source, and an update never leaves it.
 	['openproject', {
 		app: 'openproject',
+		repo: 'opf/openproject',
 		url: (installed) =>
 			`https://packages.openproject.com/srv/deb/opf/openproject/stable/${parseInt(installed, 10)}/debian/dists/12/main/binary-amd64/Packages`,
 		read: (body) => highest(body, /^Version: (\d+\.\d+\.\d+)-/gm)
@@ -86,6 +91,8 @@ export const showInfo = (info: KeptInfo): UpdateInfo => (info.state === 'unknown
 
 export interface Releases {
 	compare(container: HelperContainer): Promise<KeptInfo>;
+	/** The project of a community script on GitHub, as far as compare() has found it */
+	project(script: string): string | null;
 }
 
 const unknown = (why: keyof Texts['updates']['reasons']): KeptInfo => ({ state: 'unknown', reason: keep((texts) => texts.updates.reasons[why]) });
@@ -142,6 +149,12 @@ export function createReleases(db: DatabaseSync, load: typeof fetch = fetch): Re
 	}
 
 	return {
+		project(script) {
+			const other = otherSources.get(script);
+			if (other) return other.repo ?? null;
+			const row = db.prepare('SELECT value FROM web_cache WHERE key = ?').get(`script:${script}`) as { value: string } | undefined;
+			return row ? ((JSON.parse(row.value) as ReleaseSource | null)?.repo ?? null) : null;
+		},
 		async compare(container) {
 			const reason = early(container);
 			if (reason) return reason;
@@ -175,8 +188,9 @@ export function createReleases(db: DatabaseSync, load: typeof fetch = fetch): Re
 	};
 }
 
-export function createDemoReleases(latest: Record<string, string>): Releases {
+export function createDemoReleases(latest: Record<string, string>, projects: Record<string, string> = {}): Releases {
 	return {
+		project: (script) => projects[script] ?? null,
 		compare: async (container) =>
 			early(container) ??
 			(container.versions[container.script]

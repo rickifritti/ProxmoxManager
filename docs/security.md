@@ -80,9 +80,9 @@ Root on a Proxmox host can access everything that is stored on that host. No con
 
 | Destination | What for | What is sent |
 |---|---|---|
-| GitHub | new versions of ProxmoxManager and your apps | names of the projects |
+| GitHub | new versions of ProxmoxManager and your apps, with the expert view turned on also security advisories of the apps | names of the projects |
 | npm, PyPI, Apache, OpenProject | new versions of some apps | names of the projects |
-| `api.osv.dev`, `www.cisa.gov` | [known vulnerabilities](updates.md#profi-ansicht), only with the expert view turned on | names and versions of packages from Debian and Ubuntu |
+| `api.osv.dev`, `www.cisa.gov` | [known vulnerabilities](updates.md#profi-ansicht), only with the expert view turned on | names and versions of packages from Debian and Ubuntu, and of well-known programs such as PHP |
 | `ntfy.sh` or your own server | [notifications](benachrichtigungen.md#was-verschickt-wird), off by default | the message, without names if you like |
 | `api.push.apple.com`, `api.sandbox.push.apple.com` | [notifications](benachrichtigungen.md#einrichten-mit-der-iphone-app) in the iPhone app, off by default | the message, without names if you like, and the address of the iPhone at Apple |
 | Package sources of Debian | updates of its own container | what `apt` always sends |

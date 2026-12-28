@@ -9,6 +9,11 @@ export default {
 	closesNone: 'Schließt keine bekannten Lücken',
 	/** Follows one of the two above */
 	unknownFor: (count: number) => `Bei ${plural(count, { one: '1 Paket', other: `${count} Paketen` })} unbekannt`,
+	/** Advisories of an app */
+	unclearFor: (count: number) => `${plural(count, { one: '1 weitere Meldung ist', other: `${count} weitere Meldungen sind` })} unklar`,
+	unclear: 'Unklar heißt: Das Projekt sagt nicht eindeutig, welche Versionen betroffen sind.',
+	silent: 'Dieses Projekt hat auf GitHub noch keine Sicherheitsmeldungen veröffentlicht.',
+	appDetails: (name: string) => `${name}: Lücken`,
 	unknown: 'Unbekannt, welche Lücken das schließt',
 	checking: 'Lücken werden abgefragt …',
 	oldHelper: 'Für die Lücken ist der Update Agent zu alt.',
@@ -27,5 +32,6 @@ export default {
 	missing: (count: number) => plural(count, { one: '1 weiteres Paket ist hier nicht aufgeführt.', other: `${count} weitere Pakete sind hier nicht aufgeführt.` }),
 	isNew: (version: string) => `neu, ${version}`,
 	packages: (names: string) => `Pakete: ${names}`,
-	foreign: 'Kommt nicht von Debian oder Ubuntu'
+	foreign: 'Kommt nicht von Debian oder Ubuntu',
+	packedAgain: (program: string) => `Gleiche Version von ${program}, nur neu gepackt`
 };

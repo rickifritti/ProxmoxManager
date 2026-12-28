@@ -17,14 +17,14 @@ test('Reiter trennen Apps und OS', async ({ page }) => {
 	await page.goto('/updates');
 	await page.getByRole('checkbox', { name: /Mealie/ }).check();
 	await expect(page.getByText('1 Update, 1 mit Snapshot')).toBeVisible();
-	await page.getByRole('link', { name: 'OS · 4' }).click();
+	await page.getByRole('link', { name: 'OS · 5' }).click();
 	await expect(page.getByRole('button', { name: 'Jetzt aktualisieren' })).toHaveCount(0);
 	await expect(page.getByText('Debian 13 · 14 Pakete, davon 3 Sicherheitsupdates')).toBeVisible();
 	await expect(page.getByText('Dabei sind auch Pakete aus anderen Quellen: grafana')).toBeVisible();
 	await expect(page.getByRole('region', { name: 'OS ist aktuell' }).getByRole('link', { name: 'Jellyfin' })).toBeVisible();
 	await expect(page.getByText('Nicht alle Paketquellen des Containers haben geantwortet.')).toBeVisible();
 	await page.getByRole('button', { name: 'Alle auswählen' }).click();
-	await expect(page.getByText('4 OS-Updates, 3 mit Snapshot, 1 mit Backup')).toBeVisible();
+	await expect(page.getByText('5 OS-Updates, 4 mit Snapshot, 1 mit Backup')).toBeVisible();
 	await expectNoSidewaysScroll(page);
 	await page.getByText(/^OS-Updates nicht möglich/).click();
 	await expect(page.getByText('Das ist bisher nur mit Debian und Ubuntu möglich.')).toBeVisible();
@@ -50,6 +50,20 @@ test('Profi-Ansicht zeigt die geschlossenen Lücken', async ({ page }) => {
 	await expect(sudo).toContainText('7,8 Hoch');
 	await expect(sudo).toContainText('Wird schon ausgenutzt');
 	await expect(page.getByRole('link', { name: 'CVE-2025-32463' })).toHaveAttribute('href', 'https://security-tracker.debian.org/tracker/CVE-2025-32463');
+	await page.getByLabel('FreshRSS: Pakete und Lücken').click();
+	await expect(page.getByText('php8.4', { exact: true })).toBeVisible();
+	await expect(page.getByText('Schließt 15 Lücken, höchster Score 9,3')).toBeVisible();
+	const php = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: 'CVE-2026-151070' }) }).last();
+	await expect(php).toContainText('9,3 Kritisch');
+	await expect(page.getByRole('link', { name: 'CVE-2026-151070' })).toHaveAttribute('href', 'https://nvd.nist.gov/vuln/detail/CVE-2026-151070');
+	await expectNoSidewaysScroll(page);
+	// The same for the updates of the apps
+	await page.goto('/updates');
+	await expect(page.getByText('Schließt 2 Lücken, höchster Score 7,2')).toBeVisible();
+	await page.getByLabel('Paperless: Lücken').click();
+	await expect(page.getByRole('link', { name: 'GHSA-24x5-wp64-9fcc' })).toBeVisible();
+	await page.getByLabel('Nginx Proxy Manager: Lücken').click();
+	await expect(page.getByText('Dieses Projekt hat auf GitHub noch keine Sicherheitsmeldungen veröffentlicht.')).toBeVisible();
 	await expectNoSidewaysScroll(page);
 	await chooseScenario(page, 'old-helper');
 	await page.goto('/updates?art=os');
@@ -156,7 +170,7 @@ test('Eigener Zeitplan für das OS', async ({ page }) => {
 	await form.getByText('Täglich').click();
 	await form.getByLabel('Uhrzeit').fill('02:15');
 	await form.getByLabel('Nur bestimmte Container').check();
-	await expect(form.getByRole('checkbox', { name: /FreshRSS/ })).toHaveCount(0);
+	await expect(form.getByRole('checkbox', { name: /AdGuard/ })).toHaveCount(0);
 	await form.getByRole('checkbox', { name: /Mealie/ }).check();
 	await form.getByText('Nichts', { exact: true }).click();
 	await expect(form).toContainText('lässt sich der alte Stand nicht wiederherstellen');
