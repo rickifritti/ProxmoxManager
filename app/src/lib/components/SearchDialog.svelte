@@ -44,7 +44,8 @@
 		speicher: resolve('/(app)/speicher'),
 		netzwerk: resolve('/(app)/netzwerk'),
 		einstellungen: resolve('/(app)/einstellungen'),
-		konto: resolve('/(app)/konto')
+		konto: resolve('/(app)/konto'),
+		bericht: resolve('/(app)/bericht')
 	};
 	function choose(entry: SearchEntry) {
 		close();

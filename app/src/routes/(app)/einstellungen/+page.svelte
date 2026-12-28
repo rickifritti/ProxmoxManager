@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Bell from '@lucide/svelte/icons/bell';
 	import Update from '@lucide/svelte/icons/circle-arrow-up';
+	import Shield from '@lucide/svelte/icons/shield-check';
 	import ChevronRight from '@lucide/svelte/icons/chevron-right';
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
@@ -121,6 +122,11 @@
 			{@render page(resolve('/(app)/einstellungen/benachrichtigungen'), Bell, text.notifications.title, notifyState, data.notify.unfinished)}
 			{@render page(resolve('/(app)/einstellungen/update-agent'), Update, text.helpers.title, helperText, helperWarns)}
 		</div>
+	</section>
+
+	<section class="mt-7" aria-labelledby="report">
+		<h2 id="report" class="group-title">{text.report}</h2>
+		<div class="card overflow-hidden">{@render page(resolve('/(app)/bericht'), Shield, t().report.title, t().report.hint, false)}</div>
 	</section>
 
 	<section class="mt-7" aria-labelledby="limits">

@@ -21,6 +21,7 @@ export default {
 		offline: (count) => `${count} offline`,
 		current: 'Up to date on all hosts'
 	},
+	report: 'Security',
 	limits: 'Limits',
 	percentUnit: '%',
 	daysUnit: 'days',

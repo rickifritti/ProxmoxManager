@@ -9,6 +9,7 @@ export default {
 	network: 'Netzwerk',
 	settings: 'Einstellungen',
 	account: 'Konto',
+	report: 'Sicherheitsbericht',
 	tasksRunning: (count: number) => `${count} laufen`,
 	runActive: 'ein Lauf ist aktiv',
 	demo: {
@@ -49,6 +50,7 @@ export default {
 			storage: 'platte pool festplatte storage',
 			network: 'netzplan ip adresse mac vlan bridge lan',
 			settings: 'dunkel hell technik settings benachrichtigungen ntfy push handy iphone sprache language',
+			report: 'pdf drucken sicherheit lücken cve report export',
 			account: 'abmelden logout passwort benutzer nutzer profil 2fa zwei faktor authenticator geräte anmeldung login',
 			host: 'host server proxmox netzwerk cpu ram',
 			update: 'update upgrade updaten',

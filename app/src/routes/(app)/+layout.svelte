@@ -95,7 +95,7 @@
 {/snippet}
 
 {#if data.demo}
-	<form method="POST" action={resolve('/(app)/demo')} class="border-b border-line pt-[env(safe-area-inset-top)]">
+	<form method="POST" action={resolve('/(app)/demo')} class="border-b border-line pt-[env(safe-area-inset-top)] print:hidden">
 		<div class="mx-auto flex max-w-6xl items-center gap-2 px-4 py-1 text-sm text-soft sm:px-6">
 			<input type="hidden" name="csrf" value={data.csrf} />
 			<label for="scenario" class="shrink-0">{menu.demo.label}</label>
@@ -109,7 +109,7 @@
 	</form>
 {/if}
 
-<header class="sticky top-0 z-20 [view-transition-name:header] bg-page/85 backdrop-blur-lg {data.demo ? '' : 'pt-[env(safe-area-inset-top)]'}">
+<header class="print:hidden sticky top-0 z-20 [view-transition-name:header] bg-page/85 backdrop-blur-lg {data.demo ? '' : 'pt-[env(safe-area-inset-top)]'}">
 	<div class="mx-auto flex max-w-6xl items-center gap-1 px-4 py-2 min-[360px]:gap-2 sm:px-6 sm:py-3">
 		<a href={resolve('/(app)')} class="relative mr-auto text-lg font-semibold tracking-tight lg:mr-6">Proxmox<span class="text-accent">Manager</span> {#if data.selfUpdate && isBeta(data.selfUpdate.version)}<span class="absolute top-full right-0 -mt-1 text-[0.6875rem] leading-none tracking-normal text-accent">Beta</span>{/if}</a>
 		{@render nav('mr-auto hidden lg:flex xl:gap-1', 'flex min-h-11 items-center gap-2 rounded-xl px-2 text-[0.9375rem] xl:px-3 font-medium', 18)}
@@ -127,12 +127,12 @@
 	</div>
 </header>
 
-<main class="mx-auto max-w-6xl px-4 pt-6 pb-32 sm:px-6 sm:pt-8 lg:pb-20">
+<main class="mx-auto max-w-6xl px-4 pt-6 pb-32 sm:px-6 sm:pt-8 lg:pb-20 print:max-w-none print:p-0">
 	{@render children()}
 </main>
 
 {@render nav(
-	'[view-transition-name:tabs] fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden',
+	'print:hidden [view-transition-name:tabs] fixed inset-x-0 bottom-0 z-20 flex border-t border-line bg-card pb-[env(safe-area-inset-bottom)] lg:hidden',
 	'flex min-h-14 flex-auto px-0.5 flex-col items-center justify-center gap-0.5 text-[0.6875rem] font-medium min-[375px]:text-xs',
 	22
 )}
