@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { t } from '../../i18n/index.ts';
 import { keep, showProblem, type KeptProblem } from '../../i18n/kept.ts';
 import { isUpdatable, noUpdate } from '../../updates.ts';
-import type { AttentionItem, BackupChoice, BackupJob, Guest, HelperHost, HostOs, Job, OsInfo, Problem, Service, StorageInfo, UpdateInfo, UpdateKind } from '../../types.ts';
+import type { AttentionItem, BackupChoice, BackupJob, Guest, HelperHost, HostOs, Job, NoSnapshot, OsInfo, Problem, Service, StorageInfo, UpdateInfo, UpdateKind } from '../../types.ts';
 import { getPoolLimit, setBackupChoice } from '../db/settings.ts';
 import { HelperError, type HelperHostSystem, type HelperOrder, type HelperSource, type HelperSystem, type LogChunk } from '../helper/source.ts';
 import { internalAddress } from './input.ts';
@@ -34,7 +34,7 @@ export interface UpdateOptions {
 	/** Left out: the app */
 	kind?: UpdateKind;
 	choice: BackupChoice;
-	bindMounts: string[];
+	noSnapshot: NoSnapshot | null;
 	/** Where a backup goes. null: Proxmox has no storage for it on this host. */
 	storage: string | null;
 	checkUrl: string | null;
@@ -196,7 +196,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		const { choice, kind = 'app' } = options;
 		checkTarget(guest, kind);
 		if (guest.status !== 'running') throw new Refused(keep((texts) => texts.updates.refused.notRunning));
-		if (choice === 'snapshot' && options.bindMounts.length > 0) {
+		if (choice === 'snapshot' && options.noSnapshot) {
 			throw new Refused(keep((texts) => texts.updates.refused.noSnapshot));
 		}
 		const storage = choice === 'backup' ? options.storage : null;

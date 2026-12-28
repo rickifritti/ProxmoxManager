@@ -67,7 +67,7 @@ export default {
 		all: { app: 'Alle mit Updates, auch künftige Container', os: 'Alle mit OS-Updates, auch künftige Container' },
 		some: 'Nur bestimmte Container',
 		leftOut: 'Wird ausgelassen, solange unbekannt ist, ob es Updates gibt',
-		snapshotHint: 'Container, die einen Ordner vom Host nutzen, bekommen stattdessen ein Backup.',
+		snapshotHint: 'Container, bei denen kein Snapshot möglich ist, bekommen stattdessen ein Backup.',
 		undo: 'Bei Fehler automatisch zurückrollen',
 		undoHint: 'Antwortet der Dienst nach dem Update nicht mehr, stellt die App den Snapshot wieder her. Alle Daten, die seitdem hinzugekommen sind, gehen dabei verloren.',
 		undoOnlySnapshots: 'Das gilt für jeden Container, der einen Snapshot bekommt. Container mit „Backup“ oder „Nichts“ rollt die App nicht zurück.',

@@ -38,6 +38,9 @@ interface DemoGuest {
 	days: number;
 	off?: boolean;
 	bindMounts?: string[];
+	unsavedDisks?: string[];
+	/** Its disk is on a storage that cannot do snapshots */
+	noSnapshot?: boolean;
 	snapshot?: string;
 	noBackupJob?: boolean;
 	community?: boolean;
@@ -58,7 +61,7 @@ const guests: DemoGuest[] = [
 	{ vmid: 301, type: 'qemu', name: 'openmediavault', node: 'pve-3', cores: 2, memGb: 4, memUse: 0.57, diskGb: 32, diskUse: 0, cpu: 0.06, days: 88 },
 	{ vmid: 302, type: 'lxc', name: 'forgejo', node: 'pve-3', cores: 2, memGb: 2, memUse: 0.33, diskGb: 20, diskUse: 0.34, cpu: 0.02, days: 30, community: true },
 	{ vmid: 303, type: 'lxc', name: 'postgresql', node: 'pve-3', cores: 2, memGb: 4, memUse: 0.66, diskGb: 20, diskUse: 0.47, cpu: 0.07, days: 30, community: true },
-	{ vmid: 304, type: 'lxc', name: 'freshrss', node: 'pve-3', cores: 1, memGb: 0.5, memUse: 0.41, diskGb: 4, diskUse: 0.36, cpu: 0.01, days: 30, community: true },
+	{ vmid: 304, type: 'lxc', name: 'freshrss', node: 'pve-3', cores: 1, memGb: 0.5, memUse: 0.41, diskGb: 4, diskUse: 0.36, cpu: 0.01, days: 30, community: true, noSnapshot: true, unsavedDisks: ['/opt/freshrss/data (mp0)'] },
 	{ vmid: 305, type: 'lxc', name: 'testcontainer', node: 'pve-3', cores: 1, memGb: 0.5, memUse: 0.2, diskGb: 4, diskUse: 0.2, cpu: 0, days: 0, off: true, noBackupJob: true }
 ];
 
@@ -418,6 +421,8 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 				osType: guest.type === 'lxc' ? 'debian' : guest.name.startsWith('windows') ? 'win11' : 'l26',
 				unprivileged: guest.type === 'lxc' ? true : null,
 				bindMounts: guest.bindMounts ?? [],
+				unsavedDisks: guest.unsavedDisks ?? [],
+				noSnapshot: guest.bindMounts ? 'folder' : guest.noSnapshot ? 'storage' : null,
 				nets: [
 					{
 						name: guest.type === 'lxc' ? 'eth0' : 'net0',

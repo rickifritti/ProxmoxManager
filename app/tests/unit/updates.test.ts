@@ -31,7 +31,7 @@ beforeEach(async () => {
 const guest = async (vmid: number): Promise<Guest> =>
 	(await host.overview()).guests.find((entry) => entry.vmid === vmid)!;
 const options = (choice: BackupChoice, change: Partial<Parameters<Updates['start']>[1]> = {}) => ({
-	choice, remember: false, bindMounts: [], storage: 'backup-nas', checkUrl: 'http://192.168.1.20/', ...change
+	choice, remember: false, noSnapshot: null, storage: 'backup-nas', checkUrl: 'http://192.168.1.20/', ...change
 });
 /** Runs an update to its end and returns the job. */
 async function run(vmid: number, choice: BackupChoice = 'snapshot', change = {}) {
@@ -75,10 +75,10 @@ describe('Update starten', () => {
 	it('prüft die Wahl der Sicherung', async () => {
 		const spy = vi.spyOn(helper, 'start');
 		const jellyfin = await guest(104);
-		await expect(updates.start(jellyfin, options('snapshot', { bindMounts: ['/mnt/medien'] }))).rejects.toThrow(/Snapshot ist hier nicht möglich/);
+		await expect(updates.start(jellyfin, options('snapshot', { noSnapshot: 'folder' }))).rejects.toThrow(/Snapshot ist hier nicht möglich/);
 		await expect(updates.start(jellyfin, options('backup', { storage: null }))).rejects.toThrow(/keinen Speicher/);
 		expect(spy).not.toHaveBeenCalled();
-		await updates.start(jellyfin, options('backup', { storage: 'b', bindMounts: ['/mnt/medien'] }));
+		await updates.start(jellyfin, options('backup', { storage: 'b', noSnapshot: 'folder' }));
 		expect(spy.mock.calls[0]?.[1]).toEqual({
 			type: 'update', vmid: 104, backup: 'backup', storage: 'b', poolLimit: 85, checkUrl: 'http://192.168.1.20/'
 		});

@@ -15,6 +15,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Interface for the iPhone app:** The app for the iPhone can now connect to ProxmoxManager, to view and control services, updates, backups and storage. It can also create, change and run schedules. It uses the same sign-in as the browser, including two-factor authentication. You find the iPhone under “Account” with your other devices and can sign it out there. If you do not use the app, you do not have to do anything.
 - **Notifications in the iPhone app:** Messages can now also arrive directly in the app through Apple, in addition to ntfy. This needs a key from Apple, which you enter under “Settings” > “Notifications” > “iPhone app”. Your settings for ntfy stay as they are.
 - **Security report:** “Settings” > “Security report” shows on a few pages what is open: waiting security updates, vulnerabilities, backups, Update Agents and the sign-in. You can save it as a PDF. With the expert view turned on, it lists every vulnerability with its CVE ID and score. The report contains no IP addresses and also says what the app does not know. It is an automatic snapshot, not an independent audit.
+- **Disks without a backup:** Proxmox leaves extra disks of a container out of the backup unless “Backup” is ticked for them. ProxmoxManager now shows such disks for the service, and before an update with a backup.
 - **Crashed services:** After an update, the Update Agent now also checks whether a service in the container has crashed that was running before. The update then counts as failed, even if the address still responds, and the log names the service. It is not rolled back automatically in this case.
 - **Vulnerabilities in well-known programs:** The expert view now also shows which vulnerabilities an update fixes for programs that do not come from Debian or Ubuntu, for example PHP, Node.js, Java, Apache, nginx, MariaDB, PostgreSQL, containerd and Caddy. If only the package is new and the program stays the same, it says so. For this, the name and version of these programs are sent to OSV.dev as well.
 - **Vulnerabilities in the apps:** For updates of the apps themselves, for example Immich, Vaultwarden or Paperless-ngx, the expert view now also shows which vulnerabilities they fix. The data comes from the security advisories that each project publishes on GitHub. If a project has not published any, it says “unknown”.
@@ -26,6 +27,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Sign-in on a slow connection:** A name that was entered before the page had fully loaded no longer disappears.
 - **Narrow phones:** The top bar now fits on very small screens.
 - **Progress bar in Safari:** While updates run, the ring at the tip of the bar now moves along properly.
+- **Containers without snapshots:** If a disk of the container is on a storage that does not support snapshots, for example on NFS, “Snapshot” can no longer be chosen. The app suggests a backup instead, also in schedules. Until now the update failed.
 
 ### Deutsch
 
@@ -36,6 +38,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Schnittstelle für die iPhone-App:** Die App für das iPhone kann sich jetzt mit ProxmoxManager verbinden und Dienste, Updates, Backups und Speicher anzeigen und steuern. Auch Zeitpläne lassen sich darin anlegen, ändern und sofort ausführen. Es gilt dieselbe Anmeldung wie im Browser, auch mit Zwei-Faktor. Das iPhone steht unter „Konto“ bei deinen anderen Geräten, dort kannst du es auch abmelden. Wer die App nicht nutzt, muss nichts tun.
 - **Benachrichtigungen in der iPhone-App:** Meldungen können jetzt auch direkt über Apple in der App ankommen, zusätzlich zu ntfy. Dafür braucht es einen Schlüssel von Apple, den du unter „Einstellungen“ > „Benachrichtigungen“ > „iPhone-App“ einträgst. Deine Einstellungen für ntfy bleiben erhalten.
 - **Sicherheitsbericht:** „Einstellungen“ > „Sicherheitsbericht“ zeigt auf wenigen Seiten, was offen ist: wartende Sicherheitsupdates, Lücken, Backups, Update Agents und die Anmeldung. Du kannst ihn als PDF speichern. Mit der Profi-Ansicht steht jede Lücke mit CVE-ID und Score darin. IP-Adressen enthält der Bericht nicht, und er nennt auch, was die App nicht weiß. Er ist eine automatische Momentaufnahme und keine unabhängige Prüfung.
+- **Platten ohne Backup:** Zusätzliche Platten eines Containers sichert Proxmox nur mit, wenn dort der Haken „Backup“ gesetzt ist. Solche Platten zeigt ProxmoxManager jetzt beim Dienst und vor einem Update mit Backup an.
 - **Abgestürzte Dienste:** Nach einem Update prüft der Update Agent jetzt auch, ob im Container ein Dienst abgestürzt ist, der vorher lief. Das Update gilt dann als fehlgeschlagen, auch wenn die Adresse noch antwortet, und im Protokoll steht der Name. Automatisch zurückgerollt wird in diesem Fall nicht.
 - **Lücken in bekannten Programmen:** Die Profi-Ansicht zeigt jetzt auch bei Programmen, die nicht von Debian oder Ubuntu kommen, welche Lücken ein Update schließt, zum Beispiel bei PHP, Node.js, Java, Apache, nginx, MariaDB, PostgreSQL, containerd und Caddy. Ist nur das Paket neu und das Programm gleich, steht das dabei. Dafür gehen auch Name und Version dieser Programme an OSV.dev.
 - **Lücken in den Apps:** Auch bei den Updates der Apps selbst, zum Beispiel Immich, Vaultwarden oder Paperless-ngx, zeigt die Profi-Ansicht jetzt, welche Lücken sie schließen. Die Daten kommen aus den Sicherheitsmeldungen, die jedes Projekt auf GitHub veröffentlicht. Hat ein Projekt keine veröffentlicht, steht dort „unbekannt“.
@@ -47,6 +50,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Anmeldung bei langsamer Verbindung:** Ein Name, der vor dem vollständigen Laden der Seite eingetragen wurde, verschwindet nicht mehr.
 - **Schmale Handys:** Die Kopfzeile passt jetzt auch auf sehr kleine Bildschirme.
 - **Fortschrittsbalken in Safari:** Während Updates laufen, wandert der Kreis an der Spitze des Balkens jetzt sauber mit.
+- **Container ohne Snapshots:** Liegt eine Platte des Containers auf einem Speicher, der keine Snapshots kann, zum Beispiel auf NFS, lässt sich „Snapshot“ nicht mehr wählen. Die App schlägt stattdessen ein Backup vor, auch bei Zeitplänen. Bisher schlug das Update dann fehl.
 
 ## v1.3.3
 

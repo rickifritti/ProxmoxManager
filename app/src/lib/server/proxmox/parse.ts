@@ -181,6 +181,22 @@ export function parseCluster(value: unknown): { clusterName: string | null; quor
 		: { clusterName: null, quorate: null };
 }
 
+/** An extra disk of a container is only saved if that is turned on, a disk of a VM unless it is turned off. */
+function unsavedDisks(config: Raw, type: 'lxc' | 'qemu'): string[] {
+	const disk = type === 'lxc' ? /^mp\d+$/ : /^(scsi|virtio|sata|ide)\d+$/;
+	return Object.entries(config)
+		.filter(([key]) => disk.test(key))
+		.sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
+		.flatMap(([key, value]) => {
+			const [source = '', ...options] = (str(value) ?? '').split(',');
+			// Folders of the host start with "/", and a CD is not a disk.
+			if (!source.includes(':') || source.startsWith('/') || options.includes('media=cdrom')) return [];
+			const saved = type === 'lxc' ? options.includes('backup=1') : !options.includes('backup=0');
+			const path = options.find((option) => option.startsWith('mp='))?.slice(3);
+			return saved ? [] : [path ? `${path} (${key})` : key];
+		});
+}
+
 /** Only picks what the app shows. Notes and environment variables may hold secrets. */
 export function parseConfig(value: unknown, type: 'lxc' | 'qemu'): GuestConfig {
 	const config = (typeof value === 'object' && value !== null ? value : {}) as Raw;
@@ -193,12 +209,20 @@ export function parseConfig(value: unknown, type: 'lxc' | 'qemu'): GuestConfig {
 		osType: str(config.ostype),
 		unprivileged: type === 'lxc' ? flag(config.unprivileged) : null,
 		bindMounts,
+		unsavedDisks: unsavedDisks(config, type),
+		noSnapshot: bindMounts.length > 0 ? 'folder' : null,
 		nets: Object.entries(config)
 			.filter(([key]) => /^net\d+$/.test(key))
 			.sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
 			.map(([key, value]) => parseNet(key, str(value) ?? ''))
 	};
 }
+
+/** Whether Proxmox can make a snapshot. Only a clear no counts. */
+export const refusesSnapshots = (value: unknown): boolean => {
+	const answer = (typeof value === 'object' && value !== null ? value : {}) as Raw;
+	return 'hasFeature' in answer && !flag(answer.hasFeature);
+};
 
 /** "name=eth0,bridge=vmbr0,hwaddr=BC:24:…" for containers, "virtio=BC:24:…,bridge=vmbr0" for VMs */
 function parseNet(key: string, value: string): GuestNet {

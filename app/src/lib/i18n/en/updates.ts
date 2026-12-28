@@ -31,6 +31,7 @@ export default {
 	clear: { long: 'Clear selection', short: 'Clear' },
 	backupOf: (service) => `Back up ${service} first`,
 	noSnapshot: 'No snapshot possible, the container uses a folder of the host:',
+	noSnapshotStorage: 'No snapshot possible: at least one disk of the container is on a storage that does not support snapshots.',
 	folderNotInBackup: 'The folder is not part of the backup.',
 	version: (version) => `Version ${version}`,
 	checkedAt: (system, moment) => `${system} · checked ${moment}`,

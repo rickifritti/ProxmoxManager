@@ -115,6 +115,12 @@ test('Verlauf, Speicher und Einstellungen', async ({ page }) => {
 	await expect(page).toHaveURL(/zeitraum=woche/);
 	await expect(page.getByRole('img', { name: /^CPU: Verlauf/ })).toBeVisible();
 	await expect(page.getByText('Nicht im Backup, weil vom Host eingebunden: /mnt/medien')).toBeVisible();
+	await page.goto('/dienst/304');
+	const disk = page.locator('#backups').getByText('/opt/freshrss/data (mp0)');
+	await expect(page.locator('#backups')).toContainText('Gesichert');
+	await expect(disk).toBeHidden();
+	await page.getByText('1 Platte ist nicht im Backup').click();
+	await expect(disk).toBeVisible();
 	await expectNoSidewaysScroll(page);
 
 	await page.goto('/speicher');

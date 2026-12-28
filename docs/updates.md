@@ -103,7 +103,8 @@ Unter „Updates“ > „OS“ steht unterhalb der Container, was auf den Hosts 
 - **Zurückrollen löscht**, was seit dem Update hinzugekommen ist. Automatisch geschieht das nur, wenn du es [im Zeitplan einschaltest](#automatisch-zurückrollen).
 - **Ein Snapshot pro Container:** Ein OS-Update ersetzt den Snapshot vom letzten App-Update und umgekehrt. Zurückrollen kannst du nur das letzte Update.
 - **Alte Update-Snapshots** löscht ProxmoxManager nach 7 Tagen, einstellbar unter „Einstellungen“. Welche es gerade gibt, steht unter „Backups“ unterhalb der Dienste. Deine eigenen Snapshots bleiben immer erhalten.
-- **Bei Containern mit einem Ordner vom Host** ist kein Snapshot möglich. Wähle dort „Backup“. Der Ordner selbst ist nicht im Backup enthalten.
+- **Nicht bei jedem Container ist ein Snapshot möglich:** Es geht nicht, wenn er einen Ordner vom Host nutzt oder eine seiner Platten auf einem Speicher ohne Snapshots liegt, zum Beispiel oft auf NFS. „Snapshot“ ist dann ausgegraut, und „Backup“ ist vorgewählt. Ein Ordner vom Host ist nicht im Backup enthalten.
+- **Zusätzliche Platten** eines Containers sichert Proxmox nur mit, wenn dort der Haken „Backup“ gesetzt ist: beim Container unter „Ressourcen“ > Mount Point. Fehlt er, zeigt die App die Platte unter „Nicht im Backup“ an.
 - **Zu wenig Speicherplatz:** Ist der Speicher zu voll, startet kein Update. Die Grenze steht unter „Einstellungen“, voreingestellt sind 85 %.
 
 ## Zeitpläne
@@ -124,7 +125,7 @@ Im Hauptmenü „Zeitpläne“ öffnen, dann „Neuer Zeitplan“:
 Mit „Jetzt ausführen“ testest du einen Zeitplan sofort. Das Ergebnis steht auf der Startseite und im Verlauf.
 
 - **„Wie beim Dienst“** verwendet die Einstellung jedes Containers. Steht dort „Nichts“, läuft das Update ohne Sicherung, und der alte Stand lässt sich nicht wiederherstellen.
-- **Container mit einem Ordner vom Host** bekommen statt eines Snapshots ein Backup.
+- **Container, bei denen kein Snapshot möglich ist,** bekommen stattdessen ein Backup.
 - **Nur echte Updates:** Container ohne neue oder mit unbekannter Version bleiben unberührt.
 - **Andere Aufgaben:** Bei anderen Updates oder einem Backup wartet der Zeitplan bis zu 2 Stunden. Ist der Start dann noch nicht möglich, entfällt er bis zum nächsten Termin, und die Startseite nennt den Grund.
 - **ProxmoxManager war ausgeschaltet:** Verpasste Termine werden nicht nachgeholt.

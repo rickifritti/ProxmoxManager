@@ -1,5 +1,9 @@
 import type { Texts } from '../index.ts';
 
+import { pluralOf } from '../plural.ts';
+
+const plural = pluralOf('en');
+
 export default {
 	gone: 'This service does not exist (anymore).',
 	open: 'Open',
@@ -64,6 +68,8 @@ export default {
 		inJob: 'A backup job includes this service.',
 		notInJob: 'No backup job includes this service.',
 		mounts: 'Not in the backup because it is mounted from the host:',
+		unsavedDisks: (count) => plural(count, { one: '1 disk is not in the backup', other: `${count} disks are not in the backup` }),
+		unsavedWhy: '“Backup” is not ticked for this in Proxmox:',
 		snapshots: 'All snapshots',
 		byHelper: 'Created by ProxmoxManager before the update'
 	},

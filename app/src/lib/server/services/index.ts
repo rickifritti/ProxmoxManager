@@ -17,6 +17,7 @@ import type {
 	Job,
 	NodeDetails,
 	NodeInterface,
+	NoSnapshot,
 	Operation,
 	OsInfo,
 	Overview,
@@ -520,6 +521,8 @@ async function storageFor(guest: Pick<Service, 'vmid' | 'node'>, storages: Overv
 	return backupStorage(guest, storages, await getSource().backupJobs().catch(() => []));
 }
 
+const unknownConfig: Pick<GuestConfig, 'bindMounts' | 'unsavedDisks' | 'noSnapshot'> = { bindMounts: [], unsavedDisks: [], noSnapshot: null };
+
 export interface UpdateView {
 	/** Set when the helper on this host cannot be used */
 	problem: Problem | null;
@@ -527,8 +530,10 @@ export interface UpdateView {
 	jobs: Job[];
 	/** Default of this service, or the next best if that is not possible */
 	choice: BackupChoice;
-	/** Folders of the host that make a snapshot impossible */
+	/** Folders of the host, which are not part of a backup */
 	bindMounts: string[];
+	unsavedDisks: string[];
+	noSnapshot: NoSnapshot | null;
 	/** Where a backup goes. null: Proxmox has no storage for it. */
 	storage: string | null;
 	checkUrl: string | null;
@@ -543,7 +548,7 @@ export async function describeUpdate(service: Service, details: ServiceDetails, 
 	if (!service.update && !service.os) return null;
 	const db = getDb();
 	const jobs = getUpdates().jobsOf(service).filter((job) => job.type !== 'cleanup').slice(0, 10);
-	const bindMounts = details.config.ok ? details.config.value.bindMounts : [];
+	const { bindMounts, unsavedDisks, noSnapshot } = details.config.ok ? details.config.value : unknownConfig;
 	const storage = await storageFor(service, storages);
 	const saved = getBackupChoice(db, service.vmid);
 	// Attempts that ended before the update began changed nothing, so they do not count.
@@ -554,8 +559,10 @@ export async function describeUpdate(service: Service, details: ServiceDetails, 
 	return {
 		problem: getUpdates().problem(service.node),
 		jobs,
-		choice: saved === 'snapshot' && bindMounts.length > 0 ? 'backup' : saved,
+		choice: saved === 'snapshot' && noSnapshot ? 'backup' : saved,
 		bindMounts,
+		unsavedDisks,
+		noSnapshot,
 		storage,
 		checkUrl: checkAddress(service),
 		rollback: last?.snapshot && exists && !last.rolledBack ? { job: last.id, snapshot: last.snapshot } : null,
@@ -593,7 +600,7 @@ export async function startUpdate(vmid: number, kind: UpdateKind, choice: Backup
 		kind,
 		choice,
 		remember,
-		bindMounts: config.value.bindMounts,
+		noSnapshot: config.value.noSnapshot,
 		storage: await storageFor(service, overview.storages),
 		checkUrl: checkAddress(service)
 	});
@@ -614,7 +621,7 @@ async function bulkTarget(vmid: number): Promise<BulkTarget> {
 		guest,
 		busy: getPower().active(vmid) !== null,
 		options: {
-			bindMounts: config.bindMounts,
+			noSnapshot: config.noSnapshot,
 			storage: await storageFor(guest, overview.storages),
 			checkUrl: checkAddress({ vmid, link: getAllServiceSettings(getDb()).get(vmid)?.link ?? null })
 		}
@@ -637,7 +644,7 @@ export async function startBulk({ kind, picks, onError }: BulkRequest): Promise<
 				getUpdates().prepare(service, {
 					kind,
 					choice,
-					bindMounts: config.value.bindMounts,
+					noSnapshot: config.value.noSnapshot,
 					storage: await storageFor(service, home.value.overview.storages),
 					checkUrl: null
 				});
@@ -658,6 +665,8 @@ export interface BulkChoice {
 	/** The saved default, or the next best if that is not possible */
 	standard: BackupChoice;
 	bindMounts: string[];
+	unsavedDisks: string[];
+	noSnapshot: NoSnapshot | null;
 	storage: string | null;
 	/** Why this container cannot be chosen */
 	blocked: string | null;
@@ -716,11 +725,10 @@ async function launchSchedule(schedule: Pick<Schedule, 'id' | 'kind' | 'vmids' |
 		picks.map(async (service) => {
 			// If this fails, the check before each update finds out.
 			const config = await attempt(() => getSource().config(service));
-			const mounts = config.ok ? config.value.bindMounts : [];
 			return {
 				vmid: service.vmid,
 				title: service.title,
-				choice: scheduledChoice(schedule.backup, getBackupChoice(db, service.vmid), mounts),
+				choice: scheduledChoice(schedule.backup, getBackupChoice(db, service.vmid), config.ok && config.value.noSnapshot !== null),
 				target: !isOs && service.update?.state === 'available' ? service.update.latest : null
 			};
 		})
@@ -765,24 +773,22 @@ export async function runScheduleNow(id: string): Promise<void> {
 	schedule(0);
 }
 
-let bindMounts: ((vmid: number, node: string) => Promise<string[]>) | undefined;
-
 export async function loadBulk({ services, overview }: HomeData): Promise<BulkView> {
-	// The page refreshes often, but the configuration of a container hardly ever changes.
-	bindMounts ??= cached(60_000, async (vmid: number, node: string) => (await getSource().config({ vmid, node, type: 'lxc' })).bindMounts);
 	const db = getDb();
 	const updatable = services.filter((service) => service.update || service.os);
 	const choices = await Promise.all(
 		updatable.map(async (service): Promise<[number, BulkChoice]> => {
 			// If this fails, the check before the start catches it.
-			const mounts = await bindMounts!(service.vmid, service.node).catch(() => []);
+			const { bindMounts, unsavedDisks, noSnapshot } = await getSource().config(service).catch(() => unknownConfig);
 			const saved = getBackupChoice(db, service.vmid);
 			const problem = getUpdates().problem(service.node);
 			return [
 				service.vmid,
 				{
-					standard: saved === 'snapshot' && mounts.length > 0 ? 'backup' : saved,
-					bindMounts: mounts,
+					standard: saved === 'snapshot' && noSnapshot ? 'backup' : saved,
+					bindMounts,
+					unsavedDisks,
+					noSnapshot,
 					storage: await storageFor(service, overview.storages),
 					blocked: problem ? `${problem.title}.` : service.status !== 'running' ? t().updates.onlyRunning : null
 				}

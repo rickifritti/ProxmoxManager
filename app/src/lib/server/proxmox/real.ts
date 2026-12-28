@@ -22,6 +22,7 @@ import {
 	parseStorages,
 	parseTaskResult,
 	parseTasks,
+	refusesSnapshots,
 	rows
 } from './parse.ts';
 import { ProxmoxError, type GuestRef, type ProxmoxSource } from './source.ts';
@@ -36,6 +37,10 @@ export function createRealSource(config: ProxmoxConfig): ProxmoxSource {
 
 	const readConfig = cached(60_000, async (path: string, type: 'lxc' | 'qemu') =>
 		parseConfig(await client.get(`${path}/config`), type)
+	);
+	// Proxmox looks at every disk of the container. If it does not answer, the update itself finds out.
+	const readNoSnapshot = cached(60_000, async (path: string) =>
+		refusesSnapshots(await client.get(`${path}/feature`, { feature: 'snapshot' }).catch(() => null))
 	);
 	// Every call starts `lvs` on the host, so it is asked less often than the rest.
 	const readPools = cached(60_000, async (node: string) =>
@@ -128,7 +133,11 @@ export function createRealSource(config: ProxmoxConfig): ProxmoxSource {
 			}
 			return upid;
 		},
-		config: (guest) => readConfig(guestPath(guest), guest.type),
+		config: async (guest) => {
+			const path = guestPath(guest);
+			const [config, refused] = await Promise.all([readConfig(path, guest.type), guest.type === 'lxc' && readNoSnapshot(path)]);
+			return { ...config, noSnapshot: config.noSnapshot ?? (refused ? 'storage' : null) };
+		},
 		snapshots: async (guest) => parseSnapshots(await client.get(`${guestPath(guest)}/snapshot`)),
 		interfaces: async (guest) =>
 			guest.type === 'lxc'

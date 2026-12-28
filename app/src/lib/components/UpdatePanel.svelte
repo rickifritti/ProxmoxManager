@@ -13,7 +13,7 @@
 	import type { FormSubmit } from '#lib/forms.ts';
 	import { formatShortDate, formatSpan } from '#lib/format.ts';
 	import { backupChoices, jobName, noUpdateReason, osResult, osText } from '#lib/updates.ts';
-	import type { BackupChoice, Job, Problem, Service } from '#lib/types.ts';
+	import type { BackupChoice, Job, NoSnapshot, Problem, Service } from '#lib/types.ts';
 	import JobSteps from './JobSteps.svelte';
 	import JobLog from './JobLog.svelte';
 
@@ -29,6 +29,8 @@
 			jobs: Job[];
 			choice: BackupChoice;
 			bindMounts: string[];
+			unsavedDisks: string[];
+			noSnapshot: NoSnapshot | null;
 			storage: string | null;
 			checkUrl: string | null;
 			rollback: { job: string; snapshot: string } | null;
@@ -53,12 +55,13 @@
 
 	const blocked = $derived<Record<BackupChoice, string | null>>({
 		snapshot:
-			update.bindMounts.length > 0
-				? panel.noSnapshot(update.bindMounts.join(', '))
-				: null,
+			update.noSnapshot === 'folder' ? panel.noSnapshot(update.bindMounts.join(', '))
+			: update.noSnapshot === 'storage' ? text.noSnapshotStorage
+			: null,
 		backup: update.storage ? null : panel.noStorage,
 		none: null
 	});
+	const notInBackup = $derived([...update.bindMounts, ...update.unsavedDisks]);
 	const cannotStart = $derived(service.status !== 'running' || Boolean(service.busy) || Boolean(control.pending[service.vmid]));
 
 	const submit: FormSubmit = () => {
@@ -223,8 +226,8 @@
 				</div>
 			</fieldset>
 			<p class="mt-2 text-sm text-soft">{blocked[choice] === null ? text.backups[choice].hint : ''}{choice === 'backup' && update.storage ? ` ${panel.goesTo(update.storage)}` : ''}</p>
-			{#if choice === 'backup' && update.bindMounts.length > 0}
-				<p class="mt-1 text-sm">{panel.notInBackup} <span class="font-mono wrap-anywhere">{update.bindMounts.join(', ')}</span></p>
+			{#if choice === 'backup' && notInBackup.length > 0}
+				<p class="mt-1 text-sm">{panel.notInBackup} <span class="font-mono wrap-anywhere">{notInBackup.join(', ')}</span></p>
 			{/if}
 			{#each backupChoices as entry (entry)}
 				{#if blocked[entry]}<p class="mt-1 text-sm text-soft wrap-anywhere">{blocked[entry]}</p>{/if}

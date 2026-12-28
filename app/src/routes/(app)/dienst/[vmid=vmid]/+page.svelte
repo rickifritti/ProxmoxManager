@@ -140,6 +140,12 @@
 			<section class="card scroll-mt-20 p-5 sm:p-6" id="backups">
 				<h2 class="section-title">{backups.title}</h2>
 				<BackupState info={data.backup} snapshot={details.snapshots.ok ? (details.snapshots.value[0] ?? null) : undefined} />
+				{#if details.config.ok && details.config.value.unsavedDisks.length > 0}
+					<details class="mt-3 text-sm text-soft">
+						<summary class="fold py-1">{backups.unsavedDisks(details.config.value.unsavedDisks.length)}</summary>
+						<p class="mt-1">{backups.unsavedWhy} <span class="font-mono wrap-anywhere">{details.config.value.unsavedDisks.join(', ')}</span></p>
+					</details>
+				{/if}
 				{#if !details.inBackupJob.ok}
 					<p class="mt-3">{backups.jobUnknown}</p>
 				{:else if details.inBackupJob.value}

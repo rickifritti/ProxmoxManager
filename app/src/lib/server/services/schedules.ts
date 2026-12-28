@@ -44,12 +44,12 @@ interface Row {
 
 /**
  * An update only runs without a way back if the schedule or the container says so.
- * Snapshots do not work with bind mounts, a backup takes their place.
+ * Where a snapshot is impossible, a backup takes its place.
  */
-export function scheduledChoice(wanted: ScheduleBackup, saved: BackupChoice, bindMounts: string[]): BackupChoice {
+export function scheduledChoice(wanted: ScheduleBackup, saved: BackupChoice, noSnapshot: boolean): BackupChoice {
 	const choice = wanted === 'service' ? saved : wanted;
 	if (choice === 'none') return 'none';
-	return choice === 'backup' || bindMounts.length > 0 ? 'backup' : 'snapshot';
+	return choice === 'backup' || noSnapshot ? 'backup' : 'snapshot';
 }
 
 export const toRunItems = (items: KeptItem[]): KeptRunItem[] =>

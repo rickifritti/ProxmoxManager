@@ -1,3 +1,7 @@
+import { pluralOf } from '../plural.ts';
+
+const plural = pluralOf('de');
+
 /** The page of a single service */
 export default {
 	gone: 'Diesen Dienst gibt es nicht (mehr).',
@@ -66,6 +70,8 @@ export default {
 		notInJob: 'Kein Backup-Auftrag schließt diesen Dienst ein.',
 		/** Followed by the folders */
 		mounts: 'Nicht im Backup, weil vom Host eingebunden:',
+		unsavedDisks: (count: number) => plural(count, { one: '1 Platte ist nicht im Backup', other: `${count} Platten sind nicht im Backup` }),
+		unsavedWhy: 'In Proxmox fehlt dafür der Haken „Backup“:',
 		snapshots: 'Alle Snapshots',
 		byHelper: 'Vor dem Update angelegt von ProxmoxManager'
 	},

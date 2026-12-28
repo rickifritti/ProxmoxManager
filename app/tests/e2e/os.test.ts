@@ -24,7 +24,10 @@ test('Reiter trennen Apps und OS', async ({ page }) => {
 	await expect(page.getByRole('region', { name: 'OS ist aktuell' }).getByRole('link', { name: 'Jellyfin' })).toBeVisible();
 	await expect(page.getByText('Nicht alle Paketquellen des Containers haben geantwortet.')).toBeVisible();
 	await page.getByRole('button', { name: 'Alle auswählen' }).click();
-	await expect(page.getByText('5 OS-Updates, 4 mit Snapshot, 1 mit Backup')).toBeVisible();
+	await expect(page.getByText('5 OS-Updates, 3 mit Snapshot, 2 mit Backup')).toBeVisible();
+	await expect(page.getByText('Mindestens eine Platte des Containers liegt auf einem Speicher, der keine Snapshots kann.')).toBeVisible();
+	await expect(page.getByLabel('FreshRSS vorher sichern').getByRole('option', { name: 'Snapshot' })).toBeDisabled();
+	await expect(page.getByText('Nicht im Backup: /opt/freshrss/data (mp0)')).toBeVisible();
 	await expectNoSidewaysScroll(page);
 	await page.getByText(/^OS-Updates nicht möglich/).click();
 	await expect(page.getByText('Das ist bisher nur mit Debian und Ubuntu möglich.')).toBeVisible();

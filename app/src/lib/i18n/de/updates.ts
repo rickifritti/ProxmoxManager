@@ -32,6 +32,7 @@ export default {
 	clear: { long: 'Auswahl aufheben', short: 'aufheben' },
 	backupOf: (service: string) => `${service} vorher sichern`,
 	noSnapshot: 'Kein Snapshot möglich, der Container nutzt einen Ordner vom Host:',
+	noSnapshotStorage: 'Kein Snapshot möglich: Mindestens eine Platte des Containers liegt auf einem Speicher, der keine Snapshots kann.',
 	folderNotInBackup: 'Der Ordner ist nicht im Backup.',
 	version: (version: string) => `Version ${version}`,
 	checkedAt: (system: string, moment: string) => `${system} · geprüft ${moment}`,

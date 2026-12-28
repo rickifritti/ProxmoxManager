@@ -4,7 +4,7 @@ import { createServer, type Server } from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ProxmoxConfig } from '../../src/lib/server/config.ts';
 import { createRealSource } from '../../src/lib/server/proxmox/real.ts';
 
@@ -94,7 +94,42 @@ describe('Proxmox-Anbindung', () => {
 	});
 	it('gibt aus der Konfiguration nur bekannte Felder weiter', async () => {
 		const config = await source().config({ vmid: 102, type: 'lxc', node: 'a' });
-		expect(config).toEqual({ autostart: true, osType: 'debian', unprivileged: false, bindMounts: ['/mnt/x'], nets: [] });
+		expect(config).toEqual({ autostart: true, osType: 'debian', unprivileged: false, bindMounts: ['/mnt/x'], unsavedDisks: ['/y (mp1)'], noSnapshot: 'folder', nets: [] });
+	});
+	it('nennt Platten, die nicht im Backup sind', async () => {
+		answers['/nodes/a/lxc/103/config'] = {
+			rootfs: 'lvm:vm-103-disk-0,size=8G', mp0: 'lvm:vm-103-disk-1,mp=/data,size=9G', mp1: 'lvm:vm-103-disk-2,mp=/db,backup=1',
+			mp2: 'lvm:vm-103-disk-3,mp=/tmp,backup=0', mp3: '/mnt/x,mp=/x'
+		};
+		expect((await source().config({ vmid: 103, type: 'lxc', node: 'a' })).unsavedDisks).toEqual(['/data (mp0)', '/tmp (mp2)']);
+		answers['/nodes/a/qemu/200/config'] = { scsi0: 'lvm:vm-200-disk-0,size=8G', scsi1: 'lvm:vm-200-disk-1,backup=0', ide2: 'local:iso/a.iso,media=cdrom,backup=0', scsihw: 'virtio-scsi-pci' };
+		expect((await source().config({ vmid: 200, type: 'qemu', node: 'a' })).unsavedDisks).toEqual(['scsi1']);
+	});
+	it('fragt Proxmox, ob ein Snapshot möglich ist', async () => {
+		const guest = { vmid: 103, type: 'lxc', node: 'a' } as const;
+		answers['/nodes/a/lxc/103/config'] = { rootfs: 'nas:103/vm-103-disk-0.raw,size=8G' };
+		const reason = async (answer: unknown) => {
+			answers['/nodes/a/lxc/103/feature'] = answer;
+			return (await source().config(guest)).noSnapshot;
+		};
+		expect(await reason({ hasFeature: 0 })).toBe('storage');
+		expect(requests.at(-1)?.url).toContain('feature=snapshot');
+		expect(await reason({ hasFeature: 1 })).toBeNull();
+		// Not known is not a no.
+		expect(await reason({})).toBeNull();
+		expect(await reason(500)).toBeNull();
+	});
+	it('bietet Snapshots nach einem Umbau der Platten von selbst wieder an', async () => {
+		const guest = { vmid: 103, type: 'lxc', node: 'a' } as const;
+		answers['/nodes/a/lxc/103/config'] = { rootfs: 'nas:103/vm-103-disk-0.raw,size=8G' };
+		answers['/nodes/a/lxc/103/feature'] = { hasFeature: 0 };
+		const proxmox = source();
+		expect((await proxmox.config(guest)).noSnapshot).toBe('storage');
+		answers['/nodes/a/lxc/103/feature'] = { hasFeature: 1 };
+		const later = Date.now() + 61_000;
+		const clock = vi.spyOn(Date, 'now').mockReturnValue(later);
+		expect((await proxmox.config(guest)).noSnapshot).toBeNull();
+		clock.mockRestore();
 	});
 	it('zeigt die Übersicht auch, wenn ein Pool nicht lesbar ist', async () => {
 		answers['/nodes/a/disks/lvmthin'] = 500;

@@ -80,13 +80,13 @@
 		if (on) ticked.add(vmid);
 		else ticked.delete(vmid);
 	}
-	/** A snapshot is impossible with a folder of the host. The row says why and suggests a backup. */
+	/** Not every container can have a snapshot. The row says why and suggests a backup. */
 	function chooseForAll(choice: ScheduleBackup) {
 		forAll = choice;
 		picked.clear();
 		if (choice === 'service') return;
 		for (const { vmid } of services) {
-			picked.set(vmid, choice === 'snapshot' && (choices[vmid]?.bindMounts.length ?? 0) > 0 ? 'backup' : choice);
+			picked.set(vmid, choice === 'snapshot' && choices[vmid]?.noSnapshot ? 'backup' : choice);
 		}
 	}
 	function choose(vmid: number, choice: BackupChoice) {
@@ -279,7 +279,7 @@
 					{#if on && info}
 						<select class="field mb-2 ml-9 w-auto flex-1 sm:mb-0 sm:ml-0 sm:w-40 sm:flex-none" name="backup-{service.vmid}" aria-label={text.backupOf(service.title)} value={choice} onchange={(event) => choose(service.vmid, event.currentTarget.value as BackupChoice)}>
 							{#each backupChoices as id (id)}
-								<option value={id} disabled={(id === 'snapshot' && info.bindMounts.length > 0) || (id === 'backup' && !info.storage)}>{id === 'none' ? text.backups.none.summary : text.backups[id].label}</option>
+								<option value={id} disabled={(id === 'snapshot' && info.noSnapshot !== null) || (id === 'backup' && !info.storage)}>{id === 'none' ? text.backups.none.summary : text.backups[id].label}</option>
 							{/each}
 						</select>
 					{/if}
@@ -287,13 +287,18 @@
 				{#if data.security?.[service.vmid]}
 					<SecurityDetails info={data.security[service.vmid]!} title={service.title} />
 				{/if}
-				{#if on && info && (info.bindMounts.length > 0 || choice === 'none')}
+				{#if on && info && (info.noSnapshot || info.unsavedDisks.length > 0 || choice === 'none')}
 					<div class="pb-2 pl-9 text-sm text-soft">
-						{#if info.bindMounts.length > 0}
+						{#if info.noSnapshot === 'storage'}
+							<p>{text.noSnapshotStorage}</p>
+						{:else if info.noSnapshot}
 							<p class="wrap-anywhere">
 								{text.noSnapshot} <span class="font-mono">{info.bindMounts.join(', ')}</span>.
 								{choice === 'backup' ? text.folderNotInBackup : ''}
 							</p>
+						{/if}
+						{#if choice === 'backup' && info.unsavedDisks.length > 0}
+							<p class="wrap-anywhere">{text.panel.notInBackup} <span class="font-mono">{info.unsavedDisks.join(', ')}</span></p>
 						{/if}
 						{#if choice === 'none'}<p>{text.backups.none.hint}</p>{/if}
 					</div>

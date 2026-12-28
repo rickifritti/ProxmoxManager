@@ -142,11 +142,21 @@ export interface Snapshot {
 	description: string;
 }
 
+/**
+ * Why a snapshot is impossible: a folder of the host, or a disk on a storage that cannot do it, for
+ * example NFS. null: it is possible, or not known.
+ */
+export type NoSnapshot = 'folder' | 'storage';
+
 export interface GuestConfig {
 	autostart: boolean;
 	osType: string | null;
 	unprivileged: boolean | null;
+	/** Folders of the host. They are never part of a backup. */
 	bindMounts: string[];
+	/** Disks that Proxmox leaves out of every backup, for example "/data (mp0)" */
+	unsavedDisks: string[];
+	noSnapshot: NoSnapshot | null;
 	nets: GuestNet[];
 }
 
