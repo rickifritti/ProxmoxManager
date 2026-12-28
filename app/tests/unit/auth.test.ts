@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { DatabaseSync } from 'node:sqlite';
+import { bearerToken, isPublic, toForm } from '../../src/lib/server/api.ts';
 import { attemptKey, confirmPassword, LOCK_MS, login, MAX_ATTEMPTS } from '../../src/lib/server/auth/login.ts';
 import { isCommon } from '../../src/lib/server/auth/common-passwords.ts';
 import { hashPassword, verifyPassword } from '../../src/lib/server/auth/password.ts';
@@ -165,4 +166,21 @@ it('fragt das Passwort noch einmal ab, mit derselben Sperre und ohne neue Sessio
 	for (let i = 0; i < MAX_ATTEMPTS; i++) await confirmPassword(db, bad);
 	expect(await confirmPassword(db, good)).toMatchObject({ ok: false, reason: 'locked' });
 	expect(await login(db, good)).toMatchObject({ ok: false, reason: 'locked' });
+});
+
+describe('Schnittstelle für Apps', () => {
+	const from = (authorization?: string) => new Request('https://192.168.1.50/api/v1/home', authorization === undefined ? {} : { headers: { authorization } });
+	it('nimmt nur ein Token im passenden Format', () => {
+		const token = 'aB3_-'.repeat(8);
+		expect(bearerToken(from(`Bearer ${token}`))).toBe(token);
+		for (const wrong of [undefined, token, `Basic ${token}`, 'Bearer kurz', `Bearer ${token} ${token}`]) expect(bearerToken(from(wrong))).toBeNull();
+	});
+	it('nur Anmeldung und Info gehen ohne Session', () => {
+		expect(['/api/v1/info', '/api/v1/login', '/api/v1/login/code'].every(isPublic)).toBe(true);
+		for (const id of [null, '/api/v1/home', '/api/v1/logout', '/login']) expect(isPublic(id)).toBe(false);
+	});
+	it('macht aus JSON ein Formular, ohne Objekte durchzulassen', () => {
+		const form = toForm({ kind: 'app', remember: true, off: false, vmid: [101, 102], odd: { a: 1 }, none: null });
+		expect([...form.entries()]).toEqual([['kind', 'app'], ['remember', 'on'], ['vmid', '101'], ['vmid', '102']]);
+	});
 });
