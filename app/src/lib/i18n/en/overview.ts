@@ -25,7 +25,7 @@ export default {
 		onHost: (host) => `on ${host}`,
 		used: 'used'
 	},
-	bad: 'Broken',
+	bad: 'Error',
 	warning: 'Warning',
 	mayBeOff: 'OK to be off',
 	noBackup: 'No backup needed',
@@ -42,7 +42,7 @@ export default {
 	newVersion: {
 		label: 'New version',
 		title: (version) => `ProxmoxManager ${version} is available`,
-		current: (version) => `You have ${version}.`,
+		current: (version) => `Version ${version} is installed.`,
 		helpers: 'The Update Agents need an update afterwards too',
 		start: 'Update now'
 	}

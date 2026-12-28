@@ -20,7 +20,7 @@ export default {
 	restartNote: 'After the update, a container restarts if its programs would otherwise keep using old packages.',
 	unclearTitle: 'Unknown whether there is an update',
 	currentTitle: { app: 'Up to date', os: 'OS is up to date' },
-	excludedTitle: { app: 'The update command does not work here', os: 'No OS updates here' },
+	excludedTitle: { app: 'Update command not possible', os: 'OS updates not possible' },
 	nothingPicked: 'Nothing selected yet',
 	start: 'Update now',
 	starting: 'Starting …',
@@ -41,7 +41,7 @@ export default {
 		service: { label: 'Per service', hint: 'Uses the setting of each service. If that is “None”, the update runs without a backup.', summary: 'Backup as set for each service' },
 		snapshot: { label: 'Snapshot', hint: 'Takes seconds. You can then roll back with one click.', summary: 'With snapshot' },
 		backup: { label: 'Backup', hint: 'Takes longer. It can only be restored in Proxmox.', summary: 'With backup' },
-		none: { label: 'None', hint: 'If the update goes wrong, there is no way back.', summary: 'Without backup' }
+		none: { label: 'None', hint: 'If the update fails, the previous state cannot be restored.', summary: 'Without backup' }
 	},
 	steps: { check: 'Check', backup: 'Back up', update: 'Update', restart: 'Restart', rollback: 'Roll back', verify: 'Health check', cleanup: 'Delete' },
 	stepDone: 'Done:',
@@ -109,14 +109,14 @@ export default {
 		bySchedule: 'By schedule',
 		details: 'See the page of each service for details.',
 		cancelled: 'Cancelled. The current container will still be finished.',
-		oneByOne: 'One after the other. You can close this page, the updates continue.',
+		oneByOne: 'The updates run one after the other. You can close this page, they continue.',
 		dismiss: 'Dismiss',
 		progress: 'Progress',
 		states: {
 			waiting: 'Waiting',
 			running: 'Running',
 			done: 'Updated',
-			needs_input: 'Please do it yourself',
+			needs_input: 'Manual update needed',
 			rolled_back: 'Rolled back',
 			failed: 'Failed',
 			interrupted: 'Interrupted',
@@ -128,7 +128,7 @@ export default {
 	},
 	queue: {
 		waitingFor: (problem) => `${problem}. The queue is waiting.`,
-		hostBusy: (host) => `Something else is still running on ${host}. The queue is waiting.`,
+		hostBusy: (host) => `Another task is still running on ${host}. The queue is waiting.`,
 		cancelled: { title: 'Not started', hint: 'You cancelled the run before.' },
 		stopped: { title: 'Not started', hint: 'An earlier update failed, and the run was set to stop then.' },
 		cancelledDetail: 'Cancelled',
@@ -139,7 +139,7 @@ export default {
 	hosts: {
 		title: 'Proxmox hosts',
 		text: 'You update hosts yourself. The app only shows what is waiting.',
-		byHand: 'Please do it yourself',
+		byHand: 'Manual update needed',
 		restartOpen: 'Restart pending',
 		oldHelper: 'The Update Agent is too old for this.',
 		newKernel: 'This includes a new kernel. The host has to restart afterwards.',
@@ -166,7 +166,7 @@ export default {
 		installed: (version) => `Installed: ${version}.`,
 		current: (version) => `Up to date, version ${version}`,
 		unknown: 'It is unknown whether there is an update.',
-		skipped: (version) => `Schedules skip version ${version}, because the service stopped working after it. They will try the next version again. You can update by hand at any time.`,
+		skipped: (version) => `Schedules skip version ${version}, because the service stopped working after it. They will try the next version again. You can update manually at any time.`,
 		systemAvailable: 'OS updates are available.',
 		systemCurrent: (name) => `OS up to date, ${name}`,
 		systemChecking: 'Looking for OS updates …',
@@ -199,5 +199,5 @@ export default {
 			text: 'The service returns to its state before the update. All data added since then is lost. The service restarts.'
 		}
 	},
-	copy: { button: 'Copy', named: (name) => `${name}: Copy`, done: 'Copied', byHand: 'Selected, please copy it yourself' }
+	copy: { button: 'Copy', named: (name) => `${name}: Copy`, done: 'Copied', byHand: 'Selected, please copy manually' }
 } satisfies Texts['updates'];

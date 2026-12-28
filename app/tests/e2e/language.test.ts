@@ -5,7 +5,7 @@ watchConsole();
 
 /** Nothing German may be left on the page, also in names that are only read aloud. The helper names its snapshots "vor-update-…". */
 async function expectEnglish(page: Page) {
-	const german = /[äöüß„]|\b(und|oder|Dienste?|läuft|nicht|ist|kein|wird|Sicherung|aktualisiert|Letzter?|Stand|geklappt|fehlgeschlagen|Protokoll|frei|von|heute|gestern|vor(?!-(os-)?update-)|angelegt|gerade|Kerne?)\b/i;
+	const german = /[äöüß„]|\b(und|oder|Dienste?|läuft|nicht|ist|kein|wird|Sicherung|aktualisiert|Letzter?|Stand|erfolgreich|verfügbar|fehlgeschlagen|Protokoll|frei|von|heute|gestern|vor(?!-(os-)?update-)|angelegt|gerade|Kerne?)\b/i;
 	expect(await page.locator('main').innerText()).not.toMatch(german);
 	const names = await page.locator('main [aria-label], main [title]').evaluateAll((all) => all.map((one) => `${one.getAttribute('aria-label')} ${one.getAttribute('title')}`));
 	expect(names.join('\n')).not.toMatch(german);
@@ -58,7 +58,7 @@ test.describe('Browser auf Englisch', () => {
 		await expect(page.getByRole('region', { name: 'Updates in progress' })).toBeVisible();
 		await expectEnglish(page);
 		const run = page.getByRole('region', { name: 'Last run' });
-		await expect(run).toContainText('1 updated, 1 to do by hand', { timeout: 30_000 });
+		await expect(run).toContainText('1 updated, 1 to update manually', { timeout: 30_000 });
 		await expect(run).toContainText('This update asks questions');
 		await expectEnglish(page);
 		// The same run, seen by someone else.
@@ -73,12 +73,12 @@ test.describe('Browser auf Englisch', () => {
 		await page.goto('/backups');
 		await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(/services with problems/);
 		await expect(page.getByRole('group', { name: 'History' }).getByRole('button', { name: /^Today: / })).toBeVisible();
-		await expect(page.getByRole('img', { name: /^Last 14 days: worked on \d+, failed on \d+/ }).first()).toBeVisible();
+		await expect(page.getByRole('img', { name: /^Last 14 days: successful on \d+, failed on \d+/ }).first()).toBeVisible();
 		for (const night of await page.getByRole('group', { name: 'History' }).getByRole('button').all()) {
 			await night.click();
 			await expectEnglish(page);
 		}
-		await page.getByText('What the traffic light knows').click();
+		await page.getByText('What the traffic light shows').click();
 		await expectEnglish(page);
 		await page.goto('/aufgaben');
 		await expectEnglish(page);
@@ -163,14 +163,14 @@ test.describe('Browser auf Englisch', () => {
 		await expectEnglish(page);
 		await page.getByRole('button', { name: 'Turn on' }).click();
 		await page.getByText('No push on your iPhone?').click();
-		await page.getByLabel(/^Stay silent at night/).check();
+		await page.getByLabel(/^No messages at night/).check();
 		await page.getByLabel('To', { exact: true }).fill('22:00');
 		await page.getByText('Your own ntfy server').click();
 		await page.getByRole('button', { name: 'Save' }).click();
 		await expect(page.getByText('The quiet hours start and end at the same time.')).toBeVisible();
 		await expectEnglish(page);
 		await page.getByRole('button', { name: 'Send test message' }).click();
-		await expect(page.getByText('The demo only pretended to send it.')).toBeVisible();
+		await expect(page.getByText('The demo did not send anything.')).toBeVisible();
 		// Whoever switches it on also decides the language of the messages.
 		const log = page.locator('main').getByRole('region', { name: 'Recently sent' });
 		await expect(log).toContainText('Test message');

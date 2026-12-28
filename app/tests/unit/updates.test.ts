@@ -75,7 +75,7 @@ describe('Update starten', () => {
 	it('prüft die Wahl der Sicherung', async () => {
 		const spy = vi.spyOn(helper, 'start');
 		const jellyfin = await guest(104);
-		await expect(updates.start(jellyfin, options('snapshot', { bindMounts: ['/mnt/medien'] }))).rejects.toThrow(/Snapshot geht hier nicht/);
+		await expect(updates.start(jellyfin, options('snapshot', { bindMounts: ['/mnt/medien'] }))).rejects.toThrow(/Snapshot ist hier nicht möglich/);
 		await expect(updates.start(jellyfin, options('backup', { storage: null }))).rejects.toThrow(/keinen Speicher/);
 		expect(spy).not.toHaveBeenCalled();
 		await updates.start(jellyfin, options('backup', { storage: 'b', bindMounts: ['/mnt/medien'] }));
@@ -99,15 +99,15 @@ describe('Update starten', () => {
 	it('lässt je Host nur ein Update zu', async () => {
 		const mealie = await guest(203);
 		await updates.start(mealie, options('snapshot'));
-		await expect(updates.start(mealie, options('snapshot'))).rejects.toThrow(/läuft schon ein Update/);
-		await expect(updates.start(await guest(205), options('snapshot'))).rejects.toThrow(/läuft schon ein Update/);
+		await expect(updates.start(mealie, options('snapshot'))).rejects.toThrow(/läuft bereits ein Update/);
+		await expect(updates.start(await guest(205), options('snapshot'))).rejects.toThrow(/läuft bereits ein Update/);
 		await finished(mealie);
 	});
 });
 
 describe('Ergebnisse', () => {
 	it.each([
-		[102, 'needs_input', 'Bitte selbst machen'],
+		[102, 'needs_input', 'Manuelles Update nötig'],
 		[105, 'failed', 'Das Update ist fehlgeschlagen'],
 		[205, 'failed', 'Der Dienst antwortet nicht'],
 		[302, 'failed', 'Der Dienst ist gerade gesperrt'],

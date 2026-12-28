@@ -74,9 +74,9 @@ describe('Warteschlange', () => {
 		const run = bulk.latest()!;
 		expect(states()).toEqual(['done', 'failed', 'needs_input', 'done', 'skipped', 'skipped']);
 		expect(run.items[0]).toMatchObject({ change: { from: '3.6.1', to: '3.8.0' }, problem: null });
-		expect(run.items[4]?.problem?.hint).toContain('Snapshot geht hier nicht');
+		expect(run.items[4]?.problem?.hint).toContain('Snapshot ist hier nicht möglich');
 		expect(run.items[5]?.problem?.title).toBe('Der Dienst ist gerade gesperrt');
-		expect(resultText(run.items)).toBe('2 aktualisiert, 2 übersprungen, 1 bitte selbst machen, 1 fehlgeschlagen');
+		expect(resultText(run.items)).toBe('2 aktualisiert, 2 übersprungen, 1 manuell zu aktualisieren, 1 fehlgeschlagen');
 		expect(await bulk.step()).toBe(false);
 	});
 	it('aktualisiert das OS, mit eigenem Snapshot und ohne die App anzufassen', async () => {
@@ -126,9 +126,9 @@ describe('Warteschlange', () => {
 		await toEnd();
 		const run = bulk.latest()!;
 		expect(states()).toEqual(['rolled_back', 'needs_input', 'done']);
-		expect(run.items[0]).toMatchObject({ change: null, problem: { title: 'Update hat nicht geklappt, alte Version läuft wieder' } });
+		expect(run.items[0]).toMatchObject({ change: null, problem: { title: 'Update fehlgeschlagen, alte Version läuft wieder' } });
 		expect(run.items[1]?.problem?.hint).toContain('Der Dienst läuft trotzdem');
-		expect(resultText(run.items)).toBe('1 aktualisiert, 1 bitte selbst machen, 1 zurückgerollt');
+		expect(resultText(run.items)).toBe('1 aktualisiert, 1 manuell zu aktualisieren, 1 zurückgerollt');
 		expect(getSkippedVersion(db, 105)).toBe('12.3.1');
 		expect(getSkippedVersion(db, 102)).toBeNull();
 		// Without a snapshot there is nothing to go back to.

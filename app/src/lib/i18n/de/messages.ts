@@ -18,7 +18,7 @@ export default {
 				? 'Darauf liegt kein Dienst.'
 				: plural(count, { one: 'Ein Dienst darauf ist vermutlich nicht erreichbar.', other: `${count} Dienste darauf sind vermutlich nicht erreichbar.` })
 	},
-	unknown: { title: (service: string) => `${service}: Zustand unbekannt`, text: (host: string) => `Host ${host} ist da, meldet aber keinen Zustand für diesen Dienst.` },
+	unknown: { title: (service: string) => `${service}: Zustand unbekannt`, text: (host: string) => `Host ${host} ist erreichbar, meldet aber keinen Zustand für diesen Dienst.` },
 	down: { title: (service: string) => `${service} läuft nicht`, text: 'Der Dienst soll automatisch starten, ist aber aus.' },
 	disk: { title: (service: string) => `${service}: Platte fast voll`, text: (share: string) => `${share} sind belegt. Ist sie voll, kann der Dienst ausfallen.` },
 	pool: {
@@ -32,13 +32,13 @@ export default {
 		one: (service: string) => `${service}: Backup fehlgeschlagen`,
 		many: (count: number) => `${count} Backups sind fehlgeschlagen`,
 		noneBefore: 'Ein älteres Backup hat die App nicht gefunden.',
-		goodBefore: 'Ein älteres Backup hat geklappt.'
+		goodBefore: 'Ein älteres Backup war erfolgreich.'
 	},
 	backupMissing: {
 		none: (service: string) => `${service}: noch kein Backup`,
 		old: (service: string) => `${service}: Backup zu alt`,
 		many: (count: number) => `${count} Dienste ohne aktuelles Backup`,
-		notInLogs: 'In den Protokollen von Proxmox steht keins.',
+		notInLogs: 'In den Protokollen von Proxmox ist keines verzeichnet.',
 		age: (days: number) => plural(days, { one: 'Das letzte ist 1 Tag alt.', other: `Das letzte ist ${days} Tage alt.` })
 	},
 	schedulesMissed: 'Geplante Updates sind nicht gestartet',
@@ -49,7 +49,7 @@ export default {
 		auth: { title: 'Proxmox lehnt den API-Token ab', hint: 'Der Token ist falsch, abgelaufen oder gelöscht. Lege ihn neu an.' },
 		forbidden: { title: 'Dem API-Token fehlen Rechte', hint: 'Nötig sind VM.Audit, Sys.Audit und Datastore.Audit, zum Steuern auch VM.PowerMgmt.' },
 		timeout: { title: 'Proxmox antwortet zu langsam', hint: 'Die Hosts sind vielleicht stark ausgelastet. Versuche es gleich noch einmal.' },
-		node: { title: 'Der Host antwortet nicht', hint: 'Der Cluster ist da, aber dieser eine Host ist nicht erreichbar.' },
+		node: { title: 'Der Host antwortet nicht', hint: 'Der Cluster ist erreichbar, dieser Host aber nicht.' },
 		other: { title: 'Proxmox meldet einen Fehler', hint: 'Die Originalmeldung hilft bei der Suche nach der Ursache.' }
 	},
 	internal: 'Interner Fehler, siehe Log der App.',
@@ -57,12 +57,12 @@ export default {
 	power: {
 		locked: { title: 'Der Dienst ist gerade gesperrt', hint: (reason: string) => `${reason} Versuche es danach noch einmal.` },
 		noShutdown: { title: 'Der Dienst reagiert nicht auf das Herunterfahren', hint: 'Er läuft weiter. Warte noch etwas, oder stoppe ihn hart.' },
-		changed: { title: 'Der Zustand hat sich schon geändert', hint: 'Jemand anderes war schneller. Es ist nichts passiert.' },
-		quorum: { title: 'Der Cluster hat keine Mehrheit', hint: 'Zu viele Hosts fehlen. Bis sie zurück sind, geht das nicht.' },
+		changed: { title: 'Der Zustand hat sich schon geändert', hint: 'Inzwischen wurde eine andere Aktion ausgeführt. Es wurde nichts geändert.' },
+		quorum: { title: 'Der Cluster hat keine Mehrheit', hint: 'Zu viele Hosts fehlen. Bis sie zurück sind, ist das nicht möglich.' },
 		memory: { title: 'Auf dem Host ist zu wenig RAM frei', hint: 'Stoppe einen anderen Dienst und versuche es noch einmal.' },
 		forbidden: { title: 'Dem API-Token fehlt das Recht zum Steuern', hint: 'Gib der Rolle zusätzlich VM.PowerMgmt.' },
-		maybeSent: 'Der Auftrag kam vielleicht trotzdem an. Prüfe den Zustand.',
-		noStop: { title: 'Das Stoppen hat nicht geklappt', hint: 'Die Originalmeldung hilft bei der Suche nach der Ursache.' },
+		maybeSent: 'Der Auftrag ist möglicherweise trotzdem angekommen. Prüfe den Zustand.',
+		noStop: { title: 'Das Stoppen ist fehlgeschlagen', hint: 'Die Originalmeldung hilft bei der Suche nach der Ursache.' },
 		noStart: { title: 'Der Dienst konnte nicht starten', hint: 'Die Ursache steht meist im Protokoll unter „Aufgaben“.' }
 	},
 	locks: {

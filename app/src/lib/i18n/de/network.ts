@@ -31,13 +31,13 @@ export default {
 	empty: 'Kein Dienst hat eine Netzwerkkarte.',
 	without: (names: string) => `Ohne Netzwerkkarte: ${names}.`,
 	hosts: 'Hosts',
-	aboutHosts: 'Welche Netzwerkkarte hinter der Bridge steckt',
+	aboutHosts: 'Welche Netzwerkkarte zu welcher Bridge gehört',
 	noBridge: 'Keine Bridge sichtbar',
 	bridgesHidden: 'Bridges fehlen hier wahrscheinlich, weil der API-Token sie nicht sehen darf. Dafür braucht die Rolle zusätzlich das Leserecht SDN.Audit.',
 	missing: {
 		title: 'Was hier fehlt',
 		devices: 'Router, Handys und andere Geräte. Eine IP, die hier nicht steht, ist deshalb nicht sicher frei.',
-		vms: 'Die IP von VMs. Die kennt nur die VM selbst.'
+		vms: 'Die IP von VMs. Sie ist nur in der VM selbst sichtbar.'
 	},
 	/** The names of the networks */
 	group: { noVlan: 'Ohne VLAN', vlan: (id: number) => `VLAN ${id}`, noBridge: 'Ohne Bridge' },

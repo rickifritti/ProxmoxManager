@@ -68,7 +68,7 @@ export function nodeFindings(current, index, schedule, today) {
 		const security = newer.some((entry) => entry.security);
 		findings.push({
 			part: `Node.js ${current}`, todo: security, url: `https://nodejs.org/en/blog/release/${latest}`,
-			text: `${latest} ist da${security ? ' und schließt Sicherheitslücken' : ', ohne Sicherheitslücken zu schließen'}`
+			text: `${latest} ist verfügbar${security ? ' und schließt Sicherheitslücken' : ', ohne Sicherheitslücken zu schließen'}`
 		});
 	}
 	if (end <= today) findings.push({ part: `Node.js ${current}`, todo: true, text: `wird seit ${end} nicht mehr gepflegt`, url: 'https://nodejs.org/en/about/previous-releases' });
@@ -87,7 +87,7 @@ export function goFindings(current, list) {
 	const url = 'https://go.dev/doc/devel/release';
 	if (!latest) return [{ part: `Go ${current.slice(2)}`, todo: true, text: 'wird nicht mehr gepflegt', url }];
 	// Whether that matters for the agent is what govulncheck tells.
-	return isNewer(latest, current) ? [{ part: `Go ${current.slice(2)}`, todo: false, text: `${latest} ist da`, url }] : [];
+	return isNewer(latest, current) ? [{ part: `Go ${current.slice(2)}`, todo: false, text: `${latest} ist verfügbar`, url }] : [];
 }
 
 /**

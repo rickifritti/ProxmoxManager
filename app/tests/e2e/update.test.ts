@@ -16,7 +16,7 @@ const slow = { timeout: 20_000 };
 test('Update mit Snapshot, Live-Log und Zurückrollen', async ({ page }) => {
 	await reset(page);
 	await page.goto('/dienst/203');
-	await expect(panel(page)).toContainText('Version 3.8.0 ist da.');
+	await expect(panel(page)).toContainText('Version 3.8.0 ist verfügbar.');
 	await start(page);
 	await expect(panel(page).getByRole('log')).toContainText('Stopping Service', slow);
 	await expect(page.getByRole('button', { name: 'Herunterfahren' })).toHaveCount(0);
@@ -34,7 +34,7 @@ test('Update mit Snapshot, Live-Log und Zurückrollen', async ({ page }) => {
 	await panel(page).getByRole('button', { name: 'Zurückrollen …' }).click();
 	await dialog.getByRole('button', { name: 'Zurückrollen' }).click();
 	await expect(panel(page).getByRole('group', { name: 'Letzter Lauf' })).toContainText('Zurückgerollt', slow);
-	await expect(panel(page)).toContainText('Version 3.8.0 ist da.');
+	await expect(panel(page)).toContainText('Version 3.8.0 ist verfügbar.');
 	await expect(panel(page).getByRole('button', { name: 'Zurückrollen …' })).toHaveCount(0);
 	await expectNoSidewaysScroll(page);
 });
@@ -43,10 +43,10 @@ test('Ohne Sicherung gibt es kein Zurück, Eingaben sind kein Fehler', async ({ 
 	await reset(page);
 	await page.goto('/dienst/102');
 	await panel(page).getByText('Nichts', { exact: true }).click();
-	await expect(panel(page)).toContainText('keinen Weg zurück');
+	await expect(panel(page)).toContainText('lässt sich der alte Stand nicht wiederherstellen');
 	await start(page);
-	await expect(panel(page)).toContainText('Bitte selbst machen', slow);
-	await expect(panel(page)).toContainText('Zurückrollen geht deshalb nicht');
+	await expect(panel(page)).toContainText('Manuelles Update nötig', slow);
+	await expect(panel(page)).toContainText('Zurückrollen ist deshalb nicht möglich');
 	await expect(panel(page).getByRole('button', { name: 'Zurückrollen …' })).toHaveCount(0);
 	// The choice was for one run only.
 	await expect(panel(page).getByRole('radio', { name: 'Snapshot' })).toBeChecked();
@@ -65,18 +65,18 @@ test('Bind-Mount, eigener Container und fehlender Agent', async ({ page, context
 	await expect(panel(page).getByRole('radio', { name: 'Snapshot' })).toBeDisabled();
 	await expect(panel(page).getByRole('radio', { name: 'Backup' })).toBeChecked();
 	await expect(panel(page)).toContainText('Nicht im Backup: /mnt/medien');
-	await expect(panel(page)).toContainText('Es landet auf backup-nas.');
+	await expect(panel(page)).toContainText('Es wird auf backup-nas gespeichert.');
 
 	const csrf = await page.locator('input[name=csrf]').first().inputValue();
 	const post = async (path: string, form: Record<string, string>) => {
 		const response = await context.request.post(path, { headers: { origin: baseURL!, accept: 'application/json', 'accept-language': 'de', 'x-sveltekit-action': 'true' }, form });
 		return response.text();
 	};
-	expect(await post('/dienst/104?/update', { csrf, kind: 'app', backup: 'snapshot' })).toContain('Snapshot geht hier nicht');
+	expect(await post('/dienst/104?/update', { csrf, kind: 'app', backup: 'snapshot' })).toContain('Snapshot ist hier nicht möglich');
 	expect(await post('/dienst/104?/update', { csrf, kind: 'app', backup: 'rm -rf' })).toContain('Wähle');
 	expect(await post('/dienst/100?/update', { csrf, kind: 'app', backup: 'none' })).toContain('App selbst');
 	expect(await post('/dienst/100?/update', { csrf, kind: 'os', backup: 'none' })).toContain('App selbst');
-	expect(await post('/dienst/203?/rollback', { csrf, job: 'x' })).toContain('Bestätigung');
+	expect(await post('/dienst/203?/rollback', { csrf, job: 'x' })).toContain('muss bestätigt werden');
 	expect(await post('/dienst/203?/update', { backup: 'none' })).toContain('Ungültige Anfrage');
 	for (const [vmid, reason] of [[100, 'ProxmoxManager selbst'], [301, 'nicht in VMs'], [305, 'Tag „community-script“ fehlt']] as const) {
 		await page.goto(`/dienst/${vmid}`);
@@ -87,10 +87,10 @@ test('Bind-Mount, eigener Container und fehlender Agent', async ({ page, context
 	}
 	expect(await post('/dienst/305?/update', { csrf, kind: 'app', backup: 'none' })).toContain('community-script');
 	await page.goto('/updates');
-	await page.getByText('Hier geht der Update-Befehl nicht (4)').click();
+	await page.getByText('Update-Befehl nicht möglich (4)').click();
 	await expect(page.getByRole('listitem').filter({ hasText: 'testcontainer' })).toContainText('community-script');
 	await page.goto('/host/pve-3');
-	await expect(page.getByRole('link', { name: /testcontainer/ })).toContainText('Update-Befehl geht nicht');
+	await expect(page.getByRole('link', { name: /testcontainer/ })).toContainText('Update-Befehl nicht möglich');
 
 	await page.goto('/');
 	await chooseScenario(page, 'no-helper');

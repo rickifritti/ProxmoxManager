@@ -10,7 +10,7 @@ export default {
 	/** Follows one of the two above */
 	unknownFor: (count: number) => `Bei ${plural(count, { one: '1 Paket', other: `${count} Paketen` })} unbekannt`,
 	unknown: 'Unbekannt, welche Lücken das schließt',
-	checking: 'Lücken werden nachgeschlagen …',
+	checking: 'Lücken werden abgefragt …',
 	oldHelper: 'Für die Lücken ist der Update Agent zu alt.',
 	details: (name: string) => `${name}: Pakete und Lücken`,
 	exploited: (count: number) => plural(count, { one: '1 wird schon ausgenutzt', other: `${count} werden schon ausgenutzt` }),
@@ -21,7 +21,7 @@ export default {
 	proxmoxPackages: 'Für Pakete von Proxmox, auch für den Kernel, gibt es hier keine Daten. Aktualisiere sie trotzdem.',
 	unknownTitle: 'Unbekannt',
 	withoutTitle: 'Ohne bekannte Lücken',
-	notCounted: (packages: string) => `Zählt hier nicht: ${packages}.`,
+	notCounted: (packages: string) => `Hier nicht berücksichtigt: ${packages}.`,
 	hostKernel: 'Der Host nutzt den Kernel von Proxmox.',
 	containerKernel: 'Container nutzen den Kernel vom Host.',
 	missing: (count: number) => plural(count, { one: '1 weiteres Paket ist hier nicht aufgeführt.', other: `${count} weitere Pakete sind hier nicht aufgeführt.` }),

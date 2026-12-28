@@ -30,7 +30,7 @@ export default {
 		title: 'Good to know',
 		duration: 'Installing can take up to 3 minutes without showing anything. It is done when you see “Update Agent OK”.',
 		running: 'If an update is running on the host, the command stops. Run it again afterwards.',
-		notices: 'This page notices by itself when an agent is up to date.'
+		notices: 'This page detects automatically when an agent is up to date.'
 	},
 	wrong: {
 		host: 'The name of the host contains unexpected characters.',

@@ -32,7 +32,7 @@ export default {
 	notSaved: (reason) => `Not saved. ${reason}`,
 	access: 'Access',
 	certificate: {
-		title: 'Get rid of the browser warning',
+		title: 'Fix the browser warning',
 		text: 'Optional, once per device. After that the connection counts as secure.',
 		devices: {
 			Mac: 'Double-click the file, open “ProxmoxManager CA” in Keychain Access and set “Trust” to “Always Trust”.',

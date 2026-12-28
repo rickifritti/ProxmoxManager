@@ -22,7 +22,7 @@ text_en() { # which text, values
 text_de() {
 	case "$1" in
 	not_root) echo "Bitte als root ausführen." ;;
-	updating) echo "Es läuft schon ein Update." ;;
+	updating) echo "Es läuft bereits ein Update." ;;
 	agent_usage) echo "Aufruf: proxmoxmanager-agent <Name des Hosts> <IP des Hosts>. Der fertige Befehl steht in der App unter „Einstellungen“ > „Update Agent“." ;;
 	wrong_token) echo "Das ist nicht der Token. Es wurde nichts geändert." ;;
 	agent_done) echo "Fertig. ProxmoxManager nutzt jetzt den Update Agent auf $2." ;;

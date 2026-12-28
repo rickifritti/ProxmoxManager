@@ -36,15 +36,15 @@ export default {
 	noConnection: 'Keine Verbindung',
 	errorPage: {
 		title: 'Fehler',
-		notFound: 'Hier ist nichts',
-		failed: 'Das hat nicht geklappt',
+		notFound: 'Seite nicht gefunden',
+		failed: 'Es ist ein Fehler aufgetreten',
 		noPage: 'Diese Seite gibt es nicht.',
 		home: 'Zur Übersicht'
 	},
 	failure: {
-		inApp: 'In der App ist etwas schiefgegangen.',
+		inApp: 'In der App ist ein Fehler aufgetreten.',
 		badRequest: 'Ungültige Anfrage. Lade die Seite neu und versuche es noch einmal.',
-		reload: 'Das hat nicht geklappt. Lade die Seite neu und versuche es noch einmal.',
+		reload: 'Das hat nicht funktioniert. Lade die Seite neu und versuche es noch einmal.',
 		offline: 'Die App ist gerade nicht erreichbar. Prüfe deine Verbindung.'
 	}
 };

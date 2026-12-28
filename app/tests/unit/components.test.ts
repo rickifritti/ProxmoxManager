@@ -13,9 +13,9 @@ describe('Prüfung der Bausteine', () => {
 	});
 	it('Node.js: Es zählt, ob seitdem Lücken geschlossen wurden', () => {
 		expect(node('v24.10.0')).toEqual([]);
-		expect(node('v24.9.1')).toMatchObject([{ todo: false, text: 'v24.10.0 ist da, ohne Sicherheitslücken zu schließen' }]);
+		expect(node('v24.9.1')).toMatchObject([{ todo: false, text: 'v24.10.0 ist verfügbar, ohne Sicherheitslücken zu schließen' }]);
 		// The one with the fix is not the newest.
-		expect(node('v24.9.0')).toMatchObject([{ todo: true, text: 'v24.10.0 ist da und schließt Sicherheitslücken' }]);
+		expect(node('v24.9.0')).toMatchObject([{ todo: true, text: 'v24.10.0 ist verfügbar und schließt Sicherheitslücken' }]);
 		expect(node('v24.10.0', '2028-04-30')).toMatchObject([{ todo: true, text: 'wird seit 2028-04-30 nicht mehr gepflegt' }]);
 		expect(() => node('v24.11.0')).toThrow();
 		expect(() => nodeFindings('v24.9.0', [release('v24.9.0')], {}, '2026-12-27')).toThrow();
@@ -23,7 +23,7 @@ describe('Prüfung der Bausteine', () => {
 	it('Go: neuere Version nur als Hinweis, ohne Pflege als Aufgabe', () => {
 		const list = [{ version: 'go1.27.5', stable: true }, { version: 'go1.26.12', stable: true }];
 		expect(goFindings('go1.26.12', list)).toEqual([]);
-		expect(goFindings('go1.26.9', list)).toMatchObject([{ todo: false, text: 'go1.26.12 ist da' }]);
+		expect(goFindings('go1.26.9', list)).toMatchObject([{ todo: false, text: 'go1.26.12 ist verfügbar' }]);
 		expect(goFindings('go1.25.20', list)).toMatchObject([{ todo: true, text: 'wird nicht mehr gepflegt' }]);
 		expect(() => goFindings('go1.26.9', [])).toThrow();
 	});

@@ -62,7 +62,7 @@ test('Der Info-Knopf zeigt, was Agent und API-Schlüssel dürfen', async ({ page
 	await expect(dialog).toContainText('Freie Befehle annehmen');
 	await expect(dialog).toContainText('VM.PowerMgmt');
 	await expect(dialog).not.toContainText('SDN.Audit');
-	await expect(dialog).not.toContainText('Der Schlüssel darf noch mehr');
+	await expect(dialog).not.toContainText('Der Schlüssel hat weitere Rechte');
 	await expect(dialog.getByRole('checkbox')).toHaveCount(0);
 	// The end of the long list can be reached, and the button is always there.
 	await expect(dialog.getByRole('button', { name: 'Schließen' })).toBeInViewport();
@@ -85,7 +85,7 @@ test('Falscher Token: Der Host zeigt seinen, und die App bekommt ihn', async ({ 
 	await page.goto('/einstellungen/update-agent');
 	const broken = card(page, 'pve-2');
 	await expect(broken).toContainText('Der Update Agent lehnt die App ab');
-	await expect(broken).not.toContainText('Der Auftrag kam vielleicht trotzdem an');
+	await expect(broken).not.toContainText('Der Auftrag ist möglicherweise trotzdem angekommen');
 	await expect(broken).toContainText('cat /etc/proxmoxmanager-helper/token');
 	await expect(broken).toContainText('proxmoxmanager-agent pve-2 192.168.1.12');
 	await expectNoSidewaysScroll(page);

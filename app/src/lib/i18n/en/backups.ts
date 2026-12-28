@@ -25,9 +25,9 @@ export default {
 	lastTry: (moment) => `Last attempt: ${moment}`,
 	workedBefore: (moment) => `last success: ${moment}`,
 	lastBackup: (moment) => `Last backup: ${moment}`,
-	legend: { label: 'One bar per day, today is on the right:', ok: 'worked', failed: 'failed', none: 'no backup found' },
+	legend: { label: 'One bar per day, today is on the right:', ok: 'successful', failed: 'failed', none: 'no backup found' },
 	knows: {
-		title: 'What the traffic light knows and what it does not',
+		title: 'What the traffic light shows and what it does not',
 		limit: {
 			before: (days) => `It turns yellow after ${plural(days, { one: 'one day', other: `${days} days` })} without a backup. You can change this number in the `,
 			link: 'settings',
@@ -66,15 +66,15 @@ export default {
 		other: 'Proxmox reported an error.'
 	},
 	days: {
-		summary: (days, good, failed, unsure) => `Last ${days} days: worked on ${good}, failed on ${failed}${unsure ? ', the rest is unknown right now' : ''}`,
+		summary: (days, good, failed, unsure) => `Last ${days} days: successful on ${good}, failed on ${failed}${unsure ? ', the rest is unknown right now' : ''}`,
 		unknown: 'unknown right now'
 	},
 	timeline: {
 		label: 'History',
 		from: '2 weeks ago',
 		today: 'today',
-		allGood: (count) => plural(count, { one: 'worked', other: `all ${count} worked` }),
-		good: (count) => `${count} worked`,
+		allGood: (count) => plural(count, { one: 'successful', other: `all ${count} successful` }),
+		good: (count) => `${count} successful`,
 		failed: (count) => `${count} failed`,
 		jobFailed: 'job failed',
 		job: (host) => `The job on ${host} failed.`,
@@ -85,7 +85,7 @@ export default {
 	},
 	service: {
 		running: 'A backup is running.',
-		noneBefore: 'The app has not found an older backup that worked.',
+		noneBefore: 'The app has not found an older successful backup.',
 		workedBefore: (moment) => `Last success: ${moment}`,
 		snapshot: (moment) => `Last snapshot: ${moment}`,
 		timeUnknown: 'time unknown',

@@ -58,7 +58,7 @@ Alle Verbindungen der App sind verschlüsselt. Die einzige Ausnahme ist ein eige
 - **Sperre:** Nach 5 falschen Versuchen ist die Adresse 15 Minuten gesperrt. Falsche Codes für den zweiten Faktor zählen zusätzlich für den Nutzer.
 - **Abmeldung:** nach 7 Tagen ohne Benutzung, spätestens nach 30 Tagen. Ein neues Passwort meldet alle anderen Geräte ab.
 - **Log:** Anmeldungen, Fehlversuche und Sperren stehen im [Log des Containers](installation.md#passwörter-und-log).
-- **Im Browser:** Das Cookie ist für Skripte nicht lesbar und geht nur über HTTPS. Jede Änderung braucht einen zusätzlichen Token. Skripte von fremden Seiten sind gesperrt, und keine andere Seite kann die App einbetten.
+- **Im Browser:** Das Cookie ist für Skripte nicht lesbar und wird nur über HTTPS übertragen. Jede Änderung braucht einen zusätzlichen Token. Skripte von fremden Seiten sind gesperrt, und keine andere Seite kann die App einbetten.
 
 **Kein HSTS:** Diese Einstellung zwingt Browser zu HTTPS. Browser beachten sie bei IP-Adressen nicht, und so wird die App normalerweise geöffnet. Unverschlüsselt antwortet die App ohnehin nie.
 
@@ -102,7 +102,7 @@ Die Installation legt die Rolle `ProxmoxManager` an. Sie gilt für den ganzen Cl
 
 **Das darf der Schlüssel nicht:** Container und VMs anlegen, ändern oder löschen, ihre Konsole öffnen, Backups erstellen, wiederherstellen oder löschen, Hosts neu starten, Nutzer und Rechte ändern.
 
-**Das darf er lesen, auch wenn es nicht jeder erwartet:** die Einstellungen aller Container und VMs, samt dem Feld „Notizen“. Schreib dort keine Passwörter hinein.
+**Das darf er lesen, auch wenn es nicht jeder erwartet:** die Einstellungen aller Container und VMs, samt dem Feld „Notizen“. Trage dort keine Passwörter ein.
 
 ### Der Update Agent
 
@@ -118,7 +118,7 @@ Jeder Login hat vollen Zugriff. Nutzer, die nur lesen dürfen, gibt es noch nich
 
 | Jemand hat … | Das kann er | Das kann er nicht |
 |---|---|---|
-| **dein Passwort**, ohne zweiten Faktor | Container und VMs stoppen, Updates starten, auf Snapshots von ProxmoxManager zurückrollen (was seitdem dazukam, ist weg), Logs lesen, dich durch das Einrichten eines zweiten Faktors aussperren | beliebige Befehle ausführen, Backups löschen, die Schlüssel auslesen |
+| **dein Passwort**, ohne zweiten Faktor | Container und VMs stoppen, Updates starten, auf Snapshots von ProxmoxManager zurückrollen (was seitdem hinzugekommen ist, geht verloren), Logs lesen, dich durch das Einrichten eines zweiten Faktors aussperren | beliebige Befehle ausführen, Backups löschen, die Schlüssel auslesen |
 | **ein Gerät, auf dem du angemeldet bist** | dasselbe, aber ohne dich auszusperren | Passwort oder zweiten Faktor ändern, dafür braucht er dein Passwort |
 | **die App selbst übernommen**, durch eine Lücke | wie mit dem Passwort, dazu die Schlüssel und die Datenbank lesen | auf dem Host beliebige Befehle ausführen, den Code der App dauerhaft ändern |
 | **den API-Schlüssel** | im Rahmen der Rechte oben lesen, starten und stoppen, von jedem Gerät, das Port 8006 erreicht | Updates starten, zurückrollen, Logs aus Containern lesen |
@@ -147,7 +147,7 @@ Das Wichtigste zuerst:
 - [ ] **Updates einspielen:** ProxmoxManager, den Update Agent und [Debian im Container](updates.md#container-von-proxmoxmanager).
 - [ ] **Netz begrenzen**, siehe unten.
 - [ ] **Backups schützen**, siehe [nächster Abschnitt](#backup-und-wiederherstellung).
-- [ ] **Nur einrichten, was du brauchst:** Den Update Agent nur auf Hosts, deren Container du aus der App aktualisieren willst. Zum reinen Zusehen reicht der API-Schlüssel [ohne `VM.PowerMgmt`](installation.md#einstellungen-von-hand). Updates über den Agent gehen damit trotzdem noch, lass ihn dann weg.
+- [ ] **Nur einrichten, was du brauchst:** Den Update Agent nur auf Hosts, deren Container du aus der App aktualisieren willst. Zum reinen Zusehen reicht der API-Schlüssel [ohne `VM.PowerMgmt`](installation.md#einstellungen-von-hand). Updates über den Agent sind damit weiterhin möglich, installiere ihn in diesem Fall nicht.
 
 ### Welche Verbindungen es braucht
 
@@ -182,7 +182,7 @@ Vor jedem Update sichert die App ihre Datenbank selbst und stellt sie wieder her
 
 ### Wiederherstellen
 
-**Nimm dieselbe VMID und dieselbe IP.** Dann passt alles sofort wieder zusammen: Der API-Schlüssel ist im Cluster gespeichert und nicht im Container, und die Agents kennen die App an ihrer IP.
+**Verwende dieselbe VMID und dieselbe IP.** Dann passt alles sofort wieder zusammen: Der API-Schlüssel ist im Cluster gespeichert und nicht im Container, und die Agents kennen die App an ihrer IP.
 
 1. Das Backup in Proxmox zurückspielen:
    - **Den Container gibt es noch:** stoppen, anklicken, „Backup“ öffnen, das Backup auswählen und „Wiederherstellen“. Das überschreibt ihn, erstelle also vorher ein neues Backup, wenn er noch läuft.
@@ -198,11 +198,11 @@ Vor jedem Update sichert die App ihre Datenbank selbst und stellt sie wieder her
 | Token oder API-Schlüssel nach dem Backup erneuert | Neu eintragen, siehe [Update Agent](update-agent.md#in-der-app-einrichten) und [API-Key](installation.md#api-key) |
 | Proxmox ganz neu aufgesetzt | Rolle, Nutzer, Schlüssel und CA fehlen dort. Dann ist eine [neue Installation](installation.md) der einfachere Weg |
 
-**Kein Backup da?** Installiere ProxmoxManager neu und richte den Agent auf jedem Host neu ein. Verloren sind nur die Einstellungen in der App. Den alten API-Schlüssel löscht `pveum user token remove proxmoxmanager@pve app-<alte VMID>` auf einem Host.
+**Kein Backup vorhanden?** Installiere ProxmoxManager neu und richte den Agent auf jedem Host neu ein. Verloren sind nur die Einstellungen in der App. Den alten API-Schlüssel löscht `pveum user token remove proxmoxmanager@pve app-<alte VMID>` auf einem Host.
 
 ## Im Notfall
 
-**Nur das Passwort ist bekannt geworden:** Unter „Konto“ ändern. Das meldet alle anderen Geräte ab. Kommst du nicht mehr hinein, hilft `proxmoxmanager-passwort` in der Konsole des Containers. Es kann auch den zweiten Faktor ausschalten.
+**Nur das Passwort ist bekannt geworden:** Unter „Konto“ ändern. Das meldet alle anderen Geräte ab. Kannst du dich nicht mehr anmelden, hilft `proxmoxmanager-passwort` in der Konsole des Containers. Es kann auch den zweiten Faktor ausschalten.
 
 **Du glaubst, jemand war in der App oder im Container:** Sperre zuerst alle Zugänge. `<VMID>` ist die Nummer des Containers.
 

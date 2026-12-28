@@ -43,7 +43,7 @@ test('Hängt ein Dienst, hilft hartes Stoppen, aber nur nach Rückfrage', async 
 	await page.getByRole('button', { name: 'Hart stoppen …' }).last().click();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog).toContainText('OpenMediaVault hart stoppen?');
-	await expect(dialog).toContainText('geht verloren');
+	await expect(dialog).toContainText('gehen verloren');
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(dialog).toBeHidden();
 	await expect(page.getByRole('group', { name: 'Aktionen' }).getByRole('button', { name: 'Herunterfahren' })).toBeEnabled();

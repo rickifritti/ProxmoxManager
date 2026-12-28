@@ -21,15 +21,15 @@ test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page })
 	await expect(page.getByText('Anmeldung nur mit Passwort')).toBeVisible();
 	await page.getByRole('button', { name: 'Einrichten …' }).click();
 	const dialog = page.getByRole('dialog');
-	await dialog.getByLabel('Jetziges Passwort').fill('falsch');
+	await dialog.getByLabel('Aktuelles Passwort').fill('falsch');
 	await dialog.getByRole('button', { name: 'Weiter' }).click();
-	await expect(dialog.getByRole('alert')).toHaveText('Das jetzige Passwort stimmt nicht.');
-	await dialog.getByLabel('Jetziges Passwort').fill('demo');
+	await expect(dialog.getByRole('alert')).toHaveText('Das aktuelle Passwort ist falsch.');
+	await dialog.getByLabel('Aktuelles Passwort').fill('demo');
 	await dialog.getByRole('button', { name: 'Weiter' }).click();
 
 	await expect(dialog.getByRole('img', { name: 'QR-Code' })).toBeVisible();
 	await expect(dialog.getByRole('link', { name: 'In einer App auf diesem Gerät öffnen' })).toHaveAttribute('href', /^otpauth:\/\/totp\/ProxmoxManager:demo\?secret=/);
-	await dialog.getByText('Schlüssel von Hand eintippen').click();
+	await dialog.getByText('Schlüssel manuell eingeben').click();
 	const secret = (await dialog.getByRole('region', { name: 'Schlüssel' }).innerText()).replace(/\s/g, '');
 	await dialog.getByLabel(/Gib dann den Code ein/).fill('12');
 	await dialog.getByRole('button', { name: 'Einschalten' }).click();
@@ -54,7 +54,7 @@ test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page })
 	expect((await page.request.get('/speicher', { maxRedirects: 0 })).status()).toBe(303);
 	await page.getByLabel('Code aus der App').fill(used);
 	await page.getByRole('button', { name: 'Anmelden' }).click();
-	await expect(page.getByRole('alert')).toContainText('wurde schon benutzt');
+	await expect(page.getByRole('alert')).toContainText('wurde bereits verwendet');
 	await expectNoSidewaysScroll(page);
 	await page.getByRole('button', { name: 'Zurück' }).click();
 	await expect(page.getByLabel('Passwort')).toBeVisible();
@@ -67,7 +67,7 @@ test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page })
 	await page.goto(PAGE);
 	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
 	await signIn(page);
-	await page.getByRole('button', { name: 'Handy nicht da?' }).click();
+	await page.getByRole('button', { name: 'Kein Zugriff auf das Handy?' }).click();
 	await page.getByLabel('Wiederherstellungscode').fill(codes[0]!);
 	await page.getByRole('button', { name: 'Anmelden' }).click();
 	await expect(page).toHaveURL('/');
@@ -76,7 +76,7 @@ test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page })
 	await expect(page.getByText('Noch 9 Wiederherstellungscodes')).toBeVisible();
 	const confirm = async (open: string, code: string, submit: string) => {
 		await page.getByRole('button', { name: open }).click();
-		await dialog.getByLabel('Jetziges Passwort').fill('demo');
+		await dialog.getByLabel('Aktuelles Passwort').fill('demo');
 		await dialog.getByLabel(/Code aus der App oder/).fill(code);
 		await dialog.getByRole('button', { name: submit }).click();
 	};
@@ -85,7 +85,7 @@ test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page })
 	await dialog.getByRole('button', { name: 'Ich habe sie gespeichert' }).click();
 	await confirm('Ausschalten …', codes[2]!, 'Ausschalten');
 	await expect(dialog.getByRole('alert')).toContainText('Der Code stimmt nicht');
-	await dialog.getByLabel('Jetziges Passwort').fill('demo');
+	await dialog.getByLabel('Aktuelles Passwort').fill('demo');
 	await dialog.getByLabel(/Code aus der App oder/).fill(renewed[0]!);
 	await dialog.getByRole('button', { name: 'Ausschalten' }).click();
 	await expect(dialog).toBeHidden();
@@ -175,18 +175,18 @@ test('Passwort ändern meldet nur die anderen Geräte ab', async ({ page, browse
 	await page.getByRole('button', { name: 'Passwort ändern …' }).click();
 	const dialog = page.getByRole('dialog');
 	const change = async (current: string, next: string, again = next) => {
-		await dialog.getByLabel('Jetziges Passwort').fill(current);
+		await dialog.getByLabel('Aktuelles Passwort').fill(current);
 		await dialog.getByLabel('Neues Passwort', { exact: false }).first().fill(next);
 		await dialog.getByLabel('Neues Passwort wiederholen').fill(again);
 		await dialog.getByRole('button', { name: 'Ändern' }).click();
 	};
 	const alert = dialog.getByRole('alert');
 	await change('demo', 'qwerty123456');
-	await expect(alert).toContainText('zu bekannt');
+	await expect(alert).toContainText('weit verbreitet');
 	await change('demo', NEW_PASSWORD, `${NEW_PASSWORD}x`);
 	await expect(alert).toHaveText('Die Passwörter sind verschieden.');
 	await change('falsch', NEW_PASSWORD);
-	await expect(alert).toHaveText('Das jetzige Passwort stimmt nicht.');
+	await expect(alert).toHaveText('Das aktuelle Passwort ist falsch.');
 	await change('demo', NEW_PASSWORD);
 	await expect(dialog).toBeHidden();
 	await expect(page.getByText('Das Passwort ist geändert.')).toBeVisible();

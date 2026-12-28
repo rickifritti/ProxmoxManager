@@ -18,15 +18,15 @@
 
 ## Erst der Snapshot, dann das Update
 
-Wähle aus, was neu werden soll, und tippe auf **Jetzt aktualisieren**. Die Container kommen nacheinander dran: prüfen, sichern, aktualisieren, nachsehen, ob der Dienst noch läuft.
+Wähle aus, was aktualisiert werden soll, und tippe auf **Jetzt aktualisieren**. Die Container werden nacheinander bearbeitet: prüfen, sichern, aktualisieren und kontrollieren, ob der Dienst noch läuft.
 
-Hat etwas nicht geklappt, holst du mit **Zurückrollen** den Stand von vorher zurück. Das geht mit [Apps und mit den Paketen von Debian und Ubuntu](docs/updates.md), einzeln oder zusammen.
+Schlägt ein Update fehl, stellst du mit **Zurückrollen** den vorherigen Stand wieder her. Das ist bei [Apps und bei den Paketen von Debian und Ubuntu](docs/updates.md) möglich, einzeln oder zusammen.
 
 <a href="docs/updates.md#profi-ansicht"><img src="docs/bilder/readme/de/cve.webp" alt="Sicherheitslücken, die ein Update von Grafana schließt, mit Score und der Markierung „Wird schon ausgenutzt“"></a>
 
 Die Sicherheitslücken siehst du, wenn du in den Einstellungen die [Profi-Ansicht](docs/updates.md#profi-ansicht) einschaltest.
 
-## Was drinsteckt
+## Funktionen
 
 <p align="center">
   <a href="docs/ueberwachen.md#übersicht"><img src="docs/bilder/readme/de/kachel-uebersicht.webp" width="404" alt="Übersicht: vier Probleme gefunden, dazu Updates, Backups und Speicher auf einen Blick"></a>
@@ -35,7 +35,7 @@ Die Sicherheitslücken siehst du, wenn du in den Einstellungen die [Profi-Ansich
   <a href="docs/ueberwachen.md#speicher"><img src="docs/bilder/readme/de/kachel-speicher.webp" width="404" alt="Speicher: pve-2 ist zu 88 Prozent belegt und in etwa 6 Wochen voll"></a>
 </p>
 
-**Und außerdem:**
+**Außerdem:**
 
 - **[Nachricht aufs Handy](docs/benachrichtigungen.md)**, wenn ein Dienst ausfällt oder ein Backup fehlschlägt
 - **[Aufgaben](docs/ueberwachen.md#aufgaben):** was Proxmox gerade tut und warum etwas fehlgeschlagen ist
@@ -51,10 +51,10 @@ Die Sicherheitslücken siehst du, wenn du in den Einstellungen die [Profi-Ansich
 <p><img src="docs/bilder/readme/de/geraete.webp" alt="ProxmoxManager am Computer mit der Übersicht und auf dem Handy mit der Seite von Jellyfin"></p>
 
 1. Richte das [Zertifikat auf dem Handy ein](docs/installation.md#4-optional-geräte-einrichten), dann warnt der Browser nicht mehr.
-2. Leg ProxmoxManager auf den Startbildschirm:
+2. Lege ProxmoxManager auf den Startbildschirm:
    - **iPhone:** in Safari auf **Teilen** tippen, dann auf **Zum Home-Bildschirm**.
    - **Android:** in Chrome auf **⋮** tippen, dann auf **Installieren und Verknüpfung erstellen**. In älteren Versionen heißt es **Zum Startbildschirm hinzufügen**.
-3. Für Nachrichten lädst du die kostenlose App ntfy, [so geht es](docs/benachrichtigungen.md#einrichten).
+3. Für Nachrichten lädst du die kostenlose App ntfy. Die Schritte stehen unter [Benachrichtigungen](docs/benachrichtigungen.md#einrichten).
 
 ## Einrichten
 
@@ -62,13 +62,13 @@ Du brauchst Proxmox VE 9 und einen Host mit Internet. ProxmoxManager läuft dort
 
 ### 1. Installieren
 
-In Proxmox einen **Host** anklicken, „Shell“ öffnen und einfügen. Im Cluster ist egal, welchen:
+In Proxmox einen **Host** anklicken, „Shell“ öffnen und einfügen. Im Cluster kannst du einen beliebigen Host nehmen:
 
 ```sh
 bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
 ```
 
-Wähle zuerst die Sprache, für Deutsch `2`. Bei der Nummer des Containers reicht Enter. Das Root-Passwort denkst du dir aus, mindestens 8 Zeichen. Beim Tippen siehst du nichts.
+Wähle zuerst die Sprache, für Deutsch `2`. Bei der Nummer des Containers reicht Enter. Lege ein Root-Passwort mit mindestens 8 Zeichen fest. Die Eingabe bleibt unsichtbar.
 
 **Notiere dir am Ende das Passwort für ProxmoxManager.** Es wird nur dieses eine Mal angezeigt.
 
@@ -90,19 +90,19 @@ Nach etwa einer Minute die IP im Browser öffnen, im Beispiel `https://192.168.1
 
 Das Personen-Symbol oben rechts öffnet dein Konto. Dort kannst du das Passwort ändern und die Zwei-Faktor-Anmeldung einschalten.
 
-Die Warnung vor dem Zertifikat ist normal, du kannst sie bestätigen. So wirst du sie [ganz los](docs/installation.md#4-optional-geräte-einrichten).
+Die Warnung vor dem Zertifikat ist normal, du kannst sie bestätigen. Mit dem [Zertifikat](docs/installation.md#4-optional-geräte-einrichten) erscheint sie nicht mehr.
 
 ### 4. Update Agent einrichten
 
-Übersicht und Steuern gehen schon ohne ihn. Für Updates und die Logs der Container braucht jeder Host dieses kleine Programm.
+Übersicht und Steuerung funktionieren auch ohne ihn. Für Updates und die Logs der Container braucht jeder Host dieses kleine Programm.
 
-Öffne „Einstellungen“ > „Update Agent“. Dort stehen für jeden Host deines Clusters die fertigen Befehle, du kopierst sie nur noch. Darüber steht jeweils, wo sie hingehören. Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird.
+Öffne „Einstellungen“ > „Update Agent“. Dort stehen für jeden Host deines Clusters die fertigen Befehle zum Kopieren. Darüber steht jeweils, wo du sie eingibst. Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird.
 
 Mehrere Hosts, VLANs oder eine Fehlermeldung? Das steht in [Installation](docs/installation.md) und [Update Agent](docs/update-agent.md).
 
 ## Was es aktualisieren kann
 
-| | Geht das? |
+| | Möglich? |
 |---|---|
 | **Apps in Containern (LXC)** | Ja, wenn der Container aus den [Community Scripts](https://community-scripts.org) stammt |
 | **Debian und Ubuntu in Containern** | Ja, bei allen |
@@ -110,17 +110,17 @@ Mehrere Hosts, VLANs oder eine Fehlermeldung? Das steht in [Installation](docs/i
 | **VMs** | Nein |
 
 > [!TIP]
-> Probiere Updates zuerst an einem unwichtigen Container, dann weißt du, wie es abläuft.
+> Teste Updates zuerst an einem unwichtigen Container, um den Ablauf kennenzulernen.
 
 ## Neue Versionen
 
-Gibt es eine neue Version, steht es auf der Startseite. Mit „Update durchführen“ siehst du, was neu ist, und startest es. Startet die neue Version nicht, kommt die alte zurück.
+Gibt es eine neue Version, steht es auf der Startseite. Mit „Update durchführen“ siehst du, was neu ist, und startest es. Startet die neue Version nicht, wird die alte wiederhergestellt.
 
 Jedes Release ist mit einem Schlüssel unterschrieben, der nicht auf GitHub liegt. Die App installiert nur neue Versionen mit gültiger Unterschrift.
 
-Auch der Container von ProxmoxManager braucht Updates für Debian. Unter „Updates“ > „OS“ steht, wie viele warten, mit dem Befehl dafür. Installieren musst du sie [selbst](docs/updates.md#container-von-proxmoxmanager).
+Auch der Container von ProxmoxManager braucht Updates für Debian. Unter „Updates“ > „OS“ steht, wie viele warten, mit dem Befehl dafür. Installieren musst du sie [manuell](docs/updates.md#container-von-proxmoxmanager).
 
-Bis v0.6.3 gibt es den Knopf noch nicht. Dann einmal `update` in der Konsole des Containers `proxmoxmanager` eingeben.
+Bis v0.6.3 gibt es diese Schaltfläche noch nicht. Gib dann einmal `update` in der Konsole des Containers `proxmoxmanager` ein.
 
 ## Mit KI gebaut
 
@@ -134,9 +134,9 @@ Der Update Agent läuft auf deinem Host als root. Deshalb ist er eng begrenzt, u
 - **Unterschrift:** Updates der App und des Agents werden nur mit gültiger Unterschrift installiert. Die allererste Installation schützt das noch nicht.
 - **Fremde Bausteine:** GitHub prüft sie jede Woche auf bekannte Lücken.
 
-Eine unabhängige Prüfung von außen gab es bisher nicht. Der Code ist offen, schau gern selbst hinein. Eine Lücke gefunden? [So meldest du sie privat](SECURITY.de.md).
+Eine unabhängige Prüfung von außen gab es bisher nicht. Der Code ist offen und kann von jedem geprüft werden. Eine Lücke gefunden? [So meldest du sie privat](SECURITY.de.md).
 
-Übersicht und Steuern gehen auch ohne den Agent. Du kannst also erst einmal ohne ihn anfangen.
+Übersicht und Steuerung funktionieren auch ohne den Agent. Du kannst also zunächst ohne ihn beginnen.
 
 ## Mehr dazu
 
@@ -155,8 +155,8 @@ Eine unabhängige Prüfung von außen gab es bisher nicht. Der Code ist offen, s
 <summary><b>Bekannte Grenzen</b></summary>
 
 - VMs und die Proxmox-Hosts selbst aktualisiert ProxmoxManager nicht.
-- Container mit einem Ordner vom Host können keinen Snapshot. Dort nimmst du ein Backup, zurück geht es dann nur in Proxmox.
-- Zurückrollen löscht, was seit dem Update dazugekommen ist, und geht nur für das letzte Update.
+- Von Containern mit einem Ordner vom Host ist kein Snapshot möglich. Dort verwendest du ein Backup, das du nur in Proxmox wiederherstellen kannst.
+- Zurückrollen löscht, was seit dem Update hinzugekommen ist, und ist nur für das letzte Update möglich.
 - Die IP von VMs ist nicht zu sehen.
 - Fällt der Host mit ProxmoxManager oder dein Internet aus, kommt keine Nachricht.
 

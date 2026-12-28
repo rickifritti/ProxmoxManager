@@ -5,10 +5,10 @@ const weekdays = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Sa
 
 export default {
 	title: 'Zeitpläne',
-	text: 'Updates, die von selbst laufen.',
+	text: 'Updates, die automatisch laufen.',
 	missed: 'Geplante Updates sind nicht gestartet. Der Grund steht unten.',
 	understood: 'Verstanden',
-	none: 'Noch keiner angelegt.',
+	none: 'Noch kein Zeitplan angelegt.',
 	create: 'Neuer Zeitplan',
 	/** Monday is the first one */
 	weekdays,
@@ -35,9 +35,9 @@ export default {
 	how: [
 		'Container ohne neue oder mit unbekannter Version bleiben unberührt.',
 		'„Apps“ aktualisiert die App im Container, „OS“ die Pakete von Debian oder Ubuntu darunter. Danach startet der Container neu, wenn das nötig ist.',
-		'Laufen gerade andere Updates oder ein Backup, wartet der Zeitplan bis zu 2 Stunden. Geht es dann immer noch nicht, startet er erst zum nächsten Termin wieder, und die Startseite meldet es.',
-		'Automatisch zurückgerollt wird nur, wenn du es im Zeitplan einschaltest. Sonst findest du den Knopf beim Dienst.',
-		'Eine Version, die zurückgerollt werden musste, überspringen die Zeitpläne. Die nächste probieren sie wieder.'
+		'Laufen gerade andere Updates oder ein Backup, wartet der Zeitplan bis zu 2 Stunden. Ist der Start dann noch nicht möglich, entfällt er bis zum nächsten Termin, und die Startseite meldet es.',
+		'Automatisch zurückgerollt wird nur, wenn du es im Zeitplan einschaltest. Sonst findest du die Schaltfläche beim Dienst.',
+		'Eine Version, die zurückgerollt werden musste, überspringen die Zeitpläne. Die nächste installieren sie wieder.'
 	],
 	history: {
 		title: 'Verlauf',
@@ -54,7 +54,7 @@ export default {
 		last: 'Zuletzt',
 		run: 'Lauf',
 		running: 'Läuft gerade. Das Ergebnis erscheint hier.',
-		empty: 'Noch kein Lauf. Danach siehst du hier, ob alles geklappt hat.'
+		empty: 'Noch kein Lauf. Das Ergebnis erscheint danach hier.'
 	},
 	form: {
 		what: 'Was aktualisieren',
@@ -69,22 +69,22 @@ export default {
 		leftOut: 'Wird ausgelassen, solange unbekannt ist, ob es Updates gibt',
 		snapshotHint: 'Container, die einen Ordner vom Host nutzen, bekommen stattdessen ein Backup.',
 		undo: 'Bei Fehler automatisch zurückrollen',
-		undoHint: 'Antwortet der Dienst nach dem Update nicht mehr, holt die App den Snapshot zurück. Was seit dem Snapshot dazukam, geht dabei verloren.',
+		undoHint: 'Antwortet der Dienst nach dem Update nicht mehr, stellt die App den Snapshot wieder her. Alle Daten, die seitdem hinzugekommen sind, gehen dabei verloren.',
 		undoOnlySnapshots: 'Das gilt für jeden Container, der einen Snapshot bekommt. Container mit „Backup“ oder „Nichts“ rollt die App nicht zurück.',
-		undoWithout: (services: string) => `Geht nicht bei: ${services}. Dort fehlt die Adresse für den Funktionscheck. Du trägst sie beim Dienst ein.`,
+		undoWithout: (services: string) => `Nicht möglich bei: ${services}. Dort fehlt die Adresse für den Funktionscheck. Du trägst sie beim Dienst ein.`,
 		noUndo: {
-			os: 'Geht bisher nur bei Apps.',
-			backup: 'Geht nur mit „Snapshot“. Ein Backup stellst du in Proxmox selbst wieder her.',
-			none: 'Geht nur mit einem Snapshot.'
+			os: 'Bisher nur bei Apps möglich.',
+			backup: 'Nur mit „Snapshot“ möglich. Ein Backup stellst du in Proxmox selbst wieder her.',
+			none: 'Nur mit einem Snapshot möglich.'
 		},
 		save: 'Speichern',
 		notSaved: 'Nicht gespeichert.'
 	},
 	/** Why a run did not start */
 	reasons: {
-		appOff: 'Die App war zu dieser Zeit nicht durchgehend an.',
+		appOff: 'Die App lief zu dieser Zeit nicht durchgehend.',
 		unexpected: 'Beim Start gab es einen unerwarteten Fehler.',
-		otherUpdates: 'Es liefen schon andere Updates.',
+		otherUpdates: 'Es liefen bereits andere Updates.',
 		backup: 'Es lief gerade ein Backup.',
 		noHelper: (hosts: string) => `Der Update Agent war nicht erreichbar: ${hosts}.`,
 		problem: (title: string) => `${title}.`
@@ -92,14 +92,14 @@ export default {
 	started: 'Läuft gerade.',
 	/** `skipped`: services whose new version had to be undone. `unknown`: how many could not be checked. */
 	nothing: (skipped: string[], unknown: number) =>
-		`${skipped.length > 0 ? `Nichts Neues. Übersprungen, weil das Update zuletzt nicht geklappt hat: ${skipped.join(', ')}.` : 'Nichts zu aktualisieren.'}${
+		`${skipped.length > 0 ? `Keine neuen Updates. Übersprungen, weil das letzte Update fehlgeschlagen ist: ${skipped.join(', ')}.` : 'Nichts zu aktualisieren.'}${
 			unknown > 0 ? ` Bei ${plural(unknown, { one: '1 Container', other: `${unknown} Containern` })} ist unbekannt, ob es ein Update gibt.` : ''
 		}`,
 	refused: {
 		gone: 'Diesen Zeitplan gibt es nicht mehr.',
-		tooMany: (most: number) => `Mehr als ${most} Zeitpläne gehen nicht.`,
+		tooMany: (most: number) => `Mehr als ${most} Zeitpläne sind nicht möglich.`,
 		notNow: (reason: string) => `Gerade nicht möglich. ${reason}`,
-		cannotUpdate: 'Einen der gewählten Container kann die App nicht aktualisieren.',
+		cannotUpdate: 'Einer der gewählten Container lässt sich nicht aktualisieren.',
 		pickRepeat: 'Wähle, wie oft der Zeitplan läuft.',
 		pickWeekday: 'Wähle einen Wochentag.',
 		pickMonthday: 'Wähle einen Tag zwischen 1 und 28.',

@@ -96,7 +96,7 @@ text_de() {
 	bad_storage) say "Ungültiger Speicher" ;;
 	bad_bridge) say "Ungültige Bridge" ;;
 	bad_language) say "Diese Sprache gibt es nicht: $2" ;;
-	failed) say "Es hat nicht geklappt. Der angefangene Container $2 wird wieder entfernt." ;;
+	failed) say "Die Installation ist fehlgeschlagen. Der angefangene Container $2 wird wieder entfernt." ;;
 	no_keyboard) say "Die Installation fragt nach einem Passwort. Bitte direkt in der Shell des Hosts starten" ;;
 	taken) say "Die Nummer $2 ist schon vergeben oder nicht erlaubt." ;;
 	no_next) say "Proxmox hat keine freie Nummer genannt" ;;

@@ -23,7 +23,7 @@ export default {
 	results: {
 		done: (count: number) => `${count} aktualisiert`,
 		skipped: (count: number) => `${count} übersprungen`,
-		needs_input: (count: number) => `${count} bitte selbst machen`,
+		needs_input: (count: number) => `${count} manuell zu aktualisieren`,
 		rolled_back: (count: number) => `${count} zurückgerollt`,
 		failed: (count: number) => `${count} fehlgeschlagen`,
 		interrupted: (count: number) => `${count} unterbrochen`
@@ -45,7 +45,7 @@ export default {
 	},
 	confirmStop: {
 		title: (title: string) => `${title} hart stoppen?`,
-		text: 'Das wirkt wie Stecker ziehen. Was gerade nicht gespeichert ist, geht verloren, und Datenbanken können beschädigt werden. Sicherer ist Herunterfahren.'
+		text: 'Das entspricht einem Stromausfall. Nicht gespeicherte Daten gehen verloren, und Datenbanken können beschädigt werden. Sicherer ist Herunterfahren.'
 	},
 	notices: {
 		close: 'Meldung schließen',
@@ -67,12 +67,12 @@ export default {
 		noAction: 'Diese Aktion gibt es nicht.',
 		noSetting: 'Diese Einstellung gibt es nicht.',
 		pickOne: 'Wähle mindestens einen Dienst.',
-		confirmStop: 'Hartes Stoppen braucht eine Bestätigung.',
-		updating: 'Der Dienst wird gerade aktualisiert. Warte, bis das fertig ist.',
+		confirmStop: 'Hartes Stoppen muss bestätigt werden.',
+		updating: 'Der Dienst wird gerade aktualisiert. Warte, bis der Vorgang abgeschlossen ist.',
 		own: 'In diesem Container läuft die App selbst. Er lässt sich nur in Proxmox steuern.',
-		busy: 'Für diesen Dienst läuft schon eine Aktion.',
-		state: 'Das geht im aktuellen Zustand nicht.',
+		busy: 'Für diesen Dienst läuft bereits eine Aktion.',
+		state: 'Das ist im aktuellen Zustand nicht möglich.',
 		notSaved: (problem: string) => `Nicht gespeichert. ${problem}.`,
-		nothingHappened: (problem: string) => `${problem}. Es ist nichts passiert.`
+		nothingHappened: (problem: string) => `${problem}. Es wurde nichts geändert.`
 	}
 };

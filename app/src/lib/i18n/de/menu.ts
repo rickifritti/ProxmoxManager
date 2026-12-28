@@ -38,7 +38,7 @@ export default {
 		host: 'Host',
 		newTab: 'Neuer Tab',
 		update: 'Update',
-		updateReady: 'Update da',
+		updateReady: 'Update verfügbar',
 		/** Other words people type for the same thing, in small letters */
 		words: {
 			overview: 'start startseite',

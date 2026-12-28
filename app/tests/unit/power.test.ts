@@ -58,7 +58,7 @@ describe('Steuern', () => {
 	it('lässt je Dienst nur eine Aktion zu', async () => {
 		const jellyfin = await guest(104);
 		power.run(jellyfin, 'reboot', true);
-		expect(() => power.run(jellyfin, 'reboot', true)).toThrow(/läuft schon/);
+		expect(() => power.run(jellyfin, 'reboot', true)).toThrow(/läuft bereits/);
 		await finished();
 	});
 	it('startet Container in zwei Schritten neu, VMs in einem', async () => {
@@ -116,7 +116,7 @@ describe('Fehler in Klartext', () => {
 	it.each([
 		['shutdown', 'container did not stop', 'reagiert nicht', 'stop'],
 		['shutdown', 'VM quit/powerdown failed - got timeout', 'reagiert nicht', 'stop'],
-		['stop', 'container did not stop', 'Stoppen hat nicht geklappt', null],
+		['stop', 'container did not stop', 'Stoppen ist fehlgeschlagen', null],
 		['start', 'CT is locked (backup)', 'gesperrt', null],
 		['shutdown', '500 CT 101 not running', 'schon geändert', null],
 		['start', 'cluster not ready - no quorum?', 'keine Mehrheit', null]

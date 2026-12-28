@@ -92,8 +92,8 @@ describe('Gemerkte Texte', () => {
 	it('bekommen ihre Sprache erst beim Lesen', () => {
 		expect(both(keep((texts) => texts.schedules.reasons.backup))).toEqual(['Es lief gerade ein Backup.', 'A backup was running.']);
 		expect(both(keep((texts) => texts.schedules.nothing(['Immich', 'Mealie'], 1)))).toEqual([
-			'Nichts Neues. Übersprungen, weil das Update zuletzt nicht geklappt hat: Immich, Mealie. Bei 1 Container ist unbekannt, ob es ein Update gibt.',
-			'Nothing new. Skipped, because the last update did not work: Immich, Mealie. For 1 container it is unknown whether there is an update.'
+			'Keine neuen Updates. Übersprungen, weil das letzte Update fehlgeschlagen ist: Immich, Mealie. Bei 1 Container ist unbekannt, ob es ein Update gibt.',
+			'No new updates. Skipped, because the last update failed: Immich, Mealie. For 1 container it is unknown whether there is an update.'
 		]);
 	});
 	it('können andere gemerkte Texte enthalten', () => {

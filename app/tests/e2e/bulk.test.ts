@@ -54,7 +54,7 @@ test('Lauf mit Erfolg, Fehler, Eingabe und Bind-Mount', async ({ page }) => {
 	await page.goto('/');
 	await page.goto('/updates');
 	const result = page.getByRole('region', { name: 'Letzter Lauf' });
-	await expect(result).toContainText('2 aktualisiert, 1 bitte selbst machen, 1 fehlgeschlagen', { timeout: 90_000 });
+	await expect(result).toContainText('2 aktualisiert, 1 manuell zu aktualisieren, 1 fehlgeschlagen', { timeout: 90_000 });
 	await expect(result).toContainText('Von 3.6.1 auf 3.8.0');
 	await expectNoSidewaysScroll(page);
 	await expect(page.getByRole('region', { name: 'Snapshots von Updates' })).toHaveCount(0);
@@ -75,7 +75,7 @@ test('Abbrechen, Sperren und Einstellung', async ({ page, context, baseURL }) =>
 	const post = async (form: Record<string, string>) =>
 		(await context.request.post('/updates?/start', { headers: { origin: baseURL!, accept: 'application/json', 'accept-language': 'de', 'x-sveltekit-action': 'true' }, form })).text();
 	expect(await post({ csrf, kind: 'app', vmid: '100', 'backup-100': 'none', onError: 'stop' })).toContain('App selbst');
-	expect(await post({ csrf, kind: 'app', vmid: '202', 'backup-202': 'snapshot', onError: 'stop' })).toContain('Snapshot geht hier nicht');
+	expect(await post({ csrf, kind: 'app', vmid: '202', 'backup-202': 'snapshot', onError: 'stop' })).toContain('Snapshot ist hier nicht möglich');
 	expect(await post({ kind: 'app', vmid: '203', 'backup-203': 'none', onError: 'stop' })).toContain('Ungültige Anfrage');
 
 	for (const name of [/Mealie/, /Grafana/]) await page.getByRole('checkbox', { name }).check();

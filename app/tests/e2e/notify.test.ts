@@ -34,7 +34,7 @@ test('Einrichten, testen, Meldungen ansehen und wieder ausschalten', async ({ pa
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(async () => {
 		await page.goto(PAGE);
-		await expect(log).toContainText('ProxmoxManager 1.1.0 ist da', { timeout: 1_000 });
+		await expect(log).toContainText('ProxmoxManager 1.1.0 ist verfügbar', { timeout: 1_000 });
 	}).toPass();
 
 	const old = await topic.textContent();
@@ -51,7 +51,7 @@ test('Auswahl, Ruhezeit und Server bleiben gespeichert', async ({ page }) => {
 	await page.getByRole('button', { name: 'Einschalten' }).click();
 	await page.getByLabel(/^Neue Updates/).check();
 	await page.getByLabel(/^Speicher/).uncheck();
-	await page.getByLabel(/^Nachts still sein/).check();
+	await page.getByLabel(/^Nachts keine Nachrichten/).check();
 	await page.getByLabel('Von', { exact: true }).fill('23:00');
 	await page.getByText('Eigener ntfy-Server').click();
 	await page.getByLabel('Adresse des ntfy-Servers').fill('quatsch');

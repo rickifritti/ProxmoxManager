@@ -60,7 +60,7 @@ export default {
 		memory: { title: 'The host does not have enough free RAM', hint: 'Stop another service and try again.' },
 		forbidden: { title: 'The API token may not control services', hint: 'Add VM.PowerMgmt to its role.' },
 		maybeSent: 'The request may have arrived anyway. Check the state.',
-		noStop: { title: 'Stopping did not work', hint: 'The original message helps to find the cause.' },
+		noStop: { title: 'Stopping failed', hint: 'The original message helps to find the cause.' },
 		noStart: { title: 'The service could not start', hint: 'The cause is usually in the log under “Tasks”.' }
 	},
 	locks: {

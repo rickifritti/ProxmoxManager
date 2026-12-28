@@ -31,7 +31,7 @@ export default {
 		testFirst: 'ProxmoxManager only sends messages after this.',
 		send: 'Send test message',
 		sent: 'Sent. If nothing arrives, compare the topic in ntfy.',
-		pretended: 'The demo only pretended to send it.'
+		pretended: 'The demo did not send anything.'
 	},
 	silent: {
 		title: 'No push on your iPhone?',
@@ -50,16 +50,16 @@ export default {
 		update: { label: 'Problems with updates', hint: 'An update has failed or a schedule did not start' },
 		newUpdates: { label: 'New updates', hint: 'There is an update for an app or the OS' },
 		newVersion: { label: 'New version of ProxmoxManager', hint: 'Once per version' },
-		scheduleOk: { label: 'Schedule finished', hint: 'All scheduled updates have worked' }
+		scheduleOk: { label: 'Schedule finished', hint: 'All scheduled updates were successful' }
 	},
 	look: 'What it looks like',
 	options: {
 		language: { label: 'Language', hint: 'Applies to all devices with this topic' },
-		recovered: { label: 'Also tell me when something is fixed', hint: 'Otherwise you hear about each problem only once' },
+		recovered: { label: 'Also report when a problem is fixed', hint: 'Otherwise each problem is only reported once' },
 		neutral: { label: 'Leave out names', hint: 'It then only says “1 service with problems”' },
 		link: { label: 'Tapping opens ProxmoxManager', hint: 'Only works in your home network or with a VPN. The address of this page is sent along for this' }
 	},
-	quiet: { title: 'Quiet hours', label: 'Stay silent at night', hint: 'What is still open then arrives afterwards in one message', from: 'From', to: 'To' },
+	quiet: { title: 'Quiet hours', label: 'No messages at night', hint: 'What is still open then is summarized in one message afterwards', from: 'From', to: 'To' },
 	server: { title: 'Your own ntfy server', hint: 'Only if you run one yourself. Test again afterwards.', label: 'Address of the ntfy server' },
 	save: 'Save',
 	saved: 'Saved.',
@@ -81,26 +81,26 @@ export default {
 		other: 'There was an unexpected error while sending.'
 	},
 	push: {
-		test: { title: 'Test message', text: 'It works. From now on you get a message when there is a problem.' },
+		test: { title: 'Test message', text: 'The connection works. From now on you get a message when there is a problem.' },
 		newUpdates: (count) => plural(count, { one: 'An update is available', other: `${count} updates are available` }),
-		news: 'There is something new',
+		news: 'New messages',
 		more: (count) => `and ${count} more`,
 		fixed: { title: (problem) => `Fixed: ${problem}`, text: 'Everything is fine again.' },
-		noConnection: 'ProxmoxManager cannot see right now how your services are doing.',
+		noConnection: 'ProxmoxManager cannot read the state of your services right now.',
 		backupFailed: (service) => `${service}: backup failed`,
 		noBackup: (service) => `${service}: no backup yet`,
 		oldBackup: (service) => `${service}: backup too old`,
 		noOlderBackup: 'The app has not found an older backup.',
-		olderBackup: 'An older backup worked.',
+		olderBackup: 'An older backup was successful.',
 		newVersion: (name, version) => `${name} ${version} is available`,
 		installed: (version) => `Version ${version} is installed.`,
 		agentsToo: 'The Update Agents then need an update too.',
 		osUpdate: (service) => `${service}: OS update available`,
 		packages: (count) => plural(count, { one: '1 package is waiting.', other: `${count} packages are waiting.` }),
 		scheduleDone: 'Scheduled updates are done',
-		scheduleFailed: 'Scheduled updates: not everything worked',
-		rolledBack: (service) => `${service}: update did not work, the old version is running again`,
+		scheduleFailed: 'Scheduled updates: not all successful',
+		rolledBack: (service) => `${service}: update failed, the old version is running again`,
 		oldVersionRuns: (service) => `${service} (the old version is running again)`,
-		notWorked: (names) => `Did not work: ${names}.`
+		notWorked: (names) => `Affected: ${names}.`
 	}
 } satisfies Texts['notify'];

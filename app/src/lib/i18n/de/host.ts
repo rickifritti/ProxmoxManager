@@ -6,7 +6,7 @@ export default {
 	online: 'Online',
 	offline: 'Offline',
 	since: (duration: string) => `seit ${duration}`,
-	offlineHint: 'Prüfe, ob er eingeschaltet ist und im Netz hängt. Bis er zurück ist, gibt es hier keine Werte.',
+	offlineHint: 'Prüfe, ob er eingeschaltet und mit dem Netzwerk verbunden ist. Bis er zurück ist, gibt es hier keine Werte.',
 	cpu: 'CPU',
 	ram: 'RAM',
 	systemDisk: 'Systemplatte',
@@ -37,7 +37,7 @@ export default {
 	/** Short, because it stands below the name in a list */
 	noUpdate: {
 		own: 'Diese App, Update in ihrer Konsole',
-		noTag: 'Update-Befehl geht nicht, Tag „community-script“ fehlt',
-		vm: 'Update-Befehl geht nicht, ist eine VM'
+		noTag: 'Update-Befehl nicht möglich, Tag „community-script“ fehlt',
+		vm: 'Update-Befehl nicht möglich, ist eine VM'
 	}
 };

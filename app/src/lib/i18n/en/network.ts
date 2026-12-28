@@ -35,7 +35,7 @@ export default {
 	missing: {
 		title: 'What is missing here',
 		devices: 'Routers, phones and other devices. So an IP that is not listed here may still be in use.',
-		vms: 'The IPs of VMs. Only the VM itself knows them.'
+		vms: 'The IPs of VMs. They are only visible inside the VM.'
 	},
 	group: { noVlan: 'No VLAN', vlan: (id) => `VLAN ${id}`, noBridge: 'No bridge' },
 	host: (name) => `Host ${name}`,
