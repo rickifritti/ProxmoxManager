@@ -73,6 +73,7 @@ export default {
 		reads: {
 			waiting: 'Wartende Updates in Containern. Dafür lädt er dort die Paketlisten neu.',
 			versions: 'Welche App in welcher Version im Container installiert ist',
+			crashed: 'Ob Dienste im Container abgestürzt sind, vor und nach einem Update',
 			host: 'Wartende Updates auf dem Host',
 			log: 'Die letzten 200 Log-Zeilen eines Containers, wenn du sie öffnest',
 			containers: 'Welche Container es gibt, ihre Einstellungen und Snapshots',

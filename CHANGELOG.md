@@ -8,31 +8,35 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 
 ### English
 
-The Update Agents on the hosts do not need an update.
+**Please update the Update Agent on every host after this update.** Only then do the new check for crashed services and the corrected health check take effect. You find the command under “Settings” > “Update Agent”.
 
 #### New
 
 - **Interface for the iPhone app:** The app for the iPhone can now connect to ProxmoxManager, to view and control services, updates, backups and storage. It can also create, change and run schedules. It uses the same sign-in as the browser, including two-factor authentication. You find the iPhone under “Account” with your other devices and can sign it out there. If you do not use the app, you do not have to do anything.
 - **Notifications in the iPhone app:** Messages can now also arrive directly in the app through Apple, in addition to ntfy. This needs a key from Apple, which you enter under “Settings” > “Notifications” > “iPhone app”. Your settings for ntfy stay as they are.
 - **Security report:** “Settings” > “Security report” shows on a few pages what is open: waiting security updates, vulnerabilities, backups, Update Agents and the sign-in. You can save it as a PDF. With the expert view turned on, it lists every vulnerability with its CVE ID and score. The report contains no IP addresses and also says what the app does not know. It is an automatic snapshot, not an independent audit.
+- **Crashed services:** After an update, the Update Agent now also checks whether a service in the container has crashed that was running before. The update then counts as failed, even if the address still responds, and the log names the service. It is not rolled back automatically in this case.
 
 #### Fixed
 
+- **Health check after an update:** For a service with a self-signed HTTPS certificate, the Update Agent now also notices when it only responds with an error, for example 502. Until now it counted as working, and automatic rollback did not start. Such a service can now be rolled back for the first time, if you have turned that on in the schedule.
 - **Sign-in on a slow connection:** A name that was entered before the page had fully loaded no longer disappears.
 - **Narrow phones:** The top bar now fits on very small screens.
 
 ### Deutsch
 
-Die Update Agents auf den Hosts brauchen kein Update.
+**Bitte aktualisiere nach diesem Update den Update Agent auf jedem Host.** Erst dann wirken die neue Prüfung auf abgestürzte Dienste und der korrigierte Funktionscheck. Den Befehl findest du unter „Einstellungen“ > „Update Agent“.
 
 #### Neu
 
 - **Schnittstelle für die iPhone-App:** Die App für das iPhone kann sich jetzt mit ProxmoxManager verbinden und Dienste, Updates, Backups und Speicher anzeigen und steuern. Auch Zeitpläne lassen sich darin anlegen, ändern und sofort ausführen. Es gilt dieselbe Anmeldung wie im Browser, auch mit Zwei-Faktor. Das iPhone steht unter „Konto“ bei deinen anderen Geräten, dort kannst du es auch abmelden. Wer die App nicht nutzt, muss nichts tun.
 - **Benachrichtigungen in der iPhone-App:** Meldungen können jetzt auch direkt über Apple in der App ankommen, zusätzlich zu ntfy. Dafür braucht es einen Schlüssel von Apple, den du unter „Einstellungen“ > „Benachrichtigungen“ > „iPhone-App“ einträgst. Deine Einstellungen für ntfy bleiben erhalten.
 - **Sicherheitsbericht:** „Einstellungen“ > „Sicherheitsbericht“ zeigt auf wenigen Seiten, was offen ist: wartende Sicherheitsupdates, Lücken, Backups, Update Agents und die Anmeldung. Du kannst ihn als PDF speichern. Mit der Profi-Ansicht steht jede Lücke mit CVE-ID und Score darin. IP-Adressen enthält der Bericht nicht, und er nennt auch, was die App nicht weiß. Er ist eine automatische Momentaufnahme und keine unabhängige Prüfung.
+- **Abgestürzte Dienste:** Nach einem Update prüft der Update Agent jetzt auch, ob im Container ein Dienst abgestürzt ist, der vorher lief. Das Update gilt dann als fehlgeschlagen, auch wenn die Adresse noch antwortet, und im Protokoll steht der Name. Automatisch zurückgerollt wird in diesem Fall nicht.
 
 #### Behoben
 
+- **Funktionscheck nach einem Update:** Bei einem Dienst mit selbst signiertem HTTPS-Zertifikat merkt der Update Agent jetzt auch, wenn er nur noch mit einem Fehler antwortet, zum Beispiel 502. Bisher galt er als funktionierend, und das automatische Zurückrollen startete nicht. Ein solcher Dienst kann jetzt zum ersten Mal zurückgerollt werden, wenn du das im Zeitplan eingeschaltet hast.
 - **Anmeldung bei langsamer Verbindung:** Ein Name, der vor dem vollständigen Laden der Seite eingetragen wurde, verschwindet nicht mehr.
 - **Schmale Handys:** Die Kopfzeile passt jetzt auch auf sehr kleine Bildschirme.
 

@@ -191,7 +191,7 @@ func TestCheckOnARealSystem(t *testing.T) {
 
 func TestSystemScriptsAreValid(t *testing.T) {
 	t.Parallel()
-	for _, script := range []string{systemUpdateScript, systemCheckScript, restartScript} {
+	for _, script := range []string{systemUpdateScript, systemCheckScript, restartScript, crashedScript} {
 		if out, err := exec.Command("/bin/sh", "-n", "-c", script).CombinedOutput(); err != nil {
 			t.Errorf("%v: %s", err, out)
 		}

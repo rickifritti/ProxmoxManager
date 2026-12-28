@@ -99,6 +99,8 @@ func (j *Jobs) update(ctx context.Context, job Job, log *LogWriter) error {
 		}
 	}
 
+	crashed, _ := j.crashes(ctx, job.VMID, looksBefore)
+
 	j.step(job.ID, "backup")
 	switch job.Backup {
 	case "snapshot":
@@ -130,7 +132,7 @@ func (j *Jobs) update(ctx context.Context, job Job, log *LogWriter) error {
 		return fail("internal", "Sicherung %q", job.Backup)
 	}
 
-	err = j.install(ctx, job, container, shell, before, log)
+	err = j.install(ctx, job, container, shell, before, crashed, log)
 	if err == nil || !job.AutoRollback || ctx.Err() != nil {
 		return err
 	}
@@ -139,7 +141,7 @@ func (j *Jobs) update(ctx context.Context, job Job, log *LogWriter) error {
 }
 
 // install runs the update command and looks whether the service works afterwards.
-func (j *Jobs) install(ctx context.Context, job Job, container Container, shell string, before Inspection, log *LogWriter) error {
+func (j *Jobs) install(ctx context.Context, job Job, container Container, shell string, before Inspection, crashed map[string]int, log *LogWriter) error {
 	vmid := strconv.Itoa(job.VMID)
 	j.step(job.ID, "update")
 	script := updateScript
@@ -160,7 +162,7 @@ func (j *Jobs) install(ctx context.Context, job Job, container Container, shell 
 	case err != nil:
 		return fail("update_failed", "%v", err)
 	case job.Kind == "os":
-		return j.finishSystem(ctx, job, log, code)
+		return j.finishSystem(ctx, job, crashed, log, code)
 	case code == 75:
 		return &Failure{"needs_input", log.Last(), NeedsInput}
 	case code == 113:
@@ -175,7 +177,10 @@ func (j *Jobs) install(ctx context.Context, job Job, container Container, shell 
 		return fail("update_failed", "Exit-Code %d: %s", code, detail)
 	}
 	j.notice(ctx, job, before)
-	return j.verify(ctx, job, log)
+	if err := j.verify(ctx, job, log); err != nil {
+		return err
+	}
+	return j.noNewCrash(ctx, job, crashed, log)
 }
 
 // cannotJudge says why a failed check after the update would prove nothing. Empty if it would.
@@ -210,7 +215,12 @@ func (j *Jobs) undo(ctx context.Context, job Job, log *LogWriter, cause error) e
 		return cause
 	}
 	var failure *Failure
-	if !errors.As(cause, &failure) || failure.Code != "not_answering" {
+	known := errors.As(cause, &failure)
+	if known && failure.Code == "service_crashed" {
+		// Going back would throw away data for a service that may not matter.
+		return keep("still_answering", "Die Adresse des Dienstes antwortet noch")
+	}
+	if !known || failure.Code != "not_answering" {
 		// The update command has failed, but the service may have survived that.
 		if j.verify(ctx, job, log) == nil {
 			return keep("still_running", "Der Dienst läuft trotzdem")

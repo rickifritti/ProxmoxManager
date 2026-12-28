@@ -199,7 +199,7 @@ func (j *Jobs) checkSystem(ctx context.Context, vmid int) SystemInfo {
 }
 
 // finishSystem explains the result of the package update and restarts the container if that is needed.
-func (j *Jobs) finishSystem(ctx context.Context, job Job, log *LogWriter, code int) error {
+func (j *Jobs) finishSystem(ctx context.Context, job Job, crashed map[string]int, log *LogWriter, code int) error {
 	last := log.Last()
 	if code != 0 && code != 76 {
 		return fail("update_failed", "Exit-Code %d: %s", code, last)
@@ -228,6 +228,9 @@ func (j *Jobs) finishSystem(ctx context.Context, job Job, log *LogWriter, code i
 		j.store.Update(job.ID, func(job *Job) { job.Restarted = true })
 	}
 	if err := j.verify(ctx, job, log); err != nil {
+		return err
+	}
+	if err := j.noNewCrash(ctx, job, crashed, log); err != nil {
 		return err
 	}
 	if code == 76 {

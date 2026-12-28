@@ -55,6 +55,7 @@ exec)
   *proxmoxmanager-versions*) cat "$D/inspect"; exit "$(cat "$D/inspect-code")" ;;
   *journalctl*) cat "$D/journal"; exit "$(cat "$D/journal-code")" ;;
   *'ip -o addr'*) cat "$D/addresses" ;;
+  *auto-restart*) echo look >> "$D/looks"; . "$D/crashed" ;;
   *errinfo*) cat "$D/errinfo" ;;
   *proxmoxmanager-packages*) cat "$D/system"; exit "$(cat "$D/system-code")" ;;
   *force-confold*) . "$D/os-update" ;;
@@ -85,7 +86,7 @@ func newFakeHost(t *testing.T) *fakeHost {
 	h.set("restart-out", "")
 	h.set("os-update", "echo '3 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.'")
 	h.set("update", "echo fertig")
-	for _, name := range []string{"calls", "snapshots", "snapshot-out", "delete-out", "errinfo"} {
+	for _, name := range []string{"calls", "snapshots", "snapshot-out", "delete-out", "errinfo", "looks", "crashed"} {
 		h.set(name, "")
 	}
 	h.pool("46.00", "12.50")
@@ -618,7 +619,6 @@ func TestVerify(t *testing.T) {
 	status := 200
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(status) })
 	plain, selfSigned := httptest.NewServer(handler), httptest.NewTLSServer(handler)
-	selfSigned.Config.ErrorLog = log.New(io.Discard, "", 0)
 	defer selfSigned.Close()
 	ask := func(address string) error {
 		_, err := waitForService(t.Context(), address, 30*time.Millisecond, 10*time.Millisecond)
@@ -626,12 +626,12 @@ func TestVerify(t *testing.T) {
 	}
 	for code, ok := range map[int]bool{200: true, 302: true, 401: true, 404: true, 500: false, 502: false} {
 		status = code
-		if err := ask(plain.URL); (err == nil) != ok {
-			t.Errorf("%d: %v", code, err)
+		// A self-signed certificate must not hide what the service says.
+		for _, address := range []string{plain.URL, selfSigned.URL} {
+			if err := ask(address); (err == nil) != ok {
+				t.Errorf("%s, %d: %v", address, code, err)
+			}
 		}
-	}
-	if err := ask(selfSigned.URL); err != nil {
-		t.Errorf("Ein selbst signiertes Zertifikat ist auch eine Antwort: %v", err)
 	}
 	plain.Close()
 	if ask(plain.URL) == nil {
@@ -720,6 +720,75 @@ func TestAutoRollback(t *testing.T) {
 				t.Errorf("Zurückrollen aufgerufen: %v\n%s", called, h.calls())
 			}
 		})
+	}
+}
+
+// The address may still answer although a service behind it has crashed.
+func TestCrashedServices(t *testing.T) {
+	t.Parallel()
+	const (
+		unit  = `echo 'worker.service loaded failed failed Worker'`
+		other = `echo 'alt.service loaded failed failed Alt'`
+		// The looks after the update are number 4 to 8.
+		look = `n=$(wc -l < "$D/looks"); `
+	)
+	for name, test := range map[string]struct {
+		before, after string
+		code, detail  string
+		log           string
+	}{
+		"Nichts abgestürzt":          {"", "", "", "", "Kein Dienst im Container ist durch das Update abgestürzt"},
+		"Neu abgestürzt":             {other, other + "; " + unit, "service_crashed", "worker.service", "Seit dem Update abgestürzt: worker.service"},
+		"Schon vorher abgestürzt":    {unit, unit, "", "", "Kein Dienst im Container"},
+		"Stürzt immer wieder ab":     {"", look + `[ $n = 6 ] || ` + unit, "service_crashed", "worker.service", "Seit dem Update"},
+		"Startet beim zweiten Mal":   {"", look + `[ $n -gt 5 ] || ` + unit, "", "", "Kein Dienst im Container"},
+		"Vorher gerade beim Starten": {look + `[ $n != 2 ] || ` + unit, unit, "", "", "Kein Dienst im Container"},
+		"Vorher unbekannt":           {"exit 3", unit, "", "", "ließ sich nicht prüfen"},
+		"Nachher unbekannt":          {"", "exit 3", "", "", "ließ sich nicht prüfen"},
+		"Einmal keine Antwort":       {"", look + `[ $n != 4 ] || exit 1; ` + unit, "service_crashed", "worker.service", "Seit dem Update"},
+	} {
+		for _, kind := range []string{"", "os"} {
+			t.Run(name+kind, func(t *testing.T) {
+				t.Parallel()
+				h := newFakeHost(t)
+				server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+				defer server.Close()
+				h.set("addresses", "1: lo inet 127.0.0.1/8 scope host lo\n")
+				h.set("crashed", test.before)
+				h.set("crashed-after", test.after)
+				update := `cp "$D/crashed-after" "$D/crashed"; echo '1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.'`
+				h.set("update", update)
+				h.set("os-update", update)
+				job, err := h.api.jobs.store.Create(Job{Type: "update", Kind: kind, VMID: 101, Backup: "snapshot", PoolLimit: 85, CheckURL: server.URL, AutoRollback: true})
+				if err != nil {
+					t.Fatal(err)
+				}
+				h.api.jobs.Run(t.Context(), job)
+				job, _ = h.api.jobs.store.Get(job.ID)
+				state, verified, kept := Done, "ok", ""
+				if test.code != "" {
+					state, verified, kept = Failed, "failed", "still_answering"
+				}
+				h.expect(job, state, test.code)
+				if job.Detail != test.detail || job.Verified != verified || job.NoRollback != kept {
+					t.Errorf("%+v", job)
+				}
+				if strings.Contains(h.calls(), "pct rollback") {
+					t.Error("Solange die Adresse antwortet, darf nichts zurückgerollt werden")
+				}
+				if chunk, _ := h.api.jobs.store.ReadLog(job.ID, 0); !strings.Contains(chunk.Text, test.log) {
+					t.Errorf("%q fehlt:\n%s", test.log, chunk.Text)
+				}
+			})
+		}
+	}
+}
+
+func TestParseCrashed(t *testing.T) {
+	t.Parallel()
+	got := parseCrashed("redis@1.service loaded failed failed Redis\nnginx\n\n<b>x</b> loaded\n--x loaded\nnginx\n" + `a\x2db.service loaded activating auto-restart A` + "\n" + strings.Repeat("z", 300) + "\n")
+	if strings.Join(got, " ") != `redis@1.service nginx a\x2db.service` {
+		t.Errorf("%q", got)
 	}
 }
 

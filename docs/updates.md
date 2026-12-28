@@ -154,7 +154,8 @@ Läuft ein Dienst nach einem geplanten Update nicht mehr, stellt ProxmoxManager 
 - **Adresse:** Es zählt der Link des Dienstes oder die „Adresse für den Funktionscheck“ in seinen Einstellungen. Sie muss die IP des Containers selbst enthalten, zum Beispiel `http://192.168.1.20:5678`. Ein Name oder die Adresse eines Reverse Proxys funktioniert nicht.
 - **Im Zweifel nicht:** Lief der Dienst schon vorher nicht oder ist er gar nicht erreichbar, etwa weil das Netzwerk ausfällt, bleibt alles, wie es ist. Der Grund steht beim Dienst.
 - **Die Version wird übersprungen:** Kein Zeitplan versucht sie noch einmal, erst die nächste wird wieder installiert. Von Hand ist das Update jederzeit möglich.
-- **Was die Prüfung nicht erkennt:** ob in der App alles stimmt. Es zählt nur, ob sie antwortet.
+- **Abgestürzte Dienste:** Nach jedem Update schaut der Agent auch, ob im Container ein Dienst abgestürzt ist, der vorher lief. Dann gilt das Update als fehlgeschlagen, und der Name steht im Protokoll. Solange die Adresse noch antwortet, rollt die App deshalb aber nicht zurück.
+- **Was die Prüfung nicht erkennt:** ob in der App alles stimmt. Es zählt nur, ob sie antwortet und ob ein Dienst abgestürzt ist. Programme in Docker sieht sie nicht einzeln.
 
 ## Fehlerbehebung
 

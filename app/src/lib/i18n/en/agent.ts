@@ -69,6 +69,7 @@ export default {
 		reads: {
 			waiting: 'Waiting updates in containers. For this it reloads the package lists there.',
 			versions: 'Which app is in a container, and its version',
+			crashed: 'Whether services in the container have crashed, before and after an update',
 			host: 'Waiting updates on the host',
 			log: 'The last 200 log lines of a container, when you open them',
 			containers: 'Which containers there are, their settings and snapshots',

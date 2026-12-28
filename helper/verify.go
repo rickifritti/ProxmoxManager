@@ -67,6 +67,9 @@ func checkClient() *http.Client {
 			Proxy:             nil,
 			// Shorter than the timeout above, so that "nobody there" and "too slow" can be told apart.
 			DialContext: (&net.Dialer{Timeout: 3 * time.Second}).DialContext,
+			// Most services at home sign their own certificate. The request carries no
+			// credentials and only goes to an internal IP, and only its status counts.
+			TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
 		},
 	}
 }
@@ -112,12 +115,6 @@ func askService(ctx context.Context, client *http.Client, address string) (strin
 		return "", err
 	}
 	response, err := client.Do(request)
-	var certificate *tls.CertificateVerificationError
-	if errors.As(err, &certificate) {
-		// Most services at home sign their own certificate. The check stays on, so no
-		// request was sent. But the service did answer, which is the question here.
-		return "Der Dienst antwortet, sein Zertifikat ist selbst signiert", nil
-	}
 	if err != nil {
 		return "", err
 	}

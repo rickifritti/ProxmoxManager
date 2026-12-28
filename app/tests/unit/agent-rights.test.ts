@@ -21,7 +21,7 @@ describe('Was der Agent darf', () => {
 		expect(calls(shown.flatMap((command) => /^pct (\w+)/.exec(command)?.[1] ?? []))).toEqual(calls(used));
 	});
 	it('verspricht nur, was im Agent steht', () => {
-		for (const part of ['"--remove", "0"', '"apt-get", "-s", "dist-upgrade"', 'journalctl -q -n 200', 'tail -n 200', '/usr/bin/update', 'upgrade || exit']) expect(code).toContain(part);
+		for (const part of ['"--remove", "0"', '"apt-get", "-s", "dist-upgrade"', 'journalctl -q -n 200', 'tail -n 200', '/usr/bin/update', 'systemctl list-units', 'upgrade || exit']) expect(code).toContain(part);
 		// On the host, apt only loads its lists and pretends.
 		const onHost = [...code.matchAll(/"apt-get", (.*?)\)/g)].map((match) => match[1]!);
 		expect(onHost).toHaveLength(2);

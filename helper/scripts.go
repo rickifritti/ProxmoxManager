@@ -32,6 +32,13 @@ printf '%s' "$m" | head -c 300`
 
 	addressScript = `ip -o addr show`
 
+	// A service that crashes again and again is never "failed" but waits for its next start.
+	// rc-status ends with 1 if nothing has crashed. Without either of them nobody knows.
+	crashedScript = `if command -v systemctl >/dev/null 2>&1; then
+systemctl list-units --type=service --state=failed,auto-restart --plain --no-legend --no-pager
+elif command -v rc-status >/dev/null 2>&1; then rc-status --crashed || [ $? = 1 ]
+else exit 3; fi`
+
 	// Alpine has no journal and writes to a file instead.
 	logScript = `if command -v journalctl >/dev/null 2>&1; then
 timeout 20 journalctl -q -n 200 --no-pager --no-hostname -o short-iso
