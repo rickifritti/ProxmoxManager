@@ -16,7 +16,7 @@ test('Der Bericht ist in den Einstellungen verlinkt und zeigt die offenen Punkte
 	await page.getByRole('link', { name: /^Sicherheitsbericht/ }).click();
 	await expect(page).toHaveURL(/\/bericht$/);
 	await expect(page).toHaveTitle(/^Sicherheitsbericht ProxmoxManager \d{4}-\d{2}-\d{2}$/);
-	await expect(page.getByText('6 Punkte sind offen, 1 davon dringend.')).toBeVisible();
+	await expect(page.getByText('5 Punkte sind offen, 1 davon dringend.')).toBeVisible();
 	await expect(area(page, 'Backups')).toContainText('Dringend');
 	await expect(area(page, 'Backups')).toContainText('F-01, F-04');
 	await expect(area(page, 'Anmeldung an der App')).toContainText('Nur Passwort');

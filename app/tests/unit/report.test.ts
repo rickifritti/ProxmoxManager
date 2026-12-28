@@ -161,6 +161,6 @@ describe('Feststellungen und Übersicht nach Bereich', () => {
 		expect(area(report(null), 'restart')?.tone).toBe('unknown');
 	});
 	it('zählt den Umfang', () => {
-		expect(report(null).scope).toEqual({ hosts: 0, containers: 2, vms: 0 });
+		expect(report(null).scope).toEqual({ hosts: 0, containers: 3, vms: 0 });
 	});
 });
