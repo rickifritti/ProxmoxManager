@@ -14,7 +14,7 @@ export default {
 	ram: 'RAM',
 	disk: 'Disk',
 	cores: (count) => (count === 1 ? '1 core' : `${count ?? '?'} cores`),
-	diskOfVm: (size) => `${size} in size. How full it is, is only visible inside the VM.`,
+	diskOfVm: (size) => `${size} in size. Its fill level is only visible inside the VM.`,
 	proxmoxName: 'Name in Proxmox',
 	autostart: 'Starts automatically',
 	system: 'System',

@@ -59,7 +59,7 @@ export default {
 		neutral: { label: 'Leave out names', hint: 'It then only says “1 service with problems”' },
 		link: { label: 'Tapping opens ProxmoxManager', hint: 'Only works in your home network or with a VPN. The address of this page is sent along for this' }
 	},
-	quiet: { title: 'Quiet hours', label: 'No messages at night', hint: 'What is still open then is summarized in one message afterwards', from: 'From', to: 'To' },
+	quiet: { title: 'Quiet hours', label: 'No messages at night', hint: 'Anything still open is sent in one message afterwards', from: 'From', to: 'To' },
 	server: { title: 'Your own ntfy server', hint: 'Only if you run one yourself. Test again afterwards.', label: 'Address of the ntfy server' },
 	save: 'Save',
 	saved: 'Saved.',

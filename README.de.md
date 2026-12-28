@@ -116,7 +116,7 @@ Mehrere Hosts, VLANs oder eine Fehlermeldung? Das steht in [Installation](docs/i
 
 Gibt es eine neue Version, steht es auf der Startseite. Mit „Update durchführen“ siehst du, was neu ist, und startest es. Startet die neue Version nicht, wird die alte wiederhergestellt.
 
-Jedes Release ist mit einem Schlüssel unterschrieben, der nicht auf GitHub liegt. Die App installiert nur neue Versionen mit gültiger Unterschrift.
+Jedes Release ist mit einem Schlüssel signiert, der nicht auf GitHub liegt. Die App installiert nur neue Versionen mit gültiger Signatur.
 
 Auch der Container von ProxmoxManager braucht Updates für Debian. Unter „Updates“ > „OS“ steht, wie viele warten, mit dem Befehl dafür. Installieren musst du sie [manuell](docs/updates.md#container-von-proxmoxmanager).
 
@@ -131,7 +131,7 @@ Der Update Agent läuft auf deinem Host als root. Deshalb ist er eng begrenzt, u
 - **Feste Aufträge:** Der Agent kennt nur [vier Aufträge](docs/update-agent.md). Freie Befehle nimmt er nicht an.
 - **Nur für die App:** Er antwortet nur ihrer IP, nur mit Token und nur verschlüsselt.
 - **Tests:** GitHub testet jedes Release, bevor es gebaut wird. Schlägt dabei etwas fehl, entsteht keins.
-- **Unterschrift:** Updates der App und des Agents werden nur mit gültiger Unterschrift installiert. Die allererste Installation schützt das noch nicht.
+- **Signatur:** Updates der App und des Agents werden nur mit gültiger Signatur installiert. Die allererste Installation schützt das noch nicht.
 - **Fremde Bausteine:** GitHub prüft sie jede Woche auf bekannte Lücken.
 
 Eine unabhängige Prüfung von außen gab es bisher nicht. Der Code ist offen und kann von jedem geprüft werden. Eine Lücke gefunden? [So meldest du sie privat](SECURITY.de.md).

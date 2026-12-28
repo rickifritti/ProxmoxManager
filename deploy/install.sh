@@ -28,7 +28,7 @@ text_en() { # which text, values
 	bad_storage) say "Invalid storage" ;;
 	bad_bridge) say "Invalid bridge" ;;
 	bad_language) say "This language does not exist: $2" ;;
-	failed) say "That did not work. The unfinished container $2 is being removed again." ;;
+	failed) say "The installation failed. The unfinished container $2 is being removed again." ;;
 	no_keyboard) say "The installation asks for a password. Please start it directly in the shell of the host" ;;
 	taken) say "The number $2 is already taken or not allowed." ;;
 	no_next) say "Proxmox did not name a free number" ;;
