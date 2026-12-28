@@ -19,6 +19,23 @@ async function signOut(page: Page) {
 	await expect(page).toHaveURL('/login');
 }
 
+test('Was vor dem Laden der Skripte eingetippt wurde, bleibt stehen', async ({ page }) => {
+	let release = () => {};
+	const held = new Promise<void>((resolve) => { release = resolve; });
+	await page.route(/\.js$/, async (route) => { await held; await route.continue(); });
+	await page.goto('/login', { waitUntil: 'commit' });
+	await page.getByLabel('Name').fill('demo');
+	await page.getByLabel('Passwort').fill('falsch');
+	release();
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByLabel('Name')).toHaveValue('demo');
+	await expect(page.getByLabel('Passwort')).toHaveValue('falsch');
+	// Also after a refusal
+	await page.getByRole('button', { name: 'Anmelden' }).click();
+	await expect(page.getByRole('alert')).toHaveText('Name oder Passwort stimmt nicht.');
+	await expect(page.getByLabel('Name')).toHaveValue('demo');
+});
+
 test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page }) => {
 	await login(page);
 	await page.getByRole('link', { name: 'Konto' }).click();

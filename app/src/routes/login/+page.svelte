@@ -66,10 +66,11 @@
 				</p>
 			{/if}
 
+			<!-- defaultValue: with value, a name that was filled in before the scripts have loaded would be cleared. -->
 			<form method="POST" action="?/password" class="mt-5 grid gap-4" {@attach fromAction(enhance, () => submit)}>
 				<label class="grid gap-1.5">
 					<span class="font-medium">{text.name}</span>
-					<input class="field" name="name" autocomplete="username" autocapitalize="none" required value={form?.name ?? ''} />
+					<input class="field" name="name" autocomplete="username" autocapitalize="none" required defaultValue={form?.name ?? ''} />
 				</label>
 				<label class="grid gap-1.5">
 					<span class="font-medium">{text.password}</span>
