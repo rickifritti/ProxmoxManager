@@ -20,7 +20,7 @@ ProxmoxManager is a hobby project. I answer as quickly as I can, but I cannot pr
 
 ## Which versions get fixes
 
-Only the [latest version](https://github.com/rickifritti/ProxmoxManager/releases/latest). So please update first and check whether the problem is still there.
+Only the [latest version](https://github.com/rickifritti/ProxmoxManager/releases/latest). So please update first and check whether the problem is still there. Beta versions are only for testing. Fixes for them come with the next beta or the final version.
 
 ## How quickly a fix arrives
 

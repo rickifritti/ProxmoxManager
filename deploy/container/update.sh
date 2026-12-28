@@ -1,5 +1,5 @@
 #!/bin/sh
-# "update": brings the app to the latest release on GitHub.
+# "update": brings the app to the latest release on GitHub, see update.mjs.
 # shellcheck source=deploy/container/texts.sh
 . /opt/proxmoxmanager/current/container/texts.sh
 [ "$(id -u)" = 0 ] || { text not_root >&2; exit 1; }

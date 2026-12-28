@@ -22,12 +22,12 @@ describe('Eigene Version', () => {
 	/** Only the question for the list. The checksums of the helpers are answered here. */
 	const load = vi.fn(() => Promise.resolve(answer()));
 	const web = ((url: string) => {
-		const version = /download\/v([\d.]+)\/helper\.sha256$/.exec(url)?.[1];
+		const version = /download\/v([^/]+)\/helper\.sha256$/.exec(url)?.[1];
 		return version ? Promise.resolve(new Response(builds[version] ?? '', { status: builds[version] ? 200 : 404 })) : (load as unknown as typeof fetch)(url, {});
 	}) as typeof fetch;
 	const file = (name: string) => join(dir, name);
 	const setup = (version = '0.6.3', helperBuild: string | null = own) =>
-		createSelfUpdate({ db, version, helperBuild, repo: 'a/b', requestFile: file('request'), statusFile: file('status'), unitFile: file('unit'), load: web, now: () => clock });
+		createSelfUpdate({ db, version, helperBuild, repo: 'a/b', requestFile: file('request'), betaFile: file('beta'), statusFile: file('status'), unitFile: file('unit'), load: web, now: () => clock });
 	let db: ReturnType<typeof openDatabase>;
 	const status = (value: object) => writeFileSync(file('status'), JSON.stringify(value));
 
@@ -47,7 +47,7 @@ describe('Eigene Version', () => {
 		clock += 86_000;
 		await setup().check();
 		expect(load).toHaveBeenCalledTimes(1);
-		expect(load).toHaveBeenCalledWith('https://api.github.com/repos/a/b/releases?per_page=20', expect.anything());
+		expect(load).toHaveBeenCalledWith('https://api.github.com/repos/a/b/releases?per_page=50', expect.anything());
 		clock += 500;
 		await setup().check();
 		expect(load).toHaveBeenCalledTimes(2);
@@ -84,10 +84,38 @@ describe('Eigene Version', () => {
 		expect(load).not.toHaveBeenCalled();
 		expect(own.view().newer).toHaveLength(2);
 	});
-	it('lässt Entwürfe, Testversionen und seltsame Namen weg', () => {
-		const list = [release('v1.0.0', { draft: true }), release('v1.0.1', { prerelease: true }), release('../../etc'), release('v0.9.0', { body: null }), {}];
+	it('lässt Entwürfe und seltsame Namen weg', () => {
+		const list = [release('v1.0.0', { draft: true }), release('v1.0.1', { prerelease: true }), release('../../etc'), release('v1.0.0-beta'), release('v1.0.0-beta.0'), release('v1.0.0-rc.1'), release('v0.9.0', { body: null }), {}];
 		expect(readReleases(JSON.stringify(list))).toEqual([{ version: '0.9.0', notes: '', helperBuild: null }]);
 		expect(() => readReleases('{}')).toThrow();
+	});
+	it('zeigt Betas nur, wenn sie eingeschaltet sind', async () => {
+		const versions = (self = setup()) => self.view().newer.map(({ version }) => version);
+		// The mark is missing on one of them, but its name is enough.
+		answer = () => Response.json([release('v0.7.0'), release('v0.8.0-beta.2', { prerelease: true }), release('v0.8.0-beta.10', { prerelease: true }), release('v0.8.0-beta.1')]);
+		await setup().check();
+		expect(setup().view().beta).toBe(false);
+		expect(versions()).toEqual(['0.7.0']);
+		setup().setBeta(true);
+		// Kept across a restart, and nothing in the file that the service would have to trust
+		expect(setup().view().beta).toBe(true);
+		expect(readFileSync(file('beta'), 'utf8')).toBe('');
+		expect(versions()).toEqual(['0.8.0-beta.10', '0.8.0-beta.2', '0.8.0-beta.1', '0.7.0']);
+		expect(versions(setup('0.8.0-beta.2'))).toEqual(['0.8.0-beta.10']);
+		setup().setBeta(false);
+		setup().setBeta(false);
+		// Switched off again, a beta stays until there is something newer.
+		expect(versions(setup('0.8.0-beta.2'))).toEqual([]);
+		expect(() => setup('0.8.0-beta.2').start()).toThrow(/keine neuere/);
+	});
+	it('führt von einer Beta zur fertigen Version, mit oder ohne Schalter', async () => {
+		answer = () => Response.json([release('v0.8.0'), release('v0.8.0-beta.1', { prerelease: true }), release('v0.8.0-beta.2', { prerelease: true })]);
+		await setup().check();
+		for (const on of [true, false]) {
+			setup().setBeta(on);
+			for (const from of ['0.7.0', '0.8.0-beta.1']) expect(setup(from).view().newer.map(({ version }) => version)).toEqual(['0.8.0']);
+			expect(setup('0.8.0').view().newer).toEqual([]);
+		}
 	});
 	it('markiert genau die Versionen, die einen neuen Agent mitbringen', async () => {
 		const marks = (self = setup()) => Object.fromEntries(self.view().newer.map(({ version, helper }) => [version, helper]));

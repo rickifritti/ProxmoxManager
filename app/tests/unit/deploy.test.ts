@@ -12,6 +12,7 @@ import { isNewer, update } from '../../../deploy/container/update.mjs';
 import { makeKey, openKey } from '../../../deploy/sign.mjs';
 import { languageList } from '../../src/lib/i18n/index.ts';
 import { loadConfig } from '../../src/lib/server/config.ts';
+import { compareVersions } from '../../src/lib/version.ts';
 
 const REPO = resolve('..');
 const ASSET = 'proxmoxmanager-linux-amd64.tar.gz';
@@ -284,11 +285,11 @@ describe('Zertifikat', () => {
 });
 
 describe('Text eines Releases', () => {
-	const notes = (changelog: string) => {
+	const notes = (changelog: string, tag = 'v1.1.0') => {
 		write(join(dir, 'deploy/release-notes.sh'), readFileSync(join(REPO, 'deploy/release-notes.sh'), 'utf8'));
 		write(join(dir, 'CHANGELOG.md'), changelog);
 		cpSync('src/lib/i18n', join(dir, 'app/src/lib/i18n'), { recursive: true });
-		return spawnSync('sh', [join(dir, 'deploy/release-notes.sh'), 'v1.1.0'], { encoding: 'utf8' });
+		return spawnSync('sh', [join(dir, 'deploy/release-notes.sh'), tag], { encoding: 'utf8' });
 	};
 	const parts = languageList.map(({ name }) => `### ${name}\n\n- ${name} 1.1.0\n`);
 
@@ -296,6 +297,12 @@ describe('Text eines Releases', () => {
 		const { status, stdout } = notes(`# Changes\n\n## v1.2.0\n\n- später\n\n## v1.1.0\n\n${parts.join('\n')}\n## v1.0.0\n\n- früher\n`);
 		expect(status).toBe(0);
 		expect(stdout.trim()).toBe(parts.join('\n').trim());
+	});
+	it('gilt bei einer Beta für die fertige Version, wenn es keinen eigenen Abschnitt gibt', () => {
+		const text = parts.join('\n');
+		expect(notes(`## v1.1.0\n\n${text}`, 'v1.1.0-beta.2').stdout.trim()).toBe(text.trim());
+		expect(notes(`## v1.1.0\n\nfalsch\n\n## v1.1.0-beta.2\n\n${text}`, 'v1.1.0-beta.2').stdout.trim()).toBe(text.trim());
+		expect(notes(`## v1.0.0\n\n${text}`, 'v1.1.0-beta.2').status).toBe(1);
 	});
 	it('fehlt eine Sprache oder der Abschnitt, gibt es kein Release', () => {
 		for (const [index, { name }] of languageList.entries()) {
@@ -312,6 +319,7 @@ describe('Befehl „update“', () => {
 	let server: Server;
 	let web: string;
 	let latest: { tag: string; status?: number };
+	let list: object[];
 	let commands: string[];
 	let said: string[];
 	let reported: string[];
@@ -322,6 +330,7 @@ describe('Befehl „update“', () => {
 	beforeAll(async () => {
 		server = createServer((req, res) => {
 			if (req.url === '/repos/a/b/releases/latest') return void res.writeHead(latest.status ?? 200).end(JSON.stringify({ tag_name: latest.tag }));
+			if (req.url === '/repos/a/b/releases?per_page=50') return void res.writeHead(200).end(JSON.stringify(list));
 			const file = files.get(req.url ?? '');
 			res.writeHead(file ? 200 : 404).end(file);
 		});
@@ -331,6 +340,7 @@ describe('Befehl „update“', () => {
 	afterAll(() => void server.close());
 	beforeEach(() => {
 		commands = [];
+		list = [];
 		said = [];
 		reported = [];
 		files.clear();
@@ -422,6 +432,46 @@ describe('Befehl „update“', () => {
 		}
 		expect(commands).toEqual([]);
 	});
+	it('nimmt Betas nur mit dem Schalter in der App', async () => {
+		publish('v1.1.0-beta.2');
+		list = [
+			{ tag_name: 'v1.1.0-beta.1', draft: false, prerelease: true },
+			{ tag_name: 'v1.1.0-beta.2', draft: false, prerelease: true },
+			{ tag_name: 'v1.1.0', draft: true, prerelease: false },
+			{ tag_name: 'v1.2.0', draft: false, prerelease: true },
+			{ tag_name: '../../etc', draft: false, prerelease: false },
+			{ tag_name: 'v1.0.0', draft: false, prerelease: false }
+		];
+		latest = { tag: 'v1.0.0' };
+		expect(await run()).toBe('1.0.0');
+		// Even if a beta were published as the latest release by mistake
+		latest = { tag: 'v1.1.0-beta.2' };
+		await expect(run()).rejects.toThrow(/no valid version/);
+		expect(version()).toBe('1.0.0');
+
+		write(join(dir, 'data/beta-channel'), '');
+		expect(await run()).toBe('1.1.0-beta.2');
+		expect(version()).toBe('1.1.0-beta.2');
+		expect(await run()).toBe('1.1.0-beta.2');
+
+		// The package brings the real key, but the next release is signed for the test again.
+		write(join(base(), 'current/container/release-key.txt'), `${key.publicKey}\n`);
+		// Switched off, the beta stays until the final version is there.
+		rmSync(join(dir, 'data/beta-channel'));
+		latest = { tag: 'v1.0.0' };
+		expect(await run()).toBe('1.1.0-beta.2');
+		publish('v1.1.0');
+		expect(await run()).toBe('1.1.0');
+	});
+	it('prüft auch bei einer Beta die Signatur', async () => {
+		signSums('v1.1.0-beta.1', publish('v1.1.0-beta.1'), '1.1.0');
+		list = [{ tag_name: 'v1.1.0-beta.1', draft: false, prerelease: true }];
+		write(join(dir, 'data/beta-channel'), '');
+		await expect(run()).rejects.toThrow(/signature/);
+		list = [];
+		await expect(run()).rejects.toThrow(/no matching release/);
+		expect(version()).toBe('1.0.0');
+	});
 	it('kehrt bei einem Fehlstart samt Datenbank zurück', async () => {
 		publish('v1.1.0');
 		let first = true;
@@ -473,6 +523,14 @@ describe('Befehl „update“', () => {
 	it('vergleicht Versionen als Zahlen', () => {
 		expect(isNewer('1.10.0', '1.9.9')).toBe(true);
 		expect(isNewer('v2.0.0', '2.0.0')).toBe(false);
+		const order = ['1.9.0', '1.10.0-beta.1', '1.10.0-beta.2', '1.10.0-beta.10', '1.10.0', '1.10.1-beta.1'];
+		for (const [i, a] of order.entries()) {
+			for (const [j, b] of order.entries()) {
+				expect(isNewer(a, b)).toBe(i > j);
+				// The app and the service must agree.
+				expect(compareVersions(a, b) > 0).toBe(i > j);
+			}
+		}
 		expect(() => isNewer('neu', '1.0.0')).toThrow();
 	});
 });

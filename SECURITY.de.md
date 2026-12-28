@@ -20,7 +20,7 @@ ProxmoxManager ist ein Hobbyprojekt. Ich antworte so schnell ich kann, feste Fri
 
 ## Welche Versionen Korrekturen bekommen
 
-Nur die [neueste Version](https://github.com/rickifritti/ProxmoxManager/releases/latest). Aktualisiere also zuerst und schau, ob das Problem noch da ist.
+Nur die [neueste Version](https://github.com/rickifritti/ProxmoxManager/releases/latest). Aktualisiere also zuerst und schau, ob das Problem noch da ist. Beta-Versionen sind nur zum Testen da. Korrekturen dafür kommen mit der nächsten Beta oder der fertigen Version.
 
 ## Wie schnell eine Korrektur kommt
 

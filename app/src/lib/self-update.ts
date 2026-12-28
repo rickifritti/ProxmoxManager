@@ -2,7 +2,7 @@ import { resolve } from '$app/paths';
 import { t } from './i18n/index.ts';
 
 /** Sends a wish about the version of the app. Returns the problem, or null. */
-export async function sendSelfUpdate(action: 'check' | 'later' | 'start', csrf: string): Promise<string | null> {
+export async function sendSelfUpdate(action: 'check' | 'later' | 'beta-on' | 'beta-off' | 'start', csrf: string): Promise<string | null> {
 	const body = new FormData();
 	body.set('action', action);
 	body.set('csrf', csrf);

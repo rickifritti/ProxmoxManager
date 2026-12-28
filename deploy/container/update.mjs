@@ -1,4 +1,4 @@
-// Brings the app to the latest release. If the new version does not start, the
+// Brings the app to the latest release, or to the latest beta if that is chosen in the app. If the new version does not start, the
 // old one comes back, together with its database.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -13,8 +13,15 @@ import { texts } from './texts.mjs';
 
 const ASSET = 'proxmoxmanager-linux-amd64.tar.gz';
 const DB_FILES = ['app.db', 'app.db-wal', 'app.db-shm'];
+/** The app makes this file in its folder. Only its existence counts, so nothing from the app is read here. */
+const BETA_FILE = 'beta-channel';
+/**
+ * 1.4.0 or 1.4.0-beta.1, see app/src/lib/version.ts. A beta is older than its final version.
+ * @param {string} version
+ */
+const parse = (version) => /^v?(\d+)\.(\d+)\.(\d+)(?:-beta\.([1-9]\d*))?$/.exec(version)?.slice(1).map((part) => (part === undefined ? Infinity : Number(part))) ?? null;
 /** @param {string} version */
-const parse = (version) => /^v?(\d+)\.(\d+)\.(\d+)$/.exec(version)?.slice(1).map(Number) ?? null;
+const isBeta = (version) => version.includes('-');
 
 /**
  * A problem that the update names itself. `kept` is how the app remembers texts, see app/src/lib/i18n/kept.ts.
@@ -173,6 +180,24 @@ async function download(url, target) {
 }
 
 /**
+ * The tag of the newest release. GitHub itself never names a beta as the latest one.
+ * @param {string} url of the project
+ * @param {boolean} beta
+ */
+async function newestTag(url, beta) {
+	if (!beta) {
+		const tag = String((await (await load(`${url}/releases/latest`)).response.json()).tag_name);
+		if (!parse(tag) || isBeta(tag)) throw new Problem('tag', tag);
+		return tag;
+	}
+	/** @type {{ tag_name: unknown, draft?: boolean, prerelease?: boolean }[]} */
+	const list = await (await load(`${url}/releases?per_page=50`)).response.json();
+	const tags = list.filter(({ draft }) => !draft).filter(({ tag_name: tag, prerelease }) => parse(String(tag)) && (!prerelease || isBeta(String(tag)))).map(({ tag_name: tag }) => String(tag));
+	if (tags.length === 0) throw new Problem('noRelease');
+	return tags.reduce((best, tag) => (isNewer(tag, best) ? tag : best));
+}
+
+/**
  * Returns the version that runs afterwards. Throws if the update did not work.
  * @param {Partial<typeof defaults>} options
  */
@@ -188,9 +213,8 @@ export async function update(options = {}) {
 	const repo = read(join(conf, 'repo'));
 	if (!/^[A-Za-z0-9-]+\/[A-Za-z0-9._-]+$/.test(repo)) throw new Problem('repo', conf);
 
-	const { tag_name: tag } = await (await load(`${api}/repos/${repo}/releases/latest`)).response.json();
-	const version = parse(String(tag))?.join('.');
-	if (!version) throw new Problem('tag', String(tag));
+	const tag = await newestTag(`${api}/repos/${repo}`, existsSync(join(data, BETA_FILE)));
+	const version = tag.replace(/^v/, '');
 	if (!isNewer(version, oldVersion)) {
 		say(words.current(oldVersion));
 		report('done', { to: oldVersion });

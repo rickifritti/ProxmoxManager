@@ -4,6 +4,24 @@ Newest version first. Each section is also the text of its release on GitHub. Up
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v1.3.3
+
+### English
+
+The Update Agents on the hosts do not need an update.
+
+#### New
+
+- **Beta versions:** At the very bottom of “Settings” you can choose to get beta versions, to test new features before they are released. This is off by default. A beta is never installed automatically, and it is signed like every other release. There is no button to go back to an older version, so it is best to use a second container for testing.
+
+### Deutsch
+
+Die Update Agents auf den Hosts brauchen kein Update.
+
+#### Neu
+
+- **Beta-Versionen:** Unter „Einstellungen“ ganz unten kannst du Beta-Versionen einschalten und neue Funktionen vor der Veröffentlichung testen. Der Schalter ist am Anfang aus. Eine Beta wird nie automatisch installiert und ist signiert wie jedes andere Release. Zurück auf eine ältere Version geht es nicht per Klick, deshalb nimmst du zum Testen am besten einen zweiten Container.
+
 ## v1.3.2
 
 ### English

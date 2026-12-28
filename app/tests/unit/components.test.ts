@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { agentFindings, deadline, goFindings, isNewer, nodeFindings, npmFindings, report, run } from '../../../deploy/check-components.mjs';
@@ -95,6 +96,11 @@ describe('Liste der Bausteine', () => {
 			'pkg:golang/stdlib@1.26.12', 'pkg:golang/golang.org/x/sys@v0.1.0', 'pkg:golang/github.com/a/b@v1.2.3', 'pkg:golang/github.com/c/d@v0.0.1'
 		]);
 		expect(() => goComponents('module x')).toThrow();
+	});
+	it('entsteht auch für eine Beta', () => {
+		const make = (version: string) => spawnSync('node', ['../deploy/sbom.mjs', version, 'v24.24.0'], { encoding: 'utf8' });
+		expect(JSON.parse(make('1.4.0-beta.1').stdout)).toMatchObject({ metadata: { component: { version: '1.4.0-beta.1' } } });
+		expect(make('1.4.0-rc.1').status).toBe(1);
 	});
 	it('liegt bei jedem Release', () => {
 		expect(readFileSync('../deploy/build-release.sh', 'utf8')).toContain('node deploy/sbom.mjs "$VERSION" "$NODE" > "$OUT/proxmoxmanager-sbom.cdx.json"');

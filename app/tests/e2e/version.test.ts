@@ -56,3 +56,37 @@ test('Update durchführen', async ({ page, context, baseURL }) => {
 	await expect(page.getByRole('region', { name: 'ProxmoxManager' })).toContainText('Version 1.1.0');
 	await chooseScenario(page, 'problems');
 });
+
+test('Beta-Versionen einschalten, installieren und wieder ausschalten', async ({ page }) => {
+	await login(page, 'problems');
+	await page.goto('/einstellungen');
+	const own = page.getByRole('region', { name: 'ProxmoxManager' });
+	const beta = own.getByRole('checkbox', { name: 'Beta-Versionen erhalten' });
+	const dialog = page.getByRole('dialog');
+	const brand = page.getByRole('banner').getByRole('link', { name: /^ProxmoxManager/ });
+	await expect(beta).not.toBeChecked();
+	await beta.click();
+	await expect(dialog).toContainText('Zurück auf eine ältere Version geht es nicht per Klick.');
+	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
+	await expect(beta).not.toBeChecked();
+	await expect(own).not.toContainText('beta');
+
+	await beta.click();
+	await dialog.getByRole('button', { name: 'Einschalten' }).click();
+	await expect(beta).toBeChecked();
+	await expect(own).toContainText('1.2.0-beta.1 ist verfügbar');
+	await expect(brand).toHaveText('ProxmoxManager');
+	await own.getByRole('button', { name: 'Update ansehen' }).click();
+	await dialog.getByRole('button', { name: 'Jetzt aktualisieren' }).click();
+	await expect(dialog).toContainText('Fertig, Version 1.2.0-beta.1 läuft', { timeout: 20_000 });
+	await page.goto('/einstellungen');
+	await expect(own).toContainText('Version 1.2.0-beta.1');
+	await expect(brand).toHaveText('ProxmoxManager Beta');
+	await expectNoSidewaysScroll(page);
+
+	// The beta stays, and the page says so.
+	await beta.click();
+	await expect(beta).not.toBeChecked();
+	await expect(own).toContainText('1.2.0-beta.1 bleibt installiert, bis eine neuere normale Version erscheint');
+	await expect(brand).toHaveText('ProxmoxManager Beta');
+});

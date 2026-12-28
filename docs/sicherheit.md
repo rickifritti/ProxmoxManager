@@ -243,6 +243,7 @@ Liegt es an einer Lücke in ProxmoxManager, [melde sie bitte privat](../SECURITY
 - **Unveränderlich:** Die Dateien eines veröffentlichten Releases lassen sich nicht mehr austauschen.
 - **Nie rückwärts:** Die App nimmt nur höhere Versionen an. Eine alte Version mit bekannten Lücken lässt sich ihr nicht unterschieben.
 - **Kein stilles Update:** ProxmoxManager aktualisiert sich nur, wenn du es startest.
+- **Beta-Versionen:** voreingestellt aus. Sie sind signiert wie jedes Release. Die App kann nur wählen, ob Betas dabei sind, aber keine bestimmte Version und keine andere Adresse.
 - **Tests:** Schlägt vor einem Release ein Test fehl, entsteht keines.
 - **Fremde Bausteine:** GitHub prüft sie jede Woche auf bekannte Lücken. Jedem Release liegt eine Liste aller Bausteine bei (SBOM). [So schnell kommen Korrekturen](../SECURITY.de.md#wie-schnell-eine-korrektur-kommt).
 

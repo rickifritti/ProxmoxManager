@@ -6,6 +6,19 @@ export default {
 	unchecked: 'Noch nicht geprüft',
 	check: 'Jetzt prüfen',
 	show: 'Update ansehen',
+	beta: {
+		label: 'Beta-Versionen erhalten',
+		hint: 'Neue Versionen vor der Veröffentlichung testen',
+		/** Switched off while a beta is running */
+		stays: (version: string) => `${version} bleibt installiert, bis eine neuere normale Version erscheint`,
+		title: 'Beta-Versionen erhalten?',
+		points: [
+			'Beta-Versionen sind zum Testen gedacht und können Fehler enthalten.',
+			'Zurück auf eine ältere Version geht es nicht per Klick. Auch wenn du den Schalter ausschaltest, bleibt eine Beta installiert, bis eine neuere normale Version erscheint.',
+			'Eine Beta wird nie automatisch installiert. Du startest jedes Update selbst.'
+		],
+		turnOn: 'Einschalten'
+	},
 	steps: { download: 'Herunterladen', backup: 'Sichern', restart: 'Neustart', verify: 'Prüfen' },
 	stepBack: 'Alte Version wiederherstellen',
 	/** Read out before the name of a step */

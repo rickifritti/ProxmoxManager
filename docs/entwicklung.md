@@ -27,7 +27,7 @@ Benachrichtigungen verschickt die Demo nicht wirklich. Mit `DEMO_NTFY=1 npm run 
 | Installation auf dem Host | `deploy/install.sh` |
 | Erster Start, `update` und Dienste im Container | `deploy/container/` |
 | Paket bauen, auch lokal möglich | `deploy/build-release.sh` |
-| Entwurf des Releases bei einem Tag wie `v0.0.2` | `.github/workflows/release.yml` |
+| Entwurf des Releases bei einem Tag wie `v0.0.2` oder `v0.1.0-beta.1` | `.github/workflows/release.yml` |
 | Release prüfen, signieren und veröffentlichen | `deploy/sign.mjs` |
 | Änderungen pro Version, daraus entsteht der Text des Releases | `CHANGELOG.md`, vor dem Tag ergänzen |
 
@@ -106,6 +106,23 @@ git push origin v1.0.0
 # MacBook
 node deploy/sign.mjs release v1.0.0
 ```
+
+### Beta veröffentlichen
+
+Genauso, nur mit einem Tag wie `v1.4.0-beta.1`. Er darf auf einem anderen Branch als `main` liegen:
+
+```sh
+# MacBook
+git tag v1.4.0-beta.1
+git push origin v1.4.0-beta.1
+# wenn der Entwurf fertig ist:
+node deploy/sign.mjs release v1.4.0-beta.1
+```
+
+- **Text:** Ohne eigenen Abschnitt im `CHANGELOG.md` nimmt die Beta den der fertigen Version, hier `## v1.4.0`.
+- **Auf GitHub** steht sie als „Pre-release“, nie als „Latest“. Sehen kann sie jeder. Angeboten bekommt sie nur, wer in der App die Betas eingeschaltet hat, und das geht ab v1.3.3.
+- **Fehler gefunden:** Eine veröffentlichte Beta lässt sich nicht mehr ändern. Nimm die nächste Nummer.
+- **Datenbank:** Eine Migration, die in einer Beta war, darf sich danach nicht mehr ändern. Es kommt nur eine neue dazu.
 
 ### Schlüssel für die Releases
 
@@ -353,6 +370,7 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 | Das Update selbst, auch für den Befehl `update` | `deploy/container/update.mjs` |
 
 - **Die App hat keine Rechte dafür.** Sie legt nur die leere Datei `update-request` in ihren Datenordner. Der Systemdienst löscht sie und holt immer das neueste Release. Eine Version oder Adresse kann die App nicht vorgeben.
+- **Betas:** Der Schalter ist die leere Datei `beta-channel` im selben Ordner. Gibt es sie, nimmt der Dienst die höchste Version aus der Liste der Releases, sonst das „latest“ von GitHub, und das ist nie eine Beta. Ob etwas eine Beta ist, entscheidet nur der Name. Die Regeln stehen zweimal, in `app/src/lib/version.ts` und `deploy/container/update.mjs`, `deploy.test.ts` vergleicht sie.
 - **Stand:** steht in `/run/proxmoxmanager-update/status.json`. Die App darf die Datei nur lesen. Geht etwas schief, steht dort nur, welcher Text es ist, und die App zeigt ihn in der Sprache des Lesers. Die Texte gibt es deshalb zweimal, in `i18n/*/version.ts` (`container`) und in `deploy/container/texts.mjs`. `self-update.test.ts` vergleicht sie.
 - **Während des Neustarts** fragt das Fenster weiter unter `/version` nach. Dort antwortet dann schon die neue Version, deshalb muss die Antwort ihre Form behalten.
 - **Oranges Ausrufezeichen:** Jedes Release enthält `helper.sha256`. Die App vergleicht damit, welche Version einen neuen Agent mitbringt.

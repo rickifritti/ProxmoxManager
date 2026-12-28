@@ -1,13 +1,18 @@
 #!/bin/sh
 # Prints the section of one version from CHANGELOG.md. Fails if there is none,
-# or if one of the languages of the app is missing in it.
+# or if one of the languages of the app is missing in it. A beta without a section
+# of its own gets the one of its final version.
 set -eu
 version=${1:?Aufruf: release-notes.sh v1.2.3}
 root="$(dirname "$0")/.."
-notes=$(awk -v title="## $version" '
-	$0 == title { found = 1; next }
-	/^## / { found = 0 }
-	found' "$root/CHANGELOG.md")
+section() {
+	awk -v title="## $1" '
+		$0 == title { found = 1; next }
+		/^## / { found = 0 }
+		found' "$root/CHANGELOG.md"
+}
+notes=$(section "$version")
+[ -n "$notes" ] || notes=$(section "${version%-beta.*}")
 if [ -z "$notes" ]; then
 	echo "In CHANGELOG.md fehlt ein Abschnitt für $version" >&2
 	exit 1

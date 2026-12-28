@@ -1,4 +1,4 @@
-import { checkSelfUpdate, loadSelfUpdate, postponeSelfUpdate, startSelfUpdate } from '#lib/server/services/index.ts';
+import { checkSelfUpdate, loadSelfUpdate, postponeSelfUpdate, setSelfUpdateBeta, startSelfUpdate } from '#lib/server/services/index.ts';
 import { Refused } from '#lib/server/services/power.ts';
 import type { RequestHandler } from './$types';
 
@@ -10,6 +10,8 @@ export const POST: RequestHandler = async ({ request }) => {
 	try {
 		if (action === 'check') await checkSelfUpdate();
 		else if (action === 'later') postponeSelfUpdate();
+		else if (action === 'beta-on') await setSelfUpdateBeta(true);
+		else if (action === 'beta-off') await setSelfUpdateBeta(false);
 		else if (action === 'start') await startSelfUpdate();
 		else return Response.json({ message: 'Diese Aktion gibt es nicht.' }, { status: 400 });
 		return Response.json({});

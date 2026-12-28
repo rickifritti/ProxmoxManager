@@ -1,4 +1,5 @@
 import { language, t } from './i18n/index.ts';
+import { isVersion } from './version.ts';
 
 const DIR = '/root/proxmoxmanager-helper';
 const PACKAGE = 'proxmoxmanager-helper.tar.gz';
@@ -55,7 +56,7 @@ function download(release: CommandInput['release']): string {
 	const unpack = `tar -xzf ${PACKAGE}`;
 	if (!release) return steps([load('latest/download', PACKAGE, `${PACKAGE}.sha256`), `sha256sum -c ${PACKAGE}.sha256`, unpack]);
 	const { version, key } = release;
-	if (!/^\d+\.\d+\.\d+$/.test(version) || !isReleaseKey(key)) throw new Error('Not a release');
+	if (!isVersion(version) || !isReleaseKey(key)) throw new Error('Not a release');
 	return steps([
 		load(`download/v${version}`, PACKAGE, 'SHA256SUMS', 'SHA256SUMS.sig'),
 		`echo ${key} | base64 -d > release-key.der`,

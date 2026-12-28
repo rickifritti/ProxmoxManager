@@ -32,6 +32,7 @@ describe('Befehle für den Update Agent', () => {
 	it('lädt den Agent passend zur App', () => {
 		expect(updateCommand(input)).toContain('/releases/download/v1.2.3/proxmoxmanager-helper.tar.gz');
 		expect(updateCommand(input)).toMatch(/install\.sh 192\.168\.1\.12 192\.168\.1\.50 150$/);
+		expect(updateCommand({ ...input, release: { version: '1.3.0-beta.2', key: key.publicKey } })).toContain('/releases/download/v1.3.0-beta.2/proxmoxmanager-helper.tar.gz');
 		expect(updateCommand({ ...input, release: null })).toContain('/releases/latest/download/');
 	});
 	it.each<[string, boolean, (from: string) => void]>([
@@ -210,4 +211,7 @@ it('kennt das Release nur, wenn alle Dateien stimmen', () => {
 	expect(readRelease(dir)).toBeNull();
 	writeFileSync(join(dir, 'container/release-key.txt'), `# Hinweis\n${key.publicKey}\n`);
 	expect(readRelease(dir)).toEqual({ version: '1.2.3', helperBuild: '0f'.repeat(32), key: key.publicKey });
+	// Otherwise a beta could not be updated by click any more.
+	writeFileSync(join(dir, 'VERSION'), '1.3.0-beta.1\n');
+	expect(readRelease(dir)?.version).toBe('1.3.0-beta.1');
 });

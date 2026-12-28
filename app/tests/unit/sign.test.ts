@@ -7,7 +7,7 @@ import process from 'node:process';
 import { gzipSync } from 'node:zlib';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readKeys, signedSums } from '../../../deploy/container/signature.mjs';
-import { compareReleases, listSums, makeKey, openKey } from '../../../deploy/sign.mjs';
+import { compareReleases, listSums, makeKey, openKey, publishFlags, versionOf } from '../../../deploy/sign.mjs';
 import { isReleaseKey } from '../../src/lib/helper-commands.ts';
 
 const PASSPHRASE = 'vier Wörter für den Test';
@@ -34,6 +34,13 @@ describe('Schlüssel und Signatur', () => {
 		expect(signedSums({ ...good, version: '1.4.0' })).toBeNull();
 		expect(signedSums({ ...good, signature: Buffer.alloc(0) })).toBeNull();
 		expect(signedSums({ ...good, sums: Buffer.from(`${sums}x`) })).toBeNull();
+	});
+	it('veröffentlicht eine Beta nie als neueste Version', () => {
+		expect(versionOf('v1.4.0-beta.1')).toBe('1.4.0-beta.1');
+		expect(publishFlags('1.4.0-beta.1')).toEqual(['--draft=false', '--prerelease', '--latest=false']);
+		expect(versionOf('v1.4.0')).toBe('1.4.0');
+		expect(publishFlags('1.4.0')).toEqual(['--draft=false', '--prerelease=false', '--latest']);
+		for (const wrong of ['1.4.0', 'v1.4', 'v1.4.0-beta', 'v1.4.0-beta.0', 'v1.4.0-rc.1', 'v1.4.0-beta.1;ls']) expect(versionOf(wrong)).toBeUndefined();
 	});
 	it('liest die Schlüssel ohne die Kommentare', () => {
 		expect(readKeys(`# Hinweis\n${publicKey}\n\n`)).toEqual([publicKey]);

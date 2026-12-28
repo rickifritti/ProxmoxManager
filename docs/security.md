@@ -245,6 +245,7 @@ If the cause is a vulnerability in ProxmoxManager, [please report it privately](
 - **Immutable:** The files of a published release cannot be replaced anymore.
 - **Never backwards:** The app only accepts higher versions. It cannot be tricked into installing an old version with known vulnerabilities.
 - **No silent updates:** ProxmoxManager only updates itself when you start the update.
+- **Beta versions:** off by default. They are signed like every release. The app can only choose whether betas are included, but not a particular version or another address.
 - **Tests:** If a test fails before a release, there is no release.
 - **Third-party components:** GitHub checks them for known vulnerabilities every week. Every release comes with a list of all components (SBOM). [How quickly fixes arrive](../SECURITY.md#how-quickly-a-fix-arrives).
 

@@ -131,6 +131,15 @@ update
 
 Beides lädt das neueste Release von GitHub, prüft Signatur und Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, wird die alte samt Datenbank wiederhergestellt. Laufende Container-Updates sind davon nicht betroffen. Ist danach ein Update Agent veraltet, steht es auf der Startseite, siehe [In der App einrichten](update-agent.md#in-der-app-einrichten). Debian selbst aktualisierst du [von Hand](updates.md#container-von-proxmoxmanager). Was wartet, steht unter „Updates“ > „OS“.
 
+### Beta-Versionen testen
+
+Unter „Einstellungen“ ganz unten schaltest du „Beta-Versionen erhalten“ ein. Neue Versionen wie `1.4.0-beta.1` stehen dann genauso auf der Startseite wie andere, und auch `update` in der Konsole holt sie. Installiert wird nur, was du selbst startest.
+
+- **Kein Weg zurück per Klick:** Schaltest du die Betas wieder aus, bleibt die installierte Beta, bis eine neuere normale Version erscheint.
+- **Zweiter Container:** Installiere ProxmoxManager zum Testen am besten [noch einmal](#1-host-container-anlegen) mit eigener Nummer und eigener IP, und schalte die Betas nur dort ein. Er hat eine eigene Datenbank, eine eigene Anmeldung und einen eigenen API-Key.
+- **Derselbe Cluster:** Auch der zweite Container schaltet echte Dienste. Was du dort stoppst, ist aus.
+- **Update Agent:** Der Agent auf einem Host gehört immer zu genau einer App. Führst du den Befehl aus dem zweiten Container auf einem Host aus, kann die erste App dort keine Container mehr aktualisieren.
+
 ## Passwörter und Log
 
 In der App unter „Konto“, dem Personen-Symbol oben rechts:

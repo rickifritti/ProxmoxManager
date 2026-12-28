@@ -7,6 +7,18 @@ export default {
 	unchecked: 'Not checked yet',
 	check: 'Check now',
 	show: 'View update',
+	beta: {
+		label: 'Get beta versions',
+		hint: 'Test new versions before they are released',
+		stays: (version) => `${version} stays installed until a newer regular version is released`,
+		title: 'Get beta versions?',
+		points: [
+			'Beta versions are meant for testing and can contain errors.',
+			'There is no button to go back to an older version. Even if you turn this off again, a beta stays installed until a newer regular version is released.',
+			'A beta is never installed automatically. You start every update yourself.'
+		],
+		turnOn: 'Turn on'
+	},
 	steps: { download: 'Download', backup: 'Back up', restart: 'Restart', verify: 'Check' },
 	stepBack: 'Restore the old version',
 	marks: { done: 'Done:', now: 'Running:', failed: 'Failed:' },

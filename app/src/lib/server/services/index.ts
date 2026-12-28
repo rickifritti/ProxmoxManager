@@ -916,6 +916,7 @@ function getSelfUpdate(): SelfUpdate | null {
 						helperBuild: helper ? release.helperBuild : null,
 						repo: readRepo(),
 						requestFile: join(dirname(databasePath), 'update-request'),
+						betaFile: join(dirname(databasePath), 'beta-channel'),
 						statusFile: '/run/proxmoxmanager-update/status.json',
 						unitFile: '/etc/systemd/system/proxmoxmanager-update.path'
 					});
@@ -928,6 +929,11 @@ export const postponeSelfUpdate = () => getSelfUpdate()?.postpone();
 export async function checkSelfUpdate(): Promise<void> {
 	const problem = await getSelfUpdate()?.check(true);
 	if (problem) throw new Refused(problem);
+}
+/** Also looks for betas right away. Throws Refused if that does not work, but the choice is kept. */
+export async function setSelfUpdateBeta(on: boolean): Promise<void> {
+	getSelfUpdate()?.setBeta(on);
+	if (on) await checkSelfUpdate();
 }
 /** Throws Refused. */
 export async function startSelfUpdate(): Promise<void> {

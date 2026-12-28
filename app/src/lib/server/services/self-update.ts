@@ -4,6 +4,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { t } from '../../i18n/index.ts';
 import { keep, show, type Kept } from '../../i18n/kept.ts';
 import type { SelfRun, SelfStep, SelfUpdateView } from '../../types.ts';
+import { compareVersions, finalOf, isBeta, isVersion } from '../../version.ts';
 import { getSetting, setSetting } from '../db/settings.ts';
 import { Refused } from './power.ts';
 
@@ -15,7 +16,6 @@ const START_LIMIT = 60;
 const STEP_LIMIT = 15 * 60;
 const CACHE_KEY = 'self:releases';
 const LATER_KEY = 'self_update_later';
-const VERSION = /^v?(\d+)\.(\d+)\.(\d+)$/;
 const steps: SelfStep[] = ['download', 'backup', 'restart', 'verify', 'back'];
 
 interface Release {
@@ -25,20 +25,16 @@ interface Release {
 	helperBuild: string | null;
 }
 
-function compare(a: string, b: string): number {
-	const [x, y] = [a, b].map((version) => VERSION.exec(version)!.slice(1).map(Number));
-	const at = x!.findIndex((part, index) => part !== y![index]);
-	return at < 0 ? 0 : x![at]! - y![at]!;
-}
-
-/** Newest first. Drafts, test versions and anything with an odd name are left out. */
+/** Newest first, with the betas. Drafts and anything with an odd name are left out. */
 export function readReleases(body: string): Release[] {
 	const list = JSON.parse(body) as unknown;
 	if (!Array.isArray(list)) throw new Error('Not a list');
 	return (list as { tag_name?: unknown; body?: unknown; draft?: unknown; prerelease?: unknown }[])
-		.filter((entry) => typeof entry.tag_name === 'string' && VERSION.test(entry.tag_name) && !entry.draft && !entry.prerelease)
-		.map((entry) => ({ version: String(entry.tag_name).replace(/^v/, ''), notes: typeof entry.body === 'string' ? entry.body.slice(0, 50_000) : '', helperBuild: null }))
-		.sort((a, b) => compare(b.version, a.version));
+		.map((entry) => ({ ...entry, version: typeof entry.tag_name === 'string' ? entry.tag_name.replace(/^v/, '') : '' }))
+		// Only its name makes a release a beta, so a wrong mark on GitHub cannot hide one.
+		.filter(({ version, draft, prerelease }) => isVersion(version) && !draft && (!prerelease || isBeta(version)))
+		.map(({ version, body }) => ({ version, notes: typeof body === 'string' ? body.slice(0, 50_000) : '', helperBuild: null }))
+		.sort((a, b) => compareVersions(b.version, a.version));
 }
 
 /** The project this release came from. The file lies next to the app. */
@@ -58,6 +54,8 @@ export interface SelfUpdate {
 	view(): SelfUpdateView;
 	/** Hides the banner until the next version. */
 	postpone(): void;
+	/** Whether betas are offered too */
+	setBeta(on: boolean): void;
 	/** Throws Refused. */
 	start(): void;
 }
@@ -70,6 +68,8 @@ export interface SelfUpdateDeps {
 	repo: string;
 	/** Its existence makes the system service start. The content does not matter. */
 	requestFile: string;
+	/** Its existence makes the system service take betas too. The content does not matter. */
+	betaFile: string;
 	/** Written by the system service */
 	statusFile: string;
 	unitFile: string;
@@ -84,9 +84,10 @@ const isActive = (run: SelfRun | null) => run?.state === 'waiting' || run?.state
 
 /**
  * The app has no rights to replace itself. It only asks a system service for
- * it, which always takes the latest release.
+ * it, which always takes the latest release. All it can choose is whether
+ * that may be a beta.
  */
-export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, statusFile, unitFile, load = fetch, now = () => Math.floor(Date.now() / 1000) }: SelfUpdateDeps): SelfUpdate {
+export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, betaFile, statusFile, unitFile, load = fetch, now = () => Math.floor(Date.now() / 1000) }: SelfUpdateDeps): SelfUpdate {
 	let failedAt = 0;
 	let askedAt = 0;
 	let checking: Promise<Kept | null> | undefined;
@@ -94,8 +95,14 @@ export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, 
 		const row = db.prepare('SELECT value, fetched_at FROM web_cache WHERE key = ?').get(CACHE_KEY) as { value: string; fetched_at: number } | undefined;
 		return row && { releases: JSON.parse(row.value) as Release[], at: Math.floor(row.fetched_at / 1000) };
 	};
-	const isNewer = (release: Release) => compare(release.version, version) > 0;
-	const newer = () => (cached()?.releases ?? []).filter(isNewer);
+	const isNewer = (release: Release) => compareVersions(release.version, version) > 0;
+	const takesBetas = () => existsSync(betaFile);
+	function newer(): Release[] {
+		const found = (cached()?.releases ?? []).filter(isNewer);
+		const finals = new Set(found.map((release) => release.version).filter((name) => !isBeta(name)));
+		// The notes of a final version also cover its betas.
+		return found.filter(({ version: name }) => !isBeta(name) || (takesBetas() && !finals.has(finalOf(name))));
+	}
 	/** Marks the versions whose helper differs from the one before. What is unknown gets no mark. */
 	function withHelper(releases: Release[]): SelfUpdateView['newer'] {
 		let before = helperBuild;
@@ -125,7 +132,7 @@ export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, 
 
 	async function ask(): Promise<Kept | null> {
 		try {
-			const response = await load(`https://api.github.com/repos/${repo}/releases?per_page=20`, {
+			const response = await load(`https://api.github.com/repos/${repo}/releases?per_page=50`, {
 				headers: { 'user-agent': 'update-check', accept: 'application/vnd.github+json' },
 				signal: AbortSignal.timeout(10_000)
 			});
@@ -174,11 +181,15 @@ export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, 
 		},
 		view() {
 			const found = newer();
-			return { version, newer: withHelper(found), later: found[0]?.version === getSetting(db, LATER_KEY), checkedAt: cached()?.at ?? null, canStart: existsSync(unitFile), run: currentRun() };
+			return { version, beta: takesBetas(), newer: withHelper(found), later: found[0]?.version === getSetting(db, LATER_KEY), checkedAt: cached()?.at ?? null, canStart: existsSync(unitFile), run: currentRun() };
 		},
 		postpone() {
 			const latest = newer()[0];
 			if (latest) setSetting(db, LATER_KEY, latest.version);
+		},
+		setBeta(on) {
+			if (on) writeFileSync(betaFile, '');
+			else rmSync(betaFile, { force: true });
 		},
 		start() {
 			if (!existsSync(unitFile)) throw new Refused(keep((x) => x.version.refused.onlyConsole));
@@ -193,6 +204,21 @@ export function createSelfUpdate({ db, version, helperBuild, repo, requestFile, 
 }
 
 const demoNotes = [
+	{
+		version: '1.2.0-beta.1',
+		helper: false,
+		notes: `### English
+
+#### New
+
+- **Overview:** Shows how much power the hosts use.
+
+### Deutsch
+
+#### Neu
+
+- **Übersicht:** Zeigt, wie viel Strom die Hosts verbrauchen.`
+	},
 	{
 		version: '1.1.0',
 		helper: true,
@@ -239,30 +265,37 @@ const demoSteps: [number, SelfRun['state'], SelfStep][] = [[0, 'waiting', 'downl
 
 /** Only pretends: the demo keeps running all the time. */
 export function createDemoSelfUpdate(installed: string): SelfUpdate {
-	let startedAt: number | null = null;
-	let later = false;
+	let version = installed;
+	let update: { to: string; startedAt: number } | null = null;
+	let later: string | null = null;
+	let beta = false;
 	let checkedAt = Math.floor(Date.now() / 1000) - 3 * HOUR;
-	const latest = demoNotes[0]!.version;
-	const run = (): SelfRun | null => {
-		if (startedAt === null) return null;
-		const passed = (Date.now() - startedAt) / 1000;
+	const newer = () => demoNotes.filter((release) => compareVersions(release.version, version) > 0 && (beta || !isBeta(release.version)));
+	function run(): SelfRun | null {
+		if (!update) return null;
+		const passed = (Date.now() - update.startedAt) / 1000;
 		const [, state, step] = demoSteps.findLast(([from]) => passed >= from)!;
-		return { state, step, to: state === 'waiting' ? null : latest, message: null, at: Math.floor(startedAt / 1000) };
-	};
+		if (state === 'done') version = update.to;
+		return { state, step, to: state === 'waiting' ? null : update.to, message: null, at: Math.floor(update.startedAt / 1000) };
+	}
 	return {
 		check: async () => {
 			checkedAt = Math.floor(Date.now() / 1000);
 			return null;
 		},
 		view: () => {
+			// First, because it may change the version.
 			const current = run();
-			const done = current?.state === 'done';
-			return { version: done ? latest : installed, newer: done ? [] : demoNotes, later, checkedAt, canStart: true, run: current };
+			const found = newer();
+			return { version, beta, newer: found, later: found[0]?.version === later, checkedAt, canStart: true, run: current };
 		},
-		postpone: () => void (later = true),
+		postpone: () => void (later = newer()[0]?.version ?? null),
+		setBeta: (on) => void (beta = on),
 		start: () => {
-			if (run()) throw new Refused(keep((x) => x.version.refused.running));
-			startedAt = Date.now();
+			if (isActive(run())) throw new Refused(keep((x) => x.version.refused.running));
+			const [latest] = newer();
+			if (!latest) throw new Refused(keep((x) => x.version.refused.nothingNew));
+			update = { to: latest.version, startedAt: Date.now() };
 		}
 	};
 }

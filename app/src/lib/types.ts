@@ -593,6 +593,8 @@ export interface SelfRun {
 
 export interface SelfUpdateView {
 	version: string;
+	/** Betas are offered too. */
+	beta: boolean;
 	/** Releases that are newer, newest first. The notes are Markdown. */
 	newer: { version: string; notes: string; /** It brings a new helper, so the hosts need an update too. */ helper: boolean }[];
 	/** The user does not want to hear about the newest one now. */

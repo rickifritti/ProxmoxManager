@@ -1,6 +1,7 @@
 // Signs a release on the own computer. The key never gets to GitHub.
 //   node deploy/sign.mjs key               makes the key, only once
 //   node deploy/sign.mjs release v1.2.3    checks, signs and publishes the draft from GitHub
+//   node deploy/sign.mjs release v1.2.3-beta.1    the same, but only for those who want betas
 import { execFileSync } from 'node:child_process';
 import { createCipheriv, createDecipheriv, createHash, createPrivateKey, createPublicKey, generateKeyPairSync, randomBytes, scryptSync, sign } from 'node:crypto';
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, rmSync, writeFileSync } from 'node:fs';
@@ -176,8 +177,16 @@ Ohne beides kannst du nie wieder ein Update veröffentlichen, das die Apps anneh
 }
 
 /** @param {string} tag */
+export const versionOf = (tag) => /^v(\d+\.\d+\.\d+(?:-beta\.[1-9]\d*)?)$/.exec(tag)?.[1];
+/**
+ * How `gh release edit` publishes it. A beta must never become the latest release, because everyone gets that one.
+ * @param {string} version
+ */
+export const publishFlags = (version) => ['--draft=false', ...(version.includes('-') ? ['--prerelease', '--latest=false'] : ['--prerelease=false', '--latest'])];
+
+/** @param {string} tag */
 async function release(tag) {
-	const version = /^v(\d+\.\d+\.\d+)$/.exec(tag)?.[1];
+	const version = versionOf(tag);
 	if (!version) stop('Aufruf: node deploy/sign.mjs release v1.2.3');
 	if (!existsSync(KEY_FILE)) stop(`Der Schlüssel fehlt: ${KEY_FILE}`);
 	/** @param {string} command @param {string[]} args */
@@ -222,8 +231,8 @@ async function release(tag) {
 	writeFileSync(join(published, SUMS), sums);
 	writeFileSync(join(published, SIGNATURE), signature);
 	read('gh', 'release', 'upload', tag, join(published, SUMS), join(published, SIGNATURE), '-R', REPO, '--clobber');
-	read('gh', 'release', 'edit', tag, '-R', REPO, '--draft=false', '--latest');
-	console.log(`Fertig, ${tag} ist unterschrieben und veröffentlicht.`);
+	read('gh', 'release', 'edit', tag, '-R', REPO, ...publishFlags(version));
+	console.log(`Fertig, ${tag} ist unterschrieben und veröffentlicht${version.includes('-') ? ', als Beta' : ''}.`);
 }
 
 if (import.meta.main) {

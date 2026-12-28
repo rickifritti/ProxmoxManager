@@ -1,9 +1,9 @@
 #!/bin/sh
 # Builds the packages of a release into dist/. Needs Node.js, Go, curl and tar.
-# Usage: deploy/build-release.sh 1.2.3
+# Usage: deploy/build-release.sh 1.2.3, or 1.2.3-beta.1
 set -eu
 VERSION=${1#v}
-printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Aufruf: deploy/build-release.sh 1.2.3" >&2; exit 1; }
+printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-beta\.[1-9][0-9]*)?$' || { echo "Aufruf: deploy/build-release.sh 1.2.3" >&2; exit 1; }
 # The version of Node.js that runs in the container
 NODE=v24.24.0
 cd "$(dirname "$0")/.."

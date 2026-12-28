@@ -68,7 +68,7 @@ export function makeSbom({ version, node, lock, mod }) {
 
 if (import.meta.main) {
 	const [version = '', node = ''] = process.argv.slice(2);
-	if (!/^\d+\.\d+\.\d+$/.test(version) || !/^v\d+\.\d+\.\d+$/.test(node)) {
+	if (!/^\d+\.\d+\.\d+(-beta\.[1-9]\d*)?$/.test(version) || !/^v\d+\.\d+\.\d+$/.test(node)) {
 		console.error('Aufruf: node deploy/sbom.mjs 1.2.3 v24.0.0');
 		process.exit(1);
 	}

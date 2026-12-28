@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { isReleaseKey } from '../helper-commands.ts';
+import { isVersion } from '../version.ts';
 
 export interface ProxmoxConfig {
 	urls: URL[];
@@ -51,7 +52,7 @@ export function readRelease(dir = process.cwd()): Release | null {
 		const version = readFileSync(resolve(dir, 'VERSION'), 'utf8').trim();
 		const helperBuild = readFileSync(resolve(dir, 'helper.sha256'), 'utf8').trim();
 		const key = /^[^#\s].*$/m.exec(readFileSync(resolve(dir, 'container/release-key.txt'), 'utf8'))?.[0] ?? '';
-		return /^\d+\.\d+\.\d+$/.test(version) && /^[0-9a-f]{64}$/.test(helperBuild) && isReleaseKey(key) ? { version, helperBuild, key } : null;
+		return isVersion(version) && /^[0-9a-f]{64}$/.test(helperBuild) && isReleaseKey(key) ? { version, helperBuild, key } : null;
 	} catch {
 		return null;
 	}
