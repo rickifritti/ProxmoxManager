@@ -72,7 +72,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Zwei-Faktor-Anmeldung:** Nach dem Passwort kann die App noch nach einem Code vom Handy fragen. Das geht mit jeder Authenticator-App und ist am Anfang aus. Du schaltest es in deinem Konto ein.
 - **Konto:** Das Personen-Symbol oben rechts öffnet eine eigene Seite. Dort änderst du dein Passwort, siehst, wo du angemeldet bist, und meldest einzelne oder alle anderen Geräte ab.
 - **OS-Updates von ProxmoxManager selbst:** Unter „Updates“ > „OS“ steht jetzt auch, wie viele Pakete in seinem eigenen Container warten, mit dem Befehl zum Installieren. Installieren musst du sie weiter selbst.
-- **Signierte Releases:** Jedes Release ist jetzt mit einem Schlüssel signiert, der nicht auf GitHub liegt. Ab dieser Version installiert die App nur noch neue Versionen mit gültiger Unterschrift, und der Befehl für den Update Agent prüft sie auch.
+- **Signierte Releases:** Jedes Release ist jetzt mit einem Schlüssel signiert, der nicht auf GitHub liegt. Ab dieser Version installiert die App nur noch neue Versionen mit gültiger Signatur, und der Befehl für den Update Agent prüft sie auch.
 
 #### Geändert
 
