@@ -46,6 +46,7 @@ export default {
 		title: 'iPhone app',
 		about: 'The ProxmoxManager app gets the messages directly, without ntfy.',
 		empty: 'No iPhone yet. Turn them on in the app under “Settings” > “Notifications”.',
+		relay: 'They are encrypted, only your iPhone can read them.',
 		since: (day) => `Turned on: ${day}`,
 		remove: 'Remove',
 		key: {
@@ -58,6 +59,11 @@ export default {
 			saved: (id) => `The key ${id} is set up.`,
 			remove: 'Remove key',
 			confirmRemove: 'Without the key, no more messages arrive in the iPhone app.'
+		},
+		ownKey: {
+			title: 'Your own key from Apple',
+			about: 'Only needed if you build the app yourself with your own developer account. The messages then go straight to Apple, where they can be read.',
+			confirmRemove: 'An app that you have built yourself then gets no more messages.'
 		},
 		refused: {
 			key: 'This is not a key from Apple. Copy everything in the .p8 file, including the lines with BEGIN and END.',
@@ -72,7 +78,12 @@ export default {
 			otherApp: 'The key from Apple does not belong to this app.',
 			key: 'Apple rejects the key. Check Key ID and Team ID, and whether the clock of the server is right.',
 			rejected: (code) => `Apple rejected the message (${code}).`,
-			unreachable: 'Apple cannot be reached. Check whether ProxmoxManager has internet access.'
+			unreachable: 'Apple cannot be reached. Check whether ProxmoxManager has internet access.',
+			oldApp: 'The iPhone app is too old. Update it and turn on the messages again.',
+			ownApp: 'This app was built by someone themselves. The server needs the key from their developer account for it.',
+			slower: 'There were too many messages. It works again in an hour.',
+			noRelay: 'The service for messages to the iPhone app cannot be reached. Check whether ProxmoxManager has internet access.',
+			relay: (status) => `The service for messages to the iPhone app has a problem right now (error ${status}).`
 		}
 	},
 	when: 'When you get a message',

@@ -222,6 +222,10 @@ const migrations = [
 	CREATE TRIGGER signed_out_phones AFTER DELETE ON sessions WHEN OLD.expires_at > unixepoch() * 1000 BEGIN
 		DELETE FROM phones WHERE session = OLD.token_hash;
 	END;
+	`,
+	`
+	-- Only the phone can read what is encrypted with it. NULL for an app that does not support this.
+	ALTER TABLE phones ADD COLUMN message_key TEXT;
 	`
 ];
 

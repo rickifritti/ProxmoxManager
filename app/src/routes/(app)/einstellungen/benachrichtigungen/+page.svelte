@@ -22,7 +22,7 @@
 		{ name: 'Google Play', href: 'https://play.google.com/store/apps/details?id=io.heckel.ntfy' },
 		{ name: 'F-Droid', href: 'https://f-droid.org/packages/io.heckel.ntfy/' }
 	];
-	const { settings, log, sends, phones, keyId, possible, active } = $derived(data.notify);
+	const { settings, log, sends, phones, keyId, relay, possible, active } = $derived(data.notify);
 	let quiet = $state(untrack(() => data.notify.settings.quiet !== null));
 	const savedLanguage = $derived(settings.language);
 	/** The page refreshes on its own. That must not undo what has been chosen, only a new saved value does. */
@@ -43,7 +43,7 @@
 		if (!confirm(text.confirmRenew)) cancel();
 	};
 	const removeKey: FormSubmit = ({ cancel }) => {
-		if (!confirm(text.phone.key.confirmRemove)) cancel();
+		if (!confirm(relay ? text.phone.ownKey.confirmRemove : text.phone.key.confirmRemove)) cancel();
 	};
 </script>
 
@@ -210,7 +210,7 @@
 {#snippet phoneApp()}
 	<section class="card mt-4 p-5 sm:p-6" aria-labelledby="phone-app">
 		<h2 id="phone-app" class="section-title">{text.phone.title}</h2>
-		<p class="mt-1 text-soft">{text.phone.about}</p>
+		<p class="mt-1 text-soft">{text.phone.about} {#if relay && keyId === null}{text.phone.relay}{/if}</p>
 		{#if possible}
 			{#if phones.length === 0}
 				<p class="mt-3">{text.phone.empty}</p>
@@ -237,8 +237,8 @@
 			</form>
 		{:else}
 			<details class="mt-2">
-				<summary class="fold py-2.5 text-soft">{text.phone.key.title}</summary>
-				<p class="text-sm text-soft">{text.phone.key.about}</p>
+				<summary class="fold py-2.5 text-soft">{relay ? text.phone.ownKey.title : text.phone.key.title}</summary>
+				<p class="text-sm text-soft">{relay ? text.phone.ownKey.about : text.phone.key.about}</p>
 				<form method="POST" action="?/key" class="mt-3 grid gap-3" {@attach fromAction(enhance, () => keepValues)}>
 					<input type="hidden" name="csrf" value={data.csrf} />
 					<label class="grid gap-1.5"><span class="text-soft">{text.phone.key.file}</span>

@@ -67,7 +67,7 @@ import { addDemoRuns } from './schedules-demo.ts';
 import type { NotifyLogEntry, NotifySettings } from '../../notifications.ts';
 import { createDemoOwnSystem, createOwnSystem, type OwnSystem } from './own-system.ts';
 import { changeNotifySettings, createNotifier, getNotifySettings, lookAtHome, lookAtProblem, newTopic, scheduleNews, sendToNtfy, startLanguage, switchOn, NotifyError, type Notifier, type Send } from './notify.ts';
-import { addPhone, getAppleKey, hasPhoneOf, listPhones, removePhone, removePhoneOf, sendToPhones, setAppleKey, type AppleKey, type Phone } from './phones.ts';
+import { addPhone, getAppleKey, hasPhoneOf, listPhones, removePhone, removePhoneOf, sendToPhones, setAppleKey, type AppleKey, type NewPhone, type Phone } from './phones.ts';
 import { createSchedules, scheduledChoice, scheduleAttention, toRunItems, type LaunchResult, type Schedules } from './schedules.ts';
 import { createPower, Refused, type Power } from './power.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
@@ -247,9 +247,9 @@ let notifier: Notifier | undefined;
 const inPushLanguage = <T>(run: () => T): T => withLanguage(getNotifySettings(getDb()).language, run);
 const pretend: Send = () => Promise.resolve();
 const viaNtfy: Send = (settings, message) => (getConfig().sendsMessages ? sendToNtfy(settings, message) : pretend(settings, message));
-const viaApple: Send = (settings, message) => (getConfig().demo ? pretend(settings, message) : sendToPhones(getDb(), message));
+const viaApple: Send = (settings, message) => (getConfig().demo ? pretend(settings, message) : sendToPhones(getDb(), message, { relay: getConfig().relay }));
 /** The demo sends nothing, so it needs no key. */
-const canReachPhones = () => getConfig().demo || getAppleKey(getDb()) !== null;
+const canReachPhones = () => getConfig().demo || getConfig().relay !== null || getAppleKey(getDb()) !== null;
 const usesPhones = () => canReachPhones() && listPhones(getDb()).length > 0;
 const usesNtfy = ({ enabled, tested }: NotifySettings) => enabled && tested;
 /** To ntfy and to the app. If one of them fails, it is not sent again, because the other phone would ring twice. */
@@ -886,6 +886,8 @@ export interface NotifyView {
 	phones: Phone[];
 	/** Names the key from Apple. null if there is none. */
 	keyId: string | null;
+	/** Whether messages to the app can go through the relay, so that nobody needs a key */
+	relay: boolean;
 	/** Whether a phone with the app can get messages */
 	possible: boolean;
 	/** Whether anybody gets messages right now */
@@ -897,6 +899,7 @@ export const loadNotify = (): NotifyView => ({
 	sends: getConfig().sendsMessages,
 	phones: listPhones(getDb()),
 	keyId: getAppleKey(getDb())?.keyId ?? null,
+	relay: getConfig().relay !== null,
 	possible: canReachPhones(),
 	active: usesNtfy(getNotifySettings(getDb())) || usesPhones()
 });
@@ -931,7 +934,7 @@ export async function testNotify(): Promise<string | null> {
 }
 
 /** Throws Refused. */
-export function switchPhone(session: string, phone: { token: string; appId: string; name: string } | null) {
+export function switchPhone(session: string, phone: NewPhone | null) {
 	const db = getDb();
 	if (!phone) removePhoneOf(db, session);
 	else {

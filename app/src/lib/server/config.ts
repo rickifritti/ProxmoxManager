@@ -32,6 +32,8 @@ export interface Config {
 	release: Release | null;
 	/** Whether messages really leave. The demo only shows them, unless DEMO_NTFY=1. */
 	sendsMessages: boolean;
+	/** Address of the service that passes messages on to the iPhone app. null if there is none. */
+	relay: string | null;
 }
 
 /** The release this app was installed from */
@@ -42,6 +44,12 @@ export interface Release {
 	/** Public key that the files of the release are signed with */
 	key: string;
 }
+
+/**
+ * The relay of the person who has published the iPhone app, see docs/entwicklung.md. It is not secret, the key from Apple on it is.
+ * Empty until it runs. Until then, only servers with a key from Apple can send to the app.
+ */
+const RELAY = '';
 
 export const DEMO_OWN_VMID = 100;
 export const DEMO_RELEASE: Release = { version: '1.0.0', helperBuild: 'demo', key: `MCowBQYDK2VwAyEA${'Demo'.repeat(10)}Dem=` };
@@ -127,6 +135,14 @@ function parseHelper(env: Env, ca: string | undefined): HelperConfig | null {
 	return { urls, tokens, ca: caFile ? readFileSync(caFile, 'utf8') : ca };
 }
 
+function parseRelay(env: Env): string | null {
+	const raw = env.PUSH_RELAY?.trim() || RELAY;
+	if (!raw) return null;
+	const url = URL.canParse(raw) ? new URL(raw) : null;
+	if (url?.protocol !== 'https:' || url.username || url.password) throw new Error('PUSH_RELAY muss so aussehen: https://push.example.org');
+	return url.origin;
+}
+
 /** Must be answered, because a forgotten value would switch off the protection silently. */
 function parseOwnVmid(raw: string): number | null {
 	if (raw === 'keine') return null;
@@ -140,7 +156,7 @@ export function loadConfig(env: Env): Config {
 	const demo = env.DEMO === '1';
 	const dataDir = env.DATA_DIR?.trim() || 'data';
 	const databasePath = resolve(dataDir, demo ? 'demo.db' : 'app.db');
-	if (demo) return { demo, databasePath, proxmox: null, helper: null, ownVmid: DEMO_OWN_VMID, appCaFile: null, release: DEMO_RELEASE, sendsMessages: env.DEMO_NTFY === '1' };
+	if (demo) return { demo, databasePath, proxmox: null, helper: null, ownVmid: DEMO_OWN_VMID, appCaFile: null, release: DEMO_RELEASE, sendsMessages: env.DEMO_NTFY === '1', relay: parseRelay(env) };
 
 	const urls = parseUrls(required(env, 'PVE_URLS'));
 	if (urls.length === 0) throw new Error('PVE_URLS ist leer.');
@@ -163,7 +179,8 @@ export function loadConfig(env: Env): Config {
 		helper: parseHelper(env, ca),
 		appCaFile: env.APP_CA_FILE?.trim() || null,
 		release: readRelease(),
-		sendsMessages: true
+		sendsMessages: true,
+		relay: parseRelay(env)
 	};
 }
 

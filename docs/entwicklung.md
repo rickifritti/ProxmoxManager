@@ -404,6 +404,50 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 - **Eigener Takt:** Ein langsamer ntfy-Server hält keine Updates auf. Sind die Nachrichten aus, fragt im Hintergrund niemand Proxmox.
 - **Push auf dem iPhone** ist bei ntfy nicht immer zuverlässig. Bleibt das so, wäre Web-Push direkt aus der App die Alternative. Ob das iPhone das mit der eigenen CA erlaubt, ist ungeprüft.
 - **Push in der iPhone-App:** `services/phones.ts` schickt direkt an Apple. Der Schlüssel dafür gehört dem Entwicklerkonto der App und darf nie ins Repo. Scheitert nur einer der beiden Wege, wird nicht wiederholt, sonst klingelt das andere Handy doppelt.
+- **Push ohne eigenen Schlüssel** ist vorbereitet, aber ausgeschaltet: siehe [Vermittlungsdienst](#vermittlungsdienst-für-die-iphone-app).
+
+### Vermittlungsdienst für die iPhone-App
+
+**Stand:** Die Webapp kann ihn schon nutzen. Der Dienst selbst und die Entschlüsselung in der App fehlen noch.
+
+Apple nimmt Nachrichten nur mit dem Schlüssel aus dem Entwicklerkonto der App an. Den darf man nicht an alle Nutzer verteilen: Wer ihn hat, kann Nachrichten an alle iPhones mit der App schicken. Deshalb soll er an genau einer Stelle liegen, im Vermittlungsdienst:
+
+ProxmoxManager → Vermittlungsdienst → Apple → iPhone
+
+**Ablauf**
+
+1. Beim Einschalten erzeugt die App einen zufälligen Schlüssel mit 32 Bytes. Sie schickt ihn als `key` (Base64) mit ihrer Adresse bei Apple an `/api/v1/notifications/phone`.
+2. Bei einem Problem verschlüsselt ProxmoxManager die Nachricht damit und schickt sie an den Dienst.
+3. Der Dienst reicht sie an Apple weiter, die App entschlüsselt sie. Weder der Dienst noch Apple können sie lesen.
+
+**Was der Dienst annimmt:** `POST /v1/messages` mit JSON
+
+| Feld | Inhalt |
+|---|---|
+| `token` | Adresse des iPhones bei Apple, 64 bis 200 Zeichen, hexadezimal |
+| `urgent` | `true`: klingelt. `false`: erscheint nur in der Mitteilungszentrale |
+| `message` | Base64 aus Nonce (12 Bytes), Inhalt und Prüfsumme (16 Bytes), AES-256-GCM. Höchstens 3600 Zeichen. Der Inhalt ist JSON mit `title`, `text` und `path` |
+
+**Was er antwortet**
+
+| Status | Bedeutung | Was ProxmoxManager macht |
+|---|---|---|
+| 200 | Apple hat die Nachricht angenommen | nichts weiter |
+| 410 | Apple meldet `Unregistered` oder auf beiden Servern `BadDeviceToken` | entfernt das iPhone |
+| 422 | Die Adresse gehört zu einer anderen App (`DeviceTokenNotForTopic`) | weist auf den eigenen Schlüssel hin |
+| 429 | zu viele Nachrichten in dieser Stunde | zeigt es an |
+| andere | Problem mit dem Dienst oder mit Apple | zeigt es an |
+
+**Worauf es beim Bauen ankommt**
+
+- **Schlüssel:** nur in einer geschützten Datei auf dem Server, nie im Repo.
+- **Nichts speichern:** Die Adresse kommt mit jeder Nachricht mit. Eine Datenbank ist nicht nötig, und Adressen gehören auch nicht ins Log.
+- **Missbrauch:** Er nimmt Nachrichten von jedem an, denn die Server haben kein Konto. Deshalb die Anzahl pro iPhone und pro IP begrenzen, vor allem bei ungültigen Adressen.
+- **Kein fremder Text:** An Apple geht ein fester Text wie „In der App gibt es etwas Neues“, dazu `mutable-content` und die verschlüsselte Nachricht. So kann niemand über den Dienst eigene Texte verschicken.
+- **Verbindung zu Apple:** offen halten. Viele kurze Verbindungen wertet Apple als Angriff.
+- **App:** Sie braucht eine Notification Service Extension, die den festen Text durch die entschlüsselte Nachricht ersetzt. Beide teilen sich den Schlüssel über den Schlüsselbund, und er muss auch bei gesperrtem iPhone lesbar sein.
+
+**Einschalten:** die Adresse in `RELAY` in `src/lib/server/config.ts` eintragen. Zum Testen reicht `PUSH_RELAY=https://…` in der Umgebung. Ein eigener Schlüssel von Apple geht immer vor. Vorher `benachrichtigungen.md`, `sicherheit.md` und `security.md` ergänzen: Der Dienst sieht die Adresse des iPhones, die öffentliche IP und den Zeitpunkt.
 
 ### So arbeitet die Seite „Update Agent“
 

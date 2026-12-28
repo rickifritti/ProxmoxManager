@@ -1,4 +1,4 @@
-import { generateKeyPairSync, verify } from 'node:crypto';
+import { createDecipheriv, generateKeyPairSync, randomBytes, verify } from 'node:crypto';
 import { createServer, type IncomingHttpHeaders } from 'node:http2';
 import type { AddressInfo } from 'node:net';
 import type { DatabaseSync } from 'node:sqlite';
@@ -6,10 +6,11 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { show } from '../../src/lib/i18n/kept.ts';
 import { createSession, deleteSession, endSessions, SESSION_SECONDS } from '../../src/lib/server/auth/sessions.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
+import { loadConfig } from '../../src/lib/server/config.ts';
 import { parseAppleKey } from '../../src/lib/server/services/input.ts';
 import { NotifyError, type Message } from '../../src/lib/server/services/notify.ts';
 import {
-	addPhone, hasPhoneOf, listPhones, postHttp2, sendToPhones, setAppleKey, signature, toApple, type Answer, type Post
+	addPhone, hasPhoneOf, isMessageKey, listPhones, postHttp2, seal, sendToPhones, setAppleKey, signature, toApple, type Answer, type Post
 } from '../../src/lib/server/services/phones.ts';
 
 const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
@@ -26,7 +27,8 @@ beforeEach(() => {
 	session = createSession(db, 1);
 	setAppleKey(db, key);
 });
-const add = (token: string, of = session) => addPhone(db, { token, appId: 'de.example.app', name: 'iPhone', session: of });
+const messageKey = randomBytes(32).toString('base64');
+const add = (token: string, of = session, key: string | null = messageKey) => addPhone(db, { token, appId: 'de.example.app', name: 'iPhone', messageKey: key, session: of });
 
 describe('Wer Nachrichten bekommt', () => {
 	it('ein iPhone steht einmal in der Liste, auch wenn Apple ihm eine neue Adresse gibt', () => {
@@ -62,14 +64,14 @@ describe('Verschicken über Apple', () => {
 		return Promise.resolve({ status: 200, reason: '', ...answer(host, path) });
 	};
 	const problem = async (answer: Partial<Answer>) => {
-		const error = await sendToPhones(db, message, answering(() => answer), NOW).catch((reason: unknown) => reason);
+		const error = await sendToPhones(db, message, { post: answering(() => answer), now: NOW }).catch((reason: unknown) => reason);
 		return error instanceof NotifyError ? show(error.kept) : error;
 	};
 	beforeEach(() => (calls.length = 0));
 
 	it('unterschreibt mit dem Schlüssel und nennt die App', async () => {
 		add(one);
-		await sendToPhones(db, message, answering(() => ({})), NOW);
+		await sendToPhones(db, message, { post: answering(() => ({})), now: NOW });
 		const [{ host, path, headers, body }] = calls as [(typeof calls)[0]];
 		expect([host, path]).toEqual(['https://api.push.apple.com', `/3/device/${one}`]);
 		expect(headers).toMatchObject({ 'apns-topic': 'de.example.app', 'apns-push-type': 'alert', 'apns-priority': '10', 'apns-expiration': String(NOW + 86_400) });
@@ -87,8 +89,8 @@ describe('Verschicken über Apple', () => {
 	it('findet eine App direkt aus Xcode und merkt sich das', async () => {
 		add(one);
 		const post = answering((host) => (host.includes('sandbox') ? {} : { status: 400, reason: 'BadDeviceToken' }));
-		await sendToPhones(db, message, post, NOW);
-		await sendToPhones(db, message, post, NOW);
+		await sendToPhones(db, message, { post, now: NOW });
+		await sendToPhones(db, message, { post, now: NOW });
 		expect(calls.map(({ host }) => host.includes('sandbox'))).toEqual([false, true, true]);
 	});
 	it('vergisst ein iPhone, auf dem es die App nicht mehr gibt', async () => {
@@ -99,7 +101,7 @@ describe('Verschicken über Apple', () => {
 	it('ein iPhone reicht, damit es als verschickt gilt', async () => {
 		add(one);
 		add(two, createSession(db, 1));
-		await sendToPhones(db, message, answering((_, path) => (path.endsWith(one) ? { status: 500 } : {})), NOW);
+		await sendToPhones(db, message, { post: answering((_, path) => (path.endsWith(one) ? { status: 500 } : {})), now: NOW });
 		expect(listPhones(db)).toHaveLength(2);
 	});
 	it('nennt den Grund und behält das iPhone', async () => {
@@ -108,7 +110,7 @@ describe('Verschicken über Apple', () => {
 		expect(await problem({ status: 400, reason: 'DeviceTokenNotForTopic' })).toContain('gehört nicht zu dieser App');
 		expect(await problem({ status: 429, reason: 'TooManyRequests' })).toContain('zu viele Nachrichten');
 		expect(await problem({ status: 500, reason: 'InternalServerError' })).toBe('Apple hat die Nachricht abgelehnt (InternalServerError).');
-		const offline = await sendToPhones(db, message, () => Promise.reject(new Error('weg')), NOW).catch((error: NotifyError) => show(error.kept));
+		const offline = await sendToPhones(db, message, { post: () => Promise.reject(new Error('weg')), now: NOW }).catch((error: NotifyError) => show(error.kept));
 		expect(offline).toContain('Apple ist nicht erreichbar');
 		setAppleKey(db, null);
 		expect(await problem({})).toContain('fehlt noch der Schlüssel');
@@ -133,6 +135,87 @@ describe('Verschicken über Apple', () => {
 		expect([seen[':path'], seen['apns-topic'], body]).toEqual(['/3/device/x', 'a.b', '{"path":"/"}']);
 		await new Promise((done) => server.close(done));
 		await expect(postHttp2(host, '/', {}, '')).rejects.toThrow();
+	});
+});
+
+describe('Verschicken über den Vermittlungsdienst', () => {
+	const relay = 'https://push.example.org';
+	const calls: { url: string; body: { token: string; urgent: boolean; message: string } }[] = [];
+	const answering = (status: number) =>
+		((url: URL, { body }: { body: string }) => {
+			calls.push({ url: url.href, body: JSON.parse(body) });
+			return Promise.resolve(new Response('{}', { status }));
+		}) as unknown as typeof fetch;
+	const read = (sealed: string, key = messageKey) => {
+		const bytes = Buffer.from(sealed, 'base64');
+		const decipher = createDecipheriv('aes-256-gcm', Buffer.from(key, 'base64'), bytes.subarray(0, 12)).setAuthTag(bytes.subarray(-16));
+		return JSON.parse(Buffer.concat([decipher.update(bytes.subarray(12, -16)), decipher.final()]).toString()) as { title: string; text: string; path: string };
+	};
+	const problem = async (status: number) => {
+		const error = await sendToPhones(db, message, { relay, load: answering(status) }).catch((reason: unknown) => reason);
+		return error instanceof NotifyError ? show(error.kept) : error;
+	};
+	beforeEach(() => {
+		calls.length = 0;
+		setAppleKey(db, null);
+	});
+
+	it('braucht keinen Schlüssel, und nur das iPhone kann die Nachricht lesen', async () => {
+		add(one);
+		await sendToPhones(db, message, { relay, load: answering(200) });
+		const [{ url, body }] = calls as [(typeof calls)[0]];
+		expect(url).toBe('https://push.example.org/v1/messages');
+		expect(Object.keys(body).sort()).toEqual(['message', 'token', 'urgent']);
+		expect(body).toMatchObject({ token: one, urgent: true });
+		expect(JSON.stringify(body)).not.toContain('Paperless');
+		expect(read(body.message)).toEqual({ title: message.title, text: message.text, path: message.path });
+		expect(() => read(body.message, randomBytes(32).toString('base64'))).toThrow();
+	});
+	it('verschlüsselt gleiche Nachrichten jedes Mal anders', () => {
+		expect(seal(messageKey, message)).not.toBe(seal(messageKey, message));
+	});
+	it('ein eigener Schlüssel von Apple geht vor', async () => {
+		setAppleKey(db, key);
+		add(one);
+		const hosts: string[] = [];
+		await sendToPhones(db, message, { relay, load: answering(200), post: (host) => (hosts.push(host), Promise.resolve({ status: 200, reason: '' })) });
+		expect([hosts.length, calls.length]).toEqual([1, 0]);
+	});
+	it('auch lange Nachrichten passen in die 4 kB von Apple', () => {
+		for (const sign of ['a', 'ü', '„', '😀', '"', '\u0001']) {
+			const sealed = seal(messageKey, { ...message, title: sign.repeat(500), text: sign.repeat(5000) });
+			expect(sealed.length).toBeLessThanOrEqual(3_600);
+			expect(read(sealed).text.endsWith('…')).toBe(true);
+		}
+	});
+	it('nennt den Grund und behält das iPhone', async () => {
+		add(one);
+		expect(await problem(422)).toContain('selbst gebaut');
+		expect(await problem(429)).toContain('zu viele Nachrichten');
+		expect(await problem(502)).toContain('(Fehler 502)');
+		const offline = await sendToPhones(db, message, { relay, load: () => Promise.reject(new Error('weg')) }).catch((error: NotifyError) => show(error.kept));
+		expect(offline).toContain('nicht erreichbar');
+		expect(listPhones(db)).toHaveLength(1);
+	});
+	it('vergisst ein iPhone, auf dem es die App nicht mehr gibt', async () => {
+		add(one);
+		expect(await problem(410)).toContain('nimmt keine Nachrichten mehr an');
+		expect(listPhones(db)).toHaveLength(0);
+	});
+	it('schickt nie etwas Lesbares, wenn die App noch nicht entschlüsseln kann', async () => {
+		add(one, session, null);
+		expect(await problem(200)).toContain('zu alt');
+		expect(calls).toHaveLength(0);
+	});
+	it('ist aus, solange keine Adresse eingetragen ist, und nimmt nur https', () => {
+		const relayOf = (address?: string) => loadConfig({ DEMO: '1', PUSH_RELAY: address }).relay;
+		expect(relayOf()).toBeNull();
+		expect(relayOf('https://push.example.org/')).toBe(relay);
+		for (const wrong of ['http://push.example.org', 'quatsch', 'https://a:b@push.example.org']) expect(() => relayOf(wrong)).toThrow('PUSH_RELAY');
+	});
+	it('nimmt nur Schlüssel mit 32 Bytes an', () => {
+		expect(isMessageKey(messageKey)).toBe(true);
+		for (const wrong of ['', 'quatsch', randomBytes(16).toString('base64'), randomBytes(33).toString('base64')]) expect(isMessageKey(wrong)).toBe(false);
 	});
 });
 

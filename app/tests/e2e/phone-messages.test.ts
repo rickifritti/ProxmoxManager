@@ -5,7 +5,7 @@ import { chooseScenario, expectNoSidewaysScroll, login, watchConsole } from './h
 watchConsole();
 
 const API = '/api/v1/notifications';
-const phone = { token: 'c'.repeat(64), appId: 'de.rickifritti.proxmoxmanager', name: 'iPhone' };
+const phone = { token: 'c'.repeat(64), appId: 'de.rickifritti.proxmoxmanager', name: 'iPhone', key: Buffer.alloc(32, 1).toString('base64') };
 
 async function signIn(request: APIRequestContext) {
 	const { token } = await (await request.post('/api/v1/login', { data: { name: 'demo', password: 'demo' } })).json();
@@ -19,6 +19,7 @@ test('Die App schaltet Nachrichten ein, stellt sie ein und bekommt Meldungen', a
 	expect(await view()).toMatchObject({ possible: true, on: false, ntfy: false, quiet: null });
 	expect((await request.post(`${API}/test`, { headers, data: {} })).status()).toBe(409);
 	expect((await request.post(`${API}/phone`, { headers, data: { ...phone, token: 'quatsch' } })).status()).toBe(400);
+	expect((await request.post(`${API}/phone`, { headers, data: { ...phone, key: 'quatsch' } })).status()).toBe(400);
 	expect((await request.post(`${API}/phone`, { headers, data: phone })).status()).toBe(200);
 	expect((await request.post(`${API}/test`, { headers, data: {} })).status()).toBe(200);
 	expect(await view()).toMatchObject({ on: true, log: [{ title: 'Testnachricht', error: null }] });
