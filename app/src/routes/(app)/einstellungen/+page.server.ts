@@ -8,7 +8,7 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => ({
 	helpers: await loadHelpers(),
-	notify: loadNotify().settings,
+	notify: (({ settings, active }) => ({ active, unfinished: settings.enabled && !settings.tested && !active }))(loadNotify()),
 	hasCertificate: getConfig().appCaFile !== null,
 	poolLimit: getPoolLimit(getDb()),
 	snapshotDays: getSnapshotDays(getDb()),

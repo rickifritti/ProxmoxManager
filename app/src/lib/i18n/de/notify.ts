@@ -4,7 +4,7 @@ const plural = pluralOf('de');
 
 export default {
 	title: 'Benachrichtigungen',
-	about: 'Bei Problemen bekommst du eine Nachricht aufs Handy, auch unterwegs. Dafür nutzt du die kostenlose App ntfy, ein Konto ist nicht nötig.',
+	about: 'Bei Problemen bekommst du eine Nachricht aufs Handy, auch unterwegs. Das geht mit der kostenlosen App ntfy ohne Konto, oder auf dem iPhone mit der App von ProxmoxManager.',
 	demo: 'In der Demo wird nichts verschickt. Unter „Zuletzt verschickt“ siehst du, welche Nachrichten ankommen würden.',
 	good: {
 		title: 'Gut zu wissen',
@@ -14,8 +14,8 @@ export default {
 	},
 	/** A phone with example messages. The label is read aloud instead of it. */
 	preview: { label: 'So sehen die Nachrichten auf dem Handy aus', now: 'jetzt', minutes: (count: number) => `vor ${count} Min.` },
-	on: 'Einschalten',
-	off: 'Ausschalten',
+	on: 'ntfy einschalten',
+	off: 'ntfy ausschalten',
 	setup: {
 		first: 'Handy einrichten',
 		another: 'Auf einem weiteren Gerät einrichten',
@@ -43,6 +43,40 @@ export default {
 		app: 'ntfy löschen und neu laden.',
 		then: 'Sperre das iPhone und sende dann eine Testnachricht.'
 	},
+	/** Messages straight to the app for the iPhone */
+	phone: {
+		title: 'iPhone-App',
+		about: 'Die ProxmoxManager-App bekommt die Nachrichten direkt, ohne ntfy.',
+		empty: 'Noch kein iPhone. Schalte sie in der App unter „Einstellungen“ > „Benachrichtigungen“ ein.',
+		since: (day: string) => `Eingeschaltet: ${day}`,
+		remove: 'Entfernen',
+		key: {
+			title: 'Schlüssel von Apple',
+			about: 'Damit nimmt Apple die Nachrichten an. Du bekommst ihn von der Person, die die App veröffentlicht hat. In ihrem Entwicklerkonto steht er unter „Keys“.',
+			file: 'Inhalt der Datei AuthKey_….p8',
+			keyId: 'Key ID',
+			teamId: 'Team ID',
+			save: 'Schlüssel speichern',
+			saved: (id: string) => `Schlüssel ${id} ist eingetragen.`,
+			remove: 'Schlüssel entfernen',
+			confirmRemove: 'Ohne den Schlüssel kommen in der iPhone-App keine Nachrichten mehr an.'
+		},
+		refused: {
+			key: 'Das ist kein Schlüssel von Apple. Kopiere den ganzen Inhalt der .p8-Datei, auch die Zeilen mit BEGIN und END.',
+			ids: 'Key ID und Team ID haben je 10 Zeichen, zum Beispiel AB12CD34EF.',
+			phone: 'Dieses iPhone hat keine gültige Adresse für Nachrichten geschickt.'
+		},
+		failed: {
+			noKey: 'Auf dem Server fehlt noch der Schlüssel von Apple. Trage ihn im Browser unter „Einstellungen“ > „Benachrichtigungen“ ein.',
+			nobody: 'Kein iPhone hat die Nachrichten eingeschaltet.',
+			gone: 'Das iPhone nimmt keine Nachrichten mehr an. Schalte sie in der App neu ein.',
+			tooMany: 'Apple nimmt vorübergehend nichts mehr an, weil es zu viele Nachrichten waren.',
+			otherApp: 'Der Schlüssel von Apple gehört nicht zu dieser App.',
+			key: 'Apple lehnt den Schlüssel ab. Prüfe Key ID und Team ID, und ob die Uhr des Servers stimmt.',
+			rejected: (code: string) => `Apple hat die Nachricht abgelehnt (${code}).`,
+			unreachable: 'Apple ist nicht erreichbar. Prüfe, ob ProxmoxManager eine Internetverbindung hat.'
+		}
+	},
 	when: 'Wann du eine Nachricht bekommst',
 	kinds: {
 		down: { label: 'Ausfälle', hint: 'Ein Dienst, ein Host oder Proxmox ist seit 3 Minuten ausgefallen' },
@@ -55,7 +89,7 @@ export default {
 	},
 	look: 'Wie sie aussieht',
 	options: {
-		language: { label: 'Sprache', hint: 'Gilt für alle Geräte mit diesem Thema' },
+		language: { label: 'Sprache', hint: 'Gilt für alle Geräte' },
 		recovered: { label: 'Auch melden, wenn ein Problem behoben ist', hint: 'Sonst wird jedes Problem nur einmal gemeldet' },
 		neutral: { label: 'Namen weglassen', hint: 'Dann steht dort nur „Ein Dienst mit Problemen“' },
 		link: { label: 'Antippen öffnet ProxmoxManager', hint: 'Funktioniert nur im Heimnetz oder mit VPN. Die Adresse dieser Seite wird dafür mitgeschickt' }
@@ -64,7 +98,7 @@ export default {
 	server: { title: 'Eigener ntfy-Server', hint: 'Nur, wenn du selbst einen betreibst. Danach neu testen.', label: 'Adresse des ntfy-Servers' },
 	save: 'Speichern',
 	saved: 'Gespeichert.',
-	log: { title: 'Zuletzt verschickt', empty: 'Noch nichts.', notSent: (reason: string) => `Nicht verschickt. ${reason}` },
+	log: { title: 'Zuletzt verschickt', empty: 'Noch nichts.', notSent: (reason: string) => `Nicht verschickt. ${reason}`, partly: (reason: string) => `Nur ein Teil kam an. ${reason}` },
 	limits: { title: 'Grenzen', text: 'Fällt der Host mit ProxmoxManager aus oder zu Hause das Internet, kommt keine Nachricht.' },
 	renew: 'Neues Thema erzeugen',
 	confirmRenew: 'Das alte Thema erhält dann keine Nachrichten mehr. Du musst das neue in ntfy abonnieren.',

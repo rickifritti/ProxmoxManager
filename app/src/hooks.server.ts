@@ -2,7 +2,8 @@ import { redirect } from '@sveltejs/kit';
 import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit/hooks';
 import { building, dev } from '$app/env';
 import { pickLanguage, t, type Language } from '#lib/i18n/index.ts';
-import { csrfMatches, findSession, touchSession, useSession } from '#lib/server/auth/sessions.ts';
+import { API_PREFIX, bearerToken, isPublic, refuse } from '#lib/server/api.ts';
+import { csrfMatches, endedUnused, findSession, touchSession, useSession } from '#lib/server/auth/sessions.ts';
 import { getConfig } from '#lib/server/config.ts';
 import { sessionCookieName } from '#lib/server/cookies.ts';
 import { getDb } from '#lib/server/db/index.ts';
@@ -33,8 +34,35 @@ async function hasCsrfToken(request: Request, expected: string): Promise<boolean
 export const handle: Handle = (input) => {
 	const { cookies, request } = input.event;
 	const language = pickLanguage(cookies.get('language'), request.headers.get('accept-language'));
-	return withLanguage(language, () => answer(input, language));
+	// The route too, because an address such as /%61pi/ leads there as well.
+	const isApi = [input.event.url.pathname, input.event.route.id].some((path) => path?.startsWith(API_PREFIX));
+	return withLanguage(language, () => (isApi ? answerApi(input) : answer(input, language)));
 };
+
+/** For apps. The session comes from the header and never from a cookie, see api.ts. */
+async function answerApi({ event, resolve }: Parameters<Handle>[0]): Promise<Response> {
+	const { request } = event;
+	const token = bearerToken(request);
+	event.locals.session = token ? findSession(getDb(), token) : null;
+	const changes = !['GET', 'HEAD', 'OPTIONS'].includes(request.method);
+	const respond = async () => {
+		if (!event.locals.session && !isPublic(event.route.id)) {
+			const unused = token !== null && endedUnused(getDb(), token);
+			return refuse(401, unused ? t().login.unused : t().login.again, unused ? 'unused' : 'signed-out');
+		}
+		if (changes && !/^application\/json\b/i.test(request.headers.get('content-type') ?? '')) return refuse(415, t().general.failure.badRequest);
+		if (token && event.locals.session) {
+			touchSession(getDb(), token, { address: event.getClientAddress(), userAgent: request.headers.get('user-agent') ?? '' });
+			// The app refreshes itself with GET, so only a change counts as use, like on the pages.
+			if (changes) useSession(getDb(), token);
+		}
+		return resolve(event);
+	};
+	const response = await respond();
+	response.headers.set('cache-control', 'no-store');
+	response.headers.set('x-content-type-options', 'nosniff');
+	return response;
+}
 
 async function answer({ event, resolve }: Parameters<Handle>[0], language: Language): Promise<Response> {
 	const token = event.cookies.get(sessionCookieName());

@@ -69,7 +69,7 @@ Alle Verbindungen der App sind verschlüsselt. Die einzige Ausnahme ist ein eige
 | API-Schlüssel und die Tokens der Agents | `/etc/proxmoxmanager/env` im Container | root im Container und die laufende App |
 | Schlüssel der eigenen CA | `/etc/proxmoxmanager/certs/ca.key` im Container | nur root im Container |
 | Passwort und Wiederherstellungscodes, nur als Hash | Datenbank in `/var/lib/proxmoxmanager` | root im Container und die App |
-| Geheimnis für die Codes vom Handy, Thema von ntfy, lesbar | dieselbe Datenbank | root im Container und die App |
+| Geheimnis für die Codes vom Handy, Thema von ntfy, Schlüssel von Apple für die iPhone-App, lesbar | dieselbe Datenbank | root im Container und die App |
 | Token des Agents | `/etc/proxmoxmanager-helper/token` auf jedem Host | nur root auf dem Host |
 
 Wer auf einem Proxmox-Host root ist, kann auf alles zugreifen, was auf diesem Host liegt. Davor kann sich kein Container schützen.
@@ -82,6 +82,7 @@ Wer auf einem Proxmox-Host root ist, kann auf alles zugreifen, was auf diesem Ho
 | npm, PyPI, Apache, OpenProject | neue Versionen einzelner Apps | Namen der Projekte |
 | `api.osv.dev`, `www.cisa.gov` | [bekannte Lücken](updates.md#profi-ansicht), nur mit eingeschalteter Profi-Ansicht | Namen und Versionen der Pakete aus Debian und Ubuntu |
 | `ntfy.sh` oder dein eigener Server | [Benachrichtigungen](benachrichtigungen.md#was-verschickt-wird), voreingestellt aus | die Nachricht, auf Wunsch ohne Namen |
+| `api.push.apple.com`, `api.sandbox.push.apple.com` | [Benachrichtigungen](benachrichtigungen.md#einrichten-mit-der-iphone-app) in der iPhone-App, voreingestellt aus | die Nachricht, auf Wunsch ohne Namen, und die Adresse des iPhones bei Apple |
 | Paketquellen von Debian | Updates des eigenen Containers | was `apt` immer überträgt |
 
 Jeder dieser Server sieht deine öffentliche IP. Ein Konto, eine Kennung oder Nutzungsdaten schickt die App nicht mit.

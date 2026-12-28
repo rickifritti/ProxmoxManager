@@ -203,6 +203,25 @@ const migrations = [
 	-- When someone really used the app there. seen_at also counts pages that refresh themselves.
 	ALTER TABLE sessions ADD COLUMN used_at INTEGER;
 	UPDATE sessions SET used_at = COALESCE(seen_at, unixepoch() * 1000);
+	`,
+	`
+	-- iPhones with the app that want messages
+	CREATE TABLE phones (
+		id INTEGER PRIMARY KEY,
+		-- Where Apple delivers to
+		token TEXT NOT NULL UNIQUE,
+		app_id TEXT NOT NULL,
+		-- 1 for an app straight from Xcode
+		sandbox INTEGER NOT NULL DEFAULT 0,
+		name TEXT NOT NULL,
+		session TEXT NOT NULL,
+		added_at INTEGER NOT NULL
+	) STRICT;
+	-- Whoever is signed out gets nothing anymore. A session that has only run out does not count:
+	-- someone who has not opened the app for weeks still wants to know when something breaks.
+	CREATE TRIGGER signed_out_phones AFTER DELETE ON sessions WHEN OLD.expires_at > unixepoch() * 1000 BEGIN
+		DELETE FROM phones WHERE session = OLD.token_hash;
+	END;
 	`
 ];
 
