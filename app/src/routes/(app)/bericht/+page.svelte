@@ -60,7 +60,7 @@
 				<p class="font-semibold">Proxmox<span class="text-accent">Manager</span></p>
 				<p class="font-medium">{text.confidential}</p>
 			</div>
-			<h1 class="mt-8 text-4xl font-semibold tracking-tight">{text.title}</h1>
+			<h1 class="mt-8 text-3xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">{text.title}</h1>
 			<dl class="mt-5 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-[7rem_1fr]">
 				{#each [
 					[text.facts.asOf, formatDate(data.at)],

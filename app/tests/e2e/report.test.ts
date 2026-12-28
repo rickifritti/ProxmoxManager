@@ -48,6 +48,14 @@ test('Mit Profi-Ansicht stehen alle Lücken mit Score im Anhang', async ({ page 
 	await expectNoSidewaysScroll(page);
 });
 
+test('Auch auf einem schmalen Handy ist nichts breiter als der Bildschirm', async ({ page }) => {
+	await page.setViewportSize({ width: 320, height: 640 });
+	await login(page);
+	await openReport(page, { expert: true });
+	await expect(page.getByRole('heading', { name: /^Anhang/ })).toBeVisible();
+	await expectNoSidewaysScroll(page);
+});
+
 test('Der Bericht enthält keine IP-Adressen', async ({ page }) => {
 	await login(page);
 	for (const scenario of ['problems', 'old-helper', 'wrong-token']) {

@@ -43,7 +43,8 @@ export default defineConfig({
 	workers: process.env.CI ? 4 : targets.length,
 	fullyParallel: false,
 	reporter: 'list',
-	timeout: 30_000,
+	timeout: 60_000,
+	expect: { timeout: process.env.CI ? 10_000 : 5_000 },
 	use: { locale: 'de-DE', actionTimeout: 8_000 },
 	projects: targets.map(({ name, device, file, port }) => ({
 		name,

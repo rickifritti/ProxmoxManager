@@ -1,7 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { expect, test, type Page } from '@playwright/test';
 import { codeAt } from '../../src/lib/server/auth/second-factor.ts';
-import { expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
+import { expectNoSidewaysScroll, login, waitForScripts, watchConsole } from './helpers.ts';
 
 watchConsole();
 const PAGE = '/konto';
@@ -95,7 +95,7 @@ test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page })
 test('Geräte: einzeln und alle anderen abmelden', async ({ page, browser, baseURL }) => {
 	await login(page);
 	const others = await Promise.all([1, 2, 3].map(async () => {
-		const other = await (await browser.newContext({ baseURL, locale: 'de-DE' })).newPage();
+		const other = waitForScripts(await (await browser.newContext({ baseURL, locale: 'de-DE' })).newPage());
 		await signIn(other);
 		await expect(other).toHaveURL('/');
 		return other;
@@ -168,7 +168,7 @@ test('Nach 7 Tagen ohne Nutzung abgemeldet, eine offene Seite allein zählt nich
 // The last one, because the password "demo" is gone afterwards.
 test('Passwort ändern meldet nur die anderen Geräte ab', async ({ page, browser, baseURL }) => {
 	await login(page);
-	const other = await (await browser.newContext({ baseURL, locale: 'de-DE' })).newPage();
+	const other = waitForScripts(await (await browser.newContext({ baseURL, locale: 'de-DE' })).newPage());
 	await signIn(other);
 	await expect(other).toHaveURL('/');
 	await page.goto(PAGE);

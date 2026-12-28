@@ -1,6 +1,8 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { chooseScenario, expectNoSidewaysScroll, login } from './helpers.ts';
+import { chooseScenario, expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
+
+watchConsole();
 
 const API = '/api/v1/notifications';
 const phone = { token: 'c'.repeat(64), appId: 'de.rickifritti.proxmoxmanager', name: 'iPhone' };
