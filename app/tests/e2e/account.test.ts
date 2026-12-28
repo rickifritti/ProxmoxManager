@@ -182,7 +182,7 @@ test('Nach 7 Tagen ohne Nutzung abgemeldet, eine offene Seite allein zählt nich
 	await signIn(page);
 	await expect(page).toHaveURL('/');
 	await page.goto(PAGE);
-	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
+	await signOut(page);
 	await expect(page.getByLabel('Passwort')).toBeVisible();
 	await expect(reason).toHaveCount(0);
 });
