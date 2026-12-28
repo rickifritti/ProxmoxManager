@@ -292,7 +292,7 @@ template() {
 	pveam update > /dev/null || text old_templates >&2
 	name=$(pveam available --section system | awk '$2 ~ /^debian-13-standard_.*_amd64/ { print $2 }' | sort -V | tail -n1)
 	[ -n "$name" ] || stop no_template
-	if ! pveam list "$store" | awk '{ print $1 }' | grep -qxF "$store:vztmpl/$name"; then
+	if ! pveam list "$store" | awk -v wanted="$store:vztmpl/$name" '$1 == wanted { found = 1 } END { exit !found }'; then
 		text load_template >&2
 		pveam download "$store" "$name" >&2
 	fi
