@@ -111,7 +111,7 @@
 
 <header class="print:hidden sticky top-0 z-20 [view-transition-name:header] bg-page/85 backdrop-blur-lg {data.demo ? '' : 'pt-[env(safe-area-inset-top)]'}">
 	<div class="mx-auto flex max-w-6xl items-center gap-1 px-4 py-2 min-[360px]:gap-2 sm:px-6 sm:py-3">
-		<a href={resolve('/(app)')} class="relative mr-auto text-lg font-semibold tracking-tight lg:mr-6">Proxmox<span class="text-accent">Manager</span> {#if data.selfUpdate && isBeta(data.selfUpdate.version)}<span class="absolute top-full right-0 -mt-1 text-[0.6875rem] leading-none tracking-normal text-accent">Beta</span>{/if}</a>
+		<a href={resolve('/(app)')} class="relative mr-auto font-semibold tracking-tight min-[360px]:text-lg lg:mr-6">Proxmox<span class="text-accent">Manager</span> {#if data.selfUpdate && isBeta(data.selfUpdate.version)}<span class="absolute top-full right-0 -mt-1 text-[0.6875rem] leading-none tracking-normal text-accent">Beta</span>{/if}</a>
 		{@render nav('mr-auto hidden lg:flex xl:gap-1', 'flex min-h-11 items-center gap-2 rounded-xl px-2 text-[0.9375rem] xl:px-3 font-medium', 18)}
 		<button class="btn min-h-10 px-3 font-normal text-soft" onclick={() => (control.searching = true)} aria-label={menu.search.button}>
 			<Search size={18} aria-hidden="true" />

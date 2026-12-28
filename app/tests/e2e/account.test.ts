@@ -13,6 +13,11 @@ async function signIn(page: Page, password = 'demo') {
 	await page.getByLabel('Passwort').fill(password);
 	await page.getByRole('button', { name: 'Anmelden' }).click();
 }
+/** Waits until it is done. Before that, the login page leads back to the overview. */
+async function signOut(page: Page) {
+	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
+	await expect(page).toHaveURL('/login');
+}
 
 test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page }) => {
 	await login(page);
@@ -47,7 +52,7 @@ test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page })
 	await expectNoSidewaysScroll(page);
 
 	await page.goto(PAGE);
-	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
+	await signOut(page);
 	await signIn(page);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Code eingeben');
 	// The password alone opens nothing.
@@ -65,7 +70,7 @@ test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page })
 	await expect(page).toHaveURL('/');
 
 	await page.goto(PAGE);
-	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
+	await signOut(page);
 	await signIn(page);
 	await page.getByRole('button', { name: 'Kein Zugriff auf das Handy?' }).click();
 	await page.getByLabel('Wiederherstellungscode').fill(codes[0]!);
@@ -196,7 +201,7 @@ test('Passwort ändern meldet nur die anderen Geräte ab', async ({ page, browse
 	await expect(other).toHaveURL('/login');
 	await other.context().close();
 	await page.goto(PAGE);
-	await page.getByRole('button', { name: 'Abmelden', exact: true }).click();
+	await signOut(page);
 	await signIn(page);
 	await expect(page.getByRole('alert')).toHaveText('Name oder Passwort stimmt nicht.');
 	await signIn(page, NEW_PASSWORD);
