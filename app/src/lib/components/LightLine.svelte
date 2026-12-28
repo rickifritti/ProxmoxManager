@@ -9,6 +9,7 @@
 	<span class="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-line"></span>
 	{#if value !== null}
 		<span class="absolute top-1/2 left-0 h-[3px] -translate-y-1/2 rounded-full bg-linear-to-r from-transparent to-(--glow) transition-[width] duration-700" style:width="{width}%"></span>
-		<span class="glow absolute top-1/2 size-2.5 -translate-1/2 rounded-full border-2 border-(--glow) bg-card transition-[left] duration-700" style:left="clamp(5px, {width}%, 100% - 5px)"></span>
+		<!-- Needs its own layer (will-change): Safari otherwise leaves the ring behind when it moves. -->
+		<span class="glow absolute top-1/2 size-2.5 -translate-1/2 rounded-full border-2 border-(--glow) bg-card transition-[left] will-change-transform duration-700" style:left="clamp(5px, {width}%, 100% - 5px)"></span>
 	{/if}
 </span>

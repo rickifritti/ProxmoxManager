@@ -25,6 +25,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Health check after an update:** For a service with a self-signed HTTPS certificate, the Update Agent now also notices when it only responds with an error, for example 502. Until now it counted as working, and automatic rollback did not start. Such a service can now be rolled back for the first time, if you have turned that on in the schedule.
 - **Sign-in on a slow connection:** A name that was entered before the page had fully loaded no longer disappears.
 - **Narrow phones:** The top bar now fits on very small screens.
+- **Progress bar in Safari:** While updates run, the ring at the tip of the bar now moves along properly.
 
 ### Deutsch
 
@@ -45,6 +46,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Funktionscheck nach einem Update:** Bei einem Dienst mit selbst signiertem HTTPS-Zertifikat merkt der Update Agent jetzt auch, wenn er nur noch mit einem Fehler antwortet, zum Beispiel 502. Bisher galt er als funktionierend, und das automatische Zurückrollen startete nicht. Ein solcher Dienst kann jetzt zum ersten Mal zurückgerollt werden, wenn du das im Zeitplan eingeschaltet hast.
 - **Anmeldung bei langsamer Verbindung:** Ein Name, der vor dem vollständigen Laden der Seite eingetragen wurde, verschwindet nicht mehr.
 - **Schmale Handys:** Die Kopfzeile passt jetzt auch auf sehr kleine Bildschirme.
+- **Fortschrittsbalken in Safari:** Während Updates laufen, wandert der Kreis an der Spitze des Balkens jetzt sauber mit.
 
 ## v1.3.3
 
