@@ -4,7 +4,7 @@ const plural = pluralOf('de');
 
 export default {
 	title: 'Benachrichtigungen',
-	about: 'Dein Handy meldet sich, wenn dich etwas braucht, auch unterwegs. Das läuft über die kostenlose App ntfy, ohne Konto.',
+	about: 'Bei Problemen bekommst du eine Nachricht aufs Handy, auch unterwegs. Das läuft über die kostenlose App ntfy, ohne Konto.',
 	demo: 'In der Demo wird nichts verschickt. Unter „Zuletzt verschickt“ siehst du, was ankäme.',
 	good: {
 		title: 'Gut zu wissen',
@@ -57,7 +57,7 @@ export default {
 	options: {
 		language: { label: 'Sprache', hint: 'Gilt für alle Geräte mit diesem Thema' },
 		recovered: { label: 'Auch melden, wenn etwas behoben ist', hint: 'Sonst meldet sich jedes Problem nur einmal' },
-		neutral: { label: 'Namen weglassen', hint: 'Dann steht dort nur „Ein Dienst braucht dich“' },
+		neutral: { label: 'Namen weglassen', hint: 'Dann steht dort nur „Ein Dienst mit Problemen“' },
 		link: { label: 'Antippen öffnet ProxmoxManager', hint: 'Geht nur im Heimnetz oder mit VPN. Die Adresse dieser Seite wird dafür mitgeschickt' }
 	},
 	quiet: { title: 'Ruhezeit', label: 'Nachts still sein', hint: 'Was dann noch offen ist, kommt danach in einer Nachricht', from: 'Von', to: 'Bis' },
@@ -84,7 +84,7 @@ export default {
 	},
 	/** What arrives on the phone */
 	push: {
-		test: { title: 'Testnachricht', text: 'Es klappt. Ab jetzt melden wir uns, wenn dich etwas braucht.' },
+		test: { title: 'Testnachricht', text: 'Es klappt. Ab jetzt bekommst du bei Problemen eine Nachricht.' },
 		newUpdates: (count: number) => plural(count, { one: 'Ein Update ist da', other: `${count} Updates sind da` }),
 		news: 'Es gibt etwas Neues',
 		more: (count: number) => `und ${count} weitere`,

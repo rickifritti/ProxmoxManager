@@ -108,7 +108,7 @@ describe('Melden', () => {
 	});
 	it('fasst zusammen, was gleichzeitig fällig ist', async () => {
 		await at(0, look([backup, { ...backup, key: 'backup-203', tone: 'bad', title: 'Mealie: Backup fehlgeschlagen', path: '/dienst/203' }]));
-		expect(sent).toMatchObject([{ title: '2 Dienste brauchen dich', text: '• Mealie: Backup fehlgeschlagen\n• Immich: Backup zu alt', priority: 4, path: '/' }]);
+		expect(sent).toMatchObject([{ title: '2 Dienste mit Problemen', text: '• Mealie: Backup fehlgeschlagen\n• Immich: Backup zu alt', priority: 4, path: '/' }]);
 	});
 	it('meldet sich noch einmal, wenn es schlimmer wird', async () => {
 		await at(0, look([backup]));
@@ -176,7 +176,7 @@ describe('Melden', () => {
 
 describe('Nachricht', () => {
 	it('verrät ohne Namen nichts und nie eine IP', () => {
-		expect(compose([down()], true)).toMatchObject({ title: 'ProxmoxManager', text: 'Ein Dienst braucht dich.' });
+		expect(compose([down()], true)).toMatchObject({ title: 'ProxmoxManager', text: 'Ein Dienst mit Problemen.' });
 		expect(compose([down(1, { title: 'nas 192.168.1.20 läuft nicht' })], false).title).toBe('nas … läuft nicht');
 		expect(compose(Array.from({ length: 12 }, (_, i) => down(i)), false).text).toMatch(/und 2 weitere$/);
 	});

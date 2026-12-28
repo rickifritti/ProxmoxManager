@@ -96,7 +96,7 @@ test('Gesperrt, eigener Container und Aufgaben', async ({ page, context, baseURL
 test('Gewolltes lässt sich direkt an der Meldung abhaken und zurücknehmen', async ({ page, context, baseURL }) => {
 	await reset(page);
 	const title = page.getByRole('heading', { level: 2 }).first();
-	const messages = page.getByRole('list', { name: 'Braucht dich' });
+	const messages = page.getByRole('list', { name: 'Meldungen' });
 	const csrf = await page.locator('input[name=csrf]').first().inputValue();
 	const post = (form: Record<string, string>) => context.request.post('/aktion', { headers: { origin: baseURL! }, form });
 

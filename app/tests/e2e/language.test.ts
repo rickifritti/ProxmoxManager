@@ -71,7 +71,7 @@ test.describe('Browser auf Englisch', () => {
 	test('Backups, Aufgaben und Speicher', async ({ page }) => {
 		await signIn(page, 'problems');
 		await page.goto('/backups');
-		await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(/services need you/);
+		await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText(/services with problems/);
 		await expect(page.getByRole('group', { name: 'History' }).getByRole('button', { name: /^Today: / })).toBeVisible();
 		await expect(page.getByRole('img', { name: /^Last 14 days: worked on \d+, failed on \d+/ }).first()).toBeVisible();
 		for (const night of await page.getByRole('group', { name: 'History' }).getByRole('button').all()) {

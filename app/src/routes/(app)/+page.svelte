@@ -134,7 +134,7 @@
 			{/if}
 		</div>
 		{#if home.items.length > 0}
-			<ul class="divide-y divide-line border-t border-line" aria-label={text.needsYou}>
+			<ul class="divide-y divide-line border-t border-line" aria-label={text.troubled}>
 				{#each home.items as item (item.id)}
 					{const href = $derived(hrefOf(item))}
 					{const service = $derived(serviceOf(item))}

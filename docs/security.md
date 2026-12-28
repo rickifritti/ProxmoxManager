@@ -20,7 +20,7 @@ The other guides linked here are only in German so far.
 ## The short version
 
 1. **Never expose the app to the internet.** Use a VPN when you are away from home.
-2. **Turn on two-factor sign-in.** Every login may do everything in the app.
+2. **Turn on two-factor sign-in.** Every login has full access to the app.
 3. **Treat backups of the container like a password.** The keys are in them.
 4. **The Update Agent runs as root on the host.** It is optional. The overview and starting and stopping work without it.
 
@@ -31,7 +31,7 @@ flowchart LR
     B["Your browser"]
     N["Internet<br>GitHub, ntfy and others"]
     subgraph C["Container proxmoxmanager"]
-        A["App<br>without root rights"]
+        A["App<br>without root privileges"]
     end
     subgraph H["Every Proxmox host"]
         P["Proxmox API"]
@@ -50,7 +50,7 @@ All connections of the app are encrypted. The only exception is an ntfy server o
 | Part | How it is limited |
 |---|---|
 | Container | Unprivileged. SSH is off |
-| App | Runs as its own user without root rights. It cannot change its own code or the files of the system |
+| App | Runs as its own user without root privileges. It cannot change its own code or the system files |
 | Access to Proxmox | Its own API key with few privileges. Proxmox itself enforces these limits |
 | Update Agent | Root. Its own program sets the limits, not Proxmox. It only answers the IP of the app, and only with a token |
 
@@ -74,7 +74,7 @@ All connections of the app are encrypted. The only exception is an ntfy server o
 | Secret for the codes from the phone and the ntfy topic, readable | the same database | root in the container and the app |
 | Token of the agent | `/etc/proxmoxmanager-helper/token` on every host | only root on the host |
 
-Root on a Proxmox host can get at everything that is stored on that host. No container can protect itself against that.
+Root on a Proxmox host can access everything that is stored on that host. No container can protect itself against that.
 
 ### What goes to the internet
 
@@ -102,7 +102,7 @@ The installation creates the role `ProxmoxManager`. It applies to the whole clus
 | `VM.PowerMgmt` | Start, stop and restart containers and VMs | the app is [view-only](installation.md#einstellungen-von-hand) |
 | `SDN.Audit`, not set by default | View bridges on the page of a host | only the bridges are missing |
 
-**The key may not:** create, change or delete containers and VMs, open their console, make, restore or delete backups, restart hosts, change users and permissions.
+**The key may not:** create, change or delete containers and VMs, open their console, create, restore or delete backups, restart hosts, change users and permissions.
 
 **It may read this, which not everyone expects:** the settings of all containers and VMs, including the “Notes” field. Do not write any passwords there.
 
@@ -114,7 +114,7 @@ The app shows the full list with all commands under “Settings” > “Update A
 
 ### In the app
 
-Every login may do everything. Read-only users do not exist yet. The app can neither switch off its own container nor update it through the agent.
+Every login has full access. Read-only users do not exist yet. The app can neither switch off its own container nor update it through the agent.
 
 ## What can happen
 
@@ -124,7 +124,7 @@ Every login may do everything. Read-only users do not exist yet. The app can nei
 | **a device on which you are signed in** | do the same, but without locking you out | change the password or the second factor, because that needs your password |
 | **taken over the app itself**, through a vulnerability | do everything the password allows, and read the keys and the database | run arbitrary commands on the host, permanently change the code of the app |
 | **the API key** | read, start and stop within the privileges above, from any device that reaches port 8006 | start updates, roll back, read logs from inside containers |
-| **the token of an agent** | do nothing with it alone, because they also need the IP of the app. With both: jobs and logs on that host | run arbitrary commands, reach other hosts |
+| **the token of an agent** | do nothing with it alone, because they also need the IP of the app. With both: start jobs and read logs, on that host only | run arbitrary commands, reach other hosts |
 | **taken over one of your containers** | report false versions, tamper with the update inside that container, open the sign-in page if your network allows it | get into other containers or onto the host through the agent |
 | **the GitHub account of the project** | attack new installations, because `install.sh` and this guide are stored there | get an update into your app, because they lack the [key](#releases-and-updates) |
 | **root on a Proxmox host** | do everything on that host | – |
@@ -184,7 +184,7 @@ Before every update of the app, its database is saved, and it comes back if the 
 
 ### Restore
 
-**Use the same VMID and the same IP.** Then everything fits together again right away: The API key is stored in the cluster and not in the container, and the agents recognize the app by its IP.
+**Use the same VMID and the same IP.** Then everything fits together again right away: the API key is stored in the cluster and not in the container, and the agents recognize the app by its IP.
 
 1. Restore the backup in Proxmox:
    - **The container still exists:** stop it, click it, open “Backup”, select the backup and choose “Restore”. This overwrites it, so make a fresh backup first if it is still running.
@@ -204,9 +204,9 @@ Before every update of the app, its database is saved, and it comes back if the 
 
 ## In an emergency
 
-**Only the password has become known:** Change it under “Account”. This signs out all other devices. If you cannot get in any more, `proxmoxmanager-password` in the console of the container helps. It can also turn off the second factor.
+**Only the password has become known:** Change it under “Account”. This signs out all other devices. If you can no longer sign in, `proxmoxmanager-password` in the console of the container helps. It can also turn off the second factor.
 
-**You think someone was in the app or in the container:** Shut everything first. `<VMID>` is the number of the container.
+**You think someone was in the app or in the container:** Block all access first. `<VMID>` is the number of the container.
 
 1. Stop the app, on the host where the container is:
 
@@ -242,9 +242,9 @@ If the cause is a vulnerability in ProxmoxManager, [please report it privately](
 
 - **Signature:** Every release is signed with a key that is not on GitHub. The key is encrypted with a passphrase. The app only installs an update if the signature matches the key of the running version. The command for the Update Agent checks it too.
 - **Rebuilt:** GitHub only builds a draft. Before it is signed, the release is built again on a separate computer and compared file by file.
-- **Immutable:** The files of a published release cannot be replaced any more.
-- **Never backwards:** The app only accepts higher versions. Nobody can slip it an old version with known vulnerabilities.
-- **No silent updates:** ProxmoxManager only updates itself when you start it.
+- **Immutable:** The files of a published release cannot be replaced anymore.
+- **Never backwards:** The app only accepts higher versions. It cannot be tricked into installing an old version with known vulnerabilities.
+- **No silent updates:** ProxmoxManager only updates itself when you start the update.
 - **Tests:** If a test fails before a release, there is no release.
 - **Third-party components:** GitHub checks them for known vulnerabilities every week. Every release comes with a list of all components (SBOM). [How quickly fixes arrive](../SECURITY.md#how-quickly-a-fix-arrives).
 

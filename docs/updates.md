@@ -1,9 +1,9 @@
 # Updates
 
-Dafür muss der [Update Agent](update-agent.md) laufen. Die Bilder stammen aus der Demo mit erfundenen Daten.
+Für Updates muss der [Update Agent](update-agent.md) laufen. Die Bilder stammen aus der Demo mit erfundenen Daten.
 
 > [!IMPORTANT]
-> **Updates gehen nur in Containern (LXC), nicht in VMs.**
+> **Updates sind nur in Containern (LXC) möglich, nicht in VMs.**
 > - **App-Updates:** nur bei Containern aus den [Proxmox VE Community Scripts](https://community-scripts.org)
 > - **OS-Updates:** bei allen Containern mit Debian oder Ubuntu, auch ohne Community Scripts
 
@@ -14,13 +14,13 @@ Es gibt zwei Arten von Updates, jede mit eigenem Reiter unter „Updates“:
 | **Apps** | die App im Container, zum Beispiel n8n | aus den Community Scripts, erkennbar am Tag `community-script` |
 | **OS** | die Pakete von Debian oder Ubuntu darunter | alle mit Debian oder Ubuntu, auch ohne Community Scripts |
 
-VMs aktualisierst du von Hand, die [Proxmox-Hosts](#proxmox-hosts) auch. Für ProxmoxManager selbst gibt es einen Knopf auf der Startseite, die Pakete in seinem Container installierst du [von Hand](#container-von-proxmoxmanager). Alpine geht nur bei „Apps“.
+VMs und die [Proxmox-Hosts](#proxmox-hosts) aktualisierst du von Hand. Für ProxmoxManager selbst gibt es einen Knopf auf der Startseite, die Pakete in seinem Container installierst du [von Hand](#container-von-proxmoxmanager). Alpine wird nur unter „Apps“ unterstützt.
 
 ## Apps
 
 <img src="bilder/anleitungen/de/updates.webp" width="640" alt="Seite Updates, Reiter Apps mit ausgewählten Containern">
 
-1. Container anhaken, oder „Alle auswählen“. „Auswahl aufheben“ steht unten in der Leiste.
+1. Container anhaken oder „Alle auswählen“ anklicken. „Auswahl aufheben“ steht unten in der Leiste.
 2. Rechts daneben wählen, was vorher passiert: **Snapshot**, **Backup** oder **Ohne Sicherung**. Für alle auf einmal geht es unten bei „Optionen für diesen Lauf“.
 3. „Jetzt aktualisieren“. Die Container kommen nacheinander dran, nie zwei gleichzeitig.
 
@@ -36,7 +36,7 @@ Bei manchen Containern ist unbekannt, ob es ein Update gibt. Der Grund steht dab
 
 Das entspricht `apt update` und `apt upgrade`. Bei jedem Container steht, wie viele Pakete warten und wie viele davon Sicherheitsupdates sind.
 
-- **Neustart:** Der Container startet danach neu, wenn seine Programme sonst alte Pakete weiter nutzen würden. Der Dienst ist dann kurz weg.
+- **Neustart:** Der Container startet danach neu, wenn seine Programme sonst alte Pakete weiter nutzen würden. Der Dienst ist dann kurz nicht erreichbar.
 - **Pakete aus anderen Quellen:** Manche Apps sind selbst ein Paket, zum Beispiel OpenProject oder Grafana. Sie werden mit aktualisiert. ProxmoxManager zeigt vorher, welche das sind.
 - **Eigene Einstellungen** in den Dateien des Systems bleiben erhalten.
 - **Neue Hauptversion**, zum Beispiel von Debian 12 auf 13: Das macht ProxmoxManager nicht.
@@ -65,8 +65,8 @@ Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein
 | **Wird schon ausgenutzt** | Angreifer nutzen die Lücke bereits, laut der [Liste der US-Behörde CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog). Hier zuerst aktualisieren |
 | **Unbekannt** | Es gibt keine Daten, zum Beispiel bei Paketen, die nicht von Debian oder Ubuntu kommen |
 
-- **Der Score ist kein Urteil über deinen Container.** Er sagt nicht, ob die Lücke dich dort wirklich trifft.
-- **Was nach draußen geht:** Namen und Versionen der Pakete an [OSV.dev](https://osv.dev), eine offene Datenbank von Google. Namen und Adressen deiner Container nicht. Ist die Ansicht aus, wird nichts abgefragt.
+- **Der Score ist kein Urteil über deinen Container.** Er sagt nichts darüber aus, ob die Lücke dich dort tatsächlich betrifft.
+- **Was übertragen wird:** Namen und Versionen der Pakete an [OSV.dev](https://osv.dev), eine offene Datenbank von Google. Namen und Adressen deiner Container werden nicht übertragen. Ist die Ansicht aus, wird nichts abgefragt.
 - **Lücken im Kernel** zählen nicht mit, weil Container den Kernel vom Host nutzen.
 - **Eigener Container:** Auch beim Container von ProxmoxManager siehst du die Pakete und Lücken. Aktualisieren musst du ihn weiter selbst.
 - **Hosts:** Auch bei den [Proxmox-Hosts](#proxmox-hosts) siehst du die Lücken, außer bei Paketen von Proxmox.
@@ -85,7 +85,7 @@ Unter „Updates“ > „OS“ steht unterhalb der Container, was auf den Hosts 
 | **Grüner Haken** | Aktuell |
 | **Nicht alle Paketquellen haben geantwortet** | Unbekannt, ob etwas fehlt. Oft ist es die Enterprise-Quelle ohne Abo |
 
-- **Ein Host nach dem anderen:** Beim Neustart sind alle Dienste auf ihm kurz weg.
+- **Ein Host nach dem anderen:** Beim Neustart sind alle Dienste auf ihm kurz nicht erreichbar.
 - **Profi-Ansicht:** Sie zeigt auch hier die geschlossenen Lücken, aber nur für Pakete von Debian. Für die Pakete von Proxmox und den Kernel steht dort „Unbekannt“.
 - **Wie aktuell ist das?** Der Agent schaut alle 6 Stunden nach, und sofort, wenn du auf dem Host etwas installiert hast.
 
@@ -95,12 +95,12 @@ Unter „Updates“ > „OS“ steht unterhalb der Container, was auf den Hosts 
 |---|---|---|
 | **Snapshot** | Sekunden | mit einem Klick auf „Zurückrollen“ beim Dienst |
 | **Backup** | länger, je nach Größe | nur in Proxmox, von Hand |
-| **Nichts** | keine | gar nicht |
+| **Nichts** | keine | nicht möglich |
 
 - **Zurückrollen löscht**, was seit dem Update dazugekommen ist. ProxmoxManager macht das nur von selbst, wenn du es [im Zeitplan einschaltest](#automatisch-zurückrollen).
 - **Ein Snapshot pro Container:** Ein OS-Update ersetzt den Snapshot vom letzten App-Update und umgekehrt. Zurückrollen kannst du nur das letzte Update.
 - **Alte Update-Snapshots** löscht ProxmoxManager nach 7 Tagen, einstellbar unter „Einstellungen“. Welche es gerade gibt, steht unter „Backups“ unterhalb der Dienste. Deine eigenen Snapshots fasst er nie an.
-- **Container mit einem Ordner vom Host** können keinen Snapshot. Nimm dort „Backup“. Der Ordner selbst ist nicht im Backup.
+- **Bei Containern mit einem Ordner vom Host** ist kein Snapshot möglich. Nimm dort „Backup“. Der Ordner selbst ist nicht im Backup enthalten.
 - **Zu wenig Platz:** Ist der Speicher zu voll, startet kein Update. Die Grenze steht unter „Einstellungen“, voreingestellt sind 85 %.
 
 ## Zeitpläne
@@ -139,7 +139,7 @@ Unter jedem Zeitplan zeigt eine Zeitachse, wann er lief und wann er wieder dran 
 | Gelber Ring mit gepunktetem Rand | Nicht gestartet, zum Beispiel weil gerade ein Backup lief. Es wurde nichts verändert |
 | Ringe hinter „jetzt“ | Die nächsten Termine, der erste pulsiert leicht |
 
-Zu sehen sind bei täglichen Zeitplänen 2 Wochen, bei wöchentlichen 12 Wochen und bei monatlichen 1 Jahr. Löschst du einen Zeitplan, ist auch sein Verlauf weg.
+Zu sehen sind bei täglichen Zeitplänen 2 Wochen, bei wöchentlichen 12 Wochen und bei monatlichen 1 Jahr. Löschst du einen Zeitplan, wird auch sein Verlauf gelöscht.
 
 ### Automatisch zurückrollen
 
@@ -151,10 +151,10 @@ Läuft ein Dienst nach einem geplanten Update nicht mehr, holt ProxmoxManager de
 
 - **Welche Container:** alle, die im Zeitplan einen Snapshot bekommen. Bei „Wie beim Dienst“ entscheidet das jeder Container für sich. Container mit „Backup“ oder „Nichts“ rollt die App nie zurück.
 - **Was verloren geht:** alles, was seit dem Snapshot dazukam, also meist ein paar Minuten.
-- **Adresse:** Es zählt der Link des Dienstes oder die „Adresse für den Funktionscheck“ in seinen Einstellungen. Sie braucht die IP des Containers selbst, zum Beispiel `http://192.168.1.20:5678`. Mit einem Namen oder der Adresse eines Reverse Proxys geht es nicht.
-- **Im Zweifel nicht:** War der Dienst schon vorher weg oder ist er gar nicht erreichbar, etwa weil das Netzwerk ausfällt, bleibt alles, wie es ist. Der Grund steht beim Dienst.
-- **Die Version wird übersprungen:** Kein Zeitplan versucht sie noch einmal, die nächste schon. Von Hand geht es jederzeit.
-- **Was die Prüfung nicht merkt:** ob in der App alles stimmt. Es zählt nur, ob sie antwortet.
+- **Adresse:** Es zählt der Link des Dienstes oder die „Adresse für den Funktionscheck“ in seinen Einstellungen. Sie muss die IP des Containers selbst enthalten, zum Beispiel `http://192.168.1.20:5678`. Ein Name oder die Adresse eines Reverse Proxys funktioniert nicht.
+- **Im Zweifel nicht:** Lief der Dienst schon vorher nicht oder ist er gar nicht erreichbar, etwa weil das Netzwerk ausfällt, bleibt alles, wie es ist. Der Grund steht beim Dienst.
+- **Die Version wird übersprungen:** Kein Zeitplan versucht sie noch einmal, erst die nächste wird wieder installiert. Von Hand ist das Update jederzeit möglich.
+- **Was die Prüfung nicht erkennt:** ob in der App alles stimmt. Es zählt nur, ob sie antwortet.
 
 ## Wenn etwas nicht klappt
 

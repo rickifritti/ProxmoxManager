@@ -6,7 +6,7 @@ const plural = pluralOf('de');
 export default {
 	headline: {
 		problems: (count: number) => plural(count, { one: 'Ein Problem gefunden', other: `${count} Probleme gefunden` }),
-		services: (count: number) => plural(count, { one: 'Ein Dienst braucht dich', other: `${count} Dienste brauchen dich` }),
+		services: (count: number) => plural(count, { one: 'Ein Dienst mit Problemen', other: `${count} Dienste mit Problemen` }),
 		nothing: 'Keine Dienste sichtbar',
 		good: 'Alles läuft'
 	},

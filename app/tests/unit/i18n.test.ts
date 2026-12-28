@@ -79,7 +79,7 @@ describe('Jede Anfrage hat ihre Sprache', () => {
 				await new Promise((resolve) => setTimeout(resolve, ms));
 				return problemsText([201, 202]);
 			});
-		expect(await Promise.all([ask('en', 20), ask('de', 5), ask('en', 1)])).toEqual(['2 services need you', '2 Dienste brauchen dich', '2 services need you']);
+		expect(await Promise.all([ask('en', 20), ask('de', 5), ask('en', 1)])).toEqual(['2 services with problems', '2 Dienste mit Problemen', '2 services with problems']);
 	});
 	it('Hintergrundarbeit übernimmt sie nicht', () => {
 		expect(withLanguage('en', () => inBackground(() => t().menu.overview))).toBe('Übersicht');

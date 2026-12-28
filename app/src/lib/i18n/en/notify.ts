@@ -5,7 +5,7 @@ const plural = pluralOf('en');
 
 export default {
 	title: 'Notifications',
-	about: 'Your phone tells you when something needs you, even when you are away. This uses the free app ntfy, without an account.',
+	about: 'You get a message on your phone when there is a problem, even when you are away. This uses the free app ntfy, without an account.',
 	demo: 'The demo sends nothing. “Recently sent” shows you what would arrive.',
 	good: {
 		title: 'Good to know',
@@ -56,7 +56,7 @@ export default {
 	options: {
 		language: { label: 'Language', hint: 'Applies to all devices with this topic' },
 		recovered: { label: 'Also tell me when something is fixed', hint: 'Otherwise you hear about each problem only once' },
-		neutral: { label: 'Leave out names', hint: 'It then only says “A service needs you”' },
+		neutral: { label: 'Leave out names', hint: 'It then only says “1 service with problems”' },
 		link: { label: 'Tapping opens ProxmoxManager', hint: 'Only works in your home network or with a VPN. The address of this page is sent along for this' }
 	},
 	quiet: { title: 'Quiet hours', label: 'Stay silent at night', hint: 'What is still open then arrives afterwards in one message', from: 'From', to: 'To' },
@@ -81,7 +81,7 @@ export default {
 		other: 'There was an unexpected error while sending.'
 	},
 	push: {
-		test: { title: 'Test message', text: 'It works. From now on you will hear from us when something needs you.' },
+		test: { title: 'Test message', text: 'It works. From now on you get a message when there is a problem.' },
 		newUpdates: (count) => plural(count, { one: 'An update is available', other: `${count} updates are available` }),
 		news: 'There is something new',
 		more: (count) => `and ${count} more`,

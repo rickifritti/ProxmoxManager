@@ -13,7 +13,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 #### New
 
 - **What may the agent do?** Under “Settings” > “Update Agent”, a new button shows what the Update Agent does and with which commands, and which privileges the app's API key has in Proxmox.
-- **Vulnerabilities of the own container:** The expert view now also shows the waiting packages of ProxmoxManager's own container and the vulnerabilities they close.
+- **Vulnerabilities of its own container:** The expert view now also shows the waiting packages in ProxmoxManager's own container and the vulnerabilities they fix.
 - **List of components:** Every release now comes with a list of everything it is built from (SBOM, in the CycloneDX format). GitHub checks these components for known vulnerabilities every week.
 
 #### Changed

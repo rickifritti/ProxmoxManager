@@ -4,7 +4,7 @@ export default {
 	title: 'Overview',
 	status: 'Status',
 	glance: 'At a glance',
-	needsYou: 'Needs you',
+	troubled: 'Messages',
 	nothingVisible: 'There are no services, or the API token lacks the privilege VM.Audit.',
 	summary: {
 		running: (count) => `${count} running`,

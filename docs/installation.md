@@ -4,11 +4,11 @@ Die kurze Fassung steht in der [README](../README.de.md#einrichten). Hier findes
 
 Die App läuft in einem eigenen kleinen Container (Debian 13, 1 Kern, 1 GB RAM, 8 GB Platte). Ein Befehl legt ihn fertig eingerichtet an und lässt ihn **ausgeschaltet**, damit du zuerst Netzwerk und VLAN einstellen kannst.
 
-Mit einem Host brauchst du nur die Schritte 1 bis 3. Schritt 4 ist freiwillig, [Schritt 5](#5-optional-weitere-hosts-im-cluster) ist nur für einen Cluster mit mehreren Hosts.
+Mit einem Host brauchst du nur die Schritte 1 bis 3. Schritt 4 ist optional, [Schritt 5](#5-optional-weitere-hosts-im-cluster) ist nur für einen Cluster mit mehreren Hosts.
 
 ## 1. Host: Container anlegen
 
-In Proxmox den **Host** anklicken, „Shell“ öffnen und als root ausführen. Im Cluster ist egal, welchen du nimmst:
+In Proxmox den **Host** anklicken, „Shell“ öffnen und als root ausführen. Im Cluster kannst du einen beliebigen Host nehmen:
 
 ```sh
 bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
@@ -31,7 +31,7 @@ In Proxmox den neuen **Container** `proxmoxmanager` anklicken, dann „Netzwerk�
 | Feld | Automatische IP | Feste IP (empfohlen) |
 |---|---|---|
 | Bridge | `vmbr0` (voreingestellt) | `vmbr0` (voreingestellt) |
-| VLAN-Tag | leer, oder deine VLAN-Nummer | leer, oder deine VLAN-Nummer |
+| VLAN-Tag | leer oder deine VLAN-Nummer | leer oder deine VLAN-Nummer |
 | IPv4 | DHCP (voreingestellt) | Statisch, z. B. `192.168.1.50/24` |
 | Gateway | leer | IP deines Routers, z. B. `192.168.1.1` |
 
@@ -223,11 +223,11 @@ Hast du den Update Agent eingerichtet, entferne ihn auf jedem Host einzeln, sieh
 |---|---|
 | Das Zertifikat von Proxmox ist nicht vertrauenswürdig | Falsche CA, oder die Adresse in `PVE_URLS` steht nicht im Zertifikat des Hosts |
 | Proxmox lehnt den API-Token ab | `PVE_TOKEN_ID` oder `PVE_TOKEN_SECRET` stimmt nicht |
-| Dem API-Token fehlen Rechte | Nutzer oder Token hat die Rolle `ProxmoxManager` nicht mehr, siehe in Proxmox unter „Berechtigungen“ |
+| Dem API-Token fehlen Rechte | Nutzer oder Token hat die Rolle `ProxmoxManager` nicht mehr. Prüfe das in Proxmox unter „Berechtigungen“ |
 | Dem API-Token fehlt das Recht zum Steuern | `VM.PowerMgmt` fehlt in der Rolle |
 | Keine Dienste sichtbar | `VM.Audit` fehlt für Nutzer oder Token |
 
 ## Bekannte Grenzen
 
-- Die Backup-Dateien selbst sind nicht sichtbar, dafür verlangt Proxmox weitere Schreibrechte. Ob und wann ein Backup geklappt hat, liest die App aus den Protokollen von Proxmox. Wird eine Datei später gelöscht, merkt sie das nicht.
+- Die Backup-Dateien selbst sind nicht sichtbar, dafür verlangt Proxmox weitere Schreibrechte. Ob und wann ein Backup geklappt hat, liest die App aus den Protokollen von Proxmox. Wird eine Datei später gelöscht, erkennt sie das nicht.
 - Den Füllstand der Platte meldet Proxmox nur bei Containern, nicht bei VMs.

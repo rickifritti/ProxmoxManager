@@ -6,7 +6,7 @@ export default {
 	title: 'Backups',
 	status: 'Stand',
 	headline: {
-		troubled: (count: number) => plural(count, { one: 'Ein Dienst braucht dich', other: `${count} Dienste brauchen dich` }),
+		troubled: (count: number) => plural(count, { one: 'Ein Dienst mit Problemen', other: `${count} Dienste mit Problemen` }),
 		jobFailed: 'Der letzte Backup-Auftrag ist gescheitert',
 		nothing: 'Keine Dienste zu sichern',
 		unclear: (count: number) => plural(count, { one: 'Bei einem Dienst ist es unbekannt', other: `Bei ${count} Diensten ist es unbekannt` }),
@@ -19,7 +19,7 @@ export default {
 		text: (moment: string, reason: string) => `${moment}: ${reason} Es wurde kein Dienst gesichert.`
 	},
 	unreadable: (hosts: string) => `Gerade nicht lesbar: die Protokolle von ${hosts}. Die Angaben dazu können veraltet sein.`,
-	groups: { troubled: 'Braucht dich', unclear: 'Unbekannt', good: 'Gesichert', exempt: 'Ohne Backup gewollt' },
+	groups: { troubled: 'Mit Problemen', unclear: 'Unbekannt', good: 'Gesichert', exempt: 'Ohne Backup gewollt' },
 	lastDays: (days: number) => `Letzte ${days} Tage`,
 	running: 'läuft gerade',
 	lastTry: (moment: string) => `Letzter Versuch: ${moment}`,

@@ -1,12 +1,12 @@
 # Überwachen und steuern
 
-Das alles geht ohne Update Agent, nur die Logs der Container brauchen ihn. Die Bilder stammen aus der Demo mit erfundenen Daten.
+Alles auf dieser Seite funktioniert ohne den Update Agent, nur für die Logs der Container ist er nötig. Die Bilder stammen aus der Demo mit erfundenen Daten.
 
 ## Übersicht
 
 ![Übersicht mit vier Meldungen und den Karten der Dienste](bilder/anleitungen/de/uebersicht.webp)
 
-Oben steht sofort, ob alles läuft oder was dich braucht. Tippst du auf eine Meldung mit Pfeil, landest du direkt an der richtigen Stelle.
+Oben siehst du sofort, ob alles läuft oder wo Handlungsbedarf besteht. Tippst du auf eine Meldung mit Pfeil, landest du direkt an der richtigen Stelle.
 
 Ist etwas so gewollt, sagst du es gleich an der Meldung: **„Darf aus sein“** bei einem ausgeschalteten Dienst, **„Kein Backup nötig“** bei fehlenden oder fehlgeschlagenen Backups. Betrifft die Meldung mehrere Dienste, wählst du aus, welche. Sie werden dann nicht mehr gemeldet, auch nicht per Push. In Proxmox ändert sich dadurch nichts. Zurücknehmen kannst du es sofort mit „Rückgängig“ oder später beim Dienst unter „Dienst anpassen“.
 
@@ -27,20 +27,20 @@ Unter „Einstellungen“ wählst du helle oder dunkle Farben. Die „Technik-An
 
 Hier startest du einen Container oder eine VM, fährst sie herunter oder startest sie neu. Dazu kommen Auslastung, Snapshots, Backups, Netzwerk und bei Containern die letzten Logs. Name, Symbol und Link zur App kannst du selbst festlegen.
 
-Den eigenen Container schaltet ProxmoxManager nie.
+Seinen eigenen Container schaltet ProxmoxManager nie aus.
 
 ## Backups
 
 <img src="bilder/anleitungen/de/backups.webp" width="640" alt="Seite Backups mit Ring und Zeitstrahl, fehlgeschlagene und zu alte stehen oben">
 
-Die Ampel zeigt pro Dienst, ob und wann das letzte Backup geklappt hat. Was dich braucht, steht oben.
+Die Ampel zeigt pro Dienst, ob und wann das letzte Backup geklappt hat. Dienste mit Handlungsbedarf stehen oben.
 
 - **Ring:** ein Stück pro Dienst. In der Mitte steht, wie viele gesichert sind.
 - **Zeitstrahl:** die letzten 14 Tage für alle Dienste zusammen. Tippe einen Tag an, dann siehst du, was geklappt hat, was nicht und warum.
 - **Striche beim Dienst:** einer pro Tag. Ein roter Strich mit Lücke heißt fehlgeschlagen, ein grauer Punkt heißt, dass für den Tag kein Backup gefunden wurde. Bei einem wöchentlichen Backup sind graue Punkte also normal.
 - **Snapshots von Updates** stehen unter den Diensten. Tippe einen an, um beim Dienst den Stand vor dem Update zurückzuholen.
-- **Gelb** wird sie nach 7 Tagen ohne erfolgreiches Backup. Die Zahl änderst du unter „Einstellungen“.
-- **Woher sie das weiß:** aus den Protokollen von Proxmox. Löschst du eine Backup-Datei später, merkt ProxmoxManager das nicht.
+- **Gelb** wird die Ampel nach 7 Tagen ohne erfolgreiches Backup. Die Zahl änderst du unter „Einstellungen“.
+- **Quelle:** die Protokolle von Proxmox. Löschst du eine Backup-Datei später, erkennt ProxmoxManager das nicht.
 
 ## Aufgaben
 

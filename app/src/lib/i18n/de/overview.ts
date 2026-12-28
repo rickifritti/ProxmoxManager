@@ -6,7 +6,7 @@ export default {
 	title: 'Übersicht',
 	status: 'Stand',
 	glance: 'Auf einen Blick',
-	needsYou: 'Braucht dich',
+	troubled: 'Meldungen',
 	nothingVisible: 'Es gibt keine Dienste, oder dem API-Token fehlt das Recht VM.Audit.',
 	summary: {
 		running: (count: number) => plural(count, { one: `${count} läuft`, other: `${count} laufen` }),

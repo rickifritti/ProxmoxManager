@@ -1,6 +1,6 @@
 # Benachrichtigungen
 
-ProxmoxManager schickt dir eine Nachricht aufs Handy, wenn dich etwas braucht, auch unterwegs. Das läuft über die kostenlose App [ntfy](https://ntfy.sh), ohne Konto. An deinem Router musst du nichts öffnen.
+ProxmoxManager benachrichtigt dich auf dem Handy, wenn ein Problem auftritt, auch unterwegs. Das läuft über die kostenlose App [ntfy](https://ntfy.sh). Weder ein Konto noch eine Portfreigabe im Router ist nötig.
 
 <img src="bilder/anleitungen/de/benachrichtigungen.webp" width="640" alt="Seite Benachrichtigungen mit den drei Schritten zum Einrichten">
 
@@ -17,7 +17,7 @@ Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte ab
 
 | Auswahl | Wann | Voreingestellt |
 |---|---|---|
-| Ausfälle | Ein Dienst, ein Host oder Proxmox ist seit 3 Minuten nicht da | an |
+| Ausfälle | Ein Dienst, ein Host oder Proxmox ist seit 3 Minuten nicht erreichbar | an |
 | Backups | fehlgeschlagen oder zu alt | an |
 | Speicher | Ein Speicher oder die Platte eines Dienstes wird voll | an |
 | Probleme bei Updates | Update fehlgeschlagen oder Zeitplan nicht gestartet | an |
@@ -26,16 +26,16 @@ Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte ab
 | Zeitplan fertig | Geplante Updates haben alle geklappt | aus |
 
 - **Jedes Problem meldet sich einmal**, und noch einmal, wenn es schlimmer wird. Auf Wunsch auch, wenn es behoben ist.
-- **Was gleichzeitig kommt**, steht in einer Nachricht.
+- **Gleichzeitige Meldungen** stehen in einer Nachricht.
 - **Sprache:** Beim ersten Einschalten nimmt ProxmoxManager die Sprache, in der du die App gerade siehst. Ändern kannst du sie unter „Wie sie aussieht“. Sie gilt für alle Geräte mit dem Thema.
 - **Ruhezeit:** Nachts bleibt es auf Wunsch still. Was danach noch offen ist, kommt gesammelt.
 
 ## Was verschickt wird
 
-- **Die Nachrichten laufen über den Server ntfy.sh.** Darin stehen Namen wie „Paperless läuft nicht“, aber keine Passwörter und Logs. Mit „Namen weglassen“ steht dort nur „Ein Dienst braucht dich“.
+- **Die Nachrichten laufen über den Server ntfy.sh.** Darin stehen Namen wie „Paperless läuft nicht“, aber keine Passwörter oder Logs. Mit „Namen weglassen“ steht dort nur „Ein Dienst mit Problemen“.
 - **Das Thema ist geheim.** Wer es kennt, kann mitlesen. „Neues Thema erzeugen“ macht das alte wertlos.
 - **„Antippen öffnet ProxmoxManager“** schickt dessen Adresse mit und geht nur im Heimnetz oder mit VPN. Voreingestellt ist es aus.
-- **Eigener ntfy-Server:** geht auch, aber nur ohne Anmeldung. Für das iPhone braucht er die Einstellung [`upstream-base-url`](https://docs.ntfy.sh/config/#ios-instant-notifications).
+- **Eigener ntfy-Server:** ist möglich, aber nur ohne Anmeldung. Für das iPhone braucht er die Einstellung [`upstream-base-url`](https://docs.ntfy.sh/config/#ios-instant-notifications).
 
 ## Kein Push auf dem iPhone?
 
@@ -51,4 +51,4 @@ Prüfe danach mit einer Testnachricht bei gesperrtem iPhone.
 ## Grenzen
 
 - Fällt der Host mit ProxmoxManager aus oder zu Hause das Internet, kommt keine Nachricht.
-- Verlass dich bei Wichtigem nicht allein auf den Push. Auf der Startseite steht immer alles.
+- Verlass dich bei wichtigen Diensten nicht allein auf den Push. Die Startseite zeigt immer alle Meldungen.

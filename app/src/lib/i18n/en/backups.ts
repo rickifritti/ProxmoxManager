@@ -7,7 +7,7 @@ export default {
 	title: 'Backups',
 	status: 'Status',
 	headline: {
-		troubled: (count) => plural(count, { one: 'One service needs you', other: `${count} services need you` }),
+		troubled: (count) => plural(count, { one: 'One service with problems', other: `${count} services with problems` }),
 		jobFailed: 'The last backup job failed',
 		nothing: 'No services to back up',
 		unclear: (count) => plural(count, { one: 'One service is unknown', other: `${count} services are unknown` }),
@@ -19,7 +19,7 @@ export default {
 		text: (moment, reason) => `${moment}: ${reason} No service was backed up.`
 	},
 	unreadable: (hosts) => `Cannot be read right now: the logs of ${hosts}. What you see for them may be out of date.`,
-	groups: { troubled: 'Needs you', unclear: 'Unknown', good: 'Backed up', exempt: 'No backup needed' },
+	groups: { troubled: 'With problems', unclear: 'Unknown', good: 'Backed up', exempt: 'No backup needed' },
 	lastDays: (days) => `Last ${days} days`,
 	running: 'running now',
 	lastTry: (moment) => `Last attempt: ${moment}`,
