@@ -1,6 +1,7 @@
 import { t, toLanguage } from '../../i18n/index.ts';
 import { isIconName } from '../../icon-names.ts';
 import { isBackupChoice, isUpdateKind } from '../../updates.ts';
+import { readAppleKey, type AppleKey } from './phones.ts';
 import { isNotifyKind, type NotifySettings } from '../../notifications.ts';
 import type { BackupChoice, OnError, QuietKind, ScheduleSpec, ServiceSettings, UpdateKind } from '../../types.ts';
 
@@ -127,6 +128,15 @@ export function parseSchedule(form: FormData): Parsed<ScheduleSpec> {
 			vmids: scope === 'all' ? null : vmids.filter((vmid) => vmid !== undefined)
 		}
 	};
+}
+
+/** People copy the whole file, sometimes with spaces around it. The name of the file contains the ID of the key. */
+export function parseAppleKey(form: FormData): Parsed<AppleKey> {
+	const { refused } = t().notify.phone;
+	const [key, keyId, teamId] = [text(form, 'key'), text(form, 'keyId').toUpperCase(), text(form, 'teamId').toUpperCase()];
+	if (key.length > 2_000 || !readAppleKey(key)) return { ok: false, message: refused.key };
+	if (![keyId, teamId].every((id) => /^[A-Z0-9]{10}$/.test(id))) return { ok: false, message: refused.ids };
+	return { ok: true, value: { key, keyId, teamId } };
 }
 
 export function parseNotify(form: FormData, origin: string): Parsed<Pick<NotifySettings, 'server' | 'kinds' | 'language' | 'recovered' | 'neutral' | 'link' | 'quiet' | 'zone'>> {

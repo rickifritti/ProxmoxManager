@@ -66,7 +66,8 @@ import { resultOf, resultText } from '../../updates.ts';
 import { addDemoRuns } from './schedules-demo.ts';
 import type { NotifyLogEntry, NotifySettings } from '../../notifications.ts';
 import { createDemoOwnSystem, createOwnSystem, type OwnSystem } from './own-system.ts';
-import { changeNotifySettings, createNotifier, getNotifySettings, lookAtHome, lookAtProblem, newTopic, scheduleNews, sendToNtfy, switchOn, type Notifier } from './notify.ts';
+import { changeNotifySettings, createNotifier, getNotifySettings, lookAtHome, lookAtProblem, newTopic, scheduleNews, sendToNtfy, startLanguage, switchOn, NotifyError, type Notifier, type Send } from './notify.ts';
+import { addPhone, getAppleKey, hasPhoneOf, listPhones, removePhone, removePhoneOf, sendToPhones, setAppleKey, type AppleKey, type Phone } from './phones.ts';
 import { createSchedules, scheduledChoice, scheduleAttention, toRunItems, type LaunchResult, type Schedules } from './schedules.ts';
 import { createPower, Refused, type Power } from './power.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
@@ -244,11 +245,28 @@ function getSchedules(): Schedules {
 let notifier: Notifier | undefined;
 /** For everything that ends up in a message */
 const inPushLanguage = <T>(run: () => T): T => withLanguage(getNotifySettings(getDb()).language, run);
+const pretend: Send = () => Promise.resolve();
+const viaNtfy: Send = (settings, message) => (getConfig().sendsMessages ? sendToNtfy(settings, message) : pretend(settings, message));
+const viaApple: Send = (settings, message) => (getConfig().demo ? pretend(settings, message) : sendToPhones(getDb(), message));
+/** The demo sends nothing, so it needs no key. */
+const canReachPhones = () => getConfig().demo || getAppleKey(getDb()) !== null;
+const usesPhones = () => canReachPhones() && listPhones(getDb()).length > 0;
+const usesNtfy = ({ enabled, tested }: NotifySettings) => enabled && tested;
+/** To ntfy and to the app. If one of them fails, it is not sent again, because the other phone would ring twice. */
+const viaAll: Send = async (settings, message) => {
+	const ways = [...(usesNtfy(settings) ? [viaNtfy] : []), ...(usesPhones() ? [viaApple] : [])];
+	const results = await Promise.allSettled(ways.map((send) => send(settings, message)));
+	const errors: unknown[] = results.flatMap((result) => (result.status === 'rejected' ? [result.reason] : []));
+	const known = errors.find((error) => error instanceof NotifyError);
+	if (errors.length > 0 && errors.length === ways.length) throw known ?? errors[0];
+	return known?.kept ?? null;
+};
 function getNotifier(): Notifier {
-	const { demo: isDemo, sendsMessages } = getConfig();
+	const isDemo = getConfig().demo;
 	notifier ??= createNotifier({
 		db: getDb(),
-		send: sendsMessages ? sendToNtfy : () => Promise.resolve(),
+		send: viaAll,
+		isOn: (settings) => usesNtfy(settings) || usesPhones(),
 		// Nobody wants to wait in the demo.
 		...(isDemo ? { delay: 0 } : {})
 	});
@@ -847,9 +865,8 @@ async function watch() {
 	if (watching) return;
 	watching = true;
 	try {
-		const { enabled, tested } = getNotifySettings(getDb());
 		// Without messages, nobody asks Proxmox in the background.
-		if (enabled && tested) {
+		if (usesNtfy(getNotifySettings(getDb())) || usesPhones()) {
 			const home = await loadHome();
 			await getNotifier().check(home.ok ? lookAtHome(home.value, getBulk().latest(), loadSelfUpdate()) : lookAtProblem(home.problem));
 		}
@@ -866,19 +883,31 @@ export interface NotifyView {
 	log: NotifyLogEntry[];
 	/** false in the demo */
 	sends: boolean;
+	phones: Phone[];
+	/** Names the key from Apple. null if there is none. */
+	keyId: string | null;
+	/** Whether a phone with the app can get messages */
+	possible: boolean;
+	/** Whether anybody gets messages right now */
+	active: boolean;
 }
 export const loadNotify = (): NotifyView => ({
 	settings: getNotifySettings(getDb()),
-	log: getNotifier().log().map((entry) => ({ ...entry, error: entry.error && show(unpack(entry.error)) })),
-	sends: getConfig().sendsMessages
+	log: getNotifier().log().map((entry) => ({ ...entry, error: entry.error && show(unpack(entry.error)), partly: entry.partly ? show(unpack(entry.partly)) : null })),
+	sends: getConfig().sendsMessages,
+	phones: listPhones(getDb()),
+	keyId: getAppleKey(getDb())?.keyId ?? null,
+	possible: canReachPhones(),
+	active: usesNtfy(getNotifySettings(getDb())) || usesPhones()
 });
 
 export function switchNotify(enabled: boolean) {
 	// What is wrong right now is reported again after switching it back on.
 	if (enabled) switchOn(getDb());
 	else {
-		getNotifier().forget();
 		changeNotifySettings(getDb(), { enabled });
+		// The phones with the app have already been told.
+		if (!usesPhones()) getNotifier().forget();
 	}
 	watchSoon();
 }
@@ -896,9 +925,36 @@ export function renewTopic() {
 /** Returns the problem, or null if it was sent. */
 export async function testNotify(): Promise<string | null> {
 	// The message is in the same language as the ones that follow it.
-	const error = await inPushLanguage(() => getNotifier().test());
+	const error = await inPushLanguage(() => getNotifier().test({ via: viaNtfy }));
 	if (error === null) watchSoon();
 	return error && show(error);
+}
+
+/** Throws Refused. */
+export function switchPhone(session: string, phone: { token: string; appId: string; name: string } | null) {
+	const db = getDb();
+	if (!phone) removePhoneOf(db, session);
+	else {
+		if (!canReachPhones()) throw new Refused(keep((x) => x.notify.phone.failed.noKey));
+		startLanguage(db);
+		// What is wrong right now is news for the first one.
+		if (!usesPhones() && !usesNtfy(getNotifySettings(db))) getNotifier().forget();
+		addPhone(db, { ...phone, session });
+	}
+	watchSoon();
+}
+export const isPhoneOn = (session: string) => hasPhoneOf(getDb(), session);
+export const forgetPhone = (id: number) => removePhone(getDb(), id);
+export function saveAppleKey(key: AppleKey | null) {
+	setAppleKey(getDb(), key);
+	getNotifier().retryNow();
+	watchSoon();
+}
+/** Throws Refused if no phone got it. */
+export async function testPhones(): Promise<void> {
+	if (!usesPhones()) throw new Refused(keep((x) => x.notify.phone.failed.nobody));
+	const error = await inPushLanguage(() => getNotifier().test({ via: viaApple, confirms: false }));
+	if (error) throw new Refused(error);
 }
 
 let selfUpdate: SelfUpdate | null | undefined;

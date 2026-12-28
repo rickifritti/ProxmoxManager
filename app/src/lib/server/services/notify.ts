@@ -63,8 +63,12 @@ export function getNotifySettings(db: DatabaseSync): NotifySettings {
 	return { ...standard, ...saved, language: toLanguage(saved.language) ?? BACKGROUND };
 }
 /** The first time, the messages get the language of the person who switches them on. Nothing changes for those who had them before v1.1.0. */
+export function startLanguage(db: DatabaseSync): void {
+	if (!getSetting(db, 'notify')) changeNotifySettings(db, { language: language() });
+}
 export function switchOn(db: DatabaseSync): NotifySettings {
-	return changeNotifySettings(db, { enabled: true, ...(getSetting(db, 'notify') ? {} : { language: language() }) });
+	startLanguage(db);
+	return changeNotifySettings(db, { enabled: true });
 }
 export function changeNotifySettings(db: DatabaseSync, change: Partial<NotifySettings>): NotifySettings {
 	const next = { ...getNotifySettings(db), ...change };
@@ -151,16 +155,21 @@ interface Row extends Omit<Finding, 'covered'> {
 	event: number;
 }
 
+/** Throws NotifyError if nobody got it. The answer is a reason if only some did. */
+export type Send = (settings: NotifySettings, message: Message) => Promise<unknown>;
+
 export interface NotifierDeps {
 	db: DatabaseSync;
-	send: (settings: NotifySettings, message: Message) => Promise<void>;
+	send: Send;
+	/** Whether anybody is listening */
+	isOn?: (settings: NotifySettings) => boolean;
 	/** Unix time in seconds */
 	now?: () => number;
 	delay?: number;
 }
 
 /** Remembers what has been reported, so that each problem rings once. */
-export function createNotifier({ db, send, now = () => Math.floor(Date.now() / 1000), delay = DELAY }: NotifierDeps) {
+export function createNotifier({ db, send, isOn = ({ enabled, tested }) => enabled && tested, now = () => Math.floor(Date.now() / 1000), delay = DELAY }: NotifierDeps) {
 	let retryAt = 0;
 	let failures = 0;
 
@@ -172,21 +181,22 @@ export function createNotifier({ db, send, now = () => Math.floor(Date.now() / 1
 			.run(key, kind, tone, title, text, path, now(), sent ? 1 : 0, event ? 1 : 0);
 
 	const log = (): NotifyLogEntry[] => JSON.parse(getSetting(db, 'notify_log') ?? '[]') as NotifyLogEntry[];
-	function record({ title, text }: Message, error: Kept | null) {
+	function record({ title, text }: Message, error: Kept | null, partly: Kept | null) {
 		const [last, ...older] = log();
 		// Repeated failures are one entry.
 		const rest = last && error !== null && last.error !== null ? older : last ? [last, ...older] : [];
-		setSetting(db, 'notify_log', JSON.stringify([{ at: now(), title, text, error: error && pack(error) } satisfies NotifyLogEntry, ...rest].slice(0, 5)));
+		setSetting(db, 'notify_log', JSON.stringify([{ at: now(), title, text, error: error && pack(error), partly: partly && pack(partly) } satisfies NotifyLogEntry, ...rest].slice(0, 5)));
 	}
-	async function deliver(settings: NotifySettings, message: Message): Promise<Kept | null> {
+	async function deliver(settings: NotifySettings, message: Message, via = send): Promise<Kept | null> {
 		let error: Kept | null = null;
+		let partly: Kept | null = null;
 		try {
-			await send(settings, message);
+			partly = ((await via(settings, message)) as Kept | null | undefined) ?? null;
 		} catch (reason) {
 			if (!(reason instanceof NotifyError)) console.error(reason);
 			error = reason instanceof NotifyError ? reason.kept : keep((x) => x.notify.failed.other);
 		}
-		record(message, error);
+		record(message, error, partly);
 		return error;
 	}
 
@@ -262,27 +272,27 @@ export function createNotifier({ db, send, now = () => Math.floor(Date.now() / 1
 		/** Compares with the last look and sends what is due. */
 		async check(look: Look): Promise<void> {
 			const settings = getNotifySettings(db);
-			if (!settings.enabled || !settings.tested) return;
+			if (!isOn(settings)) return;
 			note(look, settings);
 			await flush(settings, new Set(look.findings.map((finding) => finding.key)));
 		},
 		/** Something that happened once. It goes out with the next check. */
 		event(finding: Omit<Finding, 'key'>): void {
 			const settings = getNotifySettings(db);
-			if (!settings.enabled || !settings.tested || !settings.kinds.includes(finding.kind)) return;
+			if (!isOn(settings) || !settings.kinds.includes(finding.kind)) return;
 			insert({ ...finding, key: `event-${randomUUID()}` }, false, true);
 		},
-		/** Returns the problem, or null if it was sent. */
-		async test(): Promise<Kept | null> {
+		/** Returns the problem, or null if it was sent. Only ntfy has to be confirmed this way, phones with the app report themselves. */
+		async test({ via = send, confirms = true }: { via?: Send; confirms?: boolean } = {}): Promise<Kept | null> {
 			const settings = getNotifySettings(db);
 			const error = await deliver(settings, {
 				...t().notify.push.test, priority: 3, tag: 'white_check_mark', path: '/'
-			});
+			}, via);
 			if (error === null) {
 				retryAt = failures = 0;
 				// The address may have been changed in the meantime.
 				const current = getNotifySettings(db);
-				if (current.topic === settings.topic && current.server === settings.server) changeNotifySettings(db, { tested: true });
+				if (confirms && current.topic === settings.topic && current.server === settings.server) changeNotifySettings(db, { tested: true });
 			}
 			return error;
 		},

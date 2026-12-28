@@ -1,17 +1,29 @@
 # Benachrichtigungen
 
-ProxmoxManager benachrichtigt dich auf dem Handy, wenn ein Problem auftritt, auch unterwegs. Dafür wird die kostenlose App [ntfy](https://ntfy.sh) verwendet. Weder ein Konto noch eine Portfreigabe im Router ist nötig.
+ProxmoxManager benachrichtigt dich auf dem Handy, wenn ein Problem auftritt, auch unterwegs. Dafür gibt es zwei Wege: die kostenlose App [ntfy](https://ntfy.sh) oder auf dem iPhone die App von ProxmoxManager. Beide funktionieren ohne Portfreigabe im Router und auch gleichzeitig.
 
 <img src="bilder/anleitungen/de/benachrichtigungen.webp" width="640" alt="Seite Benachrichtigungen mit den drei Schritten zum Einrichten">
 
-## Einrichten
+## Einrichten mit ntfy
 
-1. In ProxmoxManager „Einstellungen“ > „Benachrichtigungen“ öffnen, „Einschalten“.
+1. In ProxmoxManager „Einstellungen“ > „Benachrichtigungen“ öffnen, „ntfy einschalten“.
 2. Auf dem Handy die App ntfy laden und Mitteilungen erlauben: [App Store](https://apps.apple.com/app/ntfy/id1625396347), [Google Play](https://play.google.com/store/apps/details?id=io.heckel.ntfy) oder [F-Droid](https://f-droid.org/packages/io.heckel.ntfy/).
 3. In ProxmoxManager das Thema kopieren. In ntfy auf das Plus tippen und es einfügen.
 4. „Testnachricht senden“, am besten bei gesperrtem Handy.
 
 Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte abonnieren einfach dasselbe Thema.
+
+## Einrichten mit der iPhone-App
+
+Die App bekommt die Nachrichten direkt über Apple, ntfy ist dafür nicht nötig.
+
+1. **Einmal pro Server:** Unter „Einstellungen“ > „Benachrichtigungen“ > „iPhone-App“ den Schlüssel von Apple eintragen, mit Key ID und Team ID. Er kommt aus dem Entwicklerkonto, über das die App veröffentlicht ist.
+2. **Auf jedem iPhone:** In der App „Einstellungen“ > „Benachrichtigungen“ öffnen, einschalten und Mitteilungen erlauben.
+3. „Testnachricht senden“, am besten bei gesperrtem iPhone.
+
+Antippen öffnet in der App den Dienst, um den es geht. Wer sich in der App abmeldet oder das Gerät im Browser entfernt, bekommt nichts mehr. Eine abgelaufene Anmeldung ändert dagegen nichts.
+
+Auswahl, Ruhezeit und „Namen weglassen“ gelten für beide Wege. Ist auf demselben iPhone auch ntfy eingerichtet, kommt jede Nachricht doppelt.
 
 ## Wann eine Nachricht kommt
 
@@ -27,17 +39,17 @@ Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte ab
 
 - **Jedes Problem wird einmal gemeldet**, und noch einmal, wenn es sich verschlimmert. Auf Wunsch auch, wenn es behoben ist.
 - **Gleichzeitige Meldungen** stehen in einer Nachricht.
-- **Sprache:** Beim ersten Einschalten verwendet ProxmoxManager die Sprache, in der du die App gerade siehst. Ändern kannst du sie unter „Wie sie aussieht“. Sie gilt für alle Geräte mit dem Thema.
+- **Sprache:** Beim ersten Einschalten verwendet ProxmoxManager die Sprache, in der du die App gerade siehst. Ändern kannst du sie unter „Wie sie aussieht“. Sie gilt für alle Geräte.
 - **Ruhezeit:** Nachts kommen auf Wunsch keine Nachrichten. Was danach noch offen ist, wird in einer Nachricht zusammengefasst.
 
 ## Was verschickt wird
 
-- **Die Nachrichten laufen über den Server ntfy.sh.** Darin stehen Namen wie „Paperless läuft nicht“, aber keine Passwörter oder Logs. Mit „Namen weglassen“ steht dort nur „Ein Dienst mit Problemen“.
-- **Das Thema ist geheim.** Wer es kennt, kann mitlesen. „Neues Thema erzeugen“ macht das alte wertlos.
-- **„Antippen öffnet ProxmoxManager“** schickt dessen Adresse mit und funktioniert nur im Heimnetz oder mit VPN. Voreingestellt ist es aus.
+- **Die Nachrichten laufen über den Server ntfy.sh, bei der iPhone-App über Apple.** Darin stehen Namen wie „Paperless läuft nicht“, aber keine Passwörter oder Logs. Mit „Namen weglassen“ steht dort nur „Ein Dienst mit Problemen“.
+- **Das Thema von ntfy ist geheim.** Wer es kennt, kann mitlesen. „Neues Thema erzeugen“ macht das alte wertlos.
+- **„Antippen öffnet ProxmoxManager“** betrifft nur ntfy. Es schickt dessen Adresse mit und funktioniert nur im Heimnetz oder mit VPN. Voreingestellt ist es aus.
 - **Eigener ntfy-Server:** ist möglich, aber nur ohne Anmeldung. Für das iPhone braucht er die Einstellung [`upstream-base-url`](https://docs.ntfy.sh/config/#ios-instant-notifications).
 
-## Kein Push auf dem iPhone?
+## Mit ntfy kein Push auf dem iPhone?
 
 Steht die Nachricht in der ntfy-App, ohne dass das iPhone sie meldet, liegt es nicht an ProxmoxManager. Es ist ein [bekanntes Problem von ntfy auf dem iPhone](https://github.com/binwiederhier/ntfy/issues/2217). Versuche der Reihe nach:
 

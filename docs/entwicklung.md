@@ -372,6 +372,7 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 - **IPv4-Adressen** werden aus jedem Text entfernt. Die Adresse der App geht nur auf Wunsch mit.
 - **Eigener Takt:** Ein langsamer ntfy-Server hält keine Updates auf. Sind die Nachrichten aus, fragt im Hintergrund niemand Proxmox.
 - **Push auf dem iPhone** ist bei ntfy nicht immer zuverlässig. Bleibt das so, wäre Web-Push direkt aus der App die Alternative. Ob das iPhone das mit der eigenen CA erlaubt, ist ungeprüft.
+- **Push in der iPhone-App:** `services/phones.ts` schickt direkt an Apple. Der Schlüssel dafür gehört dem Entwicklerkonto der App und darf nie ins Repo. Scheitert nur einer der beiden Wege, wird nicht wiederholt, sonst klingelt das andere Handy doppelt.
 
 ### So arbeitet die Seite „Update Agent“
 

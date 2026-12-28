@@ -5,7 +5,7 @@ const plural = pluralOf('en');
 
 export default {
 	title: 'Notifications',
-	about: 'You get a message on your phone when there is a problem, even when you are away. This uses the free app ntfy, without an account.',
+	about: 'You get a message on your phone when there is a problem, even when you are away. This works with the free app ntfy, without an account, or on an iPhone with the ProxmoxManager app.',
 	demo: 'The demo sends nothing. “Recently sent” shows you what would arrive.',
 	good: {
 		title: 'Good to know',
@@ -14,8 +14,8 @@ export default {
 		router: 'You do not have to open anything on your router.'
 	},
 	preview: { label: 'What the messages look like on the phone', now: 'now', minutes: (count) => `${count} min ago` },
-	on: 'Turn on',
-	off: 'Turn off',
+	on: 'Turn on ntfy',
+	off: 'Turn off ntfy',
 	setup: {
 		first: 'Set up your phone',
 		another: 'Set up another device',
@@ -42,6 +42,39 @@ export default {
 		app: 'Delete ntfy and install it again.',
 		then: 'Then lock your iPhone and send a test message.'
 	},
+	phone: {
+		title: 'iPhone app',
+		about: 'The ProxmoxManager app gets the messages directly, without ntfy.',
+		empty: 'No iPhone yet. Turn them on in the app under “Settings” > “Notifications”.',
+		since: (day) => `Turned on: ${day}`,
+		remove: 'Remove',
+		key: {
+			title: 'Key from Apple',
+			about: 'Apple only accepts the messages with it. You get it from the person who has published the app. In their developer account it is under “Keys”.',
+			file: 'Contents of the file AuthKey_….p8',
+			keyId: 'Key ID',
+			teamId: 'Team ID',
+			save: 'Save key',
+			saved: (id) => `The key ${id} is set up.`,
+			remove: 'Remove key',
+			confirmRemove: 'Without the key, no more messages arrive in the iPhone app.'
+		},
+		refused: {
+			key: 'This is not a key from Apple. Copy everything in the .p8 file, including the lines with BEGIN and END.',
+			ids: 'Key ID and Team ID have 10 characters each, for example AB12CD34EF.',
+			phone: 'This iPhone did not send a valid address for messages.'
+		},
+		failed: {
+			noKey: 'The key from Apple is still missing on the server. Enter it in the browser under “Settings” > “Notifications”.',
+			nobody: 'No iPhone has turned on the messages.',
+			gone: 'The iPhone no longer accepts messages. Turn them on again in the app.',
+			tooMany: 'Apple does not accept any more right now because there were too many messages.',
+			otherApp: 'The key from Apple does not belong to this app.',
+			key: 'Apple rejects the key. Check Key ID and Team ID, and whether the clock of the server is right.',
+			rejected: (code) => `Apple rejected the message (${code}).`,
+			unreachable: 'Apple cannot be reached. Check whether ProxmoxManager has internet access.'
+		}
+	},
 	when: 'When you get a message',
 	kinds: {
 		down: { label: 'Outages', hint: 'A service, a host or Proxmox has been down for 3 minutes' },
@@ -54,7 +87,7 @@ export default {
 	},
 	look: 'What it looks like',
 	options: {
-		language: { label: 'Language', hint: 'Applies to all devices with this topic' },
+		language: { label: 'Language', hint: 'Applies to all devices' },
 		recovered: { label: 'Also report when a problem is fixed', hint: 'Otherwise each problem is only reported once' },
 		neutral: { label: 'Leave out names', hint: 'It then only says “1 service with problems”' },
 		link: { label: 'Tapping opens ProxmoxManager', hint: 'Only works in your home network or with a VPN. The address of this page is sent along for this' }
@@ -63,7 +96,7 @@ export default {
 	server: { title: 'Your own ntfy server', hint: 'Only if you run one yourself. Test again afterwards.', label: 'Address of the ntfy server' },
 	save: 'Save',
 	saved: 'Saved.',
-	log: { title: 'Recently sent', empty: 'Nothing yet.', notSent: (reason) => `Not sent. ${reason}` },
+	log: { title: 'Recently sent', empty: 'Nothing yet.', notSent: (reason) => `Not sent. ${reason}`, partly: (reason) => `Only some got it. ${reason}` },
 	limits: { title: 'Limits', text: 'If the host with ProxmoxManager or your internet at home goes down, no message is sent.' },
 	renew: 'Create a new topic',
 	confirmRenew: 'The old topic then no longer gets any messages. You have to subscribe to the new one in ntfy.',

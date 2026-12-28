@@ -54,7 +54,7 @@ Die Sicherheitslücken siehst du, wenn du in den Einstellungen die [Profi-Ansich
 2. Lege ProxmoxManager auf den Startbildschirm:
    - **iPhone:** in Safari auf **Teilen** tippen, dann auf **Zum Home-Bildschirm**.
    - **Android:** in Chrome auf **⋮** tippen, dann auf **Installieren und Verknüpfung erstellen**. In älteren Versionen heißt es **Zum Startbildschirm hinzufügen**.
-3. Für Nachrichten lädst du die kostenlose App ntfy. Die Schritte stehen unter [Benachrichtigungen](docs/benachrichtigungen.md#einrichten).
+3. Für Nachrichten lädst du die kostenlose App ntfy. Die Schritte stehen unter [Benachrichtigungen](docs/benachrichtigungen.md#einrichten-mit-ntfy).
 
 ## Einrichten
 

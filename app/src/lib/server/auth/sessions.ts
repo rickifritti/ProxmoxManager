@@ -32,6 +32,8 @@ export interface SessionInfo {
 }
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
+/** Names a session elsewhere in the database, without being of use for signing in */
+export const sessionHash = hashToken;
 const ID = 'substr(token_hash, 1, 16)';
 /** Needs the values of alive(). Sessions that were not used stay in the table until they expire, so that the sign-in page can tell why. */
 const ALIVE = 'expires_at > ? AND used_at > ?';

@@ -33,7 +33,7 @@
 	});
 
 	const helperWarns = $derived(data.helpers.ok && data.helpers.value.hosts.some(({ state }) => state === 'outdated' || state === 'problem'));
-	const notifyState = $derived(!data.notify.enabled ? text.notifications.off : data.notify.tested ? text.notifications.on : text.notifications.unfinished);
+	const notifyState = $derived(data.notify.active ? text.notifications.on : data.notify.unfinished ? text.notifications.unfinished : text.notifications.off);
 
 	/** Each number is saved on its own, as soon as it has changed. */
 	const limits = $derived([
@@ -118,7 +118,7 @@
 	<section class="mt-7" aria-labelledby="setup">
 		<h2 id="setup" class="group-title">{text.setup}</h2>
 		<div class="card divide-y divide-line overflow-hidden">
-			{@render page(resolve('/(app)/einstellungen/benachrichtigungen'), Bell, text.notifications.title, notifyState, data.notify.enabled && !data.notify.tested)}
+			{@render page(resolve('/(app)/einstellungen/benachrichtigungen'), Bell, text.notifications.title, notifyState, data.notify.unfinished)}
 			{@render page(resolve('/(app)/einstellungen/update-agent'), Update, text.helpers.title, helperText, helperWarns)}
 		</div>
 	</section>

@@ -9,7 +9,7 @@
 	import { languageList, t } from '#lib/i18n/index.ts';
 	import CommandBox from '#lib/components/CommandBox.svelte';
 	import PushPreview from '#lib/components/PushPreview.svelte';
-	import { formatMoment } from '#lib/format.ts';
+	import { formatDay, formatMoment } from '#lib/format.ts';
 	import { keepValues, type FormSubmit } from '#lib/forms.ts';
 	import { DEFAULT_SERVER, notifyKinds } from '#lib/notifications.ts';
 	import type { PageProps } from './$types';
@@ -22,7 +22,7 @@
 		{ name: 'Google Play', href: 'https://play.google.com/store/apps/details?id=io.heckel.ntfy' },
 		{ name: 'F-Droid', href: 'https://f-droid.org/packages/io.heckel.ntfy/' }
 	];
-	const { settings, log, sends } = $derived(data.notify);
+	const { settings, log, sends, phones, keyId, possible, active } = $derived(data.notify);
 	let quiet = $state(untrack(() => data.notify.settings.quiet !== null));
 	const savedLanguage = $derived(settings.language);
 	/** The page refreshes on its own. That must not undo what has been chosen, only a new saved value does. */
@@ -41,6 +41,9 @@
 	};
 	const renew: FormSubmit = ({ cancel }) => {
 		if (!confirm(text.confirmRenew)) cancel();
+	};
+	const removeKey: FormSubmit = ({ cancel }) => {
+		if (!confirm(text.phone.key.confirmRemove)) cancel();
 	};
 </script>
 
@@ -113,7 +116,11 @@
 				</li>
 			</ol>
 		</section>
+	{/if}
 
+	{@render phoneApp()}
+
+	{#if settings.enabled || active}
 		<form method="POST" action="?/save" class="card mt-4 grid gap-6 p-5 sm:p-6" {@attach fromAction(enhance, () => keepValues)}>
 			<input type="hidden" name="csrf" value={data.csrf} />
 			<input type="hidden" name="zone" value={zone} />
@@ -152,12 +159,12 @@
 					</div>
 				{/if}
 			</fieldset>
-			<details open={settings.server !== DEFAULT_SERVER}>
+			{#if !settings.enabled}<input type="hidden" name="server" value={settings.server} />{:else}<details open={settings.server !== DEFAULT_SERVER}>
 				<summary class="fold py-2.5 text-soft">{text.server.title}</summary>
 				<label class="grid gap-1.5"><span class="text-sm text-soft">{text.server.hint}</span>
 					<input class="field" name="server" inputmode="url" autocomplete="off" spellcheck="false" required defaultValue={settings.server} aria-label={text.server.label} />
 				</label>
-			</details>
+			</details>{/if}
 			<div class="flex flex-wrap items-center gap-3">
 				<button class="btn btn-main">{text.save}</button>
 				<p role="status">{#if form && 'message' in form}<span class="text-bad">{form.message}</span>{:else if form && 'saved' in form}{text.saved}{/if}</p>
@@ -174,7 +181,7 @@
 						<li class="py-3">
 							<p class="flex flex-wrap items-baseline justify-between gap-x-3"><span class="font-medium wrap-anywhere">{entry.title}</span><span class="text-sm text-soft">{formatMoment(entry.at)}</span></p>
 							<p class="text-soft whitespace-pre-line wrap-anywhere">{entry.text}</p>
-							{#if entry.error}<p class="mt-1 text-bad">{text.log.notSent(entry.error)}</p>{/if}
+							{#if entry.error}<p class="mt-1 text-bad">{text.log.notSent(entry.error)}</p>{:else if entry.partly}<p class="mt-1 text-warn">{text.log.partly(entry.partly)}</p>{/if}
 						</li>
 					{/each}
 				</ul>
@@ -185,6 +192,8 @@
 			<h2 class="font-medium text-ink">{text.limits.title}</h2>
 			<p class="mt-1">{text.limits.text}</p>
 		</section>
+	{/if}
+	{#if settings.enabled}
 		<div class="mt-5 flex flex-wrap gap-3">
 			<form method="POST" action="?/off" {@attach fromAction(enhance, () => keepValues)}>
 				<input type="hidden" name="csrf" value={data.csrf} />
@@ -197,6 +206,57 @@
 		</div>
 	{/if}
 </div>
+
+{#snippet phoneApp()}
+	<section class="card mt-4 p-5 sm:p-6" aria-labelledby="phone-app">
+		<h2 id="phone-app" class="section-title">{text.phone.title}</h2>
+		<p class="mt-1 text-soft">{text.phone.about}</p>
+		{#if possible}
+			{#if phones.length === 0}
+				<p class="mt-3">{text.phone.empty}</p>
+			{:else}
+				<ul class="mt-2 divide-y divide-line">
+					{#each phones as phone (phone.id)}
+						<li class="flex min-h-14 items-center justify-between gap-4 py-2">
+							<span><span class="block font-medium">{phone.name}</span><span class="block text-sm text-soft">{text.phone.since(formatDay(phone.addedAt))}</span></span>
+							<form method="POST" action="?/forget" {@attach fromAction(enhance, () => keepValues)}>
+								<input type="hidden" name="csrf" value={data.csrf} />
+								<input type="hidden" name="id" value={phone.id} />
+								<button class="btn" aria-label="{text.phone.remove}: {phone.name}">{text.phone.remove}</button>
+							</form>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		{/if}
+		{#if keyId !== null}
+			<form method="POST" action="?/noKey" class="mt-3 flex flex-wrap items-center justify-between gap-3" {@attach fromAction(enhance, () => removeKey)}>
+				<input type="hidden" name="csrf" value={data.csrf} />
+				<p class="text-sm text-soft">{text.phone.key.saved(keyId)}</p>
+				<button class="btn">{text.phone.key.remove} …</button>
+			</form>
+		{:else}
+			<details class="mt-2">
+				<summary class="fold py-2.5 text-soft">{text.phone.key.title}</summary>
+				<p class="text-sm text-soft">{text.phone.key.about}</p>
+				<form method="POST" action="?/key" class="mt-3 grid gap-3" {@attach fromAction(enhance, () => keepValues)}>
+					<input type="hidden" name="csrf" value={data.csrf} />
+					<label class="grid gap-1.5"><span class="text-soft">{text.phone.key.file}</span>
+						<textarea class="field font-mono text-sm" name="key" rows="5" autocomplete="off" spellcheck="false" required placeholder="-----BEGIN PRIVATE KEY-----"></textarea>
+					</label>
+					<div class="grid gap-3 sm:grid-cols-2">
+						<label class="grid gap-1.5"><span class="text-soft">{text.phone.key.keyId}</span><input class="field" name="keyId" autocomplete="off" spellcheck="false" required maxlength="10" /></label>
+						<label class="grid gap-1.5"><span class="text-soft">{text.phone.key.teamId}</span><input class="field" name="teamId" autocomplete="off" spellcheck="false" required maxlength="10" /></label>
+					</div>
+					<div class="flex flex-wrap items-center gap-3">
+						<button class="btn">{text.phone.key.save}</button>
+						{#if form && 'keyMessage' in form}<p role="status" class="text-bad">{form.keyMessage}</p>{/if}
+					</div>
+				</form>
+			</details>
+		{/if}
+	</section>
+{/snippet}
 
 {#snippet option(name: string, value: string, label: string, hint: string, checked: boolean)}
 	<label class="flex min-h-14 items-center justify-between gap-4 py-2">

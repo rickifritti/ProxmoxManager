@@ -37,4 +37,6 @@ export interface NotifyLogEntry {
 	text: string;
 	/** Why it could not be sent. null if it was. */
 	error: string | null;
+	/** Why only ntfy or only the app got it */
+	partly?: string | null;
 }
