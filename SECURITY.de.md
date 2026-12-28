@@ -34,6 +34,6 @@ ProxmoxManager besteht auch aus fremden Bausteinen: npm-Paketen, Node.js und Go.
 
 Dieselben Ziele gelten für Lücken in ProxmoxManager selbst. Es sind Ziele eines Hobbyprojekts, kein Versprechen.
 
-Welche Bausteine in welcher Version dazugehören, steht bei jedem Release ab v1.3.1 in `proxmoxmanager-sbom.cdx.json`. Das ist eine Liste im Format [CycloneDX](https://cyclonedx.org), auch SBOM genannt. Darin stehen alle npm-Pakete, die beim Bauen dabei sind, auch die, von denen nichts in der fertigen App landet. Die Unterschrift des Releases gilt auch für diese Liste.
+Welche Bausteine in welcher Version dazugehören, steht bei jedem Release ab v1.3.1 in `proxmoxmanager-sbom.cdx.json`. Das ist eine Liste im Format [CycloneDX](https://cyclonedx.org), auch SBOM genannt. Darin stehen alle npm-Pakete, die beim Bauen dabei sind, auch die, von denen nichts in der fertigen App landet. Die Signatur des Releases gilt auch für diese Liste.
 
 Lücken in Proxmox, Debian oder den Apps in deinen Containern melde bitte direkt dort.
