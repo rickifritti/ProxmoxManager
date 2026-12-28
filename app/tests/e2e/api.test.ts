@@ -52,6 +52,7 @@ test('liefert alle Seiten in der gewünschten Sprache', async ({ request }) => {
 	expect(home.home.value.services.length).toBeGreaterThan(5);
 	expect((await get('home', 'en')).home.value.headline).not.toBe(home.home.value.headline);
 	expect(await get('services/104')).toMatchObject({ ok: true, value: { service: { vmid: 104 }, range: 'day', noUpdate: {} } });
+	expect(await get('services/104?range=hour')).toMatchObject({ value: { range: 'hour' } });
 	expect(await get('updates')).toMatchObject({ ok: true, value: { run: null } });
 	expect(await get('backups')).toMatchObject({ ok: true, value: { backupDays: expect.any(Number) } });
 	expect(await get('storage')).toMatchObject({ ok: true, value: { forecasts: {} } });

@@ -1,5 +1,5 @@
 import { t } from '#lib/i18n/index.ts';
-import { readRange } from '#lib/ranges.ts';
+import { ranges } from '#lib/ranges.ts';
 import { refuse, showJob } from '#lib/server/api.ts';
 import { describeUpdate, loadDetails, loadHome } from '#lib/server/services/index.ts';
 import { noOsReason, noUpdateReason } from '#lib/updates.ts';
@@ -7,7 +7,7 @@ import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ params, url }) => {
 	const vmid = Number(params.vmid);
-	const range = readRange(url);
+	const range = ranges.find(({ id }) => id === url.searchParams.get('range'))?.id ?? 'day';
 	const home = await loadHome();
 	if (!home.ok) return Response.json(home);
 	const service = home.value.services.find((entry) => entry.vmid === vmid);
