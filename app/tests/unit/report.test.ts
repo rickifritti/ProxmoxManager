@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { t } from '#lib/i18n/index.ts';
-import { buildReport, type ReportInput } from '#lib/report.ts';
-import type { ClosedHole, SecurityInfo, Service } from '#lib/types.ts';
+import { buildReport, checkedLately, type ReportInput } from '#lib/report.ts';
+import type { BackupInfo, ClosedHole, HostUpdate, OsInfo, SecurityInfo, Service } from '#lib/types.ts';
 
 const hole = (id: string, score: number | null, exploited = false): ClosedHole => ({ id, score, exploited, url: `https://example.org/${id}` });
 const ready = (packages: Record<string, ClosedHole[] | null>) =>
@@ -13,18 +13,19 @@ const ready = (packages: Record<string, ClosedHole[] | null>) =>
 		exploitedKnown: true
 	}) as SecurityInfo;
 const service = (vmid: number, title: string) => ({ vmid, title, type: 'lxc', isOwn: false, os: { state: 'available', name: 'Debian 13', packages: 1, security: 1 } }) as unknown as Service;
-const report = (security: ReportInput['security']) =>
+const report = (security: ReportInput['security'], rest: Partial<ReportInput> = {}) =>
 	buildReport({
 		services: [service(101, 'Grafana'), service(102, 'Immich')],
 		security,
 		hostUpdates: [],
-		own: { os: null, security: null },
+		own: { os: { state: 'current' } as unknown as OsInfo, security: null },
 		backups: {},
 		unreadableHosts: [],
 		helpers: [],
 		version: null,
 		secondFactor: true,
-		privileges: null
+		privileges: null,
+		...rest
 	});
 
 describe('Liste der Lücken im Sicherheitsbericht', () => {
@@ -99,6 +100,65 @@ describe('Feststellungen und Übersicht nach Bereich', () => {
 		// No key, no version and no agent known in this test
 		for (const id of ['key', 'version', 'agent']) expect(area(report(null), id)?.tone).toBe('unknown');
 		expect(area(report(null), 'factor')?.tone).toBe('good');
+	});
+	it('sagt nicht „keine“, solange ein System seine Pakete nicht genannt hat', () => {
+		const none = ready({ a: [] });
+		const with2 = (os: object) => ({ services: [service(101, 'Grafana'), { ...service(102, 'Immich'), os } as unknown as Service] });
+		const says = t().report.areas;
+		const silent = report({ 101: none }, with2({ state: 'unknown', reason: 'stopped' }));
+		expect(area(silent, 'exploited')).toMatchObject({ tone: 'unknown', value: says.exploitedPartly });
+		expect(silent.unknown.some((line) => line.includes('Immich'))).toBe(true);
+		const waits = report({ 101: none }, with2({ state: 'checking' }));
+		expect(waits.checking).toBe(true);
+		expect(area(waits, 'exploited')?.tone).toBe('unknown');
+		// Nothing waits on the only system that has answered
+		const current = { ...service(101, 'Grafana'), os: { state: 'current' } } as unknown as Service;
+		for (const state of ['unknown', 'checking']) {
+			const other = { ...service(102, 'Immich'), os: { state } } as unknown as Service;
+			expect(area(report({}, { services: [current, other] }), 'security')).toMatchObject({ tone: 'unknown', value: says.securityPartly });
+		}
+		expect(area(report({}, { services: [current] }), 'security')).toMatchObject({ tone: 'good', value: says.securityNone });
+	});
+	it('nennt eine Version nur „aktuell“, wenn GitHub vor Kurzem gefragt wurde', () => {
+		const version = (newer: string | null, checked: boolean) => report(null, { version: { now: '1.4.0', newer, checked } });
+		expect(area(version(null, true), 'version')?.tone).toBe('good');
+		expect(area(version(null, false), 'version')?.tone).toBe('unknown');
+		expect(version(null, false).unknown).toContain(t().report.unknown.version);
+		expect(version(null, true).unknown).not.toContain(t().report.unknown.version);
+		expect(area(version('1.4.1', false), 'version')?.tone).toBe('warn');
+		const day = 86_400;
+		expect([null, 0, 7 * day, 9 * day].map((at) => checkedLately(at, 10 * day))).toEqual([false, false, false, true]);
+	});
+	it('stuft Update Agents, Token und Zwei-Faktor ein', () => {
+		const agents = (...states: string[]) => ({ helpers: states.map((state, index) => ({ name: `pve-${index + 1}`, state })) as ReportInput['helpers'] });
+		expect(area(report(null, agents('current', 'current')), 'agent')).toMatchObject({ tone: 'good', findings: [] });
+		expect(area(report(null, agents()), 'agent')).toMatchObject({ tone: 'unknown', value: t().general.unknown });
+		for (const [state, id] of [['outdated', 'agent'], ['problem', 'agent-problem'], ['missing', 'agent-missing']]) {
+			const result = report(null, agents('current', state!));
+			expect(result.findings.find((finding) => finding.id === id)?.systems).toBe('pve-2');
+			expect(area(result, 'agent')?.tone).toBe('warn');
+		}
+		const open = report(null, { secondFactor: false });
+		expect(open.findings.map(({ id }) => id)).toContain('factor');
+		expect(area(open, 'factor')?.tone).toBe('warn');
+		expect(area(report(null, { privileges: ['VM.Audit'] }), 'key')?.tone).toBe('good');
+		expect(area(report(null, { privileges: ['VM.Audit', 'Sys.Modify'] }), 'key')?.tone).toBe('warn');
+	});
+	it('zählt nur Backups, die gewünscht sind, und nennt fehlende', () => {
+		const backup = (tone: string, exempt = false) => ({ tone, exempt, runs: [], last: null, lastSuccess: null }) as unknown as BackupInfo;
+		const good = report(null, { backups: { 101: backup('good'), 102: backup('bad', true) } });
+		expect(good.backups).toMatchObject({ good: 1, wanted: 1, exempt: ['Immich'], troubled: [] });
+		expect(area(good, 'backups')?.tone).toBe('good');
+		expect(area(report(null, { backups: { 101: backup('good'), 102: backup('unknown') } }), 'backups')?.tone).toBe('unknown');
+		expect(area(report(null, { backups: { 101: backup('good') }, unreadableHosts: ['pve-2'] }), 'backups')?.tone).toBe('unknown');
+	});
+	it('nennt Hosts, die neu starten müssen oder keine Antwort geben', () => {
+		const host = (name: string, state: string, restart = false) => ({ name, restart, os: { state }, security: null }) as unknown as HostUpdate;
+		const restart = report(null, { hostUpdates: [host('pve-1', 'current', true), host('pve-2', 'current')] });
+		expect(restart.findings.find(({ id }) => id === 'restart')?.systems).toBe('pve-1');
+		expect(area(report(null, { hostUpdates: [host('pve-1', 'current')] }), 'restart')?.tone).toBe('good');
+		expect(area(report(null, { hostUpdates: [host('pve-1', 'unknown')] }), 'restart')?.tone).toBe('unknown');
+		expect(area(report(null), 'restart')?.tone).toBe('unknown');
 	});
 	it('zählt den Umfang', () => {
 		expect(report(null).scope).toEqual({ hosts: 0, containers: 2, vms: 0 });

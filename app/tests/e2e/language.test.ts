@@ -134,6 +134,17 @@ test.describe('Browser auf Englisch', () => {
 			await expectEnglish(page);
 		}
 	});
+	test('Sicherheitsbericht', async ({ page }) => {
+		await signIn(page, 'problems');
+		for (const [expert, scenario] of [['0', 'problems'], ['1', 'problems'], ['1', 'old-helper'], ['1', 'healthy']] as const) {
+			await chooseScenario(page, scenario);
+			await page.context().addCookies([{ name: 'expert', value: expert, url: page.url() }]);
+			await page.goto('/bericht');
+			await expect(page.getByRole('heading', { name: 'What this report does not know' })).toBeVisible();
+			await expect(page).toHaveTitle(/^Security report ProxmoxManager/);
+			await expectEnglish(page);
+		}
+	});
 	test('Update Agent mit Befehlen und Token', async ({ page }) => {
 		await signIn(page, 'old-helper');
 		await page.goto('/');

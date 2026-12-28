@@ -1,5 +1,9 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/** GitHub runs the two halves side by side: E2E_PART=mac or E2E_PART=iphone. Without it, everything runs. */
+const part = process.env.E2E_PART;
+if (part && part !== 'mac' && part !== 'iphone') throw new Error('E2E_PART must be mac or iphone');
+
 // The demo state is shared by a whole server. Each combination of device and
 // test file therefore gets its own server, so all can run at the same time.
 // Browsers refuse some ports, for example 4190.
@@ -28,12 +32,15 @@ const targets = [
 	{ name: 'iphone-account', device: devices['iPhone 15'], file: 'account.test.ts', port: 4195 },
 	{ name: 'api', device: devices['iPhone 15'], file: 'api.test.ts', port: 4196 },
 	{ name: 'mac-phones', device: devices['Desktop Safari'], file: 'phone-messages.test.ts', port: 4197 },
-	{ name: 'iphone-phones', device: devices['iPhone 15'], file: 'phone-messages.test.ts', port: 4198 }
-];
+	{ name: 'iphone-phones', device: devices['iPhone 15'], file: 'phone-messages.test.ts', port: 4198 },
+	{ name: 'mac-report', device: devices['Desktop Safari'], file: 'report.test.ts', port: 4199 },
+	{ name: 'iphone-report', device: devices['iPhone 15'], file: 'report.test.ts', port: 4200 }
+].filter(({ name }) => !part || (name.startsWith('mac-') ? 'mac' : 'iphone') === part);
 
 export default defineConfig({
 	testDir: 'tests/e2e',
-	workers: targets.length,
+	// The computers of GitHub are small.
+	workers: process.env.CI ? 4 : targets.length,
 	fullyParallel: false,
 	reporter: 'list',
 	timeout: 30_000,

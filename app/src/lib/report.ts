@@ -15,8 +15,8 @@ export interface ReportInput {
 	backups: Record<number, BackupInfo>;
 	unreadableHosts: string[];
 	helpers: Pick<HelperHost, 'name' | 'state'>[];
-	/** Version of the app, and the newest one if it is newer. null if it was not installed from a release. */
-	version: { now: string; newer: string | null } | null;
+	/** Version of the app, and the newest one if it is newer. `checked`: GitHub has answered lately. null if it was not installed from a release. */
+	version: { now: string; newer: string | null; checked: boolean } | null;
 	secondFactor: boolean;
 	/** null: could not be asked */
 	privileges: string[] | null;
@@ -81,6 +81,9 @@ export interface Report {
 }
 
 const names = (list: string[]) => list.join(', ');
+/** GitHub is asked once a day. Whoever has not reached it for longer cannot call a version the newest one. */
+const VERSION_DAYS = 3;
+export const checkedLately = (checkedAt: number | null, now: number): boolean => checkedAt !== null && now - checkedAt < VERSION_DAYS * 86_400;
 
 function toRow(row: Pick<SystemRow, 'id' | 'name' | 'kind'>, os: { name: string; packages: number; security: number }, info: SecurityInfo | null | undefined): SystemRow {
 	const holes = info?.state === 'ready' ? closedHoles(info) : [];
@@ -214,18 +217,21 @@ export function buildReport(input: ReportInput): Report {
 		return { id, value, findings: own.map(({ number }) => number), tone: own.some(({ tone }) => tone === 'bad') ? 'bad' : own.length > 0 ? 'warn' : ok };
 	};
 	const exploitedCount = holes?.filter((hole) => hole.exploited).length ?? 0;
-	const holesSure = holesState === 'known' && exploitedKnown;
+	const checking = answers.some(({ info }) => info?.state === 'checking') || services.some(({ os }) => os?.state === 'checking') || own.os?.state === 'checking' || hostUpdates.some(({ os }) => os.state === 'checking');
+	/** Whether every system has named all of its packages. VMs never do, that is said further down. */
+	const allListed = !checking && silent.length === 0 && hostUpdates.every(({ os }) => os.state !== 'available' || !os.incomplete);
+	const holesSure = holesState === 'known' && exploitedKnown && allListed;
 	const waiting = systems.reduce((sum, row) => sum + row.securityPackages, 0);
 	const goodBackups = wanted.filter(({ info }) => info.tone === 'good').length;
 	const currentAgents = agents('current').length;
-	const hostsKnown = hostUpdates.every(({ os }) => os.state === 'available' || os.state === 'current');
+	const hostsKnown = hostUpdates.length > 0 && hostUpdates.every(({ os }) => os.state === 'available' || os.state === 'current');
 	const areas: Area[] = [
-		area('exploited', holesSure ? 'good' : 'unknown', exploitedCount > 0 ? says.exploited(exploitedCount) : holesSure ? says.exploitedNone : holesState === 'partly' && exploitedKnown ? says.exploitedPartly : t().general.unknown, 'exploited'),
-		area('security', silent.length > 0 ? 'unknown' : 'good', waiting > 0 ? says.security(waiting, systems.filter((row) => row.securityPackages > 0).length) : silent.length > 0 ? says.securityPartly : says.securityNone, 'security', 'exploited'),
+		area('exploited', holesSure ? 'good' : 'unknown', exploitedCount > 0 ? says.exploited(exploitedCount) : holesSure ? says.exploitedNone : (holesState === 'partly' || holesState === 'known') && exploitedKnown ? says.exploitedPartly : t().general.unknown, 'exploited'),
+		area('security', allListed ? 'good' : 'unknown', waiting > 0 ? says.security(waiting, systems.filter((row) => row.securityPackages > 0).length) : allListed ? says.securityNone : says.securityPartly, 'security', 'exploited'),
 		area('restart', hostsKnown ? 'good' : 'unknown', restart.length > 0 ? says.restart(names(restart)) : hostsKnown ? says.restartNone : says.restartPartly, 'restart'),
-		area('backups', backupUnclear.length > 0 ? 'unknown' : 'good', says.backups(goodBackups, wanted.length), 'backup-bad', 'backup-warn'),
-		area('agent', currentAgents === helpers.length && helpers.length > 0 ? 'good' : 'unknown', says.agent(currentAgents, helpers.length), 'agent', 'agent-problem', 'agent-missing'),
-		area('version', version ? 'good' : 'unknown', !version ? t().general.unknown : version.newer ? says.newer(version.now, version.newer) : says.newest(version.now), 'version'),
+		area('backups', backupUnclear.length > 0 || input.unreadableHosts.length > 0 ? 'unknown' : 'good', says.backups(goodBackups, wanted.length), 'backup-bad', 'backup-warn'),
+		area('agent', currentAgents === helpers.length && helpers.length > 0 ? 'good' : 'unknown', helpers.length > 0 ? says.agent(currentAgents, helpers.length) : t().general.unknown, 'agent', 'agent-problem', 'agent-missing'),
+		area('version', version?.checked ? 'good' : 'unknown', !version ? t().general.unknown : version.newer ? says.newer(version.now, version.newer) : version.checked ? says.newest(version.now) : says.unchecked(version.now), 'version'),
 		area('factor', 'good', input.secondFactor ? says.factorOn : says.factorOff, 'factor'),
 		area('key', input.privileges === null ? 'unknown' : 'good', input.privileges === null ? t().general.unknown : more.length > 0 ? says.keyMore : says.keyFits, 'key')
 	];
@@ -238,6 +244,7 @@ export function buildReport(input: ReportInput): Report {
 		noAnswer.length > 0 && gaps.holes(names(noAnswer)),
 		holesState === 'unavailable' && gaps.offline,
 		!exploitedKnown && gaps.exploited,
+		version !== null && !version.checked && gaps.version,
 		backupUnclear.length > 0 && gaps.backups(names(backupUnclear)),
 		input.unreadableHosts.length > 0 && gaps.logs(names(input.unreadableHosts)),
 		...gaps.always
@@ -255,6 +262,6 @@ export function buildReport(input: ReportInput): Report {
 		areas,
 		scope: { hosts: hostUpdates.length, containers: services.length - vms.length, vms: vms.length },
 		unknown,
-		checking: answers.some(({ info }) => info?.state === 'checking') || services.some(({ os }) => os?.state === 'checking') || own.os?.state === 'checking' || hostUpdates.some(({ os }) => os.state === 'checking')
+		checking
 	};
 }

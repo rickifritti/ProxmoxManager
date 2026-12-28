@@ -42,6 +42,7 @@ To see the vulnerabilities, turn on the [expert view](docs/updates.md#profi-ansi
 - **[Network](docs/ueberwachen.md#netzwerk):** warns you when an IP is used more than once
 - **[Search](docs/ueberwachen.md#suche)** with Cmd+K or Ctrl+K, for actions too: “restart jelly” restarts Jellyfin
 - **Logs, snapshots and history** on the page of every service
+- **[Security report](docs/ueberwachen.md#sicherheitsbericht)** of everything that is open, also as a PDF
 - **[Two-factor sign-in](docs/installation.md#passwörter-und-log)** with any authenticator app, and a list of the devices that are signed in
 - **Light and dark design**, the dark one in four colors
 - **English and German**, chosen by your browser or in the settings

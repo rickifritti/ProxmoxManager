@@ -9,8 +9,8 @@ export default {
 	save: 'Save as PDF',
 	saveHint: 'This opens the print window. Choose “Save as PDF” there.',
 	private: 'The report shows where you are vulnerable. Only pass it on to people you trust. It contains no IP addresses.',
-	checking: 'The app is still looking. Wait a moment, then the report is complete.',
-	incomplete: 'This report is incomplete. The app was still looking when it was saved.',
+	checking: 'The check is still running. Wait a moment, then the report is complete.',
+	incomplete: 'This report is incomplete. The check was still running when it was saved.',
 	confidential: 'Confidential',
 	number: (index) => `F-${String(index).padStart(2, '0')}`,
 	facts: {
@@ -37,7 +37,7 @@ export default {
 	},
 	findings: {
 		title: 'Findings',
-		none: 'The app found nothing that needs you.',
+		none: 'The app found no open points.',
 		affected: 'Affected',
 		action: 'Recommendation',
 		refs: 'Vulnerabilities',
@@ -57,13 +57,13 @@ export default {
 		title: 'Overview by area', area: 'Area', state: 'State', rating: 'Rating', finding: 'See',
 		names: { exploited: 'Exploited vulnerabilities', security: 'Security updates', restart: 'Host restart', backups: 'Backups', agent: 'Update Agent', version: 'Version of the app', factor: 'Sign-in to the app', key: 'API key' },
 		exploited: (count) => plural(count, { one: '1 vulnerability is already exploited', other: `${count} vulnerabilities are already exploited` }),
-		exploitedNone: 'None known', exploitedPartly: 'None found, but not all packages are known',
+		exploitedNone: 'None known', exploitedPartly: 'None found, but not everything is known',
 		security: (packages, systems) => `${plural(packages, { one: '1 package', other: `${packages} packages` })} waiting on ${plural(systems, { one: '1 system', other: `${systems} systems` })}`,
 		securityNone: 'None waiting', securityPartly: 'None found, but not all systems are known',
 		restart: (hosts) => `Needed: ${hosts}`, restartNone: 'Not needed', restartPartly: 'Not known for all hosts',
 		backups: (good, all) => `${good} of ${all} services backed up`,
 		agent: (current, all) => `Up to date on ${current} of ${all} hosts`,
-		newest: (version) => `${version}, up to date`, newer: (version, newer) => `${version}, ${newer} is available`,
+		newest: (version) => `${version}, up to date`, unchecked: (version) => `${version}, not checked lately`, newer: (version, newer) => `${version}, ${newer} is available`,
 		factorOn: 'Password and code from the phone', factorOff: 'Password only',
 		keyFits: 'Has only the privileges it needs', keyMore: 'Has more privileges than it needs'
 	},
@@ -108,9 +108,10 @@ export default {
 		holes: (systems) => `For some of the packages, which vulnerabilities they fix: ${systems}`,
 		offline: 'Whether there are more vulnerabilities. Not everything could be looked up.',
 		exploited: 'Whether vulnerabilities are already exploited. The list could not be loaded.',
+		version: 'Whether there is a newer version of ProxmoxManager. GitHub has not been reachable lately.',
 		backups: (services) => `Whether these services are backed up: ${services}`,
 		logs: (hosts) => `What is in the logs of ${hosts}. The details on backups may be outdated.`,
 		always: ['Vulnerabilities that no update fixes yet', 'Whether backups can really be restored', 'Open ports, firewall rules, passwords and settings of your services']
 	},
-	madeWith: (version) => `Made with ProxmoxManager ${version}. The report is a snapshot and not an independent audit.`
+	madeWith: (version) => `Made with ProxmoxManager${version ? ` ${version}` : ''}. The report is a snapshot and not an independent audit.`
 } satisfies Texts['report'];

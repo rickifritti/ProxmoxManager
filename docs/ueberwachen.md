@@ -68,6 +68,17 @@ Welcher Dienst hat welche IP, in welchem VLAN und auf welchem Host? Doppelt verg
 
 Die IP von VMs kann ProxmoxManager nicht sehen.
 
+## Sicherheitsbericht
+
+Unter „Einstellungen“ > „Sicherheitsbericht“ steht auf wenigen Seiten, was offen ist: wartende Sicherheitsupdates, Neustarts, Backups, Update Agents, die Version der App und die Anmeldung. Zu jedem Punkt steht dabei, wer betroffen ist und was zu tun ist.
+
+- **Als PDF:** „Als PDF speichern“ öffnet das Druckfenster. Dort wählst du noch einmal „Als PDF speichern“.
+- **Lücken mit CVE-ID und Score** stehen nur darin, wenn die [Profi-Ansicht](updates.md#profi-ansicht) an ist.
+- **„Unbekannt“** heißt: Die App weiß es nicht. Was fehlt, steht am Ende des Berichts.
+- **Weitergeben:** Der Bericht enthält keine IP-Adressen, zeigt aber, wo du angreifbar bist. Gib ihn nur an Leute weiter, denen du vertraust.
+
+Der Bericht ist eine automatische Momentaufnahme und keine unabhängige Prüfung.
+
 ## Suche
 
 <img src="bilder/anleitungen/de/suche.webp" width="640" alt="Suche mit dem Treffer „Jellyfin neu starten“">

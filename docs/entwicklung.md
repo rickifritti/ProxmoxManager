@@ -39,8 +39,21 @@ Benachrichtigungen verschickt die Demo nicht wirklich. Mit `DEMO_NTFY=1 npm run 
 | `npm run check` | Typprüfung |
 | `npm run lint` | Linter |
 | `npm test` | Unit-Tests |
-| `npm run build && npm run test:e2e` | Browser-Tests, einmalig vorher `npx playwright install webkit` |
+| `npm run build && npm run test:e2e` | Browser-Tests, einmalig vorher `npx playwright install webkit`. Nur eine Hälfte: `E2E_PART=mac` oder `E2E_PART=iphone` davor |
 | `npm start` | Echter Betrieb, siehe [Installation](installation.md) |
+
+## Tests auf GitHub
+
+`.github/workflows/tests.yml` läuft bei jedem Push auf `main` und bei jedem Pull Request, nur mit Leserechten:
+
+| Job | Was läuft |
+|---|---|
+| `app` | Typprüfung, Linter und Unit-Tests |
+| `agent` | `go vet` und `go test -race` |
+| `scripts` | ShellCheck für alle Skripte |
+| `browser (mac)`, `browser (iphone)` | Build und Browser-Tests, je Gerät ein eigener Computer |
+
+Ein neuer Browser-Test braucht in `app/playwright.config.ts` zwei Einträge mit freien Ports. Namen mit `mac-` laufen in der Hälfte `mac`, alle anderen in `iphone`.
 
 ## Sprachen
 
@@ -423,6 +436,16 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 - **Proxmox-Hosts:** `helper/hostsystem.go` (`/v1/host`), Anzeige in `HostUpdates.svelte`. Der Agent ruft dafür `apt-get update`, `apt-get -s dist-upgrade`, `apt-cache` und `dpkg-query` auf, ohne Shell. Einen Auftrag zum Installieren gibt es absichtlich nicht.
 - **„Neustart offen“** heißt: In `/boot` liegt ein neuerer Proxmox-Kernel als der laufende. Ist einer mit `proxmox-boot-tool` festgelegt, bleibt es still.
 - **Ein echtes `apt`** prüft nur der Test auf GitHub (`TestCheckOnARealSystem`), auf dem Mac läuft er nicht.
+
+### So arbeitet der Sicherheitsbericht
+
+Seite `/bericht`, verlinkt nur in den Einstellungen und in der Suche. Die Logik steht in `app/src/lib/report.ts`, ohne Zugriff auf Server oder Browser.
+
+- **„In Ordnung“ nur, wenn die App es weiß.** Antwortet ein System nicht, läuft die Prüfung noch oder war GitHub mehr als drei Tage nicht erreichbar, heißt es „Unbekannt“. Was fehlt, steht im Abschnitt „Was dieser Bericht nicht weiß“. Ein neuer Bereich braucht beides.
+- **Lücken** kommen aus der Profi-Ansicht. Ist sie aus, fragt auch der Bericht niemanden.
+- **Keine Adressen:** Der Bericht wird weitergegeben, deshalb steht darin keine IP. Die Diensteliste der App enthält sie, sie also nie in `ReportInput` oder auf der Seite ausgeben. Ein Browser-Test prüft das.
+- **Das PDF macht der Browser** über das Druckfenster, dafür gibt es keine Bibliothek. Regeln für den Druck stehen in `app.css` und als `print:` an den Elementen.
+- **Wortwahl:** Der Bericht ist eine Momentaufnahme und keine unabhängige Prüfung. Er bescheinigt keine Norm.
 
 ### So arbeitet die Seite „Netzwerk“
 

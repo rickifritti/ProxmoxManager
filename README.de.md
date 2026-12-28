@@ -42,6 +42,7 @@ Die Sicherheitslücken siehst du, wenn du in den Einstellungen die [Profi-Ansich
 - **[Netzwerk](docs/ueberwachen.md#netzwerk):** warnt dich, wenn eine IP doppelt vergeben ist
 - **[Suche](docs/ueberwachen.md#suche)** mit Cmd+K oder Strg+K, auch für Aktionen: „jelly neu“ startet Jellyfin neu
 - **Logs, Snapshots und Verlauf** auf der Seite jedes Dienstes
+- **[Sicherheitsbericht](docs/ueberwachen.md#sicherheitsbericht)** mit allem, was offen ist, auch als PDF
 - **[Zwei-Faktor-Anmeldung](docs/installation.md#passwörter-und-log)** mit jeder Authenticator-App, dazu eine Liste der angemeldeten Geräte
 - **Helles und dunkles Design**, das dunkle in vier Farben
 - **Deutsch und Englisch**, nach der Sprache deines Browsers oder in den Einstellungen gewählt

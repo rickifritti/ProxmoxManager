@@ -4,14 +4,14 @@
 	import { t } from '#lib/i18n/index.ts';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import { formatDate, formatNumber } from '#lib/format.ts';
-	import { buildReport, type Report } from '#lib/report.ts';
+	import { buildReport, checkedLately, type Report } from '#lib/report.ts';
 	import { scoreText, severity } from '#lib/security.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 	const text = t().report;
 
-	const version = $derived(data.selfUpdate ? { now: data.selfUpdate.version, newer: data.selfUpdate.newer[0]?.version ?? null } : null);
+	const version = $derived(data.selfUpdate ? { now: data.selfUpdate.version, newer: data.selfUpdate.newer[0]?.version ?? null, checked: checkedLately(data.selfUpdate.checkedAt, data.found ? data.at : 0) } : null);
 	const report = $derived(data.found ? buildReport({ ...data, version }) : null);
 	const urgent = $derived(report?.findings.filter(({ tone }) => tone === 'bad').length ?? 0);
 	/** The browser suggests it as the name of the file. */
@@ -111,7 +111,7 @@
 						{#each report.areas as area (area.id)}
 							<tr class="break-inside-avoid align-top max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:gap-x-3 max-sm:py-2.5">
 								<th class="font-medium sm:py-1.5 sm:pr-3" scope="row">{text.areas.names[area.id]}</th>
-								<td class="wrap-anywhere max-sm:order-3 sm:py-1.5 sm:pr-3">{area.value}</td>
+								<td class="wrap-anywhere first-letter:uppercase max-sm:order-3 sm:py-1.5 sm:pr-3">{area.value}</td>
 								<td class="max-sm:order-2 max-sm:text-right sm:py-1.5 sm:pr-3">{@render badge(area.tone)}</td>
 								<td class="text-soft whitespace-nowrap tabular-nums max-sm:order-4 max-sm:text-right sm:py-1.5">{area.findings.map(text.number).join(', ')}</td>
 							</tr>
@@ -223,7 +223,7 @@
 					{#each report.unknown as line (line)}<li class="wrap-anywhere">{line}</li>{/each}
 				</ul>
 			</section>
-			<p class="mt-9 border-t border-line pt-3 text-sm text-soft">{text.madeWith(version?.now ?? '')}</p>
+			<p class="mt-9 border-t border-line pt-3 text-sm text-soft">{text.madeWith(version?.now ?? null)}</p>
 
 			{#if report.holes && report.holes.length > 0}
 				<section class="mt-9 break-before-page print:mt-0" aria-labelledby="list">

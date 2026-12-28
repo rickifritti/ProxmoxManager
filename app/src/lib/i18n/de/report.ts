@@ -9,8 +9,8 @@ export default {
 	save: 'Als PDF speichern',
 	saveHint: 'Es öffnet sich das Druckfenster. Dort wählst du „Als PDF speichern“.',
 	private: 'Der Bericht zeigt, wo du angreifbar bist. Gib ihn nur an Leute weiter, denen du vertraust. IP-Adressen stehen nicht darin.',
-	checking: 'Die App sieht noch nach. Warte kurz, dann ist der Bericht vollständig.',
-	incomplete: 'Dieser Bericht ist unvollständig. Beim Speichern hat die App noch nachgesehen.',
+	checking: 'Die Prüfung läuft noch. Warte kurz, dann ist der Bericht vollständig.',
+	incomplete: 'Dieser Bericht ist unvollständig. Beim Speichern lief die Prüfung noch.',
 	confidential: 'Vertraulich',
 	number: (index: number) => `F-${String(index).padStart(2, '0')}`,
 	facts: {
@@ -37,7 +37,7 @@ export default {
 	},
 	findings: {
 		title: 'Feststellungen',
-		none: 'Die App hat nichts gefunden, das dich braucht.',
+		none: 'Die App hat keine offenen Punkte gefunden.',
 		affected: 'Betroffen',
 		action: 'Empfehlung',
 		refs: 'Lücken',
@@ -50,7 +50,7 @@ export default {
 		agentOld: { title: 'Der Update Agent ist veraltet', action: 'Aktualisieren. Den Befehl zeigt „Einstellungen“ > „Update Agent“.' },
 		agentProblem: { title: 'Der Update Agent meldet ein Problem', action: 'Den Grund zeigt „Einstellungen“ > „Update Agent“.' },
 		agentMissing: { title: 'Der Update Agent fehlt', action: 'Einrichten. Ohne ihn weiß die App dort nicht, welche Updates warten.' },
-		version: { title: (version: string) => `ProxmoxManager ${version} ist da`, action: 'Das Update auf der Startseite starten.' },
+		version: { title: (version: string) => `ProxmoxManager ${version} ist verfügbar`, action: 'Das Update auf der Startseite starten.' },
 		factor: { title: 'Die Zwei-Faktor-Anmeldung ist aus', action: 'Im Konto einschalten. Sonst genügt das Passwort, um hineinzukommen.' },
 		key: { title: 'Der API-Schlüssel darf mehr, als die App braucht', action: (privileges: string) => `Diese Rechte entziehen: ${privileges}` }
 	},
@@ -58,13 +58,13 @@ export default {
 		title: 'Übersicht nach Bereich', area: 'Bereich', state: 'Stand', rating: 'Bewertung', finding: 'Siehe',
 		names: { exploited: 'Ausgenutzte Lücken', security: 'Sicherheitsupdates', restart: 'Neustart der Hosts', backups: 'Backups', agent: 'Update Agent', version: 'Version der App', factor: 'Anmeldung an der App', key: 'API-Schlüssel' },
 		exploited: (count: number) => plural(count, { one: '1 Lücke wird schon ausgenutzt', other: `${count} Lücken werden schon ausgenutzt` }),
-		exploitedNone: 'Keine bekannt', exploitedPartly: 'Keine gefunden, aber nicht alle Pakete bekannt',
+		exploitedNone: 'Keine bekannt', exploitedPartly: 'Keine gefunden, aber nicht alles bekannt',
 		security: (packages: number, systems: number) => `${plural(packages, { one: '1 Paket wartet', other: `${packages} Pakete warten` })} auf ${plural(systems, { one: '1 System', other: `${systems} Systemen` })}`,
 		securityNone: 'Keine warten', securityPartly: 'Keine gefunden, aber nicht alle Systeme bekannt',
 		restart: (hosts: string) => `Nötig: ${hosts}`, restartNone: 'Nicht nötig', restartPartly: 'Nicht von allen Hosts bekannt',
 		backups: (good: number, all: number) => `${good} von ${all} Diensten gesichert`,
 		agent: (current: number, all: number) => `Auf ${current} von ${all} Hosts aktuell`,
-		newest: (version: string) => `${version}, aktuell`, newer: (version: string, newer: string) => `${version}, neu ist ${newer}`,
+		newest: (version: string) => `${version}, aktuell`, unchecked: (version: string) => `${version}, länger nicht geprüft`, newer: (version: string, newer: string) => `${version}, neu ist ${newer}`,
 		factorOn: 'Passwort und Code vom Handy', factorOff: 'Nur Passwort',
 		keyFits: 'Hat nur die nötigen Rechte', keyMore: 'Hat mehr Rechte als nötig'
 	},
@@ -109,9 +109,10 @@ export default {
 		holes: (systems: string) => `Bei einem Teil der Pakete, welche Lücken sie schließen: ${systems}`,
 		offline: 'Ob es weitere Lücken gibt. Nicht alles ließ sich abfragen.',
 		exploited: 'Ob Lücken schon ausgenutzt werden. Die Liste dazu ließ sich nicht abrufen.',
+		version: 'Ob es eine neuere Version von ProxmoxManager gibt. GitHub war länger nicht erreichbar.',
 		backups: (services: string) => `Ob diese Dienste gesichert sind: ${services}`,
 		logs: (hosts: string) => `Was in den Protokollen von ${hosts} steht. Die Angaben zu Backups können veraltet sein.`,
 		always: ['Lücken, für die es noch kein Update gibt', 'Ob Backups sich wirklich zurückspielen lassen', 'Offene Ports, Firewall-Regeln, Passwörter und Einstellungen deiner Dienste']
 	},
-	madeWith: (version: string) => `Erstellt mit ProxmoxManager ${version}. Der Bericht ist eine Momentaufnahme und keine unabhängige Prüfung.`
+	madeWith: (version: string | null) => `Erstellt mit ProxmoxManager${version ? ` ${version}` : ''}. Der Bericht ist eine Momentaufnahme und keine unabhängige Prüfung.`
 };
