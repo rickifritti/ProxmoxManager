@@ -196,7 +196,8 @@ test('Prognose und Tage ohne Backup', async ({ page }) => {
 	await expect(form.getByText('Nicht gespeichert. Wähle zwischen 1 und 90 Tagen.')).toBeVisible();
 	await days.fill('20');
 	await days.blur();
-	await expect(form.getByText('Gespeichert.')).toBeVisible();
+	// Exact, because “Nicht gespeichert.” from before is still there until the answer comes.
+	await expect(form.getByText('Gespeichert.', { exact: true })).toBeVisible();
 	await page.goto('/backups');
 	await expect(page.getByRole('region', { name: 'Gesichert' })).toBeVisible();
 	await expect(page.getByText('Zu alt')).toBeHidden();
