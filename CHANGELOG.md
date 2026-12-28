@@ -12,7 +12,7 @@ The Update Agents on the hosts do not need an update.
 
 #### New
 
-- **Interface for the iPhone app:** The app for the iPhone can now connect to ProxmoxManager, to view and control services, updates, backups and storage. It uses the same sign-in as the browser, including two-factor authentication. You find the iPhone under “Account” with your other devices and can sign it out there. If you do not use the app, you do not have to do anything.
+- **Interface for the iPhone app:** The app for the iPhone can now connect to ProxmoxManager, to view and control services, updates, backups and storage. It can also create, change and run schedules. It uses the same sign-in as the browser, including two-factor authentication. You find the iPhone under “Account” with your other devices and can sign it out there. If you do not use the app, you do not have to do anything.
 - **Notifications in the iPhone app:** Messages can now also arrive directly in the app through Apple, in addition to ntfy. This needs a key from Apple, which you enter under “Settings” > “Notifications” > “iPhone app”. Your settings for ntfy stay as they are.
 - **Security report:** “Settings” > “Security report” shows on a few pages what is open: waiting security updates, vulnerabilities, backups, Update Agents and the sign-in. You can save it as a PDF. With the expert view turned on, it lists every vulnerability with its CVE ID and score. The report contains no IP addresses and also says what the app does not know. It is an automatic snapshot, not an independent audit.
 
@@ -27,7 +27,7 @@ Die Update Agents auf den Hosts brauchen kein Update.
 
 #### Neu
 
-- **Schnittstelle für die iPhone-App:** Die App für das iPhone kann sich jetzt mit ProxmoxManager verbinden und Dienste, Updates, Backups und Speicher anzeigen und steuern. Es gilt dieselbe Anmeldung wie im Browser, auch mit Zwei-Faktor. Das iPhone steht unter „Konto“ bei deinen anderen Geräten, dort kannst du es auch abmelden. Wer die App nicht nutzt, muss nichts tun.
+- **Schnittstelle für die iPhone-App:** Die App für das iPhone kann sich jetzt mit ProxmoxManager verbinden und Dienste, Updates, Backups und Speicher anzeigen und steuern. Auch Zeitpläne lassen sich darin anlegen, ändern und sofort ausführen. Es gilt dieselbe Anmeldung wie im Browser, auch mit Zwei-Faktor. Das iPhone steht unter „Konto“ bei deinen anderen Geräten, dort kannst du es auch abmelden. Wer die App nicht nutzt, muss nichts tun.
 - **Benachrichtigungen in der iPhone-App:** Meldungen können jetzt auch direkt über Apple in der App ankommen, zusätzlich zu ntfy. Dafür braucht es einen Schlüssel von Apple, den du unter „Einstellungen“ > „Benachrichtigungen“ > „iPhone-App“ einträgst. Deine Einstellungen für ntfy bleiben erhalten.
 - **Sicherheitsbericht:** „Einstellungen“ > „Sicherheitsbericht“ zeigt auf wenigen Seiten, was offen ist: wartende Sicherheitsupdates, Lücken, Backups, Update Agents und die Anmeldung. Du kannst ihn als PDF speichern. Mit der Profi-Ansicht steht jede Lücke mit CVE-ID und Score darin. IP-Adressen enthält der Bericht nicht, und er nennt auch, was die App nicht weiß. Er ist eine automatische Momentaufnahme und keine unabhängige Prüfung.
 
