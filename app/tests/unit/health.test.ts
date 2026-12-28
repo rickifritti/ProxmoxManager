@@ -19,7 +19,7 @@ const check = (o: Overview, settings?: Partial<ServiceSettings>) => {
 };
 const pool = (used: number, metaUsed: number) => ({ node: 'a', vg: 'pve', name: 'data', size: 100, used, metaSize: 100, metaUsed });
 
-describe('Was braucht dich?', () => {
+describe('Wo gibt es Probleme?', () => {
 	it('sagt „Alles läuft“ nur, wenn es stimmt', () => {
 		expect(check(overview()).text).toBe('Alles läuft');
 		expect(check(overview({ guests: [] })).text).toBe('Keine Dienste sichtbar');
@@ -59,9 +59,9 @@ describe('Was braucht dich?', () => {
 		expect(text).toBe('Ein Problem gefunden');
 	});
 	it('spricht nur von Diensten, wenn es nur um Dienste geht', () => {
-		expect(problemsText([201])).toBe('Ein Dienst braucht dich');
-		expect(problemsText([201, 201])).toBe('Ein Dienst braucht dich');
-		expect(problemsText([201, 202])).toBe('2 Dienste brauchen dich');
+		expect(problemsText([201])).toBe('Ein Dienst mit Problemen');
+		expect(problemsText([201, 201])).toBe('Ein Dienst mit Problemen');
+		expect(problemsText([201, 202])).toBe('2 Dienste mit Problemen');
 		expect(problemsText([201, null])).toBe('2 Probleme gefunden');
 	});
 	it('stellt Kaputtes nach oben', () => {

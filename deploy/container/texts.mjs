@@ -22,7 +22,7 @@ const de = {
 		signature: 'Die Signatur fehlt oder stimmt nicht. Es wurde nichts geändert.',
 		checksum: 'Die Prüfsumme stimmt nicht. Es wurde nichts geändert.',
 		content: 'Das Paket enthält eine andere Version. Es wurde nichts geändert.',
-		back: (/** @type {string} */ version, /** @type {string} */ cause) => `Das Update hat nicht geklappt, Version ${version} läuft wieder. Ursache: ${cause}. Mehr zeigt: journalctl -u proxmoxmanager -n 50`,
+		back: (/** @type {string} */ version, /** @type {string} */ cause) => `Das Update ist fehlgeschlagen, Version ${version} läuft wieder. Ursache: ${cause}. Details zeigt: journalctl -u proxmoxmanager -n 50`,
 		answer: (/** @type {string} */ status) => `Antwort ${status}`,
 		noAnswer: 'keine Antwort'
 	}
@@ -48,7 +48,7 @@ const en = {
 		signature: 'The signature is missing or wrong. Nothing was changed.',
 		checksum: 'The checksum is wrong. Nothing was changed.',
 		content: 'The package contains a different version. Nothing was changed.',
-		back: (version, cause) => `The update did not work, version ${version} is running again. Cause: ${cause}. To see more: journalctl -u proxmoxmanager -n 50`,
+		back: (version, cause) => `The update failed, version ${version} is running again. Cause: ${cause}. For details: journalctl -u proxmoxmanager -n 50`,
 		answer: (status) => `response ${status}`,
 		noAnswer: 'no response'
 	}

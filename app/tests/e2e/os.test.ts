@@ -8,7 +8,7 @@ async function open(page: Page) {
 	await chooseScenario(page, 'healthy');
 	await page.goto('/updates');
 	await page.getByRole('navigation', { name: 'Art der Updates' }).getByRole('link', { name: /OS/ }).click();
-	await expect(page.getByRole('heading', { name: 'OS-Updates da' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'OS-Updates verfügbar' })).toBeVisible();
 }
 
 test('Reiter trennen Apps und OS', async ({ page }) => {
@@ -26,8 +26,8 @@ test('Reiter trennen Apps und OS', async ({ page }) => {
 	await page.getByRole('button', { name: 'Alle auswählen' }).click();
 	await expect(page.getByText('4 OS-Updates, 3 mit Snapshot, 1 mit Backup')).toBeVisible();
 	await expectNoSidewaysScroll(page);
-	await page.getByText(/^Hier gehen keine OS-Updates/).click();
-	await expect(page.getByText('Das geht bisher nur mit Debian und Ubuntu.')).toBeVisible();
+	await page.getByText(/^OS-Updates nicht möglich/).click();
+	await expect(page.getByText('Das ist bisher nur mit Debian und Ubuntu möglich.')).toBeVisible();
 });
 
 async function setExpertView(page: Page, on: boolean) {
@@ -36,7 +36,7 @@ async function setExpertView(page: Page, on: boolean) {
 	await page.reload();
 	await expect(page.getByRole('checkbox', { name: /Profi-Ansicht/ })).toBeChecked({ checked: on });
 	await page.goto('/updates?art=os');
-	await expect(page.getByRole('heading', { name: 'OS-Updates da' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'OS-Updates verfügbar' })).toBeVisible();
 }
 
 test('Profi-Ansicht zeigt die geschlossenen Lücken', async ({ page }) => {
@@ -63,15 +63,15 @@ test('Der eigene Container wird nur angezeigt', async ({ page }) => {
 	await open(page);
 	const own = page.getByRole('region', { name: 'ProxmoxManager', exact: true });
 	await expect(own).toContainText('Debian 13 · 6 Pakete, davon 2 Sicherheitsupdates');
-	await expect(own).toContainText('Bitte selbst machen');
+	await expect(own).toContainText('Manuelles Update nötig');
 	await expect(own.getByRole('checkbox')).toHaveCount(0);
 	await own.getByText('So aktualisierst du ihn').click();
 	await expect(own.getByRole('region', { name: 'Befehl für die OS-Updates dieses Containers' })).toHaveText('apt update && apt upgrade');
-	await page.getByText(/^Hier gehen keine OS-Updates/).click();
+	await page.getByText(/^OS-Updates nicht möglich/).click();
 	await expect(page.getByText('Hier läuft ProxmoxManager selbst.')).toHaveCount(0);
 	await expectNoSidewaysScroll(page);
 	await own.getByRole('link', { name: /ProxmoxManager/i }).click();
-	await expect(page.getByText('OS-Updates sind da.')).toBeVisible();
+	await expect(page.getByText('OS-Updates sind verfügbar.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'OS aktualisieren' })).toHaveCount(0);
 	await expectNoSidewaysScroll(page);
 });
@@ -85,7 +85,7 @@ test('Profi-Ansicht zeigt die Lücken auch beim eigenen Container', async ({ pag
 	await own.getByLabel(/Pakete und Lücken$/).click();
 	await expect(own).toContainText('3.5.1-1 → 3.5.4-1~deb13u2');
 	await expect(own.getByRole('link', { name: 'CVE-2025-15467' })).toBeVisible();
-	await expect(own).toContainText('Bitte selbst machen');
+	await expect(own).toContainText('Manuelles Update nötig');
 	await expectNoSidewaysScroll(page);
 	await setExpertView(page, false);
 	await expect(own.getByText(/Lücken/)).toHaveCount(0);
@@ -95,9 +95,9 @@ test('Proxmox-Hosts stehen unten, nur zum Ansehen', async ({ page }) => {
 	await open(page);
 	const hosts = page.getByRole('region', { name: 'Proxmox-Hosts' });
 	const row = (name: string) => hosts.getByRole('listitem').filter({ hasText: name });
-	await expect(row('pve-1')).toContainText('Bitte selbst machen');
+	await expect(row('pve-1')).toContainText('Manuelles Update nötig');
 	await expect(row('pve-1')).toContainText(/Debian 13 · 18 Pakete, davon 5 Sicherheitsupdates/);
-	await expect(row('pve-1')).toContainText('Ein neuer Kernel ist dabei.');
+	await expect(row('pve-1')).toContainText('Das Update enthält einen neuen Kernel.');
 	await expect(row('pve-2')).toContainText('Neustart offen');
 	await expect(row('pve-3')).toContainText('Nicht alle Paketquellen des Hosts haben geantwortet.');
 	await expect(row('pve-3')).toContainText('No-Subscription');
@@ -143,7 +143,7 @@ test('OS-Update eines Containers, danach zurückrollen', async ({ page }) => {
 	await panel.getByRole('button', { name: /Zurückrollen/ }).click();
 	await page.getByRole('dialog').getByRole('button', { name: 'Zurückrollen' }).click();
 	await expect(panel).toContainText('Zurückgerollt', { timeout: 20_000 });
-	await expect(panel).toContainText('OS-Updates sind da.');
+	await expect(panel).toContainText('OS-Updates sind verfügbar.');
 });
 
 test('Eigener Zeitplan für das OS', async ({ page }) => {
@@ -159,7 +159,7 @@ test('Eigener Zeitplan für das OS', async ({ page }) => {
 	await expect(form.getByRole('checkbox', { name: /FreshRSS/ })).toHaveCount(0);
 	await form.getByRole('checkbox', { name: /Mealie/ }).check();
 	await form.getByText('Nichts', { exact: true }).click();
-	await expect(form).toContainText('keinen Weg zurück');
+	await expect(form).toContainText('lässt sich der alte Stand nicht wiederherstellen');
 	await form.getByRole('button', { name: 'Speichern' }).click();
 	const entry = page.getByRole('list', { name: 'Zeitpläne' }).getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Jeden Tag, 02:15' }) });
 	await expect(entry).toContainText('OS');

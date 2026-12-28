@@ -113,7 +113,7 @@ describe('Eigene Version', () => {
 		// The wish carries no version and nothing else that the service would have to trust.
 		expect(readFileSync(file('request'), 'utf8')).toBe('');
 		expect(own.view().run).toMatchObject({ state: 'waiting' });
-		expect(() => own.start()).toThrow(/läuft schon/);
+		expect(() => own.start()).toThrow(/läuft bereits/);
 		// The service takes both files away first.
 		rmSync(file('request'));
 		rmSync(file('status'));
@@ -184,7 +184,7 @@ describe('Eigene Version', () => {
 	it('zeigt die Meldungen des Systemdienstes in der eigenen Sprache', () => {
 		const shown = (language: Language) => withLanguage(language, () => setup().view().run?.message);
 		status({ state: 'failed', message: { text: ['version', 'container', 'back'], values: ['1.1.0', { text: ['version', 'container', 'answer'], values: ['500'] }] }, at: clock });
-		expect(shown('en')).toBe('The update did not work, version 1.1.0 is running again. Cause: response 500. To see more: journalctl -u proxmoxmanager -n 50');
+		expect(shown('en')).toBe('The update failed, version 1.1.0 is running again. Cause: response 500. For details: journalctl -u proxmoxmanager -n 50');
 		expect(shown('de')).toContain('Version 1.1.0 läuft wieder. Ursache: Antwort 500.');
 		// What a command says stays as it is.
 		status({ state: 'failed', message: 'Command failed: tar', at: clock });

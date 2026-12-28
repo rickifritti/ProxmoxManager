@@ -37,7 +37,7 @@ export default {
 			scan: 'Scan the code with the authenticator app on your phone.',
 			qr: 'QR code for the authenticator app',
 			here: 'Open in an app on this device',
-			byHand: 'Type in the key by hand',
+			byHand: 'Enter the key manually',
 			key: 'Key',
 			enter: 'Then enter the code that the app shows',
 			finish: 'Turn on',
@@ -48,7 +48,7 @@ export default {
 		codes: {
 			title: 'Recovery codes',
 			on: 'Two-factor sign-in is on.',
-			about: 'If your phone is gone, these codes still get you in. Each one works only once. They are only shown now. Do not keep them on the phone.',
+			about: 'If you cannot access your phone, sign in with one of these codes. Each one works only once. They are only shown now. Do not keep them on the phone.',
 			saved: 'I have saved them'
 		},
 		renewing: { title: 'New recovery codes', about: 'The old codes will stop working.', submit: 'Create' },

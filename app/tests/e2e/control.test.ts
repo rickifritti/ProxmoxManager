@@ -43,7 +43,7 @@ test('Hängt ein Dienst, hilft hartes Stoppen, aber nur nach Rückfrage', async 
 	await page.getByRole('button', { name: 'Hart stoppen …' }).last().click();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog).toContainText('OpenMediaVault hart stoppen?');
-	await expect(dialog).toContainText('geht verloren');
+	await expect(dialog).toContainText('gehen verloren');
 	await dialog.getByRole('button', { name: 'Abbrechen' }).click();
 	await expect(dialog).toBeHidden();
 	await expect(page.getByRole('group', { name: 'Aktionen' }).getByRole('button', { name: 'Herunterfahren' })).toBeEnabled();
@@ -96,7 +96,7 @@ test('Gesperrt, eigener Container und Aufgaben', async ({ page, context, baseURL
 test('Gewolltes lässt sich direkt an der Meldung abhaken und zurücknehmen', async ({ page, context, baseURL }) => {
 	await reset(page);
 	const title = page.getByRole('heading', { level: 2 }).first();
-	const messages = page.getByRole('list', { name: 'Braucht dich' });
+	const messages = page.getByRole('list', { name: 'Meldungen' });
 	const csrf = await page.locator('input[name=csrf]').first().inputValue();
 	const post = (form: Record<string, string>) => context.request.post('/aktion', { headers: { origin: baseURL! }, form });
 

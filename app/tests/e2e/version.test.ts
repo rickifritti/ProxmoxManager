@@ -7,7 +7,7 @@ test('Banner, „Später“ und Einstellungen', async ({ page }) => {
 	await login(page, 'problems');
 	await chooseScenario(page, 'healthy');
 	const banner = page.getByRole('region', { name: 'Neue Version' });
-	await expect(banner).toContainText('ProxmoxManager 1.1.0 ist da');
+	await expect(banner).toContainText('ProxmoxManager 1.1.0 ist verfügbar');
 	await expect(banner).toContainText('Danach auch die Update Agents aktualisieren');
 	await expectNoSidewaysScroll(page);
 	await banner.getByRole('button', { name: 'Später' }).click();
@@ -17,14 +17,14 @@ test('Banner, „Später“ und Einstellungen', async ({ page }) => {
 	const own = page.getByRole('region', { name: 'ProxmoxManager' });
 	await expect(own).toContainText('Version 1.0.0');
 	await own.getByRole('button', { name: 'Jetzt prüfen' }).click();
-	await expect(own).toContainText('1.1.0 ist da');
+	await expect(own).toContainText('1.1.0 ist verfügbar');
 	await expectNoSidewaysScroll(page);
 	await own.getByRole('button', { name: 'Update ansehen' }).click();
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.getByRole('region', { name: 'Änderungen' })).toContainText('Findet Container auch über ihre IP.');
 	// Only the version that brings it is marked.
 	await expect(dialog.getByRole('heading', { name: /Neuer Update Agent/ })).toHaveText(/^1\.1\.0/);
-	await expect(dialog).toContainText('Danach ist noch etwas zu tun');
+	await expect(dialog).toContainText('Danach ist noch ein Schritt nötig');
 	await dialog.getByRole('button', { name: 'Schließen' }).click();
 	await expect(dialog).toHaveCount(0);
 });
@@ -36,7 +36,7 @@ test('Update durchführen', async ({ page, context, baseURL }) => {
 	expect(refused.status()).toBe(403);
 	await page.getByRole('button', { name: 'Update durchführen' }).click();
 	const dialog = page.getByRole('dialog');
-	await dialog.getByRole('button', { name: 'Jetzt updaten' }).click();
+	await dialog.getByRole('button', { name: 'Jetzt aktualisieren' }).click();
 	await expect(dialog.locator('[aria-current=step]')).toContainText('Herunterladen');
 	// Closing it by accident would hide what is going on.
 	await page.keyboard.press('Escape');
@@ -44,11 +44,11 @@ test('Update durchführen', async ({ page, context, baseURL }) => {
 
 	// As if the app were restarting
 	await page.route('**/version', (route) => route.abort());
-	await expect(dialog).toContainText('Die App startet neu und ist gleich wieder da.');
+	await expect(dialog).toContainText('Die App startet neu und ist gleich wieder erreichbar.');
 	await expect(dialog.locator('[aria-current=step]')).toContainText('Neustart');
 	await page.unroute('**/version');
 	await expect(dialog).toContainText('Fertig, Version 1.1.0 läuft', { timeout: 20_000 });
-	await dialog.getByRole('link', { name: 'Befehle zeigen' }).click();
+	await dialog.getByRole('link', { name: 'Befehle anzeigen' }).click();
 	await expect(page).toHaveURL(/\/einstellungen\/update-agent$/);
 	await page.goto('/');
 	await expect(page.getByRole('region', { name: 'Neue Version' })).toHaveCount(0);

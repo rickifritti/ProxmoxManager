@@ -108,7 +108,7 @@ describe('Melden', () => {
 	});
 	it('fasst zusammen, was gleichzeitig fällig ist', async () => {
 		await at(0, look([backup, { ...backup, key: 'backup-203', tone: 'bad', title: 'Mealie: Backup fehlgeschlagen', path: '/dienst/203' }]));
-		expect(sent).toMatchObject([{ title: '2 Dienste brauchen dich', text: '• Mealie: Backup fehlgeschlagen\n• Immich: Backup zu alt', priority: 4, path: '/' }]);
+		expect(sent).toMatchObject([{ title: '2 Dienste mit Problemen', text: '• Mealie: Backup fehlgeschlagen\n• Immich: Backup zu alt', priority: 4, path: '/' }]);
 	});
 	it('meldet sich noch einmal, wenn es schlimmer wird', async () => {
 		await at(0, look([backup]));
@@ -176,7 +176,7 @@ describe('Melden', () => {
 
 describe('Nachricht', () => {
 	it('verrät ohne Namen nichts und nie eine IP', () => {
-		expect(compose([down()], true)).toMatchObject({ title: 'ProxmoxManager', text: 'Ein Dienst braucht dich.' });
+		expect(compose([down()], true)).toMatchObject({ title: 'ProxmoxManager', text: 'Ein Dienst mit Problemen.' });
 		expect(compose([down(1, { title: 'nas 192.168.1.20 läuft nicht' })], false).title).toBe('nas … läuft nicht');
 		expect(compose(Array.from({ length: 12 }, (_, i) => down(i)), false).text).toMatch(/und 2 weitere$/);
 	});
@@ -263,18 +263,18 @@ describe('Was die Startseite weiß', () => {
 			({ version: '0.7.0', newer: [{ version: '0.8.0', notes: '', helper: false }, { version: '0.7.1', notes: '', helper: true }], later: false, ...change }) as SelfUpdateView;
 		const found = (self: SelfUpdateView | null) => lookAtHome(home(), null, self).findings;
 		expect(found(own())).toEqual([
-			{ key: 'new-self-0.8.0', kind: 'newVersion', tone: 'info', title: 'ProxmoxManager 0.8.0 ist da', text: 'Installiert ist 0.7.0. Danach brauchen auch die Update Agents ein Update.', path: '/' }
+			{ key: 'new-self-0.8.0', kind: 'newVersion', tone: 'info', title: 'ProxmoxManager 0.8.0 ist verfügbar', text: 'Installiert ist 0.7.0. Danach müssen auch die Update Agents aktualisiert werden.', path: '/' }
 		]);
 		for (const nothing of [null, own({ later: true }), own({ newer: [] })]) expect(found(nothing)).toEqual([]);
 		expect(absent('new-self-0.8.0', {})).toBe('gone');
 		const update: Finding = { ...backup, kind: 'newUpdates', tone: 'info' };
 		expect(compose(found(own()), false)).toMatchObject({ tag: 'arrow_up', priority: 2, path: '/' });
-		expect(compose([...found(own()), update], true)).toMatchObject({ text: '2 Updates sind da.', path: '/' });
+		expect(compose([...found(own()), update], true)).toMatchObject({ text: '2 Updates verfügbar.', path: '/' });
 	});
 	it('meldet OS-Updates auch für den eigenen Container', () => {
 		const services = [service({ vmid: 100, title: 'ProxmoxManager', isOwn: true })];
 		const look = (ownSystem: LookInput['ownSystem']) => lookAtHome({ ...home({ services }), ownSystem }, null);
-		expect(look({ state: 'available', name: 'Debian 13', packages: 6, security: 2, other: [] }).findings).toMatchObject([{ key: 'new-os-100', title: 'ProxmoxManager: OS-Update da', text: '6 Pakete warten.', path: '/dienst/100' }]);
+		expect(look({ state: 'available', name: 'Debian 13', packages: 6, security: 2, other: [] }).findings).toMatchObject([{ key: 'new-os-100', title: 'ProxmoxManager: OS-Update verfügbar', text: '6 Pakete warten.', path: '/dienst/100' }]);
 		expect(look({ state: 'checking' }).absent('new-os-100')).toBe('unsure');
 		expect(look({ state: 'current', name: 'Debian 13', checkedAt: 1 }).absent('new-os-100')).toBe('gone');
 		expect(look(null).findings).toEqual([]);
@@ -291,9 +291,9 @@ describe('Was die Startseite weiß', () => {
 		const run = (...states: string[]) =>
 			({ schedule: 's', kind: 'app', cancelled: false, items: states.map((state, i) => ({ vmid: 201 + i, title: `D${i}`, state })) }) as unknown as BulkRun;
 		expect(scheduleNews(run('done', 'done'), undefined)).toMatchObject({ kind: 'scheduleOk', tone: 'info' });
-		expect(scheduleNews(run('done', 'failed'), undefined)).toMatchObject({ kind: 'update', text: '(Apps): 1 aktualisiert, 1 fehlgeschlagen. Nicht geklappt: D1.' });
-		expect(scheduleNews(run('done', 'rolled_back'), undefined)).toMatchObject({ tone: 'warn', title: 'D1: Update hat nicht geklappt, alte Version läuft wieder' });
-		expect(scheduleNews(run('failed', 'rolled_back'), undefined)?.text).toContain('Nicht geklappt: D0, D1 (alte Version läuft wieder).');
+		expect(scheduleNews(run('done', 'failed'), undefined)).toMatchObject({ kind: 'update', text: '(Apps): 1 aktualisiert, 1 fehlgeschlagen. Betroffen: D1.' });
+		expect(scheduleNews(run('done', 'rolled_back'), undefined)).toMatchObject({ tone: 'warn', title: 'D1: Update fehlgeschlagen, alte Version läuft wieder' });
+		expect(scheduleNews(run('failed', 'rolled_back'), undefined)?.text).toContain('Betroffen: D0, D1 (alte Version läuft wieder).');
 		expect(scheduleNews({ ...run('done'), cancelled: true }, undefined)).toBeNull();
 		const item = { id: 'job-7', tone: 'warn', title: 'x', text: 'y', target: { kind: 'service', vmid: 201 } };
 		expect(lookAtHome(home({ items: [item] }), run('failed')).findings[0]).toMatchObject({ covered: true });

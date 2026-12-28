@@ -2,7 +2,7 @@
 export default {
 	title: 'Update Agent',
 	about: 'Er läuft auf jedem Proxmox-Host und führt dort die Updates aus. Hier stehen die fertigen Befehle zum Kopieren.',
-	values: 'Diese Werte stecken in allen Befehlen. Ändere sie nur, wenn sie nicht stimmen.',
+	values: 'Diese Werte sind in allen Befehlen enthalten. Ändere sie nur, wenn sie nicht stimmen.',
 	ip: 'IP',
 	vmid: 'VMID des Containers',
 	/** What the user types if the app does not run in a container. In small letters. */
@@ -17,7 +17,7 @@ export default {
 		checking: 'Wird geprüft …',
 		unknown: 'Verbunden, Stand unbekannt'
 	},
-	fitToken: 'So passt der Token wieder:',
+	fitToken: 'So stimmt der Token wieder überein:',
 	tryReinstall: 'Hilft das nicht, installiere den Agent neu:',
 	reinstall: 'Agent neu installieren',
 	ipOf: (host: string) => `IP von ${host}`,
@@ -30,9 +30,9 @@ export default {
 	good: {
 		title: 'Gut zu wissen',
 		/** "Update Agent OK" is what the installer says at the end */
-		duration: 'Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird. Fertig ist es bei „Update Agent OK“.',
+		duration: 'Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird. Abgeschlossen ist es mit der Meldung „Update Agent OK“.',
 		running: 'Läuft auf dem Host gerade ein Update, bricht der Befehl ab. Starte ihn danach noch einmal.',
-		notices: 'Diese Seite merkt von selbst, wenn ein Agent aktuell ist.'
+		notices: 'Diese Seite erkennt automatisch, wenn ein Agent aktuell ist.'
 	},
 	wrong: {
 		host: 'Der Name des Hosts enthält unerwartete Zeichen.',
@@ -64,15 +64,15 @@ export default {
 			apps: 'Apps in Containern aktualisieren. Dafür startet er den Befehl „update“, den der Container mitbringt.',
 			system: 'Pakete in Containern mit Debian oder Ubuntu aktualisieren',
 			restart: 'Einen Container nach einem OS-Update neu starten, wenn es nötig ist',
-			snapshot: 'Vor einem Update einen Snapshot machen',
+			snapshot: 'Vor einem Update einen Snapshot anlegen',
 			backup: 'Oder ein Backup. Ältere Backups bleiben dabei erhalten.',
-			rollback: 'Auf einen Snapshot zurückrollen, den er selbst gemacht hat',
+			rollback: 'Auf einen Snapshot zurückrollen, den er selbst angelegt hat',
 			cleanup: 'Seine eigenen alten Snapshots löschen'
 		},
 		readsTitle: 'Das liest er',
 		reads: {
 			waiting: 'Wartende Updates in Containern. Dafür lädt er dort die Paketlisten neu.',
-			versions: 'Welche App in welcher Version im Container steckt',
+			versions: 'Welche App in welcher Version im Container installiert ist',
 			host: 'Wartende Updates auf dem Host',
 			log: 'Die letzten 200 Log-Zeilen eines Containers, wenn du sie öffnest',
 			containers: 'Welche Container es gibt, ihre Einstellungen und Snapshots',
@@ -83,7 +83,7 @@ export default {
 			'Freie Befehle annehmen',
 			'Auf dem Host etwas installieren',
 			'Backups oder deine eigenen Snapshots löschen',
-			'Den Container von ProxmoxManager anfassen'
+			'Den Container von ProxmoxManager verändern'
 		],
 		key: {
 			title: 'Der API-Schlüssel der App',
@@ -95,7 +95,7 @@ export default {
 				'VM.PowerMgmt': 'Container und VMs starten, stoppen und neu starten',
 				'SDN.Audit': 'Bridges ansehen'
 			},
-			more: 'Der Schlüssel darf noch mehr, die App braucht das nicht:',
+			more: 'Der Schlüssel hat weitere Rechte, die die App nicht benötigt:',
 			unknown: 'Die Rechte ließen sich gerade nicht abfragen.'
 		}
 	}

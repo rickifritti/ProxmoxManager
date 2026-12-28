@@ -1,5 +1,5 @@
 name: Fehler melden
-description: Etwas geht nicht oder sieht falsch aus (English is fine too)
+description: Etwas funktioniert nicht oder sieht falsch aus (English is fine too)
 labels: [bug]
 body:
   - type: markdown

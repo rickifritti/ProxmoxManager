@@ -36,7 +36,7 @@ export default {
 	errorPage: {
 		title: 'Error',
 		notFound: 'Nothing here',
-		failed: 'That did not work',
+		failed: 'An error has occurred',
 		noPage: 'This page does not exist.',
 		home: 'Go to overview'
 	},

@@ -4,12 +4,12 @@ Die Proxmox-API kann keine Befehle in Containern ausführen. Das übernimmt der 
 
 Der Agent läuft als root. Deshalb ist er eng begrenzt:
 
-- Er kennt nur vier Aufträge: „App im Container aktualisieren“, „Pakete des Systems im Container aktualisieren“ (Debian und Ubuntu), „auf den Snapshot eines eigenen Updates zurückrollen“ und „den Snapshot eines eigenen Updates löschen“. Freie Befehle gibt es nicht.
+- Er kennt nur vier Aufträge: „App im Container aktualisieren“, „Pakete des Systems im Container aktualisieren“ (Debian und Ubuntu), „auf den Snapshot eines eigenen Updates zurückrollen“ und „den Snapshot eines eigenen Updates löschen“. Beliebige Befehle nimmt er nicht an.
 - Er liest auf Anfrage die letzten 200 Log-Zeilen eines laufenden Containers, mit einem festen Befehl. In Logs können vertrauliche Angaben stehen. Die App zeigt sie nur nach dem Login und speichert sie nicht.
-- Er schaut nach, welche Pakete auf dem Host warten, und lädt dafür die Paketlisten neu. Installieren kann er auf dem Host nichts.
+- Er prüft, welche Pakete auf dem Host warten, und lädt dafür die Paketlisten neu. Installieren kann er auf dem Host nichts.
 - Er antwortet nur der IP der App, nur mit Token und nur über TLS. Eine eigene Firewall-Regel sperrt alle anderen aus.
-- Den Container der App fasst er nie an.
-- Er löscht nur Snapshots, die er selbst vor einem Update angelegt hat. Snapshots von Hand und Backups fasst er nie an.
+- Den Container der App verändert er nie.
+- Er löscht nur Snapshots, die er selbst vor einem Update angelegt hat. Manuell angelegte Snapshots und Backups löscht er nie.
 
 Dasselbe steht auch in der App: „Einstellungen“ > „Update Agent“ > „Was darf der Agent?“. Dort siehst du auch die Befehle und welche Rechte der API-Schlüssel der App in Proxmox hat.
 
@@ -28,10 +28,10 @@ Unter „Einstellungen“ > „Update Agent“ steht jeder Host deines Clusters 
 | Host ist offline | den Host einschalten |
 
 - **Pro Host zwei Befehle:** Der erste installiert den Agent und zeigt am Ende den Token dieses Hosts. Der zweite fragt nach ihm und trägt den Host in ProxmoxManager ein. Die Reihenfolge der Hosts ist egal.
-- **Neuer Host im Cluster:** Er erscheint von selbst. Hosts außerhalb des Clusters kennt die App nicht.
-- **Dauer:** Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird. Fertig ist es bei „Update Agent OK“.
+- **Neuer Host im Cluster:** Er erscheint automatisch. Hosts außerhalb des Clusters kennt die App nicht.
+- **Dauer:** Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird. Abgeschlossen ist es mit der Meldung „Update Agent OK“.
 
-**Token:** Jeder Host hat seinen eigenen. Bis v1.2.1 hatten alle Hosts denselben, das funktioniert weiter. Umstellen geht auf derselben Seite unter „Eigenen Token einrichten“, Host für Host und wann du willst. Hat jemand einen Token gesehen, nimm dort „Token erneuern“.
+**Token:** Jeder Host hat seinen eigenen. Bis v1.2.1 hatten alle Hosts denselben, das funktioniert weiter. Umstellen kannst du auf derselben Seite unter „Eigenen Token einrichten“, jederzeit und für jeden Host einzeln. Hat jemand einen Token gesehen, wähle dort „Token erneuern“.
 
 Danach am besten [mit einem Testcontainer ausprobieren](#3-mit-einem-testcontainer-ausprobieren).
 
@@ -39,7 +39,7 @@ Danach am besten [mit einem Testcontainer ausprobieren](#3-mit-einem-testcontain
 
 Die Schritte 1 bis 4 zeigen denselben Weg ohne die Seite in der App. Mit einem Host brauchst du nur die Schritte 1 bis 3, weitere Hosts kommen in [Schritt 4](#4-optional-weitere-hosts-im-cluster) dazu.
 
-**Schreib dir zuerst diese Werte auf:**
+**Notiere dir zuerst diese Werte:**
 
 | Wert | Beispiel | Wo du ihn findest |
 |---|---|---|
@@ -72,19 +72,19 @@ tar -xzf proxmoxmanager-helper.tar.gz) &&
 sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID"
 ```
 
-Es hat geklappt, wenn „Update Agent OK“ erscheint. Vorher prüft der Befehl, ob das Paket wirklich von ProxmoxManager kommt:
+Die Installation war erfolgreich, wenn „Update Agent OK“ erscheint. Vorher prüft der Befehl, ob das Paket wirklich von ProxmoxManager kommt:
 
 | Meldung | Bedeutung |
 |---|---|
-| `Signature Verified Successfully` | Die Unterschrift stimmt |
-| `Signature Verification Failure` | Die Unterschrift stimmt nicht. Es wurde nichts installiert |
+| `Signature Verified Successfully` | Die Signatur stimmt |
+| `Signature Verification Failure` | Die Signatur stimmt nicht. Es wurde nichts installiert |
 | `FAILED` | Das Paket ist beschädigt oder verändert. Es wurde nichts installiert |
 
-Bei einem Fehler versuche es noch einmal. Bleibt er, installiere nichts und melde es auf [GitHub](https://github.com/rickifritti/ProxmoxManager/issues). Die lange Zeichenfolge hinter `echo` ist der öffentliche Schlüssel. Er muss derselbe sein wie im Befehl, den dir die App unter „Einstellungen“ > „Update Agent“ zeigt.
+Versuche es bei einem Fehler noch einmal. Bleibt er bestehen, installiere nichts und melde es auf [GitHub](https://github.com/rickifritti/ProxmoxManager/issues). Die lange Zeichenfolge hinter `echo` ist der öffentliche Schlüssel. Er muss derselbe sein wie im Befehl, den dir die App unter „Einstellungen“ > „Update Agent“ zeigt.
 
-Ohne Release geht es auch vom MacBook: `helper/build.sh` legt dieselben Dateien nach `helper/dist`. Kopiere sie auf den Host nach `/root/proxmoxmanager-helper` und starte dort nur `install.sh`.
+Ohne Release ist die Installation auch vom MacBook aus möglich: `helper/build.sh` legt dieselben Dateien in `helper/dist` ab. Kopiere sie auf den Host nach `/root/proxmoxmanager-helper` und starte dort nur `install.sh`.
 
-Das Skript prüft die Angaben und macht dann Folgendes:
+Das Skript prüft die Angaben und richtet dann Folgendes ein:
 
 | Was | Wo |
 |---|---|
@@ -115,32 +115,32 @@ Er fragt nach dem Token. Füge ihn ein und drücke Enter. Der Befehl trägt den 
 
 Auf der Seite des Hosts steht jetzt „Update Agent: Verbunden“.
 
-Für den Versionsvergleich fragt die App GitHub nach dem neuesten Stand. Bei n8n, Open WebUI, Apache Tika und OpenProject fragt sie dort, wo auch deren Updates herkommen: npm, PyPI, Apache und die Paketquelle von OpenProject. Der App-Container braucht dafür Internet. Übertragen werden nur die Namen der Projekte.
+Für den Versionsvergleich fragt die App GitHub nach dem neuesten Stand. Bei n8n, Open WebUI, Apache Tika und OpenProject fragt sie die Quellen, aus denen auch deren Updates stammen: npm, PyPI, Apache und die Paketquelle von OpenProject. Der App-Container braucht dafür Internet. Übertragen werden nur die Namen der Projekte.
 
 ## 3. Mit einem Testcontainer ausprobieren
 
-Nimm einen unwichtigen Container aus den Community Scripts, nicht gleich einen, den du brauchst.
+Wähle einen unkritischen Container aus den Community Scripts, keinen, auf den du angewiesen bist.
 
 1. Mit „Snapshot“ aktualisieren und das Protokoll ansehen.
 2. Während ein Update läuft, die App neu starten: `systemctl restart proxmoxmanager`. Das Update muss weiterlaufen.
-3. „Zurückrollen“ und prüfen, ob die alte Version wieder da ist.
+3. „Zurückrollen“ und prüfen, ob die alte Version wieder läuft.
 
 ## 4. Optional: Weitere Hosts im Cluster
 
-Nur nötig, wenn dein Cluster mehrere Hosts hat und du auch deren Container updaten oder ihre Logs sehen willst. Die App selbst installierst du **nicht** noch einmal.
+Nur nötig, wenn dein Cluster mehrere Hosts hat und du auch deren Container aktualisieren oder ihre Logs sehen willst. Die App selbst installierst du **nicht** noch einmal.
 
 Wiederhole für jeden weiteren Host Schritt 1 und 2:
 
-- **In Schritt 1** ändert sich nur `HOST_IP`. Der Host macht dabei seinen eigenen Token.
-- **In Schritt 2** nimmst du Name und IP des neuen Hosts, zum Beispiel `proxmoxmanager-agent pve-2 192.168.1.12`.
+- **In Schritt 1** ändert sich nur `HOST_IP`. Der Host erzeugt dabei seinen eigenen Token.
+- **In Schritt 2** verwendest du Name und IP des neuen Hosts, zum Beispiel `proxmoxmanager-agent pve-2 192.168.1.12`.
 
-**Kam der Host erst nach der Installation von ProxmoxManager in den Cluster?** Dann häng seine Adresse in derselben Datei auch an `PVE_URLS` an, zum Beispiel `,https://192.168.1.13:8006`. So kann ProxmoxManager auch ihn fragen, wenn ein anderer Host ausfällt.
+**Kam der Host erst nach der Installation von ProxmoxManager in den Cluster?** Dann ergänze seine Adresse in derselben Datei auch bei `PVE_URLS`, zum Beispiel `,https://192.168.1.13:8006`. So kann ProxmoxManager auch ihn fragen, wenn ein anderer Host ausfällt.
 
 ## Update Agent aktualisieren
 
 Nötig, wenn auf der Startseite „Update Agent aktualisieren“ steht. Den fertigen Befehl für jeden Host findest du unter „Einstellungen“ > „Update Agent“.
 
-Von Hand geht es so. Auf **jedem** Host mit Update Agent einzeln ausführen.
+So aktualisierst du ihn manuell. Führe die Befehle auf **jedem** Host mit Update Agent einzeln aus.
 
 In Proxmox den **Host** anklicken und „Shell“ öffnen. Zuerst deine drei Werte eintragen, jede Zeile mit Enter abschließen:
 
@@ -164,21 +164,21 @@ tar -xzf proxmoxmanager-helper.tar.gz) &&
 sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID"
 ```
 
-**Das kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird.** Nicht abbrechen. Fertig ist es, wenn „Update Agent OK“ erscheint.
+**Das kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird.** Brich den Befehl nicht ab. Er ist fertig, wenn „Update Agent OK“ erscheint.
 
 Der Token bleibt erhalten, und an `/etc/proxmoxmanager/env` änderst du nichts. Läuft gerade ein Update, bricht das Skript ab. Starte es dann später noch einmal.
 
 ## Gut zu wissen
 
-- **Alte Snapshots löscht die App von selbst**, nach 7 Tagen (einstellbar) oder sobald es für den Container einen neueren gibt. Wird der Agent mitten in einer Sicherung beendet, kann ein `vor-update-…` übrig bleiben, den er nicht kennt. Den in Proxmox von Hand löschen.
-- **App und Agent brauchen denselben Stand.** Die App vergleicht die Prüfsumme des laufenden Agents mit der aus ihrem eigenen Release. Weicht sie ab, [aktualisiere ihn](#update-agent-aktualisieren) auf diesem Host.
+- **Alte Snapshots löscht die App automatisch**, nach 7 Tagen (einstellbar) oder sobald es für den Container einen neueren gibt. Wird der Agent mitten in einer Sicherung beendet, kann ein `vor-update-…` übrig bleiben, den er nicht kennt. Lösche ihn in Proxmox manuell.
+- **App und Agent müssen zueinander passen.** Die App vergleicht die Prüfsumme des laufenden Agents mit der aus ihrem eigenen Release. Weicht sie ab, [aktualisiere ihn](#update-agent-aktualisieren) auf diesem Host.
 - **OS-Updates:** Damit die App zeigen kann, was wartet, lädt der Agent in jedem laufenden Container mit Debian oder Ubuntu höchstens alle 6 Stunden die Paketlisten neu (`apt-get update`). Installiert wird dabei nichts. Beim Update selbst bleiben Einstellungen, die du geändert hast, erhalten.
 - **Backups** legt der Agent zusätzlich an. Ältere löscht er dabei nicht.
-- **Ein Neustart des Agents** bricht ein laufendes Update ab. Es gilt dann als „unterbrochen“ und startet nicht von selbst neu.
+- **Ein Neustart des Agents** bricht ein laufendes Update ab. Es gilt dann als „unterbrochen“ und startet nicht automatisch neu.
 
 ## „Der Update-Befehl ist veraltet“
 
-Ältere Container holen ihr Update von `git.community-scripts.org`. Diese Adresse ist abgeschaltet: Das Update täte nichts und würde trotzdem „fertig“ melden. Deshalb startet der Agent es nicht. So lässt sich der Befehl reparieren, hier für Container 101:
+Ältere Container holen ihr Update von `git.community-scripts.org`. Diese Adresse ist abgeschaltet: Das Update würde nichts bewirken und trotzdem „fertig“ melden. Deshalb startet der Agent es nicht. So lässt sich der Befehl reparieren, hier für Container 101:
 
 ```sh
 # Host: ersetzt nur die Adresse in /usr/bin/update. Das Original bleibt als update.alt liegen.
@@ -189,7 +189,7 @@ pct exec 101 -- sed -i \
   /usr/bin/update
 ```
 
-## Wenn etwas nicht klappt
+## Fehlerbehebung
 
 `journalctl -u proxmoxmanager-helper -n 50` zeigt auf dem Host das Log.
 
@@ -198,9 +198,9 @@ pct exec 101 -- sed -i \
 | Der Update Agent ist zu alt | [Aktualisiere ihn](#update-agent-aktualisieren) auf diesem Host |
 | Nicht alle Paketquellen haben geantwortet | Eine Quelle im Container ist nicht erreichbar oder veraltet. In seiner Konsole zeigt `apt update`, welche |
 | Der Update Agent fehlt | [Richte ihn ein](#in-der-app-einrichten). Von Hand eingerichtet: Der Host steht nicht in `HELPERS`, oder der Name stimmt nicht |
-| Der Update Agent antwortet nicht | Dienst läuft nicht, falsche IP, oder eine Firewall blockt Port 8010 |
+| Der Update Agent antwortet nicht | Dienst läuft nicht, falsche IP, oder eine Firewall blockiert Port 8010 |
 | Das Zertifikat des Agents ist nicht vertrauenswürdig | Der Host nutzt eine andere CA. Dann `HELPER_CA_FILE` setzen |
-| Der Update Agent lehnt die App ab | Token verschieden, zum Beispiel weil der Agent entfernt und neu installiert wurde. Die passenden Befehle zeigt „Einstellungen“ > „Update Agent“. Oder die App hat eine andere IP als `APP_IP` |
+| Der Update Agent lehnt die App ab | Die Tokens stimmen nicht überein, zum Beispiel weil der Agent entfernt und neu installiert wurde. Die passenden Befehle zeigt „Einstellungen“ > „Update Agent“. Oder die App hat eine andere IP als `APP_IP` |
 
 ## Entfernen
 
@@ -213,4 +213,4 @@ rm -r /etc/proxmoxmanager-helper /var/lib/proxmoxmanager-helper /etc/systemd/sys
 systemctl daemon-reload
 ```
 
-Willst du den Agent danach wieder installieren, warte, bis der Host in der App als „Problem“ steht, und kopiere erst dann die Befehle. Der Agent macht dann einen neuen Token, den du wie beim ersten Mal einträgst.
+Willst du den Agent danach wieder installieren, warte, bis der Host in der App als „Problem“ steht, und kopiere erst dann die Befehle. Der Agent erzeugt dann einen neuen Token, den du wie beim ersten Mal einträgst.

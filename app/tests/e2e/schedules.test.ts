@@ -86,7 +86,7 @@ test('Lauf mit Sicherung, Ergebnis auf der Startseite', async ({ page, context, 
 		(await context.request.post('/zeitplaene?/save', { headers: { origin: baseURL!, accept: 'application/json', 'accept-language': 'de', 'x-sveltekit-action': 'true' }, form })).text();
 	const rest = { kind: 'app', repeat: 'daily', time: '03:00', zone: 'Europe/Berlin', scope: 'some', backup: 'snapshot', onError: 'stop' };
 	// The app itself can never be part of a schedule.
-	expect(await post({ csrf, ...rest, vmid: '100' })).toContain('kann die App nicht aktualisieren');
+	expect(await post({ csrf, ...rest, vmid: '100' })).toContain('lässt sich nicht aktualisieren');
 	expect(await post({ ...rest, vmid: '203' })).toContain('Ungültige Anfrage');
 	expect(await post({ csrf, ...rest, vmid: '203' })).toContain('success');
 	await page.reload();
@@ -140,7 +140,7 @@ test('Automatisch zurückrollen und die Version danach überspringen', async ({ 
 	await expect(form).toContainText('Ein Backup stellst du in Proxmox selbst wieder her.');
 	await form.getByText('Snapshot', { exact: true }).click();
 	await expect(undo).toBeChecked();
-	await expect(form).toContainText('Geht nicht bei: ');
+	await expect(form).toContainText('Nicht möglich bei: ');
 	await expectNoSidewaysScroll(page);
 	await form.getByText('Täglich').click();
 	await form.getByLabel('Uhrzeit').fill('02:00');
@@ -153,7 +153,7 @@ test('Automatisch zurückrollen und die Version danach überspringen', async ({ 
 	await daily.getByRole('button', { name: 'Jetzt ausführen' }).click();
 	await expect(daily).toContainText('1 zurückgerollt', { timeout: 60_000 });
 	await page.goto('/');
-	await expect(page.getByText('Grafana: Update hat nicht geklappt, alte Version läuft wieder')).toBeVisible();
+	await expect(page.getByText('Grafana: Update fehlgeschlagen, alte Version läuft wieder')).toBeVisible();
 	await page.goto('/dienst/105');
 	await expect(page.locator('#update')).toContainText('Zeitpläne überspringen Version 12.3.1');
 	await expect(page.locator('#update')).toContainText('Dieses Update wurde zurückgerollt.');
@@ -161,7 +161,7 @@ test('Automatisch zurückrollen und die Version danach überspringen', async ({ 
 
 	await page.goto('/zeitplaene');
 	await daily.getByRole('button', { name: 'Jetzt ausführen' }).click();
-	await expect(daily).toContainText('zuletzt nicht geklappt hat: Grafana', { timeout: 20_000 });
+	await expect(daily).toContainText('das letzte Update fehlgeschlagen ist: Grafana', { timeout: 20_000 });
 	await daily.getByRole('button', { name: 'Bearbeiten' }).click();
 	await expect(daily.getByRole('checkbox', { name: 'Bei Fehler automatisch zurückrollen' })).toBeChecked();
 	await daily.getByRole('button', { name: 'Zeitplan löschen' }).click();

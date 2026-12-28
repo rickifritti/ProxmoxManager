@@ -129,7 +129,7 @@ describe('Ablauf', () => {
 		clock = due + GRACE + 1;
 		await schedules.tick();
 		expect(launch).not.toHaveBeenCalled();
-		expect(only().last).toMatchObject({ kind: 'missed', text: expect.stringContaining('nicht durchgehend an') });
+		expect(only().last).toMatchObject({ kind: 'missed', text: expect.stringContaining('nicht durchgehend') });
 		expect(only().nextAt).toBe(due + 86400);
 	});
 	it('versucht es nach einem unerwarteten Fehler nicht ständig neu', async () => {

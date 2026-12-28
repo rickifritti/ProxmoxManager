@@ -4,17 +4,17 @@ Die kurze Fassung steht in der [README](../README.de.md#einrichten). Hier findes
 
 Die App läuft in einem eigenen kleinen Container (Debian 13, 1 Kern, 1 GB RAM, 8 GB Platte). Ein Befehl legt ihn fertig eingerichtet an und lässt ihn **ausgeschaltet**, damit du zuerst Netzwerk und VLAN einstellen kannst.
 
-Mit einem Host brauchst du nur die Schritte 1 bis 3. Schritt 4 ist freiwillig, [Schritt 5](#5-optional-weitere-hosts-im-cluster) ist nur für einen Cluster mit mehreren Hosts.
+Mit einem Host brauchst du nur die Schritte 1 bis 3. Schritt 4 ist optional, [Schritt 5](#5-optional-weitere-hosts-im-cluster) ist nur für einen Cluster mit mehreren Hosts.
 
 ## 1. Host: Container anlegen
 
-In Proxmox den **Host** anklicken, „Shell“ öffnen und als root ausführen. Im Cluster ist egal, welchen du nimmst:
+In Proxmox den **Host** anklicken, „Shell“ öffnen und als root ausführen. Im Cluster kannst du einen beliebigen Host nehmen:
 
 ```sh
 bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
 ```
 
-Das Skript fragt nach der Sprache, nach der VMID (Enter nimmt die nächste freie im Cluster) und zweimal nach einem Root-Passwort für den Container. Den Speicher wählt es selbst. Vorgeben geht mit `--lang de`, `--vmid 150`, `--storage local-lvm` oder `--bridge vmbr1` am Ende.
+Das Skript fragt nach der Sprache, nach der VMID (Enter nimmt die nächste freie im Cluster) und zweimal nach einem Root-Passwort für den Container. Den Speicher wählt es selbst. Vorgeben kannst du die Werte mit `--lang de`, `--vmid 150`, `--storage local-lvm` oder `--bridge vmbr1` am Ende.
 
 | Was es anlegt | Einzelheiten |
 |---|---|
@@ -22,7 +22,7 @@ Das Skript fragt nach der Sprache, nach der VMID (Enter nimmt die nächste freie
 | Rolle `ProxmoxManager` und Nutzer `proxmoxmanager@pve` | `VM.Audit`, `Sys.Audit`, `Datastore.Audit`, `VM.PowerMgmt`: lesen und Dienste schalten, sonst nichts |
 | API-Token `app-<VMID>` | Liegt nur im Container, für root lesbar |
 
-Am Ende stehen Name und Passwort für den ersten Login in der App. **Das Passwort wird nur dort angezeigt.** Klappt etwas nicht, entfernt das Skript den angefangenen Container und seinen Token wieder.
+Am Ende stehen Name und Passwort für den ersten Login in der App. **Das Passwort wird nur dort angezeigt.** Schlägt die Installation fehl, entfernt das Skript den angefangenen Container und seinen Token wieder.
 
 ## 2. Netzwerk einstellen und starten
 
@@ -31,11 +31,11 @@ In Proxmox den neuen **Container** `proxmoxmanager` anklicken, dann „Netzwerk�
 | Feld | Automatische IP | Feste IP (empfohlen) |
 |---|---|---|
 | Bridge | `vmbr0` (voreingestellt) | `vmbr0` (voreingestellt) |
-| VLAN-Tag | leer, oder deine VLAN-Nummer | leer, oder deine VLAN-Nummer |
+| VLAN-Tag | leer oder deine VLAN-Nummer | leer oder deine VLAN-Nummer |
 | IPv4 | DHCP (voreingestellt) | Statisch, z. B. `192.168.1.50/24` |
 | Gateway | leer | IP deines Routers, z. B. `192.168.1.1` |
 
-Hier kommt die IP hin, unter der du **ProxmoxManager** öffnen willst, nicht die des Hosts. Sie muss im Netz noch frei sein.
+Trage hier die IP ein, unter der du **ProxmoxManager** öffnen willst, nicht die des Hosts. Sie muss im Netz noch frei sein.
 
 Dann den Container **starten**.
 
@@ -61,13 +61,13 @@ https://<IP des Containers>
 
 Die IP steht auch in der Konsole des Containers, sobald du dich dort anmeldest. Der Name ist `admin`, das Passwort steht in der Ausgabe von Schritt 1. Die Warnung vor dem Zertifikat ist normal, du kannst sie bestätigen.
 
-**Mit nur einem Host bist du jetzt fertig.** Willst du Container aus der App heraus updaten oder ihre Logs sehen, richte noch den [Update Agent](update-agent.md) ein.
+**Mit nur einem Host bist du jetzt fertig.** Willst du Container aus der App heraus aktualisieren oder ihre Logs sehen, richte noch den [Update Agent](update-agent.md) ein.
 
 ## 4. Optional: Geräte einrichten
 
 Auf deinen Geräten wird kein Programm installiert. Der Container erstellt beim ersten Start sein eigenes Zertifikat. Bis ein Gerät es kennt, warnt der Browser.
 
-In der App unter „Einstellungen“ > „Warnung im Browser loswerden“ auf „Zertifikat laden“ tippen, dann:
+In der App unter „Einstellungen“ > „Warnung im Browser beheben“ auf „Zertifikat laden“ tippen, dann:
 
 - **Mac:** Datei doppelklicken, in der Schlüsselbundverwaltung „ProxmoxManager CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.
 - **Windows:** Datei doppelklicken und „Zertifikat installieren“ wählen. Im Assistenten „Alle Zertifikate in folgendem Speicher speichern“ > „Durchsuchen“ > „Vertrauenswürdige Stammzertifizierungsstellen“. Danach den Browser neu öffnen.
@@ -88,7 +88,7 @@ Dann ist nichts zu tun. Das Skript hat die Adressen aller Hosts eingetragen, und
 
 ### 5.2 Der Host kam erst später in den Cluster
 
-Die App zeigt ihn von selbst an. Trage trotzdem seine Adresse ein, damit die App auch ihn fragen kann, wenn ein anderer Host ausfällt. In der Konsole des **Containers** `proxmoxmanager`:
+Die App zeigt ihn automatisch an. Trage trotzdem seine Adresse ein, damit die App auch ihn fragen kann, wenn ein anderer Host ausfällt. In der Konsole des **Containers** `proxmoxmanager`:
 
 ```sh
 nano /etc/proxmoxmanager/env
@@ -106,7 +106,7 @@ Speichern mit Strg+O und Enter, schließen mit Strg+X. Dann:
 systemctl restart proxmoxmanager
 ```
 
-### 5.3 Container auf diesen Hosts updaten
+### 5.3 Container auf diesen Hosts aktualisieren
 
 Dafür braucht jeder Host den Update Agent, siehe [In der App einrichten](update-agent.md#in-der-app-einrichten).
 
@@ -117,19 +117,19 @@ Dafür braucht jeder Host den Update Agent, siehe [In der App einrichten](update
 Die App fragt einmal am Tag bei GitHub nach einer neuen Version. Gibt es eine, steht es auf der Startseite:
 
 1. „Update durchführen“ zeigt, was neu ist.
-2. „Jetzt updaten“ startet es. Lass das Fenster offen, die App ist zwischendurch kurz nicht erreichbar.
+2. „Jetzt aktualisieren“ startet es. Lass das Fenster geöffnet, die App ist zwischendurch kurz nicht erreichbar.
 
 Ein oranges Ausrufezeichen heißt: Danach musst du auch den Update Agent auf jedem Host aktualisieren. Den Befehl zeigt dir die App am Ende.
 
-„Später“ blendet die Meldung bis zur nächsten Version aus. Unter „Einstellungen“ ganz unten findest du das Update trotzdem, und mit „Jetzt prüfen“ sieht die App sofort nach. Auf Wunsch kommt auch ein [Push](benachrichtigungen.md). Laufen gerade Updates von Containern, startet es erst danach.
+„Später“ blendet die Meldung bis zur nächsten Version aus. Unter „Einstellungen“ ganz unten findest du das Update trotzdem, und mit „Jetzt prüfen“ sucht die App sofort danach. Auf Wunsch kommt auch ein [Push](benachrichtigungen.md). Laufen gerade Updates von Containern, startet es erst danach.
 
-**In der Konsole des Containers** geht es weiterhin auch. Bis v0.6.3 ist das der einzige Weg:
+**In der Konsole des Containers** ist das Update weiterhin auch möglich. Bis v0.6.3 ist das der einzige Weg:
 
 ```sh
 update
 ```
 
-Beides holt das neueste Release von GitHub, prüft Signatur und Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, kommt die alte samt Datenbank zurück. Laufende Container-Updates stört das nicht. Ist danach ein Update Agent veraltet, steht es auf der Startseite, siehe [In der App einrichten](update-agent.md#in-der-app-einrichten). Debian selbst aktualisierst du [von Hand](updates.md#container-von-proxmoxmanager). Was wartet, steht unter „Updates“ > „OS“.
+Beides lädt das neueste Release von GitHub, prüft Signatur und Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, wird die alte samt Datenbank wiederhergestellt. Laufende Container-Updates sind davon nicht betroffen. Ist danach ein Update Agent veraltet, steht es auf der Startseite, siehe [In der App einrichten](update-agent.md#in-der-app-einrichten). Debian selbst aktualisierst du [von Hand](updates.md#container-von-proxmoxmanager). Was wartet, steht unter „Updates“ > „OS“.
 
 ## Passwörter und Log
 
@@ -138,15 +138,15 @@ In der App unter „Konto“, dem Personen-Symbol oben rechts:
 <img src="bilder/anleitungen/de/konto.webp" width="640" alt="Seite Konto mit Passwort, Zwei-Faktor-Anmeldung und angemeldeten Geräten">
 
 - **Passwort ändern:** Alle anderen Geräte werden dabei abgemeldet.
-- **Zwei-Faktor-Anmeldung:** Nach dem Passwort fragt die App noch nach einem Code vom Handy. Das geht mit jeder Authenticator-App, zum Beispiel Apple Passwörter, Google Authenticator, Aegis oder 2FAS. Beim Einrichten bekommst du 10 Wiederherstellungscodes. Speichere sie nicht auf dem Handy, denn sie helfen, wenn es weg ist.
+- **Zwei-Faktor-Anmeldung:** Nach dem Passwort fragt die App noch nach einem Code vom Handy. Geeignet ist jede Authenticator-App, zum Beispiel Apple Passwörter, Google Authenticator, Aegis oder 2FAS. Beim Einrichten bekommst du 10 Wiederherstellungscodes. Speichere sie nicht auf dem Handy, denn du brauchst sie, wenn du keinen Zugriff darauf hast.
 - **Angemeldete Geräte:** Du siehst, wo du angemeldet bist, und kannst einzelne oder alle anderen Geräte abmelden.
-- **Automatisch abgemeldet** wird ein Gerät nach 7 Tagen, in denen du die App dort nicht benutzt, spätestens aber nach 30 Tagen. Eine offene Seite, die sich nur von selbst aktualisiert, zählt nicht als Benutzen. Updates, Zeitpläne und Nachrichten aufs Handy laufen auch ohne Anmeldung weiter.
+- **Automatisch abgemeldet** wird ein Gerät nach 7 Tagen, in denen du die App dort nicht benutzt, spätestens aber nach 30 Tagen. Eine offene Seite, die sich nur automatisch aktualisiert, zählt nicht als Benutzen. Updates, Zeitpläne und Nachrichten aufs Handy laufen auch ohne Anmeldung weiter.
 
 Alles in der Konsole des Containers, angemeldet als `root`:
 
 | Was | Befehl |
 |---|---|
-| Passwort für die Anmeldung im Browser vergessen oder Handy für den zweiten Faktor weg, der Name ist `admin` | `proxmoxmanager-passwort` |
+| Passwort für die Anmeldung im Browser vergessen oder kein Zugriff auf das Handy für den zweiten Faktor, der Name ist `admin` | `proxmoxmanager-passwort` |
 | Root-Passwort ändern | `passwd` |
 | Sprache dieser Befehle ändern, `de` oder `en` | `echo en > /etc/proxmoxmanager/language` |
 | Einstellungen ändern | `nano /etc/proxmoxmanager/env`, danach `systemctl restart proxmoxmanager` |
@@ -208,14 +208,14 @@ pveum user token remove proxmoxmanager@pve app-<VMID>
 
 Hast du den Update Agent eingerichtet, entferne ihn auf jedem Host einzeln, siehe [Update Agent entfernen](update-agent.md#entfernen).
 
-## Wenn etwas nicht klappt
+## Fehlerbehebung
 
 | Problem | Lösung |
 |---|---|
 | Die Seite öffnet sich nicht | Hat der Container eine IP? `journalctl -u proxmoxmanager-setup -n 20` zeigt es |
 | Die IP hat sich geändert | Container neu starten, dann passt das Zertifikat wieder. Danach den Update Agent auf jedem Host neu installieren, er kennt nur die alte IP |
 | Der Code vom Handy stimmt nie | Die Uhr geht falsch. Der Container nimmt die Zeit vom Host, dort zeigt `timedatectl` sie an |
-| Handy weg und keine Wiederherstellungscodes | In der Konsole des Containers `proxmoxmanager-passwort` ausführen und die Zwei-Faktor-Anmeldung ausschalten |
+| Kein Zugriff auf das Handy und keine Wiederherstellungscodes | In der Konsole des Containers `proxmoxmanager-passwort` ausführen und die Zwei-Faktor-Anmeldung ausschalten |
 | Root-Passwort vergessen | Auf dem Host `pct exec <VMID> -- passwd` ausführen, der Container muss laufen |
 | Die App erreicht Proxmox nicht | Firewall oder VLAN: Port 8006 vom Container zu den Hosts freigeben |
 
@@ -223,11 +223,11 @@ Hast du den Update Agent eingerichtet, entferne ihn auf jedem Host einzeln, sieh
 |---|---|
 | Das Zertifikat von Proxmox ist nicht vertrauenswürdig | Falsche CA, oder die Adresse in `PVE_URLS` steht nicht im Zertifikat des Hosts |
 | Proxmox lehnt den API-Token ab | `PVE_TOKEN_ID` oder `PVE_TOKEN_SECRET` stimmt nicht |
-| Dem API-Token fehlen Rechte | Nutzer oder Token hat die Rolle `ProxmoxManager` nicht mehr, siehe in Proxmox unter „Berechtigungen“ |
+| Dem API-Token fehlen Rechte | Nutzer oder Token hat die Rolle `ProxmoxManager` nicht mehr. Prüfe das in Proxmox unter „Berechtigungen“ |
 | Dem API-Token fehlt das Recht zum Steuern | `VM.PowerMgmt` fehlt in der Rolle |
 | Keine Dienste sichtbar | `VM.Audit` fehlt für Nutzer oder Token |
 
 ## Bekannte Grenzen
 
-- Die Backup-Dateien selbst sind nicht sichtbar, dafür verlangt Proxmox weitere Schreibrechte. Ob und wann ein Backup geklappt hat, liest die App aus den Protokollen von Proxmox. Wird eine Datei später gelöscht, merkt sie das nicht.
+- Die Backup-Dateien selbst sind nicht sichtbar, dafür verlangt Proxmox weitere Schreibrechte. Ob und wann ein Backup erfolgreich war, liest die App aus den Protokollen von Proxmox. Wird eine Datei später gelöscht, erkennt sie das nicht.
 - Den Füllstand der Platte meldet Proxmox nur bei Containern, nicht bei VMs.

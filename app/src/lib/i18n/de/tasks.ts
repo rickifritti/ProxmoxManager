@@ -6,7 +6,7 @@ export default {
 	title: 'Aufgaben',
 	status: 'Stand',
 	running: (count: number) => plural(count, { one: 'Eine Aufgabe läuft gerade', other: `${count} Aufgaben laufen gerade` }),
-	idle: 'Gerade läuft nichts',
+	idle: 'Keine laufenden Aufgaben',
 	failedToday: (count: number) => `${plural(count, { one: 'Eine Aufgabe ist', other: `${count} Aufgaben sind` })} in den letzten 24 Stunden fehlgeschlagen`,
 	latest: (task: string, moment: string) => `Zuletzt: ${task}, ${moment}`,
 	showFailed: 'Fehler ansehen',

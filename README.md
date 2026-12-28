@@ -18,15 +18,15 @@
 
 ## First the snapshot, then the update
 
-Select what you want to update and press **Update now**. The containers take turns: check, back up, update, then see whether the service still runs.
+Select what you want to update and press **Update now**. The containers are updated one after the other: check, back up, update, and verify that the service still runs.
 
-If something went wrong, **Roll back** brings back the state from before. This works for [apps and for the packages of Debian and Ubuntu](docs/updates.md), separately or together.
+If an update fails, **Roll back** restores the previous state. This works for [apps and for the packages of Debian and Ubuntu](docs/updates.md), separately or together.
 
 <a href="docs/updates.md#profi-ansicht"><img src="docs/bilder/readme/en/cve.webp" alt="Vulnerabilities that an update of Grafana fixes, with their scores and the mark “Already exploited”"></a>
 
 To see the vulnerabilities, turn on the [expert view](docs/updates.md#profi-ansicht) in the settings.
 
-## What is inside
+## Features
 
 <p align="center">
   <a href="docs/ueberwachen.md#übersicht"><img src="docs/bilder/readme/en/kachel-uebersicht.webp" width="404" alt="Overview: four problems found, with updates, backups and storage at a glance"></a>
@@ -35,7 +35,7 @@ To see the vulnerabilities, turn on the [expert view](docs/updates.md#profi-ansi
   <a href="docs/ueberwachen.md#speicher"><img src="docs/bilder/readme/en/kachel-speicher.webp" width="404" alt="Storage: pve-2 is 88 percent full and will run out in about 6 weeks"></a>
 </p>
 
-**And also:**
+**Also included:**
 
 - **[Messages on your phone](docs/benachrichtigungen.md)** when a service goes down or a backup fails
 - **[Tasks](docs/ueberwachen.md#aufgaben):** what Proxmox is doing right now and why something failed
@@ -50,7 +50,7 @@ To see the vulnerabilities, turn on the [expert view](docs/updates.md#profi-ansi
 
 <p><img src="docs/bilder/readme/en/geraete.webp" alt="ProxmoxManager on the computer with the overview, and on the phone with the page of Jellyfin"></p>
 
-1. Make your phone trust the certificate, then the browser no longer warns you. You find the steps in ProxmoxManager under “Settings” > “Get rid of the browser warning”.
+1. Make your phone trust the certificate, then the browser no longer warns you. You find the steps in ProxmoxManager under “Settings” > “Fix the browser warning”.
 2. Put ProxmoxManager on your home screen:
    - **iPhone:** in Safari, tap **Share**, then **Add to Home Screen**.
    - **Android:** in Chrome, tap **⋮**, then **Install and create shortcut**. Older versions call it **Add to Home screen**.
@@ -68,7 +68,7 @@ In Proxmox, click a **host**, open “Shell” and paste this. In a cluster, any
 bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
 ```
 
-Choose your language first. For the number of the container, just press Enter. Make up a root password with at least 8 characters. You will not see anything while you type it.
+Choose your language first. For the number of the container, just press Enter. Choose a root password with at least 8 characters. You will not see anything while you type it.
 
 **Write down the password for ProxmoxManager at the end.** It is shown only this once.
 
@@ -90,7 +90,7 @@ After about a minute, open the IP in your browser, in this example `https://192.
 
 The person icon at the top right opens your account. There you can change the password and turn on two-factor sign-in.
 
-The warning about the certificate is normal, you can accept it. To get rid of it, see “Settings” > “Get rid of the browser warning” in ProxmoxManager.
+The warning about the certificate is normal, you can accept it. To get rid of it, see “Settings” > “Fix the browser warning” in ProxmoxManager.
 
 ### 4. Set up the Update Agent
 
@@ -110,11 +110,11 @@ Several hosts, VLANs or an error message? See [Installation](docs/installation.m
 | **VMs** | No |
 
 > [!TIP]
-> Try updates on an unimportant container first, then you know how it goes.
+> Test updates on an unimportant container first to get to know the process.
 
 ## New versions
 
-When there is a new version, the start page tells you. “Update now” shows what is new and lets you start it. If the new version does not start, the old one comes back.
+When there is a new version, the start page tells you. “Update now” shows what is new and lets you start it. If the new version does not start, the old one is restored.
 
 Every release is signed with a key that is not on GitHub. The app only installs new versions with a valid signature.
 
@@ -132,7 +132,7 @@ The Update Agent runs as root on your host. That is why it is tightly limited, a
 - **Signature:** Updates of the app and the agent are only installed with a valid signature. The very first installation is not covered by this yet.
 - **Third-party components:** GitHub checks them for known vulnerabilities every week.
 
-There has been no independent audit so far. The code is open, so feel free to take a look. Found a vulnerability? [Report it privately](SECURITY.md).
+There has been no independent audit so far. The code is open for anyone to review. Found a vulnerability? [Report it privately](SECURITY.md).
 
 The overview and the controls also work without the agent, so you can start without it.
 

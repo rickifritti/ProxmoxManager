@@ -1,21 +1,21 @@
 # Überwachen und steuern
 
-Das alles geht ohne Update Agent, nur die Logs der Container brauchen ihn. Die Bilder stammen aus der Demo mit erfundenen Daten.
+Alles auf dieser Seite funktioniert ohne den Update Agent, nur für die Logs der Container ist er nötig. Die Bilder stammen aus der Demo mit erfundenen Daten.
 
 ## Übersicht
 
 ![Übersicht mit vier Meldungen und den Karten der Dienste](bilder/anleitungen/de/uebersicht.webp)
 
-Oben steht sofort, ob alles läuft oder was dich braucht. Tippst du auf eine Meldung mit Pfeil, landest du direkt an der richtigen Stelle.
+Oben siehst du sofort, ob alles läuft oder wo Handlungsbedarf besteht. Tippst du auf eine Meldung mit Pfeil, gelangst du direkt an die richtige Stelle.
 
-Ist etwas so gewollt, sagst du es gleich an der Meldung: **„Darf aus sein“** bei einem ausgeschalteten Dienst, **„Kein Backup nötig“** bei fehlenden oder fehlgeschlagenen Backups. Betrifft die Meldung mehrere Dienste, wählst du aus, welche. Sie werden dann nicht mehr gemeldet, auch nicht per Push. In Proxmox ändert sich dadurch nichts. Zurücknehmen kannst du es sofort mit „Rückgängig“ oder später beim Dienst unter „Dienst anpassen“.
+Ist etwas beabsichtigt, legst du es direkt an der Meldung fest: **„Darf aus sein“** bei einem ausgeschalteten Dienst, **„Kein Backup nötig“** bei fehlenden oder fehlgeschlagenen Backups. Betrifft die Meldung mehrere Dienste, wählst du aus, welche. Sie werden dann nicht mehr gemeldet, auch nicht per Push. In Proxmox ändert sich dadurch nichts. Zurücknehmen kannst du es sofort mit „Rückgängig“ oder später beim Dienst unter „Dienst anpassen“.
 
-- **Ring:** ein Stück pro Dienst. In der Mitte steht, wie viele laufen.
+- **Ring:** ein Abschnitt pro Dienst. In der Mitte steht, wie viele laufen.
 - **Felder:** verfügbare App-Updates, gesicherte Dienste und der vollste Speicher. Ein Klick öffnet die passende Seite. Ein farbiger Punkt heißt, dass dort etwas nicht stimmt.
 
 Darunter hat jeder Dienst eine Karte, Favoriten zuerst. Ganz unten stehen die Hosts mit CPU und RAM.
 
-Dienste, die absichtlich aus sind, stecken eingeklappt unter „Ausgeschaltet“, außer deine Favoriten. Ein ausgefallener Dienst bleibt immer sichtbar.
+Absichtlich ausgeschaltete Dienste stehen eingeklappt unter „Ausgeschaltet“, außer deine Favoriten. Ein ausgefallener Dienst bleibt immer sichtbar.
 
 Unter „Einstellungen“ wählst du helle oder dunkle Farben. Die „Technik-Ansicht“ zeigt zusätzlich Werte wie CPU und RAM auf den Karten. Die [„Profi-Ansicht“](updates.md#profi-ansicht) zeigt bei OS-Updates die geschlossenen Sicherheitslücken.
 
@@ -23,35 +23,35 @@ Unter „Einstellungen“ wählst du helle oder dunkle Farben. Die „Technik-An
 
 ## Ein Dienst im Detail
 
-<img src="bilder/anleitungen/de/dienst.webp" width="640" alt="Seite von Jellyfin mit Zustand, Knöpfen und Update">
+<img src="bilder/anleitungen/de/dienst.webp" width="640" alt="Seite von Jellyfin mit Zustand, Schaltflächen und Update">
 
 Hier startest du einen Container oder eine VM, fährst sie herunter oder startest sie neu. Dazu kommen Auslastung, Snapshots, Backups, Netzwerk und bei Containern die letzten Logs. Name, Symbol und Link zur App kannst du selbst festlegen.
 
-Den eigenen Container schaltet ProxmoxManager nie.
+Seinen eigenen Container schaltet ProxmoxManager nie aus.
 
 ## Backups
 
 <img src="bilder/anleitungen/de/backups.webp" width="640" alt="Seite Backups mit Ring und Zeitstrahl, fehlgeschlagene und zu alte stehen oben">
 
-Die Ampel zeigt pro Dienst, ob und wann das letzte Backup geklappt hat. Was dich braucht, steht oben.
+Die Ampel zeigt pro Dienst, ob und wann das letzte Backup erfolgreich war. Dienste mit Handlungsbedarf stehen oben.
 
-- **Ring:** ein Stück pro Dienst. In der Mitte steht, wie viele gesichert sind.
-- **Zeitstrahl:** die letzten 14 Tage für alle Dienste zusammen. Tippe einen Tag an, dann siehst du, was geklappt hat, was nicht und warum.
+- **Ring:** ein Abschnitt pro Dienst. In der Mitte steht, wie viele gesichert sind.
+- **Zeitstrahl:** die letzten 14 Tage für alle Dienste zusammen. Tippe einen Tag an, dann siehst du, was erfolgreich war, was nicht und warum.
 - **Striche beim Dienst:** einer pro Tag. Ein roter Strich mit Lücke heißt fehlgeschlagen, ein grauer Punkt heißt, dass für den Tag kein Backup gefunden wurde. Bei einem wöchentlichen Backup sind graue Punkte also normal.
-- **Snapshots von Updates** stehen unter den Diensten. Tippe einen an, um beim Dienst den Stand vor dem Update zurückzuholen.
-- **Gelb** wird sie nach 7 Tagen ohne erfolgreiches Backup. Die Zahl änderst du unter „Einstellungen“.
-- **Woher sie das weiß:** aus den Protokollen von Proxmox. Löschst du eine Backup-Datei später, merkt ProxmoxManager das nicht.
+- **Snapshots von Updates** stehen unter den Diensten. Tippe einen an, um beim Dienst den Stand vor dem Update wiederherzustellen.
+- **Gelb** wird die Ampel nach 7 Tagen ohne erfolgreiches Backup. Die Zahl änderst du unter „Einstellungen“.
+- **Quelle:** die Protokolle von Proxmox. Löschst du eine Backup-Datei später, erkennt ProxmoxManager das nicht.
 
 ## Aufgaben
 
 <img src="bilder/anleitungen/de/aufgaben.webp" width="640" alt="Seite Aufgaben mit einem laufenden Backup und den letzten Aufgaben nach Tagen">
 
-Alles, was Proxmox gerade tut oder zuletzt getan hat: Backups, Snapshots, Starts und mehr, auch wenn es nicht aus der App kam.
+Alle laufenden und letzten Aufgaben von Proxmox: Backups, Snapshots, Starts und mehr, auch wenn es nicht aus der App kam.
 
 - **Karte oben:** gelb-orange, solange etwas läuft. Rot heißt: Gerade läuft nichts, aber in den letzten 24 Stunden ist etwas fehlgeschlagen.
 - **Fehlgeschlagen:** Der Grund steht direkt dabei. Mit dem Filter siehst du nur diese Aufgaben.
 - **Backups:** Der Auftrag aller Hosts ist eine Zeile. Aufgeklappt siehst du das Ergebnis pro Host und Dienst.
-- **Protokoll:** Tippe eine Aufgabe an. Läuft sie noch, lädt es von selbst nach.
+- **Protokoll:** Tippe eine Aufgabe an. Läuft sie noch, wird es automatisch aktualisiert.
 - **Wie weit zurück?** Proxmox liefert nur die neuesten Aufgaben. Beim ältesten Backup kann deshalb ein Host fehlen.
 
 ## Speicher
@@ -81,4 +81,4 @@ Mit Cmd+K oder Strg+K, auch für Aktionen: „jelly neu“ startet Jellyfin neu.
   <img src="bilder/anleitungen/de/iphone-dienst.webp" width="280" alt="Seite eines Dienstes auf dem Handy">
 </p>
 
-Leg ProxmoxManager [auf den Startbildschirm](../README.de.md#auf-dem-handy), dann öffnet er sich wie eine App.
+Lege ProxmoxManager [auf den Startbildschirm](../README.de.md#auf-dem-handy), dann öffnet er sich wie eine App.

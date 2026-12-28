@@ -23,7 +23,7 @@ export default {
 	results: {
 		done: (count) => `${count} updated`,
 		skipped: (count) => `${count} skipped`,
-		needs_input: (count) => `${count} to do by hand`,
+		needs_input: (count) => `${count} to update manually`,
 		rolled_back: (count) => `${count} rolled back`,
 		failed: (count) => `${count} failed`,
 		interrupted: (count) => `${count} interrupted`
@@ -44,7 +44,7 @@ export default {
 	},
 	confirmStop: {
 		title: (title) => `Force stop ${title}?`,
-		text: 'This is like pulling the plug. Anything not yet saved is lost, and databases can be damaged. Shutting down is safer.'
+		text: 'This is like a power failure. Unsaved data is lost, and databases can be damaged. Shutting down is safer.'
 	},
 	notices: {
 		close: 'Close message',

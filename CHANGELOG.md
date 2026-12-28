@@ -13,7 +13,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 #### New
 
 - **What may the agent do?** Under “Settings” > “Update Agent”, a new button shows what the Update Agent does and with which commands, and which privileges the app's API key has in Proxmox.
-- **Vulnerabilities of the own container:** The expert view now also shows the waiting packages of ProxmoxManager's own container and the vulnerabilities they close.
+- **Vulnerabilities of its own container:** The expert view now also shows the waiting packages in ProxmoxManager's own container and the vulnerabilities they fix.
 - **List of components:** Every release now comes with a list of everything it is built from (SBOM, in the CycloneDX format). GitHub checks these components for known vulnerabilities every week.
 
 #### Changed
@@ -72,7 +72,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Zwei-Faktor-Anmeldung:** Nach dem Passwort kann die App noch nach einem Code vom Handy fragen. Das geht mit jeder Authenticator-App und ist am Anfang aus. Du schaltest es in deinem Konto ein.
 - **Konto:** Das Personen-Symbol oben rechts öffnet eine eigene Seite. Dort änderst du dein Passwort, siehst, wo du angemeldet bist, und meldest einzelne oder alle anderen Geräte ab.
 - **OS-Updates von ProxmoxManager selbst:** Unter „Updates“ > „OS“ steht jetzt auch, wie viele Pakete in seinem eigenen Container warten, mit dem Befehl zum Installieren. Installieren musst du sie weiter selbst.
-- **Signierte Releases:** Jedes Release ist jetzt mit einem Schlüssel unterschrieben, der nicht auf GitHub liegt. Ab dieser Version installiert die App nur noch neue Versionen mit gültiger Unterschrift, und der Befehl für den Update Agent prüft sie auch.
+- **Signierte Releases:** Jedes Release ist jetzt mit einem Schlüssel signiert, der nicht auf GitHub liegt. Ab dieser Version installiert die App nur noch neue Versionen mit gültiger Signatur, und der Befehl für den Update Agent prüft sie auch.
 
 #### Geändert
 

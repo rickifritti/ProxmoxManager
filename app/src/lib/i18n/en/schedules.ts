@@ -8,10 +8,10 @@ const ordinal = (day: number) => `${day}${{ one: 'st', two: 'nd', few: 'rd', man
 
 export default {
 	title: 'Schedules',
-	text: 'Updates that run by themselves.',
+	text: 'Updates that run automatically.',
 	missed: 'Scheduled updates did not start. The reason is below.',
 	understood: 'Got it',
-	none: 'None created yet.',
+	none: 'No schedule created yet.',
 	create: 'New schedule',
 	weekdays,
 	daily: 'Every day',
@@ -55,7 +55,7 @@ export default {
 		last: 'Last run',
 		run: 'Run',
 		running: 'Running now. The result will appear here.',
-		empty: 'No run yet. Afterwards you can see here whether everything worked.'
+		empty: 'No run yet. The result will appear here afterwards.'
 	},
 	form: {
 		what: 'What to update',
@@ -91,7 +91,7 @@ export default {
 	},
 	started: 'Running now.',
 	nothing: (skipped, unknown) =>
-		`${skipped.length > 0 ? `Nothing new. Skipped, because the last update did not work: ${skipped.join(', ')}.` : 'Nothing to update.'}${
+		`${skipped.length > 0 ? `No new updates. Skipped, because the last update failed: ${skipped.join(', ')}.` : 'Nothing to update.'}${
 			unknown > 0 ? ` For ${plural(unknown, { one: '1 container', other: `${unknown} containers` })} it is unknown whether there is an update.` : ''
 		}`,
 	refused: {
