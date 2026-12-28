@@ -4,6 +4,26 @@ Newest version first. Each section is also the text of its release on GitHub. Up
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v1.3.2
+
+### English
+
+This version only changes texts. The Update Agents on the hosts do not need an update.
+
+#### Changed
+
+- **Clearer wording:** Texts in the app, in the messages to your phone and in the console are now more matter-of-fact. For example, “2 services need you” is now “2 services with problems”.
+- **New names:** “Get rid of the browser warning” in the settings is now “Fix the browser warning”. “Please do it yourself” in the updates is now “Manual update needed”.
+
+### Deutsch
+
+Diese Version ändert nur Texte. Die Update Agents auf den Hosts brauchen kein Update.
+
+#### Geändert
+
+- **Sachlichere Texte:** Die Texte in der App, in den Nachrichten aufs Handy und in der Konsole sind jetzt sachlicher formuliert. Aus „2 Dienste brauchen dich“ wird zum Beispiel „2 Dienste mit Problemen“.
+- **Neue Namen:** „Warnung im Browser loswerden“ in den Einstellungen heißt jetzt „Warnung im Browser beheben“. „Bitte selbst machen“ bei den Updates heißt jetzt „Manuelles Update nötig“.
+
 ## v1.3.1
 
 ### English
