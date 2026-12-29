@@ -10,6 +10,7 @@ ROOT='' OWNER=0
 if [ "${1:-}" = --new ]; then ROOT=$2 OWNER=$3; fi
 SYSCTL=$ROOT/etc/sysctl.d/90-proxmoxmanager.conf
 JOURNAL=$ROOT/etc/systemd/journald.conf.d/proxmoxmanager.conf
+CONSOLE=$ROOT/etc/profile.d/proxmoxmanager-timeout.sh
 HTTP='http://(deb|security)\.debian\.org'
 
 own() { chown -h "$OWNER:$OWNER" "$@"; }
@@ -19,15 +20,27 @@ sources() { # the files that still name Debian without encryption
 		if [ -f "$file" ] && grep -Eq "^[^#]*$HTTP" "$file"; then printf '%s\n' "$file"; fi
 	done
 }
-network() { # Nobody in the network may tell this container to send its data another way.
+network() { # Nobody in the network may send data through this container, or tell it to send its own another way.
 	mkdir -p "$ROOT/etc/sysctl.d"
-	printf 'net.ipv4.conf.*.accept_redirects = 0\nnet.ipv4.conf.*.send_redirects = 0\nnet.ipv6.conf.*.accept_redirects = 0\n' > "$SYSCTL"
+	{
+		# First, because it changes others. A container takes this one over from its host.
+		printf 'net.ipv4.ip_forward = 0\nnet.ipv4.conf.default.forwarding = 0\n'
+		for key in accept_redirects secure_redirects send_redirects accept_source_route; do printf 'net.ipv4.conf.*.%s = 0\n' "$key"; done
+		for key in accept_redirects accept_source_route; do printf 'net.ipv6.conf.*.%s = 0\n' "$key"; done
+		# The settings of systemd leave this one out of the star.
+		echo 'net.ipv4.conf.all.accept_source_route = 0'
+	} > "$SYSCTL"
 	own "$SYSCTL"
 }
 journal() { # Enough for months of sign-ins, but it never fills the disk.
 	mkdir -p "$ROOT/etc/systemd/journald.conf.d"
-	printf '[Journal]\nSystemMaxUse=200M\n' > "$JOURNAL"
+	printf '[Journal]\nStorage=persistent\nSystemMaxUse=200M\n' > "$JOURNAL"
 	own "$ROOT/etc/systemd/journald.conf.d" "$JOURNAL"
+}
+console() { # The console in Proxmox stays signed in as root, even after its window is closed.
+	mkdir -p "$ROOT/etc/profile.d"
+	printf '# Signs out after 15 minutes without input. To turn it off, empty this file.\nTMOUT=900\nexport TMOUT\n' > "$CONSOLE"
+	own "$CONSOLE"
 }
 
 if [ -n "$ROOT" ]; then
@@ -41,6 +54,7 @@ if [ -n "$ROOT" ]; then
 	own "$presets" "$presets/00-proxmoxmanager.preset"
 	network
 	journal
+	console
 	sources | while read -r file; do
 		sed -E -i.old "s#$HTTP#https://\1.debian.org#" "$file"
 		rm "$file.old"
@@ -77,13 +91,14 @@ if [ -n "$mail" ] && own_mail; then mail='' kept="$kept postfix"; fi
 if [ -n "$cron" ] && own_jobs; then cron='' kept="$kept cron"; fi
 units="$mail$cron$timers"
 http=$(sources)
-redirects='' size=''
+redirects='' size='' timeout=''
 [ -f "$SYSCTL" ] || redirects=1
 [ -f "$JOURNAL" ] || size=1
+[ -f "$CONSOLE" ] || timeout=1
 
 [ -z "$kept" ] || text tidy_kept "${kept# }"
 [ -z "$(on ssh.service ssh.socket)" ] || text tidy_ssh
-if [ -z "$units$http$redirects$size" ]; then text tidy_nothing; exit 0; fi
+if [ -z "$units$http$redirects$size$timeout" ]; then text tidy_nothing; exit 0; fi
 text tidy_plan
 [ -z "$mail" ] || text tidy_mail
 [ -z "$cron" ] || text tidy_cron
@@ -91,6 +106,7 @@ text tidy_plan
 [ -z "$http" ] || text tidy_sources
 [ -z "$redirects" ] || text tidy_network
 [ -z "$size" ] || text tidy_journal
+[ -z "$timeout" ] || text tidy_console
 printf '%s' "$(text tidy_ask)"
 read -r answer || answer=''
 case "$answer" in
@@ -102,8 +118,9 @@ if [ -n "$units" ]; then
 	# shellcheck disable=SC2086 # a list of units
 	systemctl -q disable --now $units
 fi
-if [ -n "$redirects" ]; then network; /usr/lib/systemd/systemd-sysctl "$SYSCTL"; fi
+if [ -n "$redirects" ]; then network; /usr/lib/systemd/systemd-sysctl "$SYSCTL" || true; fi
 if [ -n "$size" ]; then journal; systemctl restart systemd-journald; fi
+if [ -n "$timeout" ]; then console; fi
 if [ -n "$http" ]; then
 	printf '%s\n' "$http" | while read -r file; do sed -E -i.proxmoxmanager-old "s#$HTTP#https://\1.debian.org#" "$file"; done
 	if apt-get -qq -o APT::Update::Error-Mode=any update > /dev/null 2>&1; then

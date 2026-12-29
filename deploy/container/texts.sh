@@ -18,8 +18,9 @@ text_en() { # which text, values
 	tidy_cron) echo "  - Turn off cron. Debian does its own jobs here without it" ;;
 	tidy_timers) echo "  - Turn off jobs without use here: $2" ;;
 	tidy_sources) echo "  - Get Debian packages over https instead of http" ;;
-	tidy_network) echo "  - Refuse redirects from the network" ;;
+	tidy_network) echo "  - Forward nothing for others and refuse redirects from the network" ;;
 	tidy_journal) echo "  - Limit the log to 200 MB" ;;
+	tidy_console) echo "  - Sign out of this console after 15 minutes without input" ;;
 	tidy_ask) echo "Do this now? [y/N]: " ;;
 	tidy_no) echo "Nothing was changed." ;;
 	tidy_sources_failed) echo "The Debian packages did not load over https, so that stays as it was." ;;
@@ -49,8 +50,9 @@ text_de() {
 	tidy_cron) echo "  - Cron abschalten. Debian erledigt seine eigenen Aufgaben hier ohne" ;;
 	tidy_timers) echo "  - Aufgaben ohne Nutzen abschalten: $2" ;;
 	tidy_sources) echo "  - Debian-Pakete über https statt http holen" ;;
-	tidy_network) echo "  - Umleitungen aus dem Netzwerk ablehnen" ;;
+	tidy_network) echo "  - Nichts für andere weiterleiten und Umleitungen aus dem Netzwerk ablehnen" ;;
 	tidy_journal) echo "  - Log auf 200 MB begrenzen" ;;
+	tidy_console) echo "  - Diese Konsole nach 15 Minuten ohne Eingabe abmelden" ;;
 	tidy_ask) echo "Jetzt ändern? [j/N]: " ;;
 	tidy_no) echo "Es wurde nichts geändert." ;;
 	tidy_sources_failed) echo "Über https ließen sich die Debian-Pakete nicht laden, deshalb bleibt das wie bisher." ;;

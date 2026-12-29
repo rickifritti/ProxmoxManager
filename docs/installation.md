@@ -143,8 +143,9 @@ Der Befehl zeigt zuerst, was er ändern würde, und fragt dann nach:
 
 - Mailserver, Cron und Aufgaben ohne Nutzen abschalten
 - Pakete von Debian über `https` holen
-- Umleitungen aus dem Netzwerk ablehnen
+- im Netzwerk nichts für andere weiterleiten und Umleitungen ablehnen. Läuft im Container zum Beispiel ein VPN, das andere Geräte verbindet, stelle danach das Weiterleiten wieder ein: `net.ipv4.ip_forward = 1` in `/etc/sysctl.d/90-proxmoxmanager.conf`
 - Log auf 200 MB begrenzen
+- die Konsole nach 15 Minuten ohne Eingabe abmelden. Stört dich das, leere die Datei `/etc/profile.d/proxmoxmanager-timeout.sh`
 
 Hast du eigene Aufgaben für Cron angelegt oder den Mailserver selbst eingerichtet, bleibt beides an. SSH schaltet er nie ab, er weist nur darauf hin. Am Ende steht der Befehl, mit dem du alles wieder einschaltest.
 

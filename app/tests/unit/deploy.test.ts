@@ -173,6 +173,7 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		expect(started).toContain('networking.service');
 		const preset = readFileSync(at('rootfs/etc/systemd/system-preset/00-proxmoxmanager.preset'), 'utf8').trim().split('\n');
 		for (const unit of ['ssh.service', 'ssh.socket', 'postfix.service', 'cron.service', 'man-db.timer']) expect(preset).toContain(`disable ${unit}`);
+		expect(readFileSync(at('rootfs/etc/profile.d/proxmoxmanager-timeout.sh'), 'utf8')).toContain('\nTMOUT=900\n');
 		expect(preset.every((line) => /^disable [a-z0-9_-]+\.(service|socket|path|timer)$/.test(line))).toBe(true);
 	});
 	it('holt die Pakete von Debian über https und lässt fremde Quellen, wie sie sind', () => {

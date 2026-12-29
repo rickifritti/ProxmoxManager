@@ -14,7 +14,7 @@ The Update Agents on the hosts do not need an update.
 
 - **Package source needs your consent:** If a package source in a container has changed its details, `apt` only uses it again once you agree. The app now says so, names the source and shows the matching command for the console. It never agrees by itself. If a source was not available, the app now names it too.
 
-- **Tidy up the container:** In a new container, the mail server, cron and other things that the app does not need are turned off from the start. In an existing one, enter `proxmoxmanager-tidy` in its console. It shows first what it would change.
+- **Tidy up the container:** In a new container, the mail server, cron and other things that the app does not need are turned off from the start. The console also signs out after 15 minutes without input. In an existing one, enter `proxmoxmanager-tidy` in its console. It shows first what it would change.
 
 #### Fixed
 
@@ -40,7 +40,7 @@ Die Update Agents auf den Hosts brauchen kein Update.
 
 - **Paketquelle braucht deine Zustimmung:** Hat eine Paketquelle in einem Container ihre Angaben geändert, nutzt `apt` sie erst wieder, wenn du zustimmst. Die App sagt das jetzt, nennt die Quelle und zeigt den passenden Befehl für die Konsole. Selbst stimmt sie nie zu. War eine Quelle nicht abrufbar, nennt die App jetzt auch ihren Namen.
 
-- **Container aufräumen:** In einem neuen Container sind der Mailserver, Cron und anderes, was die App nicht braucht, von Anfang an abgeschaltet. In einem bestehenden gibst du in der Konsole `proxmoxmanager-aufraeumen` ein. Der Befehl zeigt zuerst, was er ändern würde.
+- **Container aufräumen:** In einem neuen Container sind der Mailserver, Cron und anderes, was die App nicht braucht, von Anfang an abgeschaltet. Außerdem meldet sich die Konsole nach 15 Minuten ohne Eingabe ab. In einem bestehenden gibst du in der Konsole `proxmoxmanager-aufraeumen` ein. Der Befehl zeigt zuerst, was er ändern würde.
 
 #### Behoben
 

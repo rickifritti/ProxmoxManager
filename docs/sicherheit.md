@@ -63,7 +63,7 @@ Alle Verbindungen der App sind verschlüsselt. Die einzige Ausnahme ist ein eige
 
 Was sie zum Arbeiten braucht, bleibt offen: ihre Schlüssel, ihre Datenbank und das Netzwerk.
 
-**Das System:** Mailserver, Cron und Aufgaben ohne Nutzen sind abgeschaltet, Pakete von Debian kommen über `https`, Umleitungen aus dem Netzwerk werden abgelehnt. Schaltest du SSH ein, geht die Anmeldung nur mit einem Schlüssel. Das gilt für Container, die ab v1.4.1 angelegt wurden. Einen älteren stellst du mit [einem Befehl](installation.md#container-aufräumen) um, die Einstellungen von SSH bleiben dabei, wie sie sind.
+**Das System:** Mailserver, Cron und Aufgaben ohne Nutzen sind abgeschaltet, Pakete von Debian kommen über `https`, der Container leitet nichts für andere weiter und lehnt Umleitungen aus dem Netzwerk ab. Die Konsole meldet sich nach 15 Minuten ohne Eingabe ab. Schaltest du SSH ein, geht die Anmeldung nur mit einem Schlüssel. Das gilt für Container, die ab v1.4.1 angelegt wurden. Einen älteren stellst du mit [einem Befehl](installation.md#container-aufräumen) um, die Einstellungen von SSH bleiben dabei, wie sie sind.
 
 **Bewusst nicht dabei:** eine Firewall im Container. Von außen erreichbar ist ohnehin nur die App selbst.
 

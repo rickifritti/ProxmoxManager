@@ -65,7 +65,7 @@ All connections of the app are encrypted. The only exception is an ntfy server o
 
 What it needs to work stays open: its keys, its database and the network.
 
-**The system:** The mail server, cron and jobs without use are turned off, packages from Debian come over `https`, and redirects from the network are refused. If you turn on SSH, signing in only works with a key. This applies to containers created with v1.4.1 or later. You change an older one with the command `proxmoxmanager-tidy` in its console. It shows first what it would change, and leaves the settings of SSH as they are.
+**The system:** The mail server, cron and jobs without use are turned off, packages from Debian come over `https`, and the container forwards nothing for others and refuses redirects from the network. The console signs out after 15 minutes without input. If you turn on SSH, signing in only works with a key. This applies to containers created with v1.4.1 or later. You change an older one with the command `proxmoxmanager-tidy` in its console. It shows first what it would change, and leaves the settings of SSH as they are.
 
 **Left out on purpose:** a firewall in the container. Only the app itself can be reached from outside anyway.
 
