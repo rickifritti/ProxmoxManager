@@ -32,6 +32,8 @@ test('Einrichten, testen, Meldungen ansehen und wieder ausschalten', async ({ pa
 	await expect(log).not.toContainText('ProxmoxManager 1.1.0');
 	await page.getByLabel(/^Neue Version von ProxmoxManager/).check();
 	await page.getByRole('button', { name: 'Speichern' }).click();
+	// Leaving the page too early would cancel the request.
+	await expect(page.getByText('Gespeichert.')).toBeVisible();
 	await expect(async () => {
 		await page.goto(PAGE);
 		await expect(log).toContainText('ProxmoxManager 1.1.0 ist verfügbar', { timeout: 1_000 });

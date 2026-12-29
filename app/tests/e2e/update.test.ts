@@ -54,7 +54,10 @@ test('Ohne Sicherung gibt es kein Zurück, Eingaben sind kein Fehler', async ({ 
 	await page.goto('/');
 	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Ein Dienst mit Problemen');
 	await page.goto('/dienst/102');
+	// Leaving the page too early would cancel the request.
+	const answered = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().includes('/seen'));
 	await panel(page).getByRole('button', { name: 'Nicht mehr melden' }).click();
+	await answered;
 	await page.goto('/');
 	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Alles läuft');
 });
