@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](sicherheit.md)
 
-This page describes how ProxmoxManager is built, what it is allowed to do, what can happen in the worst case and how you harden it. As of v1.3.1.
+This page describes how ProxmoxManager is built, what it is allowed to do, what can happen in the worst case and how you harden it. As of v1.4.0.
 
 ProxmoxManager is a hobby project. There has been no independent audit so far. Found a vulnerability? [Report it privately](../SECURITY.md).
 
@@ -60,9 +60,19 @@ All connections of the app are encrypted. The only exception is an ntfy server o
 - **Lockout:** After 5 wrong attempts, the address is locked for 15 minutes. Wrong codes for the second factor also count for the user.
 - **Sign-out:** after 7 days without use, after 30 days at the latest. A new password signs out all other devices.
 - **Log:** Sign-ins, failed attempts and lockouts are in the [log of the container](installation.md#passwörter-und-log).
-- **In the browser:** Scripts cannot read the cookie, and it is only sent over HTTPS. Every change needs an additional token. Scripts from other sites are blocked, and no other site can embed the app.
+- **In the browser:** Scripts cannot read the cookie, and it is only sent over HTTPS. Every change needs an additional token. Scripts from other sites are blocked (Content Security Policy), and no other site can embed the app.
+- **Large requests:** The app does not accept more than 512 KB per request, not even at the sign-in.
 
 **No HSTS:** This setting forces browsers to use HTTPS. Browsers ignore it for IP addresses, and that is how the app is normally opened. The app never answers unencrypted anyway.
+
+### Interface for the iPhone app
+
+Since v1.4.0, there is an interface for the iPhone app under `/api/`. The app is still in development and not in the App Store. The interface is always there, even if you do not connect an iPhone.
+
+- **Sign-in:** the same as in the browser, with the same lockout, the same second factor and the same time limits for signing out.
+- **Its own token:** The iPhone gets a token when it signs in, and only its hash is stored. Being signed in with the browser does not count here. Another site in your browser therefore cannot use the interface in your name.
+- **Signing out:** You find the iPhone under “Account” with your other devices. If you sign it out there, it no longer gets notifications through Apple either.
+- **Without signing in**, it only reveals that ProxmoxManager is running here, the number of the interface and the public certificate of the CA. It does not tell the version.
 
 ### Where the secrets are
 
@@ -71,7 +81,7 @@ All connections of the app are encrypted. The only exception is an ntfy server o
 | API key and the tokens of the agents | `/etc/proxmoxmanager/env` in the container | root in the container and the running app |
 | Key of its own CA | `/etc/proxmoxmanager/certs/ca.key` in the container | only root in the container |
 | Password and recovery codes, only as hashes | database in `/var/lib/proxmoxmanager` | root in the container and the app |
-| Secret for the codes from the phone, the ntfy topic and the key from Apple for the iPhone app, readable | the same database | root in the container and the app |
+| Secret for the codes from the phone, the ntfy topic, the key from Apple for the iPhone app and the addresses of the iPhones at Apple, readable | the same database | root in the container and the app |
 | Token of the agent | `/etc/proxmoxmanager-helper/token` on every host | only root on the host |
 
 Root on a Proxmox host can access everything that is stored on that host. No container can protect itself against that.
@@ -109,7 +119,9 @@ The installation creates the role `ProxmoxManager`. It applies to the whole clus
 
 ### The Update Agent
 
-It knows four jobs: update an app, update packages, roll back to a snapshot of its own and delete a snapshot of its own. Before an update, it makes a snapshot or a backup if you want one. It also reads versions, waiting packages, which backup files exist, free storage and the last log lines of a container.
+It knows four jobs: update an app, update packages, roll back to a snapshot of its own and delete a snapshot of its own. Before an update, it makes a snapshot or a backup if you want one. It also reads versions, waiting packages, which backup files exist, free storage and the last log lines of a container. During an update, it looks before and after whether a service in the container has crashed.
+
+If the service has a link or an address for the health check, the agent opens it after an update. Only internal IP addresses are allowed, and it does not follow redirects. It does not check the certificate of the service, because many services at home use a self-signed one. It does not send any credentials.
 
 The app shows the full list with all commands under “Settings” > “Update Agent” > “What may the agent do?”. There you also see which privileges your API key really has right now. More about it under [Update Agent](update-agent.md).
 
@@ -148,6 +160,7 @@ The most important things first:
 - [ ] **Proxmox itself:** Protect it with a second factor too. Whoever is root there does not need ProxmoxManager.
 - [ ] **[Set up the certificate](installation.md#4-optional-geräte-einrichten)** on every device. After that, a warning in the browser is a real warning sign.
 - [ ] **Install updates:** for ProxmoxManager, the Update Agent and [Debian in the container](updates.md#container-von-proxmoxmanager).
+- [ ] **Look at the security report:** “Settings” > “Security report” shows [what is open](ueberwachen.md#sicherheitsbericht). Only give it to people you trust.
 - [ ] **Restrict the network**, see below.
 - [ ] **Protect backups**, see the [next section](#backup-and-restore).
 - [ ] **Only set up what you need:** Install the Update Agent only on hosts whose containers you want to update from the app. If you only want to watch, the API key works [without `VM.PowerMgmt`](installation.md#einstellungen-von-hand). Updates through the agent would still work, so leave it out in that case.

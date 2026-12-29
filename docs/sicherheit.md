@@ -2,7 +2,7 @@
 
 [English](security.md) · **Deutsch**
 
-Hier steht, wie ProxmoxManager aufgebaut ist, was er darf, was im schlimmsten Fall passieren kann und wie du ihn absicherst. Stand: v1.3.1.
+Hier steht, wie ProxmoxManager aufgebaut ist, was er darf, was im schlimmsten Fall passieren kann und wie du ihn absicherst. Stand: v1.4.0.
 
 ProxmoxManager ist ein Hobbyprojekt. Eine unabhängige Prüfung gab es bisher nicht. Eine Lücke gefunden? [So meldest du sie privat](../SECURITY.de.md).
 
@@ -58,9 +58,19 @@ Alle Verbindungen der App sind verschlüsselt. Die einzige Ausnahme ist ein eige
 - **Sperre:** Nach 5 falschen Versuchen ist die Adresse 15 Minuten gesperrt. Falsche Codes für den zweiten Faktor zählen zusätzlich für den Nutzer.
 - **Abmeldung:** nach 7 Tagen ohne Benutzung, spätestens nach 30 Tagen. Ein neues Passwort meldet alle anderen Geräte ab.
 - **Log:** Anmeldungen, Fehlversuche und Sperren stehen im [Log des Containers](installation.md#passwörter-und-log).
-- **Im Browser:** Das Cookie ist für Skripte nicht lesbar und wird nur über HTTPS übertragen. Jede Änderung braucht einen zusätzlichen Token. Skripte von fremden Seiten sind gesperrt, und keine andere Seite kann die App einbetten.
+- **Im Browser:** Das Cookie ist für Skripte nicht lesbar und wird nur über HTTPS übertragen. Jede Änderung braucht einen zusätzlichen Token. Skripte von fremden Seiten sind gesperrt (Content Security Policy), und keine andere Seite kann die App einbetten.
+- **Große Anfragen:** Mehr als 512 KB pro Anfrage nimmt die App nicht an, auch nicht bei der Anmeldung.
 
 **Kein HSTS:** Diese Einstellung zwingt Browser zu HTTPS. Browser beachten sie bei IP-Adressen nicht, und so wird die App normalerweise geöffnet. Unverschlüsselt antwortet die App ohnehin nie.
+
+### Schnittstelle für die iPhone-App
+
+Seit v1.4.0 gibt es unter `/api/` eine Schnittstelle für die iPhone-App. Die App ist noch in Entwicklung und nicht im App Store. Die Schnittstelle ist immer da, auch wenn du kein iPhone verbindest.
+
+- **Anmeldung:** wie im Browser, mit derselben Sperre, demselben zweiten Faktor und denselben Fristen für die Abmeldung.
+- **Eigener Token:** Das iPhone bekommt bei der Anmeldung einen Token, gespeichert wird nur dessen Hash. Die Anmeldung im Browser gilt hier nicht. Eine fremde Seite in deinem Browser kann die Schnittstelle deshalb nicht in deinem Namen benutzen.
+- **Abmelden:** Das iPhone steht unter „Konto“ bei deinen anderen Geräten. Dort kannst du es abmelden, dann bekommt es über Apple auch keine Benachrichtigungen mehr.
+- **Ohne Anmeldung** verrät sie nur, dass hier ProxmoxManager läuft, die Nummer der Schnittstelle und das öffentliche Zertifikat der CA. Die Version nennt sie nicht.
 
 ### Wo die Geheimnisse liegen
 
@@ -69,7 +79,7 @@ Alle Verbindungen der App sind verschlüsselt. Die einzige Ausnahme ist ein eige
 | API-Schlüssel und die Tokens der Agents | `/etc/proxmoxmanager/env` im Container | root im Container und die laufende App |
 | Schlüssel der eigenen CA | `/etc/proxmoxmanager/certs/ca.key` im Container | nur root im Container |
 | Passwort und Wiederherstellungscodes, nur als Hash | Datenbank in `/var/lib/proxmoxmanager` | root im Container und die App |
-| Geheimnis für die Codes vom Handy, Thema von ntfy, Schlüssel von Apple für die iPhone-App, lesbar | dieselbe Datenbank | root im Container und die App |
+| Geheimnis für die Codes vom Handy, Thema von ntfy, Schlüssel von Apple für die iPhone-App und die Adressen der iPhones bei Apple, lesbar | dieselbe Datenbank | root im Container und die App |
 | Token des Agents | `/etc/proxmoxmanager-helper/token` auf jedem Host | nur root auf dem Host |
 
 Wer auf einem Proxmox-Host root ist, kann auf alles zugreifen, was auf diesem Host liegt. Davor kann sich kein Container schützen.
@@ -107,7 +117,9 @@ Die Installation legt die Rolle `ProxmoxManager` an. Sie gilt für den ganzen Cl
 
 ### Der Update Agent
 
-Er kennt vier Aufträge: App aktualisieren, Pakete aktualisieren, auf einen eigenen Snapshot zurückrollen und einen eigenen Snapshot löschen. Vor einem Update macht er auf Wunsch einen Snapshot oder ein Backup. Außerdem liest er Versionen, wartende Pakete, welche Backup-Dateien es gibt, den freien Speicher und die letzten Log-Zeilen eines Containers.
+Er kennt vier Aufträge: App aktualisieren, Pakete aktualisieren, auf einen eigenen Snapshot zurückrollen und einen eigenen Snapshot löschen. Vor einem Update macht er auf Wunsch einen Snapshot oder ein Backup. Außerdem liest er Versionen, wartende Pakete, welche Backup-Dateien es gibt, den freien Speicher und die letzten Log-Zeilen eines Containers. Bei einem Update schaut er vorher und nachher, ob im Container ein Dienst abgestürzt ist.
+
+Hat der Dienst einen Link oder eine Adresse für den Funktionscheck, ruft der Agent sie nach einem Update auf. Erlaubt sind nur interne IP-Adressen, und Weiterleitungen folgt er nicht. Das Zertifikat des Dienstes prüft er dabei nicht, weil viele Dienste zu Hause ein selbst signiertes haben. Zugangsdaten schickt er nicht mit.
 
 Die ganze Liste mit allen Befehlen zeigt die App unter „Einstellungen“ > „Update Agent“ > „Was darf der Agent?“. Dort siehst du auch, welche Rechte dein API-Schlüssel gerade wirklich hat. Mehr dazu unter [Update Agent](update-agent.md).
 
@@ -146,6 +158,7 @@ Das Wichtigste zuerst:
 - [ ] **Auch Proxmox selbst** mit einem zweiten Faktor schützen. Wer dort root ist, braucht ProxmoxManager nicht.
 - [ ] **[Zertifikat einrichten](installation.md#4-optional-geräte-einrichten)** auf jedem Gerät. Danach ist eine Warnung im Browser ein echtes Warnzeichen.
 - [ ] **Updates einspielen:** ProxmoxManager, den Update Agent und [Debian im Container](updates.md#container-von-proxmoxmanager).
+- [ ] **Sicherheitsbericht ansehen:** „Einstellungen“ > „Sicherheitsbericht“ zeigt, [was offen ist](ueberwachen.md#sicherheitsbericht). Gib ihn nur an Leute weiter, denen du vertraust.
 - [ ] **Netz begrenzen**, siehe unten.
 - [ ] **Backups schützen**, siehe [nächster Abschnitt](#backup-und-wiederherstellung).
 - [ ] **Nur einrichten, was du brauchst:** Den Update Agent nur auf Hosts, deren Container du aus der App aktualisieren willst. Zum reinen Zusehen reicht der API-Schlüssel [ohne `VM.PowerMgmt`](installation.md#einstellungen-von-hand). Updates über den Agent sind damit weiterhin möglich, installiere ihn in diesem Fall nicht.
