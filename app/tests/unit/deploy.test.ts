@@ -190,6 +190,21 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		expect(install().status).toBe(0);
 		expect(readFileSync(join(sources, 'debian.sources'), 'utf8')).toBe('URIs: http://deb.debian.org/debian\n');
 	});
+	it('erkennt eigene Aufgaben für Cron, aber nicht die Minuten, die Proxmox auswürfelt', () => {
+		const code = /^own_jobs\(\) \{[^]*?^\}$/m.exec(readFileSync(join(REPO, 'deploy/container/tidy.sh'), 'utf8'))![0].replaceAll('/etc/crontab', at('crontab')).replaceAll('/var/spool', at('spool')).replaceAll(/\/etc\/(cron\.\w+\/\*)/g, `${at('etc')}/$1`);
+		const own = (...lines: string[]) => {
+			write(at('crontab'), ['# /etc/crontab: system-wide crontab', 'SHELL=/bin/sh', '#PATH=/usr/bin', '', '41 *\t* * *\troot\tcd / && run-parts --report /etc/cron.hourly', '3 6\t* * *\troot\ttest -x /usr/sbin/anacron || { cd / && run-parts --report /etc/cron.daily; }', '#', ...lines, ''].join('\n'));
+			return spawnSync('sh', ['-c', `dpkg() { return 1; }\n${code}\nown_jobs`]).status === 0;
+		};
+		expect(own()).toBe(false);
+		expect(own('0 3 * * * root /root/backup.sh')).toBe(true);
+		expect(own('0 3 * * * root run-parts --report /etc/cron.daily; /root/backup.sh')).toBe(true);
+		write(at('spool/cron/crontabs/root'), '0 3 * * * true\n');
+		expect(own()).toBe(true);
+		rmSync(at('spool'), { recursive: true });
+		write(at('etc/cron.d/mine'), '0 3 * * * root true\n');
+		expect(own()).toBe(true);
+	});
 	it('erlaubt der App im Container jede Datei, die sie dort braucht', () => {
 		const unit = readFileSync(join(REPO, 'deploy/container/proxmoxmanager.service'), 'utf8');
 		const allowed = (kind: string) => [...unit.matchAll(new RegExp(`--allow-fs-${kind}=(\\S+)`, 'g'))].map((match) => match[1]!);

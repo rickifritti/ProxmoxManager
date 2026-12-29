@@ -74,7 +74,8 @@ on() { # which of these units are turned on or running
 }
 own_jobs() { # Has someone set up jobs for cron?
 	[ -z "$(ls -A /var/spool/cron/crontabs 2> /dev/null)" ] || return 0
-	! dpkg -V cron cron-daemon-common 2> /dev/null | grep -q ' /etc/crontab$' || return 0
+	# The file is never the original: Proxmox picks other minutes for each new container. So look for lines that Debian does not have.
+	! grep -Ev '^[[:space:]]*(#|$)|^[A-Z]+=|^[0-9]+[[:space:]].*run-parts --report /etc/cron\.[a-z]+(; \})?$' /etc/crontab 2> /dev/null | grep -q . || return 0
 	for file in /etc/cron.d/* /etc/cron.hourly/* /etc/cron.daily/* /etc/cron.weekly/* /etc/cron.monthly/*; do
 		[ ! -e "$file" ] || dpkg -S "$file" > /dev/null 2>&1 || return 0
 	done
