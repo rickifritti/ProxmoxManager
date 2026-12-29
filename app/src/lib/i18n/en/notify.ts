@@ -81,6 +81,7 @@ export default {
 		backup: { label: 'Backups', hint: 'Failed or too old' },
 		storage: { label: 'Storage', hint: 'A storage or the disk of a service is filling up' },
 		update: { label: 'Problems with updates', hint: 'An update has failed or a schedule did not start' },
+		exploited: { label: 'Exploited vulnerabilities (only with the expert view)', hint: 'Attackers already exploit a vulnerability in a service or host, and an update that fixes it is waiting' },
 		newUpdates: { label: 'New updates', hint: 'There is an update for an app or the OS' },
 		newVersion: { label: 'New version of ProxmoxManager', hint: 'Once per version' },
 		scheduleOk: { label: 'Schedule finished', hint: 'All scheduled updates were successful' }
@@ -102,6 +103,7 @@ export default {
 	confirmRenew: 'The old topic then no longer gets any messages. You have to subscribe to the new one in ntfy.',
 	refused: {
 		language: 'This language does not exist.',
+		expert: 'First turn on the expert view in the browser, under “Settings”. You can then turn on the message about exploited vulnerabilities there.',
 		server: 'The server must look like this: https://ntfy.sh',
 		ownAddress: 'This address leads to the container of ProxmoxManager itself. Enter the address of your ntfy server in the home network or on the internet.',
 		quiet: 'Enter two times for the quiet hours, for example 22:00 and 07:00.',
@@ -132,6 +134,10 @@ export default {
 		agentsToo: 'The Update Agents then need an update too.',
 		osUpdate: (service) => `${service}: OS update available`,
 		packages: (count) => plural(count, { one: '1 package is waiting.', other: `${count} packages are waiting.` }),
+		exploited: (name, hole) => `${name}: ${hole} is already exploited`,
+		closedByApp: 'The waiting update of the app fixes it. Please update soon.',
+		closedByOs: (where) => `The vulnerability is in ${where}. The waiting OS update fixes it. Please update soon.`,
+		closedByHost: (where) => `The vulnerability is in ${where}. The waiting update of the host fixes it. Please update soon.`,
 		scheduleDone: 'Scheduled updates are done',
 		scheduleFailed: 'Scheduled updates: not all successful',
 		rolledBack: (service) => `${service}: update failed, the old version is running again`,

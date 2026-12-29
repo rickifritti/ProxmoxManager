@@ -83,6 +83,7 @@ export default {
 		backup: { label: 'Backups', hint: 'Fehlgeschlagen oder zu alt' },
 		storage: { label: 'Speicher', hint: 'Ein Speicher oder die Platte eines Dienstes wird voll' },
 		update: { label: 'Probleme bei Updates', hint: 'Ein Update ist fehlgeschlagen oder ein Zeitplan nicht gestartet' },
+		exploited: { label: 'Ausgenutzte Sicherheitslücken (nur mit Profi-Ansicht)', hint: 'Angreifer nutzen eine Lücke in einem Dienst oder Host schon aus, und ein Update dagegen wartet' },
 		newUpdates: { label: 'Neue Updates', hint: 'Für eine App oder das OS gibt es ein Update' },
 		newVersion: { label: 'Neue Version von ProxmoxManager', hint: 'Einmal pro Version' },
 		scheduleOk: { label: 'Zeitplan fertig', hint: 'Alle geplanten Updates waren erfolgreich' }
@@ -104,6 +105,7 @@ export default {
 	confirmRenew: 'Das alte Thema erhält dann keine Nachrichten mehr. Du musst das neue in ntfy abonnieren.',
 	refused: {
 		language: 'Diese Sprache gibt es nicht.',
+		expert: 'Schalte im Browser zuerst die Profi-Ansicht ein, unter „Einstellungen“. Danach kannst du dort die Meldung zu ausgenutzten Sicherheitslücken einschalten.',
 		server: 'Der Server muss so aussehen: https://ntfy.sh',
 		ownAddress: 'Diese Adresse führt zum Container von ProxmoxManager selbst. Gib die Adresse deines ntfy-Servers im Heimnetz oder im Internet an.',
 		quiet: 'Gib für die Ruhezeit zwei Uhrzeiten an, zum Beispiel 22:00 und 07:00.',
@@ -137,6 +139,11 @@ export default {
 		agentsToo: 'Danach müssen auch die Update Agents aktualisiert werden.',
 		osUpdate: (service: string) => `${service}: OS-Update verfügbar`,
 		packages: (count: number) => plural(count, { one: '1 Paket wartet.', other: `${count} Pakete warten.` }),
+		/** `hole` is a number like CVE-2025-32463 */
+		exploited: (name: string, hole: string) => `${name}: ${hole} wird schon ausgenutzt`,
+		closedByApp: 'Das wartende Update der App schließt die Lücke. Bitte bald aktualisieren.',
+		closedByOs: (where: string) => `Die Lücke steckt in ${where}. Das wartende OS-Update schließt sie. Bitte bald aktualisieren.`,
+		closedByHost: (where: string) => `Die Lücke steckt in ${where}. Das wartende Update des Hosts schließt sie. Bitte bald aktualisieren.`,
 		scheduleDone: 'Geplante Updates sind fertig',
 		scheduleFailed: 'Geplante Updates: nicht alle erfolgreich',
 		rolledBack: (service: string) => `${service}: Update fehlgeschlagen, alte Version läuft wieder`,

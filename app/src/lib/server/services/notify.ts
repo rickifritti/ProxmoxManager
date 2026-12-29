@@ -4,7 +4,7 @@ import { DEFAULT_SERVER, defaultKinds, type NotifyKind, type NotifyLogEntry, typ
 import { BACKGROUND, language, t, toLanguage } from '../../i18n/index.ts';
 import { keep, pack, show, type Kept } from '../../i18n/kept.ts';
 import { minuteOfDay, scheduleTitle } from '../../schedules.ts';
-import type { AttentionItem, BackupInfo, BulkRun, OsInfo, Overview, Problem, Schedule, SelfUpdateView, Service } from '../../types.ts';
+import type { AttentionItem, BackupInfo, BulkRun, HostUpdate, OsInfo, Overview, Problem, Schedule, SecurityInfo, SelfUpdateView, Service } from '../../types.ts';
 import { resultText } from '../../updates.ts';
 import { getSetting, setSetting } from '../db/settings.ts';
 import { problemsText } from './health.ts';
@@ -317,6 +317,8 @@ export interface LookInput {
 	unreadableHosts: string[];
 	/** Packages of the container that the app runs in */
 	ownSystem?: OsInfo | null;
+	/** The holes that the waiting updates close. null: not wanted, so nobody was asked. */
+	security?: { os: Record<number, SecurityInfo>; apps: Record<number, SecurityInfo>; own: SecurityInfo | null; hosts: HostUpdate[] } | null;
 }
 
 const pathOf = (target: AttentionItem['target']): string =>
@@ -328,6 +330,19 @@ const pathOf = (target: AttentionItem['target']): string =>
 
 const PROXMOX = 'proxmox';
 
+/** The holes in there that are already used for attacks, each with what it is in */
+function exploitedIn(info: SecurityInfo | null | undefined): Map<string, string> {
+	const found = new Map<string, string>();
+	if (info?.state !== 'ready') return found;
+	for (const { title, holes, kernel } of info.changes) {
+		// A container uses the kernel of its host.
+		if (!kernel) for (const { id, exploited } of holes ?? []) if (exploited && !found.has(id)) found.set(id, title);
+	}
+	return found;
+}
+/** Whether a hole that is not in there is really closed */
+const isSure = (info: SecurityInfo | null | undefined) => info?.state === 'ready' && info.exploitedKnown && !info.offline && info.missing === 0;
+
 /** Nothing is known about the rest, so only this is reported. */
 export const lookAtProblem = (problem: Problem): Look => ({
 	findings: [{ key: PROXMOX, kind: 'down', tone: 'bad', title: problem.title, text: t().notify.push.noConnection, path: '/' }],
@@ -335,7 +350,7 @@ export const lookAtProblem = (problem: Problem): Look => ({
 });
 
 /** Turns what the start page knows into findings, and says what has really been fixed. */
-export function lookAtHome({ items, services, overview, backups, unreadableHosts, ownSystem = null }: LookInput, run: BulkRun | null, own: SelfUpdateView | null = null): Look {
+export function lookAtHome({ items, services, overview, backups, unreadableHosts, ownSystem = null, security = null }: LookInput, run: BulkRun | null, own: SelfUpdateView | null = null): Look {
 	const { push } = t().notify;
 	const online = new Set(overview.nodes.filter((node) => node.online).map((node) => node.name));
 	const byVmid = new Map(services.map((service) => [service.vmid, service]));
@@ -378,13 +393,40 @@ export function lookAtHome({ items, services, overview, backups, unreadableHosts
 		}
 	}
 
+	const securityOf = (service: Service, kind: 'app' | 'os') =>
+		kind === 'app' ? security?.apps[service.vmid] : service.isOwn ? security?.own : security?.os[service.vmid];
+	const addExploited = (key: string, name: string, path: string, info: SecurityInfo | null | undefined, text: (where: string) => string) => {
+		for (const [id, where] of exploitedIn(info)) {
+			findings.push({ key: `exploited-${key}-${id}`, kind: 'exploited', tone: 'bad', title: push.exploited(name, id), text: text(where), path });
+		}
+	};
+	for (const service of services) {
+		addExploited(`app-${service.vmid}`, service.title, `/dienst/${service.vmid}`, securityOf(service, 'app'), () => push.closedByApp);
+		addExploited(`os-${service.vmid}`, service.title, `/dienst/${service.vmid}`, securityOf(service, 'os'), push.closedByOs);
+	}
+	for (const host of security?.hosts ?? []) addExploited(`node-${host.name}`, host.name, '/updates?art=os', host.security, push.closedByHost);
+
 	const latest = own?.newer[0];
 	if (own && latest && !own.later) {
 		const helper = own.newer.some((release) => release.helper) ? ` ${push.agentsToo}` : '';
 		findings.push({ key: `new-self-${latest.version}`, kind: 'newVersion', tone: 'info', title: push.newVersion('ProxmoxManager', latest.version), text: `${push.installed(own.version)}${helper}`, path: '/' });
 	}
 
+	function exploitedAbsent(kind: string, place: string): Absence {
+		if (!security) return 'gone';
+		const service = kind === 'node' ? undefined : byVmid.get(Number(place));
+		if (kind === 'node' ? !overview.nodes.some((node) => node.name === place) : !service) return 'gone';
+		if (!online.has(service?.node ?? place)) return 'unsure';
+		const host = security.hosts.find(({ name }) => name === place);
+		const waiting = service ? (kind === 'app' ? service.update : osOf(service)) : host?.os;
+		if (waiting?.state === 'current') return 'fixed';
+		if (waiting?.state !== 'available') return 'unsure';
+		return isSure(service ? securityOf(service, kind as 'app' | 'os') : host?.security) ? 'fixed' : 'unsure';
+	}
+
 	function absent(key: string): Absence {
+		const [, kind, place] = /^exploited-(app|os|node)-(.+)-CVE-\d+-\d+$/.exec(key) ?? [];
+		if (kind && place) return exploitedAbsent(kind, place);
 		if (key === PROXMOX) return 'fixed';
 		if (key === 'quorum') return overview.quorate ? 'fixed' : 'unsure';
 		const [, vmid] = /^(?:service|backup|new-app|new-os)-(\d+)(?:-|$)/.exec(key) ?? [];

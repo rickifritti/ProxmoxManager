@@ -126,7 +126,8 @@ export const toApple = ({ title, text, priority, path }: Message) => ({
 		// Good news does not ring.
 		...(priority > 2 ? { sound: 'default', 'interruption-level': 'active' } : { 'interruption-level': 'passive' })
 	},
-	path
+	// The app only knows the pages, not what is chosen on them.
+	path: path.split('?')[0]!
 });
 
 interface Row {

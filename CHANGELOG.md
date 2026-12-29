@@ -14,6 +14,8 @@ The Update Agents on the hosts do not need an update.
 
 - **Package source needs your consent:** If a package source in a container has changed its details, `apt` only uses it again once you agree. The app now says so, names the source and shows the matching command for the console. It never agrees by itself. If a source was not available, the app now names it too.
 
+- **Push for exploited vulnerabilities:** You can get a message when a vulnerability in a service or host is already used for attacks and an update that fixes it is waiting. It names the service, the CVE and the update. This works with ntfy and the iPhone app, but only with the expert view on. You turn it on under “Settings” > “Notifications”.
+
 - **Tidy up the container:** In a new container, the mail server, cron and other things that the app does not need are turned off from the start. The console also signs out after 15 minutes without input. In an existing one, enter `proxmoxmanager-tidy` in its console. It shows first what it would change.
 
 #### Fixed
@@ -39,6 +41,8 @@ Die Update Agents auf den Hosts brauchen kein Update.
 #### Neu
 
 - **Paketquelle braucht deine Zustimmung:** Hat eine Paketquelle in einem Container ihre Angaben geändert, nutzt `apt` sie erst wieder, wenn du zustimmst. Die App sagt das jetzt, nennt die Quelle und zeigt den passenden Befehl für die Konsole. Selbst stimmt sie nie zu. War eine Quelle nicht abrufbar, nennt die App jetzt auch ihren Namen.
+
+- **Push bei ausgenutzten Lücken:** Du kannst dir melden lassen, wenn eine Lücke in einem Dienst oder Host schon für Angriffe genutzt wird und ein Update dagegen wartet. Die Nachricht nennt den Dienst, die CVE und das Update. Das geht mit ntfy und der iPhone-App, aber nur mit eingeschalteter Profi-Ansicht. Einschalten kannst du es unter „Einstellungen“ > „Benachrichtigungen“.
 
 - **Container aufräumen:** In einem neuen Container sind der Mailserver, Cron und anderes, was die App nicht braucht, von Anfang an abgeschaltet. Außerdem meldet sich die Konsole nach 15 Minuten ohne Eingabe ab. In einem bestehenden gibst du in der Konsole `proxmoxmanager-aufraeumen` ein. Der Befehl zeigt zuerst, was er ändern würde.
 

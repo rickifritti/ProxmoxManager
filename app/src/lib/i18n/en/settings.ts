@@ -10,6 +10,7 @@ export default {
 	themes: { auto: 'Automatic', light: 'Light', dark: 'Dark, orange', green: 'Dark, green', blue: 'Dark, blue', violet: 'Dark, violet' },
 	tech: { label: 'Technical view', hint: 'Shows more values, for example CPU and RAM on the cards' },
 	expert: { label: 'Expert view', hint: 'Shows which vulnerabilities updates fix. For this, package names and versions are sent to OSV.dev, and the names of the apps to GitHub.' },
+	expertPush: 'If you turn it off, you also no longer get a push for exploited vulnerabilities.',
 	setup: 'Setup',
 	notifications: { title: 'Notifications', off: 'Off', on: 'On', unfinished: 'Setup not finished yet' },
 	helpers: {

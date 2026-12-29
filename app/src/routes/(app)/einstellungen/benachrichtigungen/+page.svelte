@@ -11,7 +11,7 @@
 	import PushPreview from '#lib/components/PushPreview.svelte';
 	import { formatMoment } from '#lib/format.ts';
 	import { keepValues, type FormSubmit } from '#lib/forms.ts';
-	import { DEFAULT_SERVER, notifyKinds } from '#lib/notifications.ts';
+	import { DEFAULT_SERVER, needsExpert, notifyKinds } from '#lib/notifications.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -123,7 +123,7 @@
 				<legend class="section-title">{text.when}</legend>
 				<div class="mt-2 divide-y divide-line">
 					{#each notifyKinds as kind (kind)}
-						{@render option('kind', kind, text.kinds[kind].label, text.kinds[kind].hint, settings.kinds.includes(kind))}
+						{@render option('kind', kind, text.kinds[kind].label, text.kinds[kind].hint, settings.kinds.includes(kind), needsExpert(kind) && !data.expert && !settings.kinds.includes(kind))}
 					{/each}
 				</div>
 			</fieldset>
@@ -202,9 +202,9 @@
 	{/if}
 </div>
 
-{#snippet option(name: string, value: string, label: string, hint: string, checked: boolean)}
+{#snippet option(name: string, value: string, label: string, hint: string, checked: boolean, disabled = false)}
 	<label class="flex min-h-14 items-center justify-between gap-4 py-2">
 		<span><span class="block font-medium">{label}</span><span class="block text-sm text-soft">{hint}</span></span>
-		<input class="switch" type="checkbox" {name} {value} defaultChecked={checked} />
+		<input class="switch" type="checkbox" {name} {value} {disabled} defaultChecked={checked} />
 	</label>
 {/snippet}

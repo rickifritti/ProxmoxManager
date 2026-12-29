@@ -65,7 +65,7 @@ import { isIpv4 } from '../../helper-commands.ts';
 import { axisOf } from '../../schedule-axis.ts';
 import { resultOf, resultText } from '../../updates.ts';
 import { addDemoRuns } from './schedules-demo.ts';
-import type { NotifyLogEntry, NotifySettings } from '../../notifications.ts';
+import { needsExpert, type NotifyLogEntry, type NotifySettings } from '../../notifications.ts';
 import { createDemoOwnSystem, createOwnSystem, type OwnSystem } from './own-system.ts';
 import { changeNotifySettings, createNotifier, getNotifySettings, lookAtHome, lookAtProblem, newTopic, scheduleNews, sendToNtfy, startLanguage, switchOn, NotifyError, type Notifier, type Send } from './notify.ts';
 import { addPhone, getAppleKey, hasPhoneOf, listPhones, removePhone, removePhoneOf, sendToPhones, setAppleKey, type AppleKey, type Phone } from './phones.ts';
@@ -226,6 +226,14 @@ export function loadOwnSecurity(os: OsInfo | null): SecurityInfo | null {
 	const system = getOwnSystem().packages();
 	return system ? getVulnerabilities().view(system) : { state: 'checking' };
 }
+
+/** Everything at once, for the messages. Answers with what is known and looks up the rest in the background. */
+const loadAllSecurity = ({ services, overview, ownSystem }: Pick<HomeData, 'services' | 'overview' | 'ownSystem'>) => ({
+	os: loadSecurity(services),
+	apps: loadAppSecurity(services),
+	own: loadOwnSecurity(ownSystem),
+	hosts: loadHostUpdates(overview.nodes, true)
+});
 
 let backups: Backups | undefined;
 function getBackups(): Backups {
@@ -903,7 +911,9 @@ async function watch() {
 		// Without messages, nobody asks Proxmox in the background.
 		if (usesNtfy(getNotifySettings(getDb())) || usesPhones()) {
 			const home = await loadHome();
-			await getNotifier().check(home.ok ? lookAtHome(home.value, getBulk().latest(), loadSelfUpdate()) : lookAtProblem(home.problem));
+			const wantsExploited = getNotifySettings(getDb()).kinds.includes('exploited');
+			const look = (value: HomeData) => lookAtHome({ ...value, security: wantsExploited ? loadAllSecurity(value) : null }, getBulk().latest(), loadSelfUpdate());
+			await getNotifier().check(home.ok ? look(home.value) : lookAtProblem(home.problem));
 		}
 	} catch (error) {
 		console.error(error);
@@ -946,13 +956,22 @@ export function switchNotify(enabled: boolean) {
 	}
 	watchSoon();
 }
-export function saveNotify(change: Partial<NotifySettings>) {
+/** Throws Refused. `expert`: whether the expert view is on for whoever saves this. */
+export function saveNotify(change: Partial<NotifySettings>, expert: boolean) {
 	const db = getDb();
+	const { kinds } = getNotifySettings(db);
+	if (!expert && change.kinds?.some((kind) => needsExpert(kind) && !kinds.includes(kind))) throw new Refused(keep((x) => x.notify.refused.expert));
 	// Nobody may be listening on another server yet.
 	const moved = change.server !== undefined && change.server !== getNotifySettings(db).server;
 	changeNotifySettings(db, { ...change, ...(moved ? { tested: false } : {}) });
 	getNotifier().retryNow();
 	watchSoon();
+}
+/** Whoever switches off the expert view does not want anything to be looked up any more. */
+export function stopExpertMessages() {
+	const db = getDb();
+	const { kinds } = getNotifySettings(db);
+	if (kinds.some(needsExpert)) changeNotifySettings(db, { kinds: kinds.filter((kind) => !needsExpert(kind)) });
 }
 export function renewTopic() {
 	changeNotifySettings(getDb(), { topic: newTopic(), tested: false });

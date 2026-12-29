@@ -8,6 +8,8 @@ export default {
 	themes: { auto: 'Automatisch', light: 'Hell', dark: 'Dunkel, Orange', green: 'Dunkel, Grün', blue: 'Dunkel, Blau', violet: 'Dunkel, Violett' },
 	tech: { label: 'Technik-Ansicht', hint: 'Zeigt mehr Werte, zum Beispiel CPU und RAM auf den Karten' },
 	expert: { label: 'Profi-Ansicht', hint: 'Zeigt bei Updates, welche Sicherheitslücken sie schließen. Dafür gehen Paketnamen und Versionen an OSV.dev, und die Namen der Apps an GitHub.' },
+	/** Follows the hint above while that message is on */
+	expertPush: 'Schaltest du sie aus, kommt auch kein Push zu ausgenutzten Sicherheitslücken mehr.',
 	setup: 'Einrichtung',
 	notifications: { title: 'Benachrichtigungen', off: 'Aus', on: 'An', unfinished: 'Noch nicht fertig eingerichtet' },
 	helpers: {

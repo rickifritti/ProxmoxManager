@@ -21,6 +21,7 @@ Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte ab
 | Backups | fehlgeschlagen oder zu alt | an |
 | Speicher | Ein Speicher oder die Platte eines Dienstes wird voll | an |
 | Probleme bei Updates | Update fehlgeschlagen oder Zeitplan nicht gestartet | an |
+| Ausgenutzte Sicherheitslücken | Eine Lücke in einem Dienst oder Host wird schon für Angriffe genutzt, und ein Update dagegen wartet. [Nur mit Profi-Ansicht](#ausgenutzte-sicherheitslücken) | aus |
 | Neue Updates | Für eine App oder das OS gibt es ein Update | aus |
 | Neue Version von ProxmoxManager | Einmal pro Version. Die App prüft das einmal am Tag | aus |
 | Zeitplan fertig | Alle geplanten Updates waren erfolgreich | aus |
@@ -29,6 +30,15 @@ Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte ab
 - **Gleichzeitige Meldungen** stehen in einer Nachricht.
 - **Sprache:** Beim ersten Einschalten verwendet ProxmoxManager die Sprache, in der du die App gerade siehst. Ändern kannst du sie unter „Wie sie aussieht“. Sie gilt für alle Geräte.
 - **Ruhezeit:** Nachts kommen auf Wunsch keine Nachrichten. Was danach noch offen ist, wird in einer Nachricht zusammengefasst.
+
+### Ausgenutzte Sicherheitslücken
+
+Diese Nachricht heißt: bald aktualisieren. Sie nennt den Dienst oder Host, die Nummer der Lücke (CVE) und welches Update sie schließt.
+
+- **Einschalten:** zuerst „Einstellungen“ > „Profi-Ansicht“, dann hier „Ausgenutzte Sicherheitslücken“. Sie gilt für ntfy und für die iPhone-App. Schaltest du die Profi-Ansicht später aus, ist auch diese Nachricht aus.
+- **Woher die App das weiß:** aus der [Liste der US-Behörde CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) und den Daten der [Profi-Ansicht](updates.md#profi-ansicht). Dafür fragt sie auch dann nach, wenn kein Browser offen ist.
+- **Wie schnell:** Die Liste lädt die App etwa einmal am Tag. Bis zur Nachricht kann es deshalb gut einen Tag dauern.
+- **Was sie nicht findet:** Lücken, gegen die es noch kein Update gibt, und Lücken in Programmen ohne Daten. Keine Nachricht heißt also nicht, dass alles sicher ist.
 
 ## Was verschickt wird
 

@@ -2,14 +2,15 @@ import { fail } from '@sveltejs/kit';
 import { getConfig } from '#lib/server/config.ts';
 import { getDb } from '#lib/server/db/index.ts';
 import { getBackupDays, getPoolLimit, getSnapshotDays, setBackupDays, setPoolLimit, setSnapshotDays } from '#lib/server/db/settings.ts';
-import { forgetPhone, loadHelpers, loadNotify, saveAppleKey, tidySoon } from '#lib/server/services/index.ts';
+import { forgetPhone, loadHelpers, loadNotify, saveAppleKey, stopExpertMessages, tidySoon } from '#lib/server/services/index.ts';
 import { parseAppleKey, parseDays, parsePoolLimit } from '#lib/server/services/input.ts';
+import { needsExpert } from '#lib/notifications.ts';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => ({
 	helpers: await loadHelpers(),
 	...(({ settings, active, phones, keyId, possible }) => ({
-		notify: { active, unfinished: settings.enabled && !settings.tested && !active },
+		notify: { active, unfinished: settings.enabled && !settings.tested && !active, exploited: settings.kinds.some(needsExpert) },
 		phoneApp: { phones, keyId, possible }
 	}))(loadNotify()),
 	hasCertificate: getConfig().appCaFile !== null,
@@ -43,6 +44,7 @@ export const actions: Actions = {
 		if (!parsed.ok) return fail(400, { keyMessage: parsed.message });
 		saveAppleKey(parsed.value);
 	},
+	expertOff: () => stopExpertMessages(),
 	noKey: () => saveAppleKey(null),
 	forget: async ({ request }) => forgetPhone(Number((await request.formData()).get('id')))
 };

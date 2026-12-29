@@ -105,7 +105,7 @@ Wer auf einem Proxmox-Host root ist, kann auf alles zugreifen, was auf diesem Ho
 |---|---|---|
 | GitHub | neue Versionen von ProxmoxManager und deinen Apps, mit eingeschalteter Profi-Ansicht auch Sicherheitsmeldungen der Apps | Namen der Projekte |
 | npm, PyPI, Apache, OpenProject | neue Versionen einzelner Apps | Namen der Projekte |
-| `api.osv.dev`, `www.cisa.gov` | [bekannte Lücken](updates.md#profi-ansicht), nur mit eingeschalteter Profi-Ansicht | Namen und Versionen der Pakete aus Debian und Ubuntu und von bekannten Programmen wie PHP |
+| `api.osv.dev`, `www.cisa.gov` | [bekannte Lücken](updates.md#profi-ansicht), nur mit eingeschalteter Profi-Ansicht. Mit dem [Push zu ausgenutzten Lücken](benachrichtigungen.md#ausgenutzte-sicherheitslücken) auch im Hintergrund | Namen und Versionen der Pakete aus Debian und Ubuntu und von bekannten Programmen wie PHP |
 | `ntfy.sh` oder dein eigener Server | [Benachrichtigungen](benachrichtigungen.md#was-verschickt-wird), voreingestellt aus | die Nachricht, auf Wunsch ohne Namen |
 | `api.push.apple.com`, `api.sandbox.push.apple.com` | [Benachrichtigungen](benachrichtigungen.md#einrichten-mit-der-iphone-app) in der iPhone-App, voreingestellt aus | die Nachricht, auf Wunsch ohne Namen, und die Adresse des iPhones bei Apple |
 | Paketquellen von Debian | Updates des eigenen Containers, in älteren Containern bis zum [Aufräumen](installation.md#container-aufräumen) über `http` | was `apt` immer überträgt |

@@ -418,6 +418,7 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 - **Unklar heißt nicht behoben:** Ist ein Host weg oder etwas nicht lesbar, bleibt ein gemeldetes Problem offen.
 - **IPv4-Adressen** werden aus jedem Text entfernt. Die Adresse der App geht nur auf Wunsch mit.
 - **Eigener Takt:** Ein langsamer ntfy-Server hält keine Updates auf. Sind die Nachrichten aus, fragt im Hintergrund niemand Proxmox.
+- **Ausgenutzte Lücken (ab v1.4.1):** Die Art `exploited` ist die Zustimmung, dass die App von selbst bei OSV.dev, GitHub und CISA nachsieht. Einschalten geht deshalb nur mit der Profi-Ansicht (`needsExpert`), die sonst nur ein Cookie im Browser ist. Gemerkt wird pro Dienst und CVE. Solange etwas unklar ist, gilt die Lücke nie als behoben. In `/api/v1/notifications` steht dafür `locked`.
 - **Push auf dem iPhone** ist bei ntfy nicht immer zuverlässig. Bleibt das so, wäre Web-Push direkt aus der App die Alternative. Ob das iPhone das mit der eigenen CA erlaubt, ist ungeprüft.
 - **Push in der iPhone-App:** `services/phones.ts` schickt direkt an Apple. Der Schlüssel dafür gehört dem Entwicklerkonto der App und darf nie ins Repo. Scheitert nur einer der beiden Wege, wird nicht wiederholt, sonst klingelt das andere Handy doppelt.
 

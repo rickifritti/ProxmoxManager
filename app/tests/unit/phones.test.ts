@@ -117,6 +117,7 @@ describe('Verschicken über Apple', () => {
 	it('gute Nachrichten klingeln nicht, und lange werden gekürzt', () => {
 		expect(toApple({ ...message, priority: 2 }).aps).toMatchObject({ 'interruption-level': 'passive' });
 		expect(toApple({ ...message, priority: 2 }).aps).not.toHaveProperty('sound');
+		expect(toApple({ ...message, path: '/updates?art=os' }).path).toBe('/updates');
 		expect(Buffer.byteLength(JSON.stringify(toApple({ ...message, title: '„ä“'.repeat(200), text: '„ü“'.repeat(2000) })))).toBeLessThan(4096);
 	});
 	it('spricht HTTP/2', async () => {

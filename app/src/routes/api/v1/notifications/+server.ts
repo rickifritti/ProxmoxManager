@@ -2,9 +2,10 @@ import { bearerToken, change, readBody, refuse, textOf, toForm } from '#lib/serv
 import { isPhoneOn, loadNotify, saveNotify } from '#lib/server/services/index.ts';
 import { parseNotify } from '#lib/server/services/input.ts';
 import { t } from '#lib/i18n/index.ts';
-import { notifyKinds } from '#lib/notifications.ts';
+import { needsExpert, notifyKinds } from '#lib/notifications.ts';
 import type { RequestHandler } from './$types';
 
+/** `locked`: can only be switched on in the browser, because the expert view belongs to it */
 export const GET: RequestHandler = ({ request }) => {
 	const { settings, log, possible } = loadNotify();
 	const { kinds, recovered, neutral, quiet } = settings;
@@ -13,7 +14,7 @@ export const GET: RequestHandler = ({ request }) => {
 		possible,
 		on: isPhoneOn(bearerToken(request)!),
 		ntfy: settings.enabled && settings.tested,
-		kinds: notifyKinds.map((id) => ({ id, ...texts.kinds[id], on: kinds.includes(id) })),
+		kinds: notifyKinds.map((id) => ({ id, ...texts.kinds[id], on: kinds.includes(id), locked: needsExpert(id) && !kinds.includes(id) })),
 		recovered,
 		neutral,
 		quiet,
@@ -34,5 +35,5 @@ export const POST: RequestHandler = async ({ request, url }) => {
 		url.origin
 	);
 	if (!parsed.ok) return refuse(400, parsed.message);
-	return change(() => saveNotify({ ...parsed.value, link: settings.link }));
+	return change(() => saveNotify({ ...parsed.value, link: settings.link }, false));
 };

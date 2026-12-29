@@ -68,6 +68,7 @@ Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein
 
 - **Der Score ist kein Urteil über deinen Container.** Er sagt nichts darüber aus, ob die Lücke dich dort tatsächlich betrifft.
 - **Was übertragen wird:** Namen und Versionen der Pakete an [OSV.dev](https://osv.dev), eine offene Datenbank von Google. Bei den Apps fragt die App GitHub nach dem jeweiligen Projekt. Namen und Adressen deiner Container werden nicht übertragen. Ist die Ansicht aus, wird nichts abgefragt.
+- **Push:** Mit der Profi-Ansicht kannst du dir melden lassen, wenn eine Lücke [schon ausgenutzt wird](benachrichtigungen.md#ausgenutzte-sicherheitslücken). Dafür fragt die App auch nach, wenn kein Browser offen ist.
 - **Bekannte Programme aus anderen Quellen:** Hier vergleicht die App die Version des Programms selbst. Das geht bei PHP, Node.js, Java, Python, .NET, Apache, Tomcat, nginx, HAProxy, MariaDB, PostgreSQL, MongoDB, Redis, Valkey, Elasticsearch, Kibana, Logstash, Grafana, RabbitMQ, Cassandra, CouchDB, GitLab, Jenkins, Vault, Consul, containerd, Caddy, CrowdSec, NetBird und GitHub CLI, wenn sie über `apt` installiert sind. Bei Docker selbst, MySQL, InfluxDB, Zabbix und Jellyfin reichen die Daten dafür nicht.
 - **Neue Lücken** stehen in der Datenbank manchmal erst einige Tage nach dem Update. Warte deshalb nicht, nur weil dort „Schließt keine bekannten Lücken“ steht.
 - **Lücken im Kernel** zählen nicht mit, weil Container den Kernel vom Host nutzen.

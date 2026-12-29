@@ -56,7 +56,7 @@
 
 	const views = $derived([
 		{ name: 'tech', ...text.tech, on: data.tech },
-		{ name: 'expert', ...text.expert, on: data.expert }
+		{ name: 'expert', ...text.expert, hint: data.notify.exploited ? `${text.expert.hint} ${text.expertPush}` : text.expert.hint, on: data.expert }
 	]);
 
 	/** Display preferences only. They belong to this device, not to the account. */
@@ -74,6 +74,11 @@
 	}
 	async function setView(name: string, on: boolean) {
 		remember(name, on ? '1' : '0');
+		if (name === 'expert' && !on && data.notify.exploited) {
+			const body = new FormData();
+			body.set('csrf', data.csrf);
+			await fetch('?/expertOff', { method: 'POST', body, headers: { 'x-sveltekit-action': 'true' } }).catch(() => undefined);
+		}
 		await refreshAll();
 	}
 </script>
