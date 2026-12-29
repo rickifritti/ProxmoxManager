@@ -355,7 +355,7 @@ main() {
 
 	text create "$VMID" "$STORAGE"
 	pct create "$VMID" "$image" --hostname proxmoxmanager --ostype debian --unprivileged 1 --features nesting=1 \
-		--cores 1 --memory 1024 --swap 512 --rootfs "$STORAGE:8" --onboot 1 --start 0 \
+		--tty 1 --cores 1 --memory 1024 --swap 512 --rootfs "$STORAGE:8" --onboot 1 --start 0 \
 		--net0 "name=eth0,bridge=$BRIDGE,ip=dhcp,firewall=1" --tags proxmoxmanager \
 		--description "ProxmoxManager, https://github.com/$REPO" > /dev/null
 	CREATED=1
@@ -410,10 +410,11 @@ main() {
 	rm -f "$units/multi-user.target.wants/ssh.service" "$units/sockets.target.wants/ssh.socket"
 	mkdir -p "$ssh" "$presets"
 	printf 'disable ssh.service\ndisable ssh.socket\n' > "$presets/00-proxmoxmanager.preset"
-	# If someone turns it on later, root still only gets in with a key.
-	say "PermitRootLogin prohibit-password" > "$ssh/proxmoxmanager.conf"
+	# If someone turns it on later, it still only lets in who has a key, and only to the console.
+	printf 'PermitRootLogin prohibit-password\nPasswordAuthentication no\nDisableForwarding yes\n' > "$ssh/proxmoxmanager.conf"
 	chown -hR "$owner:$owner" "$root/opt/proxmoxmanager" "$root/etc/proxmoxmanager" "$ssh" "$presets/00-proxmoxmanager.preset"
 	sh "$root/opt/proxmoxmanager/current/container/apply.sh" "$root" "$owner"
+	sh "$root/opt/proxmoxmanager/current/container/tidy.sh" --new "$root" "$owner"
 	pct unmount "$VMID" > /dev/null
 	MOUNTED=''
 

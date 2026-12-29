@@ -388,6 +388,22 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 - **Während des Neustarts** fragt das Fenster weiter unter `/version` nach. Dort antwortet dann schon die neue Version, deshalb muss die Antwort ihre Form behalten.
 - **Oranges Ausrufezeichen:** Jedes Release enthält `helper.sha256`. Die App vergleicht damit, welche Version einen neuen Agent mitbringt.
 - **Projekt:** Die Datei `REPO` im Paket nennt es.
+- **Zurück nach einem Fehlstart:** Stürzt die neue Version ständig ab, verweigert systemd bald jeden weiteren Start, auch den der alten. Deshalb steht vor dem Start `systemctl reset-failed`, und `RestartSec` bleibt bei 5 Sekunden: Das hilft auch, wenn noch ein älterer Updater läuft.
+
+### So ist der Container gehärtet (ab v1.4.1)
+
+| Teil | Wo |
+|---|---|
+| Dienst der App, eingesperrt durch systemd und Node.js | `deploy/container/proxmoxmanager.service` |
+| Dienste für Einrichtung, Paketsuche und Update, alle root | die übrigen `.service` in `deploy/container/` |
+| Unnötiges abschalten: neue Container und der Befehl `proxmoxmanager-aufraeumen` | `deploy/container/tidy.sh` |
+
+- **Liest die App eine neue Datei,** trage sie bei `--allow-fs-read` ein. Fehlt sie dort, geht es in der Demo und nur im Container nicht. `deploy.test.ts` prüft die Pfade aus `services/index.ts` und `env`.
+- **Für systemd:** Ein Update bringt die Dienst-Dateien mit, sie gelten also auch in bestehenden Containern. Abschalten darf ein Update dort nichts, dafür ist der Befehl da.
+- **Der Dienst für das Update** ist beim Schreiben nicht begrenzt. Er installiert die jeweils nächste Version, und die braucht vielleicht einen neuen Ort.
+- **`ProtectProc`** wirkt im unprivilegierten Container nicht. Andere Prozesse verbirgt nur die Schranke von Node.js.
+- **`MemoryDenyWriteExecute`** fehlt, weil Node.js damit nicht startet.
+- **Testen:** Die Dienst-Dateien lassen sich auf dem Mac nicht prüfen. Für v1.4.1 lief dafür ein unprivilegierter Container mit Debian 13 (LXC, `nesting=1`) in einer VM mit Lima. Immer auch prüfen: Update von der letzten Version, und zurück nach einer Version, die nicht startet.
 
 ### So arbeiten die Benachrichtigungen
 

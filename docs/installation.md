@@ -41,7 +41,7 @@ Dann den Container **starten**.
 
 Der Container muss die Proxmox-Hosts auf Port 8006 erreichen, für den Update Agent auch auf Port 8010. Liegt er in einem anderen VLAN, muss die Firewall dazwischen das erlauben. Zum ersten Start braucht er kein Internet, später für `update` und den Versionsvergleich schon.
 
-Die Konsole in Proxmox fragt nach Name (`root`) und dem Passwort aus Schritt 1. SSH ist standardmäßig aus. Einschalten: `systemctl enable --now ssh`, ausschalten: `systemctl disable --now ssh`. Root meldet sich darüber mit einem Schlüssel an. Passwort vergessen: auf dem Host `pct exec <VMID> -- passwd` ausführen.
+Die Konsole in Proxmox fragt nach Name (`root`) und dem Passwort aus Schritt 1. SSH ist standardmäßig aus. Einschalten: `systemctl enable --now ssh`, ausschalten: `systemctl disable --now ssh.service ssh.socket`. Die Anmeldung geht darüber nur mit einem Schlüssel. Passwort vergessen: auf dem Host `pct exec <VMID> -- passwd` ausführen.
 
 **Container, die mit v0.0.5 oder früher angelegt wurden,** öffnen die Konsole weiter ohne Passwort. So stellst du sie um, in der Konsole des Containers:
 
@@ -130,6 +130,23 @@ update
 ```
 
 Beides lädt das neueste Release von GitHub, prüft Signatur und Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, wird die alte samt Datenbank wiederhergestellt. Laufende Container-Updates sind davon nicht betroffen. Ist danach ein Update Agent veraltet, steht es auf der Startseite, siehe [In der App einrichten](update-agent.md#in-der-app-einrichten). Debian selbst aktualisierst du [von Hand](updates.md#container-von-proxmoxmanager). Was wartet, steht unter „Updates“ > „OS“.
+
+### Container aufräumen
+
+Debian startet im Container einiges, was die App nicht braucht, zum Beispiel einen Mailserver. Ab v1.4.1 ist das bei neuen Containern von Anfang an abgeschaltet. Bei einem älteren Container machst du es selbst, in seiner Konsole:
+
+```sh
+proxmoxmanager-aufraeumen
+```
+
+Der Befehl zeigt zuerst, was er ändern würde, und fragt dann nach:
+
+- Mailserver, Cron und Aufgaben ohne Nutzen abschalten
+- Pakete von Debian über `https` holen
+- Umleitungen aus dem Netzwerk ablehnen
+- Log auf 200 MB begrenzen
+
+Hast du eigene Aufgaben für Cron angelegt oder den Mailserver selbst eingerichtet, bleibt beides an. SSH schaltet er nie ab, er weist nur darauf hin. Am Ende steht der Befehl, mit dem du alles wieder einschaltest.
 
 ### Beta-Versionen testen
 

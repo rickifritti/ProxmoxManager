@@ -59,7 +59,10 @@ describe('Installation auf dem Proxmox-Host', () => {
 		mkdirSync(at('rootfs/etc/profile.d'));
 		mkdirSync(at('rootfs/opt'));
 		mkdirSync(at('rootfs/etc/systemd/system/multi-user.target.wants'));
-		for (const unit of ['ssh', 'cron']) symlinkSync(`/usr/lib/systemd/system/${unit}.service`, at(`rootfs/etc/systemd/system/multi-user.target.wants/${unit}.service`));
+		for (const unit of ['ssh', 'cron', 'postfix', 'networking']) symlinkSync(`/usr/lib/systemd/system/${unit}.service`, at(`rootfs/etc/systemd/system/multi-user.target.wants/${unit}.service`));
+		write(at('rootfs/etc/ssl/certs/ca-certificates.crt'), 'CAs');
+		write(at('rootfs/etc/apt/sources.list.d/debian.sources'), 'URIs: http://security.debian.org\n\nURIs: http://deb.debian.org/debian\n');
+		write(at('rootfs/etc/apt/sources.list.d/other.list'), 'deb http://example.org/debian stable main\n');
 		write(at('rootfs/etc/shadow'), 'root:*:20000:0:99999:7:::\ndaemon:*:20000:0:99999:7:::\n', 0o640);
 		program('id', 'echo 0');
 		program('stat', `echo ${uid}`);
@@ -114,7 +117,7 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		expect(statSync(at('rootfs/etc/proxmoxmanager')).mode & 0o777).toBe(0o700);
 		expect(statSync(at('rootfs/etc/proxmoxmanager/first-login')).mode & 0o777).toBe(0o600);
 		expect(existsSync(at('rootfs/etc/systemd/system/container-getty@1.service.d'))).toBe(false);
-		expect(readFileSync(at('rootfs/etc/ssh/sshd_config.d/proxmoxmanager.conf'), 'utf8')).toBe('PermitRootLogin prohibit-password\n');
+		expect(readFileSync(at('rootfs/etc/ssh/sshd_config.d/proxmoxmanager.conf'), 'utf8')).toBe('PermitRootLogin prohibit-password\nPasswordAuthentication no\nDisableForwarding yes\n');
 
 		const password = readFileSync(at('rootfs/etc/proxmoxmanager/first-login'), 'utf8');
 		expect(password).toMatch(/^[0-9a-f]{20}$/);
@@ -123,7 +126,7 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		expect(readFileSync(at('rootfs/etc/proxmoxmanager/repo'), 'utf8')).toBe('jemand/projekt\n');
 		expect(readlinkSync(at('rootfs/opt/proxmoxmanager/current'))).toBe('releases/1.2.3');
 		expect(readlinkSync(at('rootfs/etc/systemd/system/multi-user.target.wants/proxmoxmanager.service'))).toBe('/etc/systemd/system/proxmoxmanager.service');
-		for (const command of ['update', 'proxmoxmanager-password', 'proxmoxmanager-agent']) expect(statSync(at('rootfs/usr/local/bin', command)).mode & 0o777).toBe(0o755);
+		for (const command of ['update', 'proxmoxmanager-password', 'proxmoxmanager-agent', 'proxmoxmanager-tidy', 'proxmoxmanager-aufraeumen']) expect(statSync(at('rootfs/usr/local/bin', command)).mode & 0o777).toBe(0o755);
 		// The app starts what waits for its button, and both agree on the file.
 		const unit = (name: string) => readFileSync(at('rootfs/etc/systemd/system', name), 'utf8');
 		expect(unit('proxmoxmanager.service')).toContain('Wants=proxmoxmanager-update.path');
@@ -163,12 +166,44 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		expect(install(...args).status).toBe(1);
 		expect(existsSync(at('calls'))).toBe(false);
 	});
-	it('schaltet den SSH-Server der Vorlage aus, sonst nichts', () => {
+	it('schaltet ab, was die Vorlage startet und die App nicht braucht, sonst nichts', () => {
 		expect(install().status).toBe(0);
 		const started = readdirSync(at('rootfs/etc/systemd/system/multi-user.target.wants'));
-		expect(started).not.toContain('ssh.service');
-		expect(started).toContain('cron.service');
-		expect(readFileSync(at('rootfs/etc/systemd/system-preset/00-proxmoxmanager.preset'), 'utf8')).toBe('disable ssh.service\ndisable ssh.socket\n');
+		for (const unit of ['ssh', 'cron', 'postfix']) expect(started).not.toContain(`${unit}.service`);
+		expect(started).toContain('networking.service');
+		const preset = readFileSync(at('rootfs/etc/systemd/system-preset/00-proxmoxmanager.preset'), 'utf8').trim().split('\n');
+		for (const unit of ['ssh.service', 'ssh.socket', 'postfix.service', 'cron.service', 'man-db.timer']) expect(preset).toContain(`disable ${unit}`);
+		expect(preset.every((line) => /^disable [a-z0-9_-]+\.(service|socket|path|timer)$/.test(line))).toBe(true);
+	});
+	it('holt die Pakete von Debian über https und lässt fremde Quellen, wie sie sind', () => {
+		expect(install().status).toBe(0);
+		const sources = at('rootfs/etc/apt/sources.list.d');
+		expect(readdirSync(sources).sort()).toEqual(['debian.sources', 'other.list']);
+		expect(readFileSync(join(sources, 'debian.sources'), 'utf8')).toBe('URIs: https://security.debian.org\n\nURIs: https://deb.debian.org/debian\n');
+		expect(readFileSync(join(sources, 'other.list'), 'utf8')).toContain('http://example.org');
+
+		// Without these, https could not work.
+		rmSync(at('rootfs/opt/proxmoxmanager'), { recursive: true });
+		rmSync(at('rootfs/etc/ssl/certs/ca-certificates.crt'));
+		write(join(sources, 'debian.sources'), 'URIs: http://deb.debian.org/debian\n');
+		expect(install().status).toBe(0);
+		expect(readFileSync(join(sources, 'debian.sources'), 'utf8')).toBe('URIs: http://deb.debian.org/debian\n');
+	});
+	it('erlaubt der App im Container jede Datei, die sie dort braucht', () => {
+		const unit = readFileSync(join(REPO, 'deploy/container/proxmoxmanager.service'), 'utf8');
+		const allowed = (kind: string) => [...unit.matchAll(new RegExp(`--allow-fs-${kind}=(\\S+)`, 'g'))].map((match) => match[1]!);
+		const covers = (rules: string[], path: string) => rules.some((rule) => (rule.endsWith('*') ? path.startsWith(rule.slice(0, -1)) : path === rule));
+		const code = readFileSync('src/lib/server/services/index.ts', 'utf8');
+		const used = [...code.matchAll(/'(\/(?:etc|run|var|opt|usr|proc)\/[^']+)'/g)].map((match) => match[1]!);
+		expect(used.length).toBeGreaterThan(4);
+		expect(install().status).toBe(0);
+		const env = readFileSync(at('rootfs/etc/proxmoxmanager/env'), 'utf8');
+		const files = [...env.matchAll(/^\w+_(?:FILE|DIR)=(\S+)$/gm)].map((match) => match[1]!);
+		expect(files.length).toBeGreaterThan(4);
+		for (const path of [...used, ...files]) expect(covers(allowed('read'), path), path).toBe(true);
+		// It writes only its own data.
+		expect(allowed('write').every((rule) => rule.startsWith('/var/lib/proxmoxmanager'))).toBe(true);
+		expect(unit).not.toContain('--allow-child-process');
 	});
 	it('setzt das Root-Passwort nur als Hash und zeigt es nirgends', () => {
 		const result = install();
@@ -235,7 +270,7 @@ describe('Texte in der Konsole', () => {
 	const scripts = { 'deploy/install.sh': 'text|stop', 'helper/deploy/install.sh': 'text|stop', 'deploy/container/texts.sh': 'text' };
 	it.each(Object.entries(scripts))('%s hat in jeder Sprache der App alle Texte', (file, callers) => {
 		const code = readFileSync(join(REPO, file), 'utf8');
-		const users = file.endsWith('texts.sh') ? ['profile', 'password', 'update', 'agent'].map((name) => readFileSync(join(REPO, `deploy/container/${name}.sh`), 'utf8')).join('\n') : code;
+		const users = file.endsWith('texts.sh') ? ['profile', 'password', 'update', 'agent', 'tidy'].map((name) => readFileSync(join(REPO, `deploy/container/${name}.sh`), 'utf8')).join('\n') : code;
 		const used = [...users.matchAll(new RegExp(`\\b(?:${callers}) ([a-z_]+)`, 'g'))].map((match) => match[1]!).filter((name) => name !== 'abort' || code.includes('abort)'));
 		expect(used.length).toBeGreaterThan(4);
 		const of = Object.fromEntries([...code.matchAll(/^text_(\w+)\(\) \{.*\n([^]*?)\n\}$/gm)].map(([, id, body]) => [id, [...body!.matchAll(/^\t([a-z_]+)\)/gm)].map((match) => match[1]!)]));
@@ -486,7 +521,8 @@ describe('Befehl „update“', () => {
 		expect(version()).toBe('1.0.0');
 		expect(readFileSync(join(dir, 'data/app.db'), 'utf8')).toBe('alte Daten');
 		expect(existsSync(join(dir, 'data/app.db-shm'))).toBe(false);
-		expect(commands.at(-1)).toBe('systemctl start proxmoxmanager.service');
+		// Without the reset, systemd refuses the start after too many crashes of the new version.
+		expect(commands.slice(-2)).toEqual(['systemctl reset-failed proxmoxmanager.service', 'systemctl start proxmoxmanager.service']);
 		expect(reported.at(-1)).toBe('running back');
 	});
 	it.each<[string, () => void, RegExp]>([

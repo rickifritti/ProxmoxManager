@@ -2,7 +2,7 @@
 
 [English](security.md) · **Deutsch**
 
-Hier steht, wie ProxmoxManager aufgebaut ist, was er darf, was im schlimmsten Fall passieren kann und wie du ihn absicherst. Stand: v1.4.0.
+Hier steht, wie ProxmoxManager aufgebaut ist, was er darf, was im schlimmsten Fall passieren kann und wie du ihn absicherst. Stand: v1.4.1.
 
 ProxmoxManager ist ein Hobbyprojekt. Eine unabhängige Prüfung gab es bisher nicht. Eine Lücke gefunden? [So meldest du sie privat](../SECURITY.de.md).
 
@@ -47,10 +47,25 @@ Alle Verbindungen der App sind verschlüsselt. Die einzige Ausnahme ist ein eige
 
 | Teil | Wie er begrenzt ist |
 |---|---|
-| Container | Unprivilegiert. SSH ist aus |
+| Container | Unprivilegiert. SSH ist aus. Nach außen ist nur Port 443 offen, siehe [Härtung](#härtung-des-containers) |
 | App | Läuft unter einem eigenen Nutzer ohne root-Rechte. Ihren eigenen Code und die Dateien des Systems kann sie nicht ändern |
 | Zugriff auf Proxmox | Eigener API-Schlüssel mit wenigen Rechten. Die Grenzen setzt Proxmox selbst |
 | Update Agent | Root. Die Grenzen setzt sein eigenes Programm, nicht Proxmox. Er antwortet nur der IP der App und nur mit Token |
+
+### Härtung des Containers
+
+**Die App** ist ab v1.4.1 enger eingesperrt. Käme jemand über eine Lücke in sie hinein, hätte er so wenig Spielraum wie möglich:
+
+- Sie darf keine anderen Programme starten.
+- Sie liest nur ihre eigenen Dateien und den Stand der installierten Pakete. Schreiben darf sie nur in ihren Datenordner.
+- An Geräte, Kernel-Einstellungen und seltene Systemaufrufe kommt sie nicht heran.
+- Stürzt sie ab, landet kein Speicherabbild mit Geheimnissen auf der Platte.
+
+Was sie zum Arbeiten braucht, bleibt offen: ihre Schlüssel, ihre Datenbank und das Netzwerk.
+
+**Das System:** Mailserver, Cron und Aufgaben ohne Nutzen sind abgeschaltet, Pakete von Debian kommen über `https`, Umleitungen aus dem Netzwerk werden abgelehnt. Schaltest du SSH ein, geht die Anmeldung nur mit einem Schlüssel. Das gilt für Container, die ab v1.4.1 angelegt wurden. Einen älteren stellst du mit [einem Befehl](installation.md#container-aufräumen) um, die Einstellungen von SSH bleiben dabei, wie sie sind.
+
+**Bewusst nicht dabei:** eine Firewall im Container. Von außen erreichbar ist ohnehin nur die App selbst.
 
 ### Anmeldung
 
@@ -93,7 +108,7 @@ Wer auf einem Proxmox-Host root ist, kann auf alles zugreifen, was auf diesem Ho
 | `api.osv.dev`, `www.cisa.gov` | [bekannte Lücken](updates.md#profi-ansicht), nur mit eingeschalteter Profi-Ansicht | Namen und Versionen der Pakete aus Debian und Ubuntu und von bekannten Programmen wie PHP |
 | `ntfy.sh` oder dein eigener Server | [Benachrichtigungen](benachrichtigungen.md#was-verschickt-wird), voreingestellt aus | die Nachricht, auf Wunsch ohne Namen |
 | `api.push.apple.com`, `api.sandbox.push.apple.com` | [Benachrichtigungen](benachrichtigungen.md#einrichten-mit-der-iphone-app) in der iPhone-App, voreingestellt aus | die Nachricht, auf Wunsch ohne Namen, und die Adresse des iPhones bei Apple |
-| Paketquellen von Debian | Updates des eigenen Containers | was `apt` immer überträgt |
+| Paketquellen von Debian | Updates des eigenen Containers, in älteren Containern bis zum [Aufräumen](installation.md#container-aufräumen) über `http` | was `apt` immer überträgt |
 
 Jeder dieser Server sieht deine öffentliche IP. Ein Konto, eine Kennung oder Nutzungsdaten schickt die App nicht mit.
 

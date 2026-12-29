@@ -290,6 +290,10 @@ export async function update(options = {}) {
 			copy(backup, data);
 		}
 		point(oldTarget);
+		try {
+			// The new version may have crashed so often that systemd refuses any further start, also that of the old one.
+			run('systemctl', 'reset-failed', 'proxmoxmanager.service');
+		} catch { /* Then there was nothing to reset. */ }
 		run('systemctl', 'start', 'proxmoxmanager.service');
 		await healthy(conf);
 		throw new Problem('back', oldVersion, toKept(error));

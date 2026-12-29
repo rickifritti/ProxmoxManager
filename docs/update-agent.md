@@ -202,7 +202,7 @@ pct exec 101 -- sed -i \
 | Nicht alle Paketquellen haben geantwortet | Das Protokoll nennt die Quelle nicht. In der Konsole des Containers zeigt `apt update`, welche es ist |
 | Der Update Agent fehlt | [Richte ihn ein](#in-der-app-einrichten). Von Hand eingerichtet: Der Host steht nicht in `HELPERS`, oder der Name stimmt nicht |
 | Der Update Agent antwortet nicht | Dienst läuft nicht, falsche IP, oder eine Firewall blockiert Port 8010 |
-| Das Zertifikat des Agents ist nicht vertrauenswürdig | Der Host nutzt eine andere CA. Dann `HELPER_CA_FILE` setzen |
+| Das Zertifikat des Agents ist nicht vertrauenswürdig | Der Host nutzt eine andere CA. Dann `HELPER_CA_FILE` setzen. Die Datei muss unter `/etc/proxmoxmanager` liegen, mehr darf die App dort nicht lesen |
 | Der Update Agent lehnt die App ab | Die Tokens stimmen nicht überein, zum Beispiel weil der Agent entfernt und neu installiert wurde. Die passenden Befehle zeigt „Einstellungen“ > „Update Agent“. Oder die App hat eine andere IP als `APP_IP` |
 
 ## Entfernen
