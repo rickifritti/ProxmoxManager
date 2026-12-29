@@ -6,6 +6,12 @@
 
 **A simple web interface for your Proxmox cluster at home.**<br>It shows whether everything is running and updates your containers, with a snapshot first.
 
+[![Tests](https://github.com/rickifritti/ProxmoxManager/actions/workflows/tests.yml/badge.svg)](https://github.com/rickifritti/ProxmoxManager/actions/workflows/tests.yml)
+[![Components](https://github.com/rickifritti/ProxmoxManager/actions/workflows/components.yml/badge.svg)](https://github.com/rickifritti/ProxmoxManager/actions/workflows/components.yml)
+[![Release](https://img.shields.io/github/v/release/rickifritti/ProxmoxManager?include_prereleases&label=release)](https://github.com/rickifritti/ProxmoxManager/releases)
+[![License](https://img.shields.io/github/license/rickifritti/ProxmoxManager)](https://github.com/rickifritti/ProxmoxManager/blob/main/LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/rickifritti/ProxmoxManager?style=flat)](https://github.com/rickifritti/ProxmoxManager/stargazers)
+
 **English** · [Deutsch](README.de.md)
 
 ### [▶ Try the demo](https://proxmoxmanager.rickifritti.de/#try)
