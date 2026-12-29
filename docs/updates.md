@@ -73,7 +73,7 @@ Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein
 - **Lücken im Kernel** zählen nicht mit, weil Container den Kernel vom Host nutzen.
 - **Eigener Container:** Auch beim Container von ProxmoxManager siehst du die Pakete und Lücken. Aktualisieren musst du ihn weiter selbst.
 - **Hosts:** Auch bei den [Proxmox-Hosts](#proxmox-hosts) siehst du die Lücken, außer bei Paketen von Proxmox.
-- **Apps:** Hier zählen die Sicherheitsmeldungen, die das Projekt auf GitHub veröffentlicht. Sagt eine Meldung nicht eindeutig, welche Versionen betroffen sind, steht „unklar“ dabei. Hat ein Projekt noch nie etwas gemeldet, bleibt es bei „unbekannt“, denn Lücken kann es trotzdem haben. Im Sicherheitsbericht stehen die Lücken der Apps nicht.
+- **Apps:** Hier zählen die Sicherheitsmeldungen, die das Projekt auf GitHub veröffentlicht. Sagt eine Meldung nicht eindeutig, welche Versionen betroffen sind, steht „unklar“ dabei. Hat ein Projekt noch nie etwas gemeldet, bleibt es bei „unbekannt“, denn Lücken kann es trotzdem haben. Der [Sicherheitsbericht](ueberwachen.md#sicherheitsbericht) führt diese Lücken auch auf.
 
 ## Proxmox-Hosts
 
