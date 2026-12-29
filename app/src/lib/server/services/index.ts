@@ -49,7 +49,7 @@ import { createDemoSource, type DemoScenario } from '../proxmox/demo.ts';
 import { createDemoHelper, demoProjects, demoReleases } from '../helper/demo.ts';
 import { createRealHelper } from '../helper/real.ts';
 import { translateLog } from '../helper/agent-text.ts';
-import { HelperError, type HelperSource, type LogChunk } from '../helper/source.ts';
+import { HelperError, type HelperOrder, type HelperSource, type LogChunk } from '../helper/source.ts';
 import { createRealSource } from '../proxmox/real.ts';
 import { keptProblem, type ProxmoxSource } from '../proxmox/source.ts';
 import { isConsole, powerActionOf } from '../../tasks.ts';
@@ -74,7 +74,7 @@ import { createPower, Refused, type Power } from './power.ts';
 import { createAdvisories, type Advisories } from './advisories.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
 import { createDemoSelfUpdate, createSelfUpdate, readRepo, type SelfUpdate } from './self-update.ts';
-import { backupStorage, createUpdates, type Updates } from './updates.ts';
+import { backupStorage, createUpdates, lastUpdate, type Updates } from './updates.ts';
 import { demoWeb } from './vulnerabilities-demo.ts';
 import { createVulnerabilities, type Vulnerabilities } from './vulnerabilities.ts';
 
@@ -237,11 +237,21 @@ function getBackups(): Backups {
 	return backups;
 }
 
+/** For the queue. "busy" lets it wait for its turn instead of leaving the container out. */
+async function sendReserved(node: string, order: HelperOrder): Promise<void> {
+	if (getPower().active(order.vmid)) throw new HelperError('refused', 'A power action is running', 'busy');
+	await getPower().reserve(order.vmid, async () => {
+		await getUpdates().send(node, order);
+		// From here on, everybody else sees the running job.
+		await getUpdates().fetchJobs(node).catch(() => []);
+	});
+}
+
 let bulk: Bulk | undefined;
 function getBulk(): Bulk {
 	bulk ??= createBulk({
 		db: getDb(),
-		updates: getUpdates(),
+		updates: { prepare: getUpdates().prepare, fetchJobs: getUpdates().fetchJobs, send: sendReserved },
 		lookup: bulkTarget,
 		onEnd: (run) => {
 			if (!run.schedule) return;
@@ -551,10 +561,7 @@ export async function describeUpdate(service: Service, details: ServiceDetails, 
 	const { bindMounts, unsavedDisks, noSnapshot } = details.config.ok ? details.config.value : unknownConfig;
 	const storage = await storageFor(service, storages);
 	const saved = getBackupChoice(db, service.vmid);
-	// Attempts that ended before the update began changed nothing, so they do not count.
-	const last = jobs.find(
-		(job) => job.type === 'update' && job.state !== 'running' && job.step !== 'check' && job.step !== 'backup'
-	);
+	const last = lastUpdate(jobs);
 	const exists = details.snapshots.ok && details.snapshots.value.some((s) => s.name === last?.snapshot);
 	return {
 		problem: getUpdates().problem(service.node),
@@ -592,7 +599,10 @@ async function findService(vmid: number): Promise<{ service: Service; overview: 
 }
 
 /** Throws Refused with a message for the user. */
-export async function startUpdate(vmid: number, kind: UpdateKind, choice: BackupChoice, remember: boolean): Promise<void> {
+export const startUpdate = (vmid: number, kind: UpdateKind, choice: BackupChoice, remember: boolean): Promise<void> =>
+	getPower().reserve(vmid, () => orderUpdate(vmid, kind, choice, remember));
+
+async function orderUpdate(vmid: number, kind: UpdateKind, choice: BackupChoice, remember: boolean): Promise<void> {
 	const { service, overview } = await findService(vmid);
 	const config = await attempt(() => getSource().config(service));
 	if (!config.ok) throw new Refused(t().services.refused.nothingHappened(config.problem.title));
@@ -1040,11 +1050,12 @@ export const startBackground = () => {
 	checkSelfSoon(10_000);
 };
 
-export async function startRollback(vmid: number, jobId: string): Promise<void> {
-	const { service } = await findService(vmid);
-	await getUpdates().rollback(service, jobId, checkAddress(service));
-	forget();
-}
+export const startRollback = (vmid: number, jobId: string): Promise<void> =>
+	getPower().reserve(vmid, async () => {
+		const { service } = await findService(vmid);
+		await getUpdates().rollback(service, jobId, checkAddress(service));
+		forget();
+	});
 
 export async function markJobSeen(vmid: number, jobId: string): Promise<void> {
 	const { service } = await findService(vmid);

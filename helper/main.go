@@ -34,6 +34,7 @@ func serve() error {
 	defer stop()
 
 	api := newAPI(ctx, config, store, hostRunner())
+	api.jobs.findSnapshots(ctx)
 	server := &http.Server{
 		Addr:              config.Listen,
 		Handler:           api.Handler(),

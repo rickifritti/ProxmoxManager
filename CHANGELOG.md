@@ -29,6 +29,10 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Progress bar in Safari:** While updates run, the ring at the tip of the bar now moves along properly.
 - **Remembering the backup choice:** For a service, “Remember for this service” now saves right away. Until now it was only saved when an update was started.
 - **Containers without snapshots:** If a disk of the container is on a storage that does not support snapshots, for example on NFS, “Snapshot” can no longer be chosen. The app suggests a backup instead, also in schedules. Until now the update failed.
+- **No second update in the same container:** If the Update Agent is stopped during an update, the update can keep running in the container. The agent now notices this and does not start another one until it is done. The same applies if you started an update in the console.
+- **Snapshots after an interruption:** If the Update Agent is stopped while it creates a snapshot, it now finds the snapshot again afterwards, and the app tidies it up like the others.
+- **Rollback only once:** If the request for a rollback arrives twice, for example because of a poor connection, the service is now only rolled back once.
+- **Switching off during an update:** A service can no longer be shut down in the moment in which its update is just starting.
 
 ### Deutsch
 
@@ -53,6 +57,10 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Fortschrittsbalken in Safari:** Während Updates laufen, wandert der Kreis an der Spitze des Balkens jetzt sauber mit.
 - **Sicherung merken:** „Für diesen Dienst merken“ speichert jetzt sofort. Bisher wurde es erst gespeichert, wenn auch ein Update gestartet wurde.
 - **Container ohne Snapshots:** Liegt eine Platte des Containers auf einem Speicher, der keine Snapshots kann, zum Beispiel auf NFS, lässt sich „Snapshot“ nicht mehr wählen. Die App schlägt stattdessen ein Backup vor, auch bei Zeitplänen. Bisher schlug das Update dann fehl.
+- **Kein zweites Update im selben Container:** Wird der Update Agent während eines Updates beendet, kann das Update im Container weiterlaufen. Der Agent merkt das jetzt und startet so lange kein weiteres. Das gilt auch, wenn du ein Update in der Konsole gestartet hast.
+- **Snapshots nach einer Unterbrechung:** Wird der Update Agent beendet, während er einen Snapshot anlegt, findet er ihn danach wieder, und die App räumt ihn wie die anderen auf.
+- **Zurückrollen nur einmal:** Kommt der Auftrag zum Zurückrollen doppelt an, zum Beispiel bei schlechter Verbindung, wird der Dienst jetzt nur einmal zurückgerollt.
+- **Ausschalten während eines Updates:** Ein Dienst lässt sich nicht mehr genau in dem Moment herunterfahren, in dem sein Update startet.
 
 ## v1.3.3
 

@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { t } from '../../i18n/index.ts';
 import { keep, showProblem, type KeptProblem } from '../../i18n/kept.ts';
 import { isUpdatable, noUpdate } from '../../updates.ts';
-import type { AttentionItem, BackupChoice, BackupJob, Guest, HelperHost, HostOs, Job, NoSnapshot, OsInfo, Problem, Service, StorageInfo, UpdateInfo, UpdateKind } from '../../types.ts';
+import type { AttentionItem, BackupChoice, BackupJob, Guest, HelperHost, HelperJob, HostOs, Job, NoSnapshot, OsInfo, Problem, Service, StorageInfo, UpdateInfo, UpdateKind } from '../../types.ts';
 import { getPoolLimit, setBackupChoice } from '../db/settings.ts';
 import { HelperError, type HelperHostSystem, type HelperOrder, type HelperSource, type HelperSystem, type LogChunk } from '../helper/source.ts';
 import { internalAddress } from './input.ts';
@@ -123,6 +123,13 @@ const patiently = (work: Promise<unknown>) => {
 	const limit = new Promise((resolve) => (timer = setTimeout(resolve, PATIENCE)));
 	return Promise.race([work, limit]).finally(() => clearTimeout(timer));
 };
+
+/**
+ * The update that a rollback would undo: the newest one. Attempts that ended before
+ * the update began changed nothing, so they do not count.
+ */
+export const lastUpdate = <J extends HelperJob>(jobs: J[]): J | undefined =>
+	jobs.find((job) => job.type === 'update' && job.state !== 'running' && job.step !== 'check' && job.step !== 'backup');
 
 /** Updates containers with the helper on their host. The helper keeps the jobs, not the app. */
 export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, helperBuild = null }: UpdatesDeps) {
@@ -361,6 +368,10 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 			checkTarget(guest, null);
 			const job = keptJobsOf(guest).find((entry) => entry.id === jobId);
 			if (!job?.snapshot || job.type !== 'update') throw new Refused(keep((texts) => texts.updates.refused.snapshotGone));
+			// The same request can arrive twice. The second one would throw away what is new since the first.
+			if (job.rolledBack || lastUpdate(keptJobsOf(guest))?.id !== job.id) {
+				throw new Refused(keep((texts) => texts.updates.refused.notUndoable));
+			}
 			const checkUrl = internalAddress(address);
 			await order(guest, { type: 'rollback', vmid: guest.vmid, job: job.id, ...(checkUrl ? { checkUrl } : {}) });
 		},

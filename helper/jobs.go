@@ -110,6 +110,7 @@ func (j *Jobs) update(ctx context.Context, job Job, log *LogWriter) error {
 		}
 		name += time.Now().Format("20060102-1504")
 		log.Say("Snapshot " + name)
+		j.store.Update(job.ID, func(job *Job) { job.PlannedSnapshot = name })
 		code, err := j.host.run.Stream(ctx, log, "pct", "snapshot", vmid, name,
 			"--description", "Vor dem Update angelegt von ProxmoxManager")
 		if err != nil || code != 0 {
@@ -253,6 +254,20 @@ func (j *Jobs) undo(ctx context.Context, job Job, log *LogWriter, cause error) e
 	return fail("rolled_back", "%v", cause)
 }
 
+// findSnapshots looks for snapshots whose job was interrupted while they were created.
+// Without this, nobody would know that they belong to the app, and they would stay forever.
+func (j *Jobs) findSnapshots(ctx context.Context) {
+	for _, job := range j.store.List() {
+		if job.State != Interrupted || job.PlannedSnapshot == "" || job.Snapshot != "" {
+			continue
+		}
+		// Whatever is unclear is looked at again after the next start.
+		if exists, err := j.host.HasSnapshot(ctx, job.VMID, job.PlannedSnapshot); err == nil && exists {
+			j.store.Update(job.ID, func(job *Job) { job.Snapshot = job.PlannedSnapshot })
+		}
+	}
+}
+
 func (j *Jobs) canRestore(ctx context.Context, vmid int, snapshot string) error {
 	container, err := j.host.Container(ctx, vmid)
 	if err != nil {
@@ -308,6 +323,13 @@ func (j *Jobs) check(ctx context.Context, job Job, log *LogWriter) (Container, s
 	shell := shellFor(container.OSType)
 	if shell == "" {
 		return stop(fail("unknown_system", "%s", container.OSType))
+	}
+	updating, err := j.host.run.Output(ctx, "pct", "exec", strconv.Itoa(job.VMID), "--", "sh", "-c", updatingScript)
+	if err != nil {
+		return stop(fail("internal", "%v", err))
+	}
+	if strings.TrimSpace(updating) != "no" {
+		return stop(fail("still_updating", "/usr/bin/update"))
 	}
 	if job.Backup == "snapshot" && len(container.BindMounts) > 0 {
 		return stop(fail("bind_mount", "%s", strings.Join(container.BindMounts, ", ")))

@@ -174,7 +174,7 @@ Der Token bleibt erhalten, und an `/etc/proxmoxmanager/env` änderst du nichts. 
 - **App und Agent müssen zueinander passen.** Die App vergleicht die Prüfsumme des laufenden Agents mit der aus ihrem eigenen Release. Weicht sie ab, [aktualisiere ihn](#update-agent-aktualisieren) auf diesem Host.
 - **OS-Updates:** Damit die App zeigen kann, was wartet, lädt der Agent in jedem laufenden Container mit Debian oder Ubuntu höchstens alle 6 Stunden die Paketlisten neu (`apt-get update`). Installiert wird dabei nichts. Beim Update selbst bleiben Einstellungen, die du geändert hast, erhalten.
 - **Backups** legt der Agent zusätzlich an. Ältere löscht er dabei nicht.
-- **Ein Neustart des Agents** bricht ein laufendes Update ab. Es gilt dann als „unterbrochen“ und startet nicht automatisch neu.
+- **Ein Neustart des Agents** bricht ein laufendes Update ab. Es gilt dann als „unterbrochen“ und startet nicht automatisch neu. Läuft es im Container noch weiter, nimmt der Agent so lange kein neues Update für ihn an.
 
 ## „Der Update-Befehl ist veraltet“
 

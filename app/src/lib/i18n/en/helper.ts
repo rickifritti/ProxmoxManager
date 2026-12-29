@@ -3,12 +3,13 @@ import type { Texts } from '../index.ts';
 export default {
 	codes: {
 		needs_input: { title: 'Manual update needed', hint: 'This update asks questions that only you can answer. Open the console of the container in Proxmox and enter “update” there.' },
-		interrupted: { title: 'The update was interrupted', hint: 'The agent was stopped halfway. Check whether the service is running. The update does not restart automatically.' },
+		interrupted: { title: 'The update was interrupted', hint: 'The agent was stopped halfway. Check whether the service is running. The update does not restart automatically. If it is still running in the container, no new one can be started until it ends.' },
 		own_container: { title: 'The app itself runs here', hint: 'The app never updates its own container.' },
 		not_here: { title: 'The container is not on this host', hint: 'It may have just moved. Try again in a moment.' },
 		not_community: { title: 'This container cannot be updated', hint: 'It does not come from the community scripts.' },
 		not_running: { title: 'The service is not running', hint: 'Start it first, then the update will work.' },
 		locked: { title: 'The service is locked right now', hint: 'Proxmox is still working on it, for example on a backup. Try again afterwards.' },
+		still_updating: { title: 'An update is still running in the container', hint: 'It was started in the console or is left over from an interrupted run. Wait until it is done. A leftover update ends after an hour at the latest.' },
 		unknown_system: { title: 'The system in the container is unknown', hint: 'Update it in the Proxmox console.' },
 		bind_mount: { title: 'A snapshot is not possible here', hint: 'The container uses a folder of the host. Choose “Backup” instead.' },
 		storage_missing: { title: 'The storage for backups cannot be reached', hint: 'Check in Proxmox whether it is active.' },

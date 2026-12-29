@@ -2,12 +2,13 @@
 export default {
 	codes: {
 		needs_input: { title: 'Manuelles Update nötig', hint: 'Dieses Update stellt Fragen, die nur du beantworten kannst. Öffne die Konsole des Containers in Proxmox und gib dort „update“ ein.' },
-		interrupted: { title: 'Das Update wurde unterbrochen', hint: 'Der Agent wurde währenddessen beendet. Prüfe, ob der Dienst läuft. Das Update startet nicht automatisch neu.' },
+		interrupted: { title: 'Das Update wurde unterbrochen', hint: 'Der Agent wurde währenddessen beendet. Prüfe, ob der Dienst läuft. Das Update startet nicht automatisch neu. Läuft es im Container noch weiter, lässt sich so lange kein neues starten.' },
 		own_container: { title: 'Hier läuft die App selbst', hint: 'Ihren eigenen Container aktualisiert die App nie.' },
 		not_here: { title: 'Der Container ist nicht auf diesem Host', hint: 'Vielleicht ist er gerade umgezogen. Versuche es gleich noch einmal.' },
 		not_community: { title: 'Dieser Container lässt sich nicht aktualisieren', hint: 'Er stammt nicht aus den Community Scripts.' },
 		not_running: { title: 'Der Dienst läuft nicht', hint: 'Starte ihn vor dem Update.' },
 		locked: { title: 'Der Dienst ist gerade gesperrt', hint: 'Proxmox arbeitet noch daran, zum Beispiel an einem Backup. Versuche es danach noch einmal.' },
+		still_updating: { title: 'Im Container läuft noch ein Update', hint: 'Es wurde in der Konsole gestartet oder ist von einem unterbrochenen Lauf übrig. Warte, bis es fertig ist. Spätestens nach einer Stunde bricht ein übriges Update ab.' },
 		unknown_system: { title: 'Das System im Container ist unbekannt', hint: 'Aktualisiere ihn in der Konsole von Proxmox.' },
 		bind_mount: { title: 'Ein Snapshot ist hier nicht möglich', hint: 'Der Container nutzt einen Ordner vom Host. Wähle stattdessen „Backup“.' },
 		storage_missing: { title: 'Der Speicher für Backups ist nicht erreichbar', hint: 'Prüfe in Proxmox, ob er aktiv ist.' },

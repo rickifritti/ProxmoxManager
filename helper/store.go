@@ -48,6 +48,9 @@ type Job struct {
 	Error  string `json:"error,omitempty"`
 	Detail string `json:"detail,omitempty"`
 
+	// PlannedSnapshot is noted before it is created. If the helper is stopped right then,
+	// the next start looks whether it exists.
+	PlannedSnapshot string `json:"plannedSnapshot,omitempty"`
 	// Snapshot is set once it exists. For a rollback or cleanup it is the target.
 	Snapshot string `json:"snapshot,omitempty"`
 	// SnapshotDeleted is set on an update once its snapshot is gone.

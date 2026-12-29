@@ -56,6 +56,7 @@ exec)
   *journalctl*) cat "$D/journal"; exit "$(cat "$D/journal-code")" ;;
   *'ip -o addr'*) cat "$D/addresses" ;;
   *auto-restart*) echo look >> "$D/looks"; . "$D/crashed" ;;
+  *cmdline*) cat "$D/updating" ;;
   *errinfo*) cat "$D/errinfo" ;;
   *proxmoxmanager-packages*) cat "$D/system"; exit "$(cat "$D/system-code")" ;;
   *force-confold*) . "$D/os-update" ;;
@@ -79,6 +80,7 @@ func newFakeHost(t *testing.T) *fakeHost {
 	h.set("journal", "2026-12-22T17:03:00+01:00 app[1]: \x1b[32mbereit\x1b[0m\n")
 	h.set("journal-code", "0")
 	h.set("reboot", "no")
+	h.set("updating", "no")
 	h.set("addresses", "1: lo    inet 127.0.0.1/8 scope host lo\n2: eth0    inet 192.168.1.20/24 brd 192.168.1.255 scope global eth0\n")
 	h.set("system", systemOutput)
 	h.set("system-code", "0")
@@ -611,6 +613,40 @@ func TestRestartMarksInterrupted(t *testing.T) {
 	}
 	if h.calls() != calls {
 		t.Error("Ein unterbrochener Auftrag darf nicht von selbst weiterlaufen")
+	}
+}
+
+func TestNoSecondUpdateInTheContainer(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []string{"", "os"} {
+		h := newFakeHost(t)
+		h.set("updating", "yes")
+		request := strings.Replace(updateRequest("snapshot"), `"vmid"`, `"kind":"`+kind+`","vmid"`, 1)
+		job := h.order(request)
+		h.expect(job, Failed, "still_updating")
+		if job.Step != "check" || strings.Contains(h.calls(), "pct snapshot") {
+			t.Errorf("%+v\n%s", job, h.calls())
+		}
+		h.set("updating", "no")
+		h.expect(h.order(request), Done, "")
+	}
+}
+
+func TestInterruptedSnapshotIsFound(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	store := h.api.jobs.store
+	there, _ := store.Create(Job{Type: "update", VMID: 101})
+	store.Update(there.ID, func(job *Job) { job.State, job.PlannedSnapshot = Interrupted, "vor-update-1" })
+	never, _ := store.Create(Job{Type: "update", VMID: 101})
+	store.Update(never.ID, func(job *Job) { job.State, job.PlannedSnapshot = Interrupted, "vor-update-2" })
+	h.set("snapshots", "vor-update-1\n")
+	h.api.jobs.findSnapshots(t.Context())
+	if job, _ := store.Get(there.ID); job.Snapshot != "vor-update-1" || !job.keepsSnapshot() {
+		t.Errorf("%+v", job)
+	}
+	if job, _ := store.Get(never.ID); job.Snapshot != "" {
+		t.Errorf("%+v", job)
 	}
 }
 

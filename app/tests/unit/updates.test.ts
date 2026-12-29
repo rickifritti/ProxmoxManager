@@ -59,6 +59,20 @@ describe('Update starten', () => {
 		expect(await finished(target)).toMatchObject({ type: 'rollback', state: 'done', snapshot: job.snapshot });
 		expect(updates.jobsOf(target)[1]?.rolledBack).toBe(true);
 	});
+	it('rollt nur das letzte Update zurück, und das nur einmal', async () => {
+		const target = await guest(203);
+		const job = await run(203);
+		await updates.rollback(target, job.id, null);
+		await finished(target);
+		const spy = vi.spyOn(helper, 'start');
+		await expect(updates.rollback(target, job.id, null)).rejects.toThrow(/nicht mehr zurückrollen/);
+		expect(spy).not.toHaveBeenCalled();
+
+		const done = { ...job, rolledBack: false };
+		vi.spyOn(helper, 'jobs').mockResolvedValue([{ ...done, id: 'neuer' }, done]);
+		await updates.fetchJobs(target.node);
+		await expect(updates.rollback(target, job.id, null)).rejects.toThrow(/nicht mehr zurückrollen/);
+	});
 	it('sperrt den eigenen Container und alles ohne Community Script', async () => {
 		const spy = vi.spyOn(helper, 'start');
 		const own = { ...(await guest(100)), tags: ['community-script'] };

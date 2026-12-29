@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { t } from '../../i18n/index.ts';
-import { show, type Kept } from '../../i18n/kept.ts';
+import { keep, show, type Kept } from '../../i18n/kept.ts';
 import { availableActions } from '../../power.ts';
 import { lockText } from '../../tasks.ts';
 import type { Guest, Operation, PowerAction, Problem } from '../../types.ts';
@@ -61,6 +61,8 @@ export function createPower({ source, db, ownVmid, onChange, pollMs = 1000 }: Po
 	let operations: Operation[] = [];
 	/** Explained only when someone looks, because each device can have its own language. */
 	const failures = new WeakMap<Operation, unknown>();
+	/** Guests whose update or rollback is just being ordered */
+	const reserved = new Set<number>();
 	const sleep = () => new Promise((resolve) => setTimeout(resolve, pollMs));
 
 	const active = (vmid: number) =>
@@ -138,6 +140,7 @@ export function createPower({ source, db, ownVmid, onChange, pollMs = 1000 }: Po
 			if (guest.vmid === ownVmid) {
 				throw new Refused(t().services.refused.own);
 			}
+			if (reserved.has(guest.vmid)) throw new Refused(t().services.refused.updating);
 			const busy = active(guest.vmid)?.action ?? null;
 			if (!availableActions({ status: guest.status, isOwn: false, nodeOnline, busy }).includes(action)) {
 				throw new Refused(
@@ -161,6 +164,20 @@ export function createPower({ source, db, ownVmid, onChange, pollMs = 1000 }: Po
 			setTurnedOff(guest.vmid, action === 'shutdown' || action === 'stop');
 			void follow(operation, guest);
 			return operation;
+		},
+		/**
+		 * Keeps power actions away while an update is ordered. Until the helper has it, nobody
+		 * else would know about it. Throws Refused if something else is going on.
+		 */
+		async reserve<T>(vmid: number, work: () => Promise<T>): Promise<T> {
+			if (active(vmid)) throw new Refused(keep((texts) => texts.updates.refused.otherAction));
+			if (reserved.has(vmid)) throw new Refused(keep((texts) => texts.updates.refused.alreadyUpdating));
+			reserved.add(vmid);
+			try {
+				return await work();
+			} finally {
+				reserved.delete(vmid);
+			}
 		},
 		list(): Operation[] {
 			const oldest = Date.now() - KEEP_MS;

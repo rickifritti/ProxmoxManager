@@ -28,6 +28,13 @@ m=$(sed -n 's/^MESSAGE=//p' "$f" | head -n1)
 [ -n "$m" ] || m=$(sed -n 's/^COMMAND=//p' "$f" | head -n1)
 printf '%s' "$m" | head -c 300`
 
+	// An update can outlive the helper: if that is stopped, only the connection into the
+	// container ends for sure. This also finds an update that somebody started by hand.
+	updatingScript = `for f in /proc/[0-9]*/cmdline; do
+tr '\0' '\n' < "$f" 2>/dev/null | grep -qx /usr/bin/update && { echo yes; exit 0; }
+done
+echo no`
+
 	rebootScript = `[ -e /var/run/reboot-required ] && echo yes || echo no`
 
 	addressScript = `ip -o addr show`

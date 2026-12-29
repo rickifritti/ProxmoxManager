@@ -96,6 +96,7 @@ export default {
 		noSnapshot: 'A snapshot is not possible here. Choose “Backup” instead.',
 		noStorage: 'Proxmox has no storage for backups on this host.',
 		snapshotGone: 'There is no snapshot for this update.',
+		notUndoable: 'This update can no longer be rolled back. Either that has already happened, or there was a newer one since.',
 		confirmRollback: 'A rollback needs to be confirmed.',
 		otherAction: 'Another action is running for this service.',
 		serviceGone: 'This service no longer exists.',
