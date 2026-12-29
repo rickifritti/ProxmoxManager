@@ -126,6 +126,7 @@ export default {
 		noConnection: 'ProxmoxManager kann den Zustand deiner Dienste gerade nicht abfragen.',
 		backupFailed: (service: string) => `${service}: Backup fehlgeschlagen`,
 		noBackup: (service: string) => `${service}: noch kein Backup`,
+		goneBackup: (service: string) => `${service}: Backup-Datei fehlt`,
 		oldBackup: (service: string) => `${service}: Backup zu alt`,
 		noOlderBackup: 'Ein älteres Backup hat die App nicht gefunden.',
 		olderBackup: 'Ein älteres Backup war erfolgreich.',

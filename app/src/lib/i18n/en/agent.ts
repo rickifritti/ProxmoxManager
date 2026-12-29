@@ -73,7 +73,8 @@ export default {
 			host: 'Waiting updates on the host',
 			log: 'The last 200 log lines of a container, when you open them',
 			containers: 'Which containers there are, their settings and snapshots',
-			storage: 'The free storage'
+			storage: 'The free storage',
+			backups: 'Which services have backup files, and from when. It does not read what is in them.'
 		},
 		neverTitle: 'What it does not do',
 		never: [

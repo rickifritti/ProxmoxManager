@@ -109,7 +109,7 @@ The installation creates the role `ProxmoxManager`. It applies to the whole clus
 
 ### The Update Agent
 
-It knows four jobs: update an app, update packages, roll back to a snapshot of its own and delete a snapshot of its own. Before an update, it makes a snapshot or a backup if you want one. It also reads versions, waiting packages, free storage and the last log lines of a container.
+It knows four jobs: update an app, update packages, roll back to a snapshot of its own and delete a snapshot of its own. Before an update, it makes a snapshot or a backup if you want one. It also reads versions, waiting packages, which backup files exist, free storage and the last log lines of a container.
 
 The app shows the full list with all commands under “Settings” > “Update Agent” > “What may the agent do?”. There you also see which privileges your API key really has right now. More about it under [Update Agent](update-agent.md).
 

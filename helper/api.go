@@ -59,6 +59,8 @@ type API struct {
 	// host is empty until the host itself has been looked at.
 	host         HostInfo
 	hostChecking bool
+	// listing is held while the backup files are listed.
+	listing sync.Mutex
 }
 
 type inspected struct {
@@ -82,6 +84,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("GET /v1/containers/{vmid}/log", a.containerLog)
 	mux.HandleFunc("GET /v1/systems", a.listSystems)
 	mux.HandleFunc("GET /v1/host", a.hostSystem)
+	mux.HandleFunc("GET /v1/backups", a.backupFiles)
 	mux.HandleFunc("GET /v1/jobs", func(w http.ResponseWriter, r *http.Request) { reply(w, 200, a.jobs.store.List()) })
 	mux.HandleFunc("GET /v1/jobs/{id}/log", a.log)
 	mux.HandleFunc("POST /v1/jobs", a.create)

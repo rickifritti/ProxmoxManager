@@ -182,6 +182,35 @@ describe('Proxmox-Hosts', () => {
 	});
 });
 
+describe('Backup-Dateien', () => {
+	it('behält die letzte vollständige Liste', async () => {
+		const spy = vi.spyOn(helper, 'backupFiles').mockResolvedValue({ complete: false, files: [] });
+		const look = async () => {
+			await updates.sync(['pve-1']);
+			await vi.waitFor(() => expect(spy).toHaveBeenCalled());
+			await Promise.resolve();
+			return updates.backupFiles('pve-1');
+		};
+		updates = createUpdates({ helper, releases: createDemoReleases({}), db, ownVmid: 100 });
+		expect(updates.backupFiles('pve-1')).toBeNull();
+		expect(await look()).toBeNull();
+		spy.mockRejectedValue(new HelperError('refused', '404', 'outdated'));
+		updates = createUpdates({ helper, releases: createDemoReleases({}), db, ownVmid: 100 });
+		expect(await look()).toBeNull();
+
+		spy.mockResolvedValue({ complete: true, files: [{ vmid: 101, at: 5 }, { vmid: 101, at: 9 }] });
+		updates = createUpdates({ helper, releases: createDemoReleases({}), db, ownVmid: 100 });
+		await look();
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 3_600_000 });
+		try {
+			spy.mockClear().mockResolvedValue({ complete: false, files: [] });
+			expect((await look())?.starts).toEqual(new Map([[101, [5, 9]]]));
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+});
+
 describe('Ohne Agent', () => {
 	it('sagt, was fehlt, und startet nichts', async () => {
 		scenario = 'no-helper';

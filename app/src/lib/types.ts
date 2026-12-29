@@ -97,8 +97,10 @@ export interface BackupInfo {
 	tone: Tone;
 	label: string;
 	last: Attempt | null;
-	/** Unix time in seconds */
+	/** The newest one whose file still exists, as far as that is known. Unix time in seconds. */
 	lastSuccess: number | null;
+	/** The file of the newest successful backup is gone */
+	missing: boolean;
 	/** The last time a snapshot was made or tried. It may be deleted by now. */
 	lastSnapshot: Attempt | null;
 	/** The user wants no backup of this service */

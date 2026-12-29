@@ -106,6 +106,7 @@ export interface DemoHost extends ProxmoxSource {
 	removeSnapshot(vmid: number, name: string): void;
 	poolShare(node: string): number;
 	isRunning(vmid: number): boolean;
+	backupFiles(node: string): { vmid: number; at: number }[];
 }
 
 export function createDemoSource(getScenario: () => DemoScenario, speed = 1): DemoHost {
@@ -311,6 +312,14 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 			extraSnapshots.set(vmid, (extraSnapshots.get(vmid) ?? []).filter((entry) => entry.name !== name));
 		},
 		poolShare: poolUse,
+		// All of them see the same storage, so every host lists its own backups only.
+		backupFiles: (node) =>
+			nights(node).flatMap(({ startedAt, log }) =>
+				log.flatMap((line) => {
+					const vmid = /^INFO: Finished Backup of VM (\d+) /.exec(line)?.[1];
+					return vmid ? [{ vmid: Number(vmid), at: startedAt + 1 }] : [];
+				})
+			),
 		isRunning: (vmid) => toGuest(find(vmid), getScenario(), start).status === 'running',
 		async status({ vmid, node }) {
 			const scenario = check(node);

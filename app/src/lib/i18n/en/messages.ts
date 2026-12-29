@@ -36,9 +36,11 @@ export default {
 	},
 	backupMissing: {
 		none: (service) => `${service}: no backup yet`,
+		gone: (service) => `${service}: backup file missing`,
 		old: (service) => `${service}: backup too old`,
 		many: (count) => `${count} services without a recent backup`,
 		notInLogs: 'There is none in the Proxmox logs.',
+		notOnStorage: 'The last backup succeeded, but its file is no longer on any storage.',
 		age: (days) => plural(days, { one: 'The latest one is 1 day old.', other: `The latest one is ${days} days old.` })
 	},
 	schedulesMissed: 'Scheduled updates did not start',

@@ -12,6 +12,7 @@ export function backupText(info: BackupInfo, now = Date.now() / 1000): string {
 		return `${about.good(formatMoment(lastSuccess))}${age >= 2 * 86_400 ? ` (${about.ago(formatDuration(age))})` : ''}`;
 	}
 	if (info.exempt) return about.exempt;
+	if (info.missing && last) return about.gone(formatMoment(last.at));
 	if (info.tone === 'unknown') return info.label === states.unknown ? about.unreadable : about.reading;
 	return about.none;
 }

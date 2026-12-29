@@ -44,7 +44,7 @@ export default {
 		exploited: { title: (count) => plural(count, { one: 'One system has vulnerabilities that are already exploited', other: `${count} systems have vulnerabilities that are already exploited` }), action: 'Install the OS updates here first.' },
 		security: { title: (count, more) => plural(count, { one: `Security updates are waiting on one ${more ? 'more ' : ''}system`, other: `Security updates are waiting on ${count} ${more ? 'more ' : ''}systems` }), action: 'Install the OS updates.' },
 		backupBad: { title: (count) => plural(count, { one: 'One service has no backup, or it failed', other: `${count} services have no backup, or it failed` }), action: 'Look up the reason under “Backups” and make a new backup.' },
-		backupOld: { title: (count) => plural(count, { one: 'The backup of one service is too old', other: `The backups of ${count} services are too old` }), action: 'Make a new backup and look at the backup job in Proxmox.' },
+		backupOld: { title: (count) => plural(count, { one: 'The backup of one service is too old or missing', other: `The backups of ${count} services are too old or missing` }), action: 'Make a new backup and look at the backup job in Proxmox.' },
 		restart: { title: 'A new kernel is installed, but not running yet', action: 'Restart the host.' },
 		agentOld: { title: 'The Update Agent is outdated', action: 'Update it. “Settings” > “Update Agent” shows the command.' },
 		agentProblem: { title: 'The Update Agent reports a problem', action: '“Settings” > “Update Agent” shows the reason.' },

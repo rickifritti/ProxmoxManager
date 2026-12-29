@@ -74,6 +74,13 @@ describe('Anbindung des Agents', () => {
 		answer = { status: 200, body: '[]' };
 		expect((await helper().hostSystem('a')).checkedAt).toBeNull();
 	});
+	it('liest, welche Backup-Dateien es gibt', async () => {
+		answer = { status: 200, body: '{"complete":true,"files":[{"vmid":101,"at":5}]}' };
+		expect(await helper().backupFiles('a')).toEqual({ complete: true, files: [{ vmid: 101, at: 5 }] });
+		expect(requests).toMatchObject([{ method: 'GET', url: '/v1/backups' }]);
+		answer = { status: 200, body: '{}' };
+		await expect(helper().backupFiles('a')).rejects.toMatchObject({ kind: 'other' });
+	});
 	it.each([[401, 'wrong_token', 'auth'], [403, 'wrong_address', 'auth'], [409, 'busy', 'refused'], [403, 'own_container', 'refused']])(
 		'ordnet %i %s als „%s“ ein',
 		async (status, code, kind) => {

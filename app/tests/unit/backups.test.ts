@@ -67,7 +67,7 @@ describe('Protokoll eines Backup-Laufs', () => {
 
 describe('Ampel', () => {
 	const rules = { days: 7, exempt: false, complete: true, unreadable: false, running: false, now };
-	const empty: History = { backup: null, lastSuccess: null, snapshot: null };
+	const empty: History = { backup: null, lastSuccess: null, missing: false, snapshot: null };
 	const success = (age: number): History => ({ ...empty, backup: { at: now - age, ok: true, error: null }, lastSuccess: now - age });
 	const tone = (history: History, change: Partial<typeof rules> = {}) => judge(history, { ...rules, ...change }).tone;
 
@@ -175,6 +175,40 @@ describe('Lesen der Protokolle', () => {
 		const backups = createBackups({ source, db });
 		await backups.sync(['a']);
 		expect(backups.results([...tasks, task({ upid: 'neu' })])).toEqual({ U1: [{ vmid: 101, ok: true, error: null }], neu: [] });
+	});
+	describe('Dateien auf dem Speicher', () => {
+		/** Three nights, each backup took 100 seconds */
+		const ends = [now - 2 * DAY, now - DAY, now - 3600];
+		const look = async (starts: number[] | null, change: { listedAt?: number; node?: string; days?: number } = {}) => {
+			tasks = ends.map((endedAt, index) => task({ upid: `N${index}`, vmid: 101, startedAt: endedAt - 100, endedAt }));
+			ends.forEach((_, index) => (logs[`N${index}`] = ok(101)));
+			const list = starts && { at: change.listedAt ?? now, starts: new Map([[101, starts]]) };
+			const backups = createBackups({ source, db, files: (node) => (node === (change.node ?? 'a') ? list : null) });
+			await backups.sync(['a', 'b']);
+			return backups.info(guest(101), true, change.days ?? 7, false);
+		};
+		const starts = ends.map((end) => end - 100);
+		it('zählen nur, solange sie da sind', async () => {
+			expect(await look(starts)).toMatchObject({ tone: 'good', lastSuccess: ends[2], missing: false });
+			// Older ones may be pruned.
+			expect(await look([starts[2]!])).toMatchObject({ tone: 'good', lastSuccess: ends[2], missing: false });
+			const gone = await look([]);
+			expect(gone).toMatchObject({ tone: 'warn', label: 'Datei fehlt', lastSuccess: null, missing: true });
+			expect(backupText(gone)).toContain('nicht mehr da');
+			expect(backupAttention([{ vmid: 101, title: 'D101' }], { 101: gone }, [])).toMatchObject([{ title: 'D101: Backup-Datei fehlt', text: expect.stringContaining('auf keinem Speicher') }]);
+		});
+		it('das neueste vorhandene bestimmt das Alter', async () => {
+			expect(await look([starts[0]!])).toMatchObject({ tone: 'good', lastSuccess: ends[0], missing: true });
+			expect(await look([starts[0]!], { days: 1 })).toMatchObject({ tone: 'warn', label: 'Zu alt', lastSuccess: ends[0] });
+		});
+		it('gelten nie als gelöscht, wenn es unklar ist', async () => {
+			const good = { tone: 'good', lastSuccess: ends[2], missing: false };
+			expect(await look(null)).toMatchObject(good);
+			// Listed before the backup was done
+			expect(await look([], { listedAt: ends[2]! - 50 })).toMatchObject(good);
+			// Only another host has answered, and it may not see the same storage.
+			expect(await look([], { node: 'b' })).toMatchObject(good);
+		});
 	});
 	it('überspringt ein kaputtes Protokoll und merkt sich einen Ausfall', async () => {
 		tasks = [task(), task({ upid: 'U2' })];

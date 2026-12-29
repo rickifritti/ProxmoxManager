@@ -107,7 +107,7 @@ Die Installation legt die Rolle `ProxmoxManager` an. Sie gilt für den ganzen Cl
 
 ### Der Update Agent
 
-Er kennt vier Aufträge: App aktualisieren, Pakete aktualisieren, auf einen eigenen Snapshot zurückrollen und einen eigenen Snapshot löschen. Vor einem Update macht er auf Wunsch einen Snapshot oder ein Backup. Außerdem liest er Versionen, wartende Pakete, den freien Speicher und die letzten Log-Zeilen eines Containers.
+Er kennt vier Aufträge: App aktualisieren, Pakete aktualisieren, auf einen eigenen Snapshot zurückrollen und einen eigenen Snapshot löschen. Vor einem Update macht er auf Wunsch einen Snapshot oder ein Backup. Außerdem liest er Versionen, wartende Pakete, welche Backup-Dateien es gibt, den freien Speicher und die letzten Log-Zeilen eines Containers.
 
 Die ganze Liste mit allen Befehlen zeigt die App unter „Einstellungen“ > „Update Agent“ > „Was darf der Agent?“. Dort siehst du auch, welche Rechte dein API-Schlüssel gerade wirklich hat. Mehr dazu unter [Update Agent](update-agent.md).
 

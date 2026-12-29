@@ -51,6 +51,14 @@ export interface HelperHostSystem extends Omit<HelperSystem, 'vmid'> {
 	restart: boolean;
 }
 
+/** Which backups exist as files on the storages of a host */
+export interface HelperBackupFiles {
+	/** false: there may be more, so a missing file proves nothing */
+	complete: boolean;
+	/** `at` is the start of the backup, as Unix time in seconds */
+	files: { vmid: number; at: number }[];
+}
+
 export type HelperOrder =
 	| { type: 'update'; kind?: Extract<UpdateKind, 'os'>; vmid: number; backup: BackupChoice; storage?: string; poolLimit: number; checkUrl?: string; autoRollback?: true; ref?: string }
 	| { type: 'rollback'; vmid: number; job: string; checkUrl?: string }
@@ -78,6 +86,7 @@ export interface HelperSource {
 	systems(node: string, wait: boolean): Promise<HelperSystem[]>;
 	/** The packages of the host itself. The helper can only look, never install them. */
 	hostSystem(node: string): Promise<HelperHostSystem>;
+	backupFiles(node: string): Promise<HelperBackupFiles>;
 	/** The last lines a running container has logged itself. Untrusted text. */
 	containerLog(node: string, vmid: number): Promise<string>;
 	jobs(node: string): Promise<HelperJob[]>;

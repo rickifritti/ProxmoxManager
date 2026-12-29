@@ -7,6 +7,7 @@ Der Agent läuft als root. Deshalb ist er eng begrenzt:
 - Er kennt nur vier Aufträge: „App im Container aktualisieren“, „Pakete des Systems im Container aktualisieren“ (Debian und Ubuntu), „auf den Snapshot eines eigenen Updates zurückrollen“ und „den Snapshot eines eigenen Updates löschen“. Beliebige Befehle nimmt er nicht an.
 - Er liest auf Anfrage die letzten 200 Log-Zeilen eines laufenden Containers, mit einem festen Befehl. In Logs können vertrauliche Angaben stehen. Die App zeigt sie nur nach dem Login und speichert sie nicht.
 - Er prüft, welche Pakete auf dem Host warten, und lädt dafür die Paketlisten neu. Installieren kann er auf dem Host nichts.
+- Er listet auf, von welchen Containern und VMs es Backup-Dateien gibt und von wann. Er öffnet sie nicht.
 - Er antwortet nur der IP der App, nur mit Token und nur über TLS. Eine eigene Firewall-Regel sperrt alle anderen aus.
 - Den Container der App verändert er nie.
 - Er löscht nur Snapshots, die er selbst vor einem Update angelegt hat. Manuell angelegte Snapshots und Backups löscht er nie.

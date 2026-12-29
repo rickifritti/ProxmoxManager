@@ -362,6 +362,10 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 				list
 			};
 		},
+		async backupFiles(node) {
+			check(node);
+			return { complete: true, files: host.backupFiles(node) };
+		},
 		async containerLog(node, vmid) {
 			check(node);
 			if (!host.isRunning(vmid)) throw new HelperError('refused', '409 log_stopped', 'log_stopped');

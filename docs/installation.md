@@ -238,5 +238,5 @@ Hast du den Update Agent eingerichtet, entferne ihn auf jedem Host einzeln, sieh
 
 ## Bekannte Grenzen
 
-- Die Backup-Dateien selbst sind nicht sichtbar, dafür verlangt Proxmox weitere Schreibrechte. Ob und wann ein Backup erfolgreich war, liest die App aus den Protokollen von Proxmox. Wird eine Datei später gelöscht, erkennt sie das nicht.
+- Ob und wann ein Backup erfolgreich war, liest die App aus den Protokollen von Proxmox. Ob die Datei noch da ist, prüft der Update Agent ab v1.4.0. Ohne ihn, oder wenn ein Speicher für Backups nicht erreichbar ist, erkennt die App eine gelöschte Datei nicht. Ob sich ein Backup wiederherstellen lässt, prüft sie nie.
 - Den Füllstand der Platte meldet Proxmox nur bei Containern, nicht bei VMs.

@@ -142,7 +142,7 @@ let demoHelper: ReturnType<typeof createDemoHelper> | undefined;
 /** Used until the first helper is installed. */
 const noHelper: HelperSource = (() => {
 	const missing = () => Promise.reject(new HelperError('missing', 'HELPERS is empty'));
-	return { has: () => false, address: () => null, sharesToken: () => false, build: missing, containers: missing, systems: missing, hostSystem: missing, containerLog: missing, jobs: missing, log: missing, start: missing };
+	return { has: () => false, address: () => null, sharesToken: () => false, build: missing, containers: missing, systems: missing, hostSystem: missing, backupFiles: missing, containerLog: missing, jobs: missing, log: missing, start: missing };
 })();
 
 let updates: Updates | undefined;
@@ -232,7 +232,7 @@ function getBackups(): Backups {
 	if (!backups) {
 		const proxmox = getSource();
 		// The demo makes up a new past each time it starts, so nothing of it is kept.
-		backups = createBackups({ source: proxmox, db: demo ? openDatabase(':memory:') : getDb() });
+		backups = createBackups({ source: proxmox, db: demo ? openDatabase(':memory:') : getDb(), files: (node) => getUpdates().backupFiles(node) });
 	}
 	return backups;
 }

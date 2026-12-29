@@ -366,7 +366,7 @@ export function lookAtHome({ items, services, overview, backups, unreadableHosts
 		if (online.has(node) && (info?.tone === 'bad' || info?.tone === 'warn')) {
 			findings.push({
 				key: `backup-${vmid}`, kind: 'backup', tone: info.tone, path,
-				title: info.tone === 'bad' ? push.backupFailed(title) : info.lastSuccess === null ? push.noBackup(title) : push.oldBackup(title),
+				title: info.tone === 'bad' ? push.backupFailed(title) : info.lastSuccess !== null ? push.oldBackup(title) : info.missing ? push.goneBackup(title) : push.noBackup(title),
 				text: info.lastSuccess === null ? push.noOlderBackup : push.olderBackup
 			});
 		}

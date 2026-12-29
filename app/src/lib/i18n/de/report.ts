@@ -45,7 +45,7 @@ export default {
 		/** `more`: others have been named before */
 		security: { title: (count: number, more: boolean) => plural(count, { one: `Auf ${more ? 'einem weiteren' : 'einem'} System warten Sicherheitsupdates`, other: `Auf ${count} ${more ? 'weiteren ' : ''}Systemen warten Sicherheitsupdates` }), action: 'Die OS-Updates installieren.' },
 		backupBad: { title: (count: number) => plural(count, { one: 'Bei einem Dienst fehlt ein Backup, oder es ist gescheitert', other: `Bei ${count} Diensten fehlt ein Backup, oder es ist gescheitert` }), action: 'Den Grund unter „Backups“ ansehen und ein neues Backup machen.' },
-		backupOld: { title: (count: number) => plural(count, { one: 'Bei einem Dienst ist das Backup zu alt', other: `Bei ${count} Diensten ist das Backup zu alt` }), action: 'Ein neues Backup machen und den Backup-Job in Proxmox ansehen.' },
+		backupOld: { title: (count: number) => plural(count, { one: 'Bei einem Dienst ist das Backup zu alt oder fehlt', other: `Bei ${count} Diensten ist das Backup zu alt oder fehlt` }), action: 'Ein neues Backup machen und den Backup-Job in Proxmox ansehen.' },
 		restart: { title: 'Ein neuer Kernel ist installiert, läuft aber noch nicht', action: 'Den Host neu starten.' },
 		agentOld: { title: 'Der Update Agent ist veraltet', action: 'Aktualisieren. Den Befehl zeigt „Einstellungen“ > „Update Agent“.' },
 		agentProblem: { title: 'Der Update Agent meldet ein Problem', action: 'Den Grund zeigt „Einstellungen“ > „Update Agent“.' },

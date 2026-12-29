@@ -34,7 +34,8 @@ export default {
 			after: '.'
 		},
 		lines: [
-			'It does not know whether a backup file was deleted later. With its privileges, the app cannot see the files themselves.',
+			'The Update Agent checks about every half hour whether the backup files still exist. Without a current agent, or if a storage cannot be reached, only the logs count.',
+			'The app does not check whether a backup can be restored.',
 			'Anything more than 90 days before the first use is missing. Proxmox does not keep old logs forever.',
 			'A snapshot does not turn it green. It is on the same disk as the service and is lost together with it.'
 		]
@@ -44,6 +45,7 @@ export default {
 		failed: 'Failed',
 		unknown: 'Unknown',
 		none: 'No backup',
+		gone: 'File missing',
 		checking: 'Checking',
 		old: 'Too old',
 		good: 'Backed up'
@@ -52,6 +54,7 @@ export default {
 		failed: (moment) => `Last attempt: ${moment}, failed`,
 		good: (moment) => `Last backup: ${moment}, successful`,
 		ago: (duration) => `${duration} ago`,
+		gone: (moment) => `Last backup: ${moment}, but the file no longer exists`,
 		exempt: 'Not reported, because you have set it that way.',
 		unreadable: 'The host does not provide its logs right now.',
 		reading: 'The app is reading the logs.',

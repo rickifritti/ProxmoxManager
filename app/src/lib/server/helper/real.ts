@@ -184,6 +184,13 @@ export function createRealHelper({ urls, tokens, ca }: HelperConfig): HelperSour
 		systems: async (node, wait) =>
 			rows(await send(node, `/v1/systems${wait ? '?wait=1' : ''}`, undefined, wait ? 10 * 60_000 : 30_000)).map(parseSystem),
 		hostSystem: async (node) => parseHostSystem(await send(node, '/v1/host')),
+		// Asks every storage, and one on the network can be slow.
+		backupFiles: async (node) => {
+			const answer = await send(node, '/v1/backups', undefined, 120_000);
+			if (!isRaw(answer)) throw new HelperError('other', 'Unexpected answer');
+			const files = rows(answer.files).map((row) => ({ vmid: Number(row.vmid), at: Number(row.at) }));
+			return { complete: answer.complete === true, files };
+		},
 		containerLog: async (node, vmid) => {
 			const answer = await send(node, `/v1/containers/${vmid}/log`, undefined, 30_000);
 			if (!isRaw(answer) || typeof answer.text !== 'string') throw new HelperError('other', 'Unexpected answer');

@@ -77,7 +77,8 @@ export default {
 			host: 'Wartende Updates auf dem Host',
 			log: 'Die letzten 200 Log-Zeilen eines Containers, wenn du sie öffnest',
 			containers: 'Welche Container es gibt, ihre Einstellungen und Snapshots',
-			storage: 'Den freien Speicher'
+			storage: 'Den freien Speicher',
+			backups: 'Von welchen Diensten es Backup-Dateien gibt und von wann. Ihren Inhalt liest er nicht.'
 		},
 		neverTitle: 'Das macht er nicht',
 		never: [

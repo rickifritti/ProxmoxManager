@@ -8,7 +8,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 
 ### English
 
-**Please update the Update Agent on every host after this update.** Only then do the new check for crashed services and the corrected health check take effect. You find the command under “Settings” > “Update Agent”.
+**Please update the Update Agent on every host after this update.** Only then do the new checks for crashed services and missing backup files and the corrected health check take effect. You find the command under “Settings” > “Update Agent”.
 
 #### New
 
@@ -16,6 +16,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Notifications in the iPhone app:** Messages can now also arrive directly in the app through Apple, in addition to ntfy. This needs a key from Apple, which you enter under “Settings” > “Notifications” > “iPhone app”. Your settings for ntfy stay as they are.
 - **Security report:** “Settings” > “Security report” shows on a few pages what is open: waiting security updates, vulnerabilities, backups, Update Agents and the sign-in. You can save it as a PDF. With the expert view turned on, it lists every vulnerability with its CVE ID and score. The report contains no IP addresses and also says what the app does not know. It is an automatic snapshot, not an independent audit.
 - **Disks without a backup:** Proxmox leaves extra disks of a container out of the backup unless “Backup” is ticked for them. ProxmoxManager now shows such disks for the service, and before an update with a backup.
+- **Missing backup files:** The Update Agent now checks whether the backup files still exist. If the last ones were deleted, the service no longer counts as backed up, and the app tells you. If a storage cannot be reached, the app does not claim that a file is missing.
 - **Crashed services:** After an update, the Update Agent now also checks whether a service in the container has crashed that was running before. The update then counts as failed, even if the address still responds, and the log names the service. It is not rolled back automatically in this case.
 - **Vulnerabilities in well-known programs:** The expert view now also shows which vulnerabilities an update fixes for programs that do not come from Debian or Ubuntu, for example PHP, Node.js, Java, Apache, nginx, MariaDB, PostgreSQL, containerd and Caddy. If only the package is new and the program stays the same, it says so. For this, the name and version of these programs are sent to OSV.dev as well.
 - **Vulnerabilities in the apps:** For updates of the apps themselves, for example Immich, Vaultwarden or Paperless-ngx, the expert view now also shows which vulnerabilities they fix. The data comes from the security advisories that each project publishes on GitHub. If a project has not published any, it says “unknown”.
@@ -36,7 +37,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 
 ### Deutsch
 
-**Bitte aktualisiere nach diesem Update den Update Agent auf jedem Host.** Erst dann wirken die neue Prüfung auf abgestürzte Dienste und der korrigierte Funktionscheck. Den Befehl findest du unter „Einstellungen“ > „Update Agent“.
+**Bitte aktualisiere nach diesem Update den Update Agent auf jedem Host.** Erst dann wirken die neuen Prüfungen auf abgestürzte Dienste und fehlende Backup-Dateien und der korrigierte Funktionscheck. Den Befehl findest du unter „Einstellungen“ > „Update Agent“.
 
 #### Neu
 
@@ -44,6 +45,7 @@ Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf Gi
 - **Benachrichtigungen in der iPhone-App:** Meldungen können jetzt auch direkt über Apple in der App ankommen, zusätzlich zu ntfy. Dafür braucht es einen Schlüssel von Apple, den du unter „Einstellungen“ > „Benachrichtigungen“ > „iPhone-App“ einträgst. Deine Einstellungen für ntfy bleiben erhalten.
 - **Sicherheitsbericht:** „Einstellungen“ > „Sicherheitsbericht“ zeigt auf wenigen Seiten, was offen ist: wartende Sicherheitsupdates, Lücken, Backups, Update Agents und die Anmeldung. Du kannst ihn als PDF speichern. Mit der Profi-Ansicht steht jede Lücke mit CVE-ID und Score darin. IP-Adressen enthält der Bericht nicht, und er nennt auch, was die App nicht weiß. Er ist eine automatische Momentaufnahme und keine unabhängige Prüfung.
 - **Platten ohne Backup:** Zusätzliche Platten eines Containers sichert Proxmox nur mit, wenn dort der Haken „Backup“ gesetzt ist. Solche Platten zeigt ProxmoxManager jetzt beim Dienst und vor einem Update mit Backup an.
+- **Fehlende Backup-Dateien:** Der Update Agent prüft jetzt, ob die Backup-Dateien noch da sind. Wurden die letzten gelöscht, gilt der Dienst nicht mehr als gesichert, und die App meldet es. Ist ein Speicher nicht erreichbar, behauptet die App nicht, dass eine Datei fehlt.
 - **Abgestürzte Dienste:** Nach einem Update prüft der Update Agent jetzt auch, ob im Container ein Dienst abgestürzt ist, der vorher lief. Das Update gilt dann als fehlgeschlagen, auch wenn die Adresse noch antwortet, und im Protokoll steht der Name. Automatisch zurückgerollt wird in diesem Fall nicht.
 - **Lücken in bekannten Programmen:** Die Profi-Ansicht zeigt jetzt auch bei Programmen, die nicht von Debian oder Ubuntu kommen, welche Lücken ein Update schließt, zum Beispiel bei PHP, Node.js, Java, Apache, nginx, MariaDB, PostgreSQL, containerd und Caddy. Ist nur das Paket neu und das Programm gleich, steht das dabei. Dafür gehen auch Name und Version dieser Programme an OSV.dev.
 - **Lücken in den Apps:** Auch bei den Updates der Apps selbst, zum Beispiel Immich, Vaultwarden oder Paperless-ngx, zeigt die Profi-Ansicht jetzt, welche Lücken sie schließen. Die Daten kommen aus den Sicherheitsmeldungen, die jedes Projekt auf GitHub veröffentlicht. Hat ein Projekt keine veröffentlicht, steht dort „unbekannt“.

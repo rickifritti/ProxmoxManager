@@ -14,6 +14,8 @@ const INFO_TTL = 30 * 60_000;
 /** The helper remembers these itself, so asking often costs nothing. */
 const SYSTEMS_TTL = 20_000;
 const BUILD_TTL = 10_000;
+/** Listing them can wake up a storage, so it is not done often. */
+const FILES_TTL = 30 * 60_000;
 /** After an error, a host is left alone for a while. */
 const RETRY_AFTER = 15_000;
 /** Pages do not wait longer than this for a slow helper. They show what is known. */
@@ -40,6 +42,13 @@ export interface UpdateOptions {
 	checkUrl: string | null;
 	/** Only has an effect with a snapshot and an address to check */
 	autoRollback?: boolean;
+}
+
+/** The backups that exist as files, by VMID */
+export interface BackupFiles {
+	/** When they were listed. Unix time in seconds, like the start of each backup. */
+	at: number;
+	starts: Map<number, number[]>;
 }
 
 /** Something that is loaded in the background and keeps its last good value. */
@@ -96,6 +105,8 @@ interface HostState {
 	build: Remembered<{ build: string | null }>;
 	/** `raw` is null if the helper is too old to look at its host. */
 	own: Remembered<{ raw: HelperHostSystem | null }>;
+	/** `list` is null until all storages could be read once. */
+	files: Remembered<{ list: BackupFiles | null }>;
 }
 
 const PROXMOX_KERNEL = /^(proxmox|pve)-kernel-\d/;
@@ -157,7 +168,8 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 					if (error instanceof HelperError && error.code === 'outdated') return { raw: null };
 					throw error;
 				}
-			})
+			}),
+			files: new Remembered(FILES_TTL, () => loadFiles(node, state))
 		};
 		hosts.set(node, state);
 		return state;
@@ -165,6 +177,23 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 
 	const loadSystems = async (node: string, wait: boolean) =>
 		new Map((await helper.systems(node, wait)).map((system) => [system.vmid, system] as const));
+
+	async function loadFiles(node: string, state: HostState): Promise<{ list: BackupFiles | null }> {
+		const at = Math.floor(Date.now() / 1000);
+		// If a storage is missing, the last complete list is still the best one.
+		const before = { list: state.files.value?.list ?? null };
+		try {
+			const { complete, files } = await helper.backupFiles(node);
+			if (!complete) return before;
+			const starts = new Map<number, number[]>();
+			for (const file of files) starts.set(file.vmid, [...(starts.get(file.vmid) ?? []), file.at]);
+			return { list: { at, starts } };
+		} catch (error) {
+			// A helper from before v1.4.0 cannot list them.
+			if (error instanceof HelperError && error.code === 'outdated') return before;
+			throw error;
+		}
+	}
 
 	async function loadJobs(node: string, state: HostState): Promise<KeptJob[]> {
 		const before = state.jobs.value;
@@ -239,10 +268,11 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		/** Brings the jobs of all hosts up to date, but never blocks a page for long. */
 		async sync(nodes: string[]): Promise<void> {
 			const present = nodes.filter((node) => helper.has(node)).map(hostState);
-			for (const { infos, systems, own } of present) {
+			for (const { infos, systems, own, files } of present) {
 				void infos.refresh();
 				void systems.refresh();
 				void own.refresh();
+				void files.refresh();
 			}
 			await patiently(Promise.all(present.flatMap(({ jobs, build }) => [jobs.refresh(), build.refresh()])));
 		},
@@ -275,6 +305,8 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 			if (systems?.problem) return { state: 'unknown', reason: asSentence(systems.problem.title) };
 			return found ? toOsInfo(found) : { state: 'checking' };
 		},
+		/** null: not known */
+		backupFiles: (node: string): BackupFiles | null => hosts.get(node)?.files.value?.list ?? null,
 		/** The packages of a Proxmox host itself */
 		hostOs(node: string): { os: HostOs; restart: boolean; raw: HelperHostSystem | null } {
 			const unknown = (reason: string): { os: HostOs; restart: boolean; raw: null } => ({ os: { state: 'unknown', reason, enterprise: false }, restart: false, raw: null });

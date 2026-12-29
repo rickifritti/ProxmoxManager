@@ -36,7 +36,8 @@ export default {
 			after: '.'
 		},
 		lines: [
-			'Sie erkennt nicht, ob eine Backup-Datei später gelöscht wurde. Der App fehlt das Recht, die Dateien selbst zu sehen.',
+			'Ob die Backup-Dateien noch da sind, prüft der Update Agent etwa jede halbe Stunde. Ohne aktuellen Agent, oder wenn ein Speicher nicht erreichbar ist, zählen nur die Protokolle.',
+			'Ob sich ein Backup wiederherstellen lässt, prüft die App nicht.',
 			'Backups, die mehr als 90 Tage vor der ersten Nutzung liegen, fehlen. Proxmox bewahrt alte Protokolle nur begrenzt auf.',
 			'Ein Snapshot zählt nicht als Backup. Er liegt auf derselben Platte wie der Dienst und geht mit ihr verloren.'
 		]
@@ -47,6 +48,7 @@ export default {
 		failed: 'Fehlgeschlagen',
 		unknown: 'Unbekannt',
 		none: 'Kein Backup',
+		gone: 'Datei fehlt',
 		checking: 'Wird geprüft',
 		old: 'Zu alt',
 		good: 'Gesichert'
@@ -56,6 +58,7 @@ export default {
 		good: (moment: string) => `Letztes Backup: ${moment}, erfolgreich`,
 		/** Follows the one above in brackets */
 		ago: (duration: string) => `vor ${duration}`,
+		gone: (moment: string) => `Letztes Backup: ${moment}, aber die Datei ist nicht mehr da`,
 		exempt: 'Wird nicht gemeldet, weil du es so eingestellt hast.',
 		unreadable: 'Die Protokolle des Hosts sind gerade nicht lesbar.',
 		reading: 'Die App liest gerade die Protokolle.',
