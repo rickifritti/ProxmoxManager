@@ -56,12 +56,12 @@ All connections of the app are encrypted. The only exception is an ntfy server o
 
 ### Hardening of the container
 
-**The app** is locked in more tightly since v1.4.1. If someone got in through a vulnerability, they would have as little room as possible:
+**The app** is more strongly isolated since v1.4.1. If it were taken over through a vulnerability, an attacker would have as little room as possible:
 
 - It cannot start any other programs.
 - It only reads its own files and the list of installed packages. It can only write to its data folder.
 - It has no access to devices, kernel settings and rare system calls.
-- If it crashes, no memory dump with secrets ends up on the disk.
+- If it crashes, no memory dump with secrets is stored on the disk.
 
 What it needs to work stays open: its keys, its database and the network.
 
@@ -108,8 +108,8 @@ Root on a Proxmox host can access everything that is stored on that host. No con
 | GitHub | new versions of ProxmoxManager and your apps, with the expert view turned on also security advisories of the apps | names of the projects |
 | npm, PyPI, Apache, OpenProject | new versions of some apps | names of the projects |
 | `api.osv.dev`, `www.cisa.gov` | [known vulnerabilities](updates.md#profi-ansicht), only with the expert view turned on. With the [push for exploited vulnerabilities](benachrichtigungen.md#ausgenutzte-sicherheitslücken) also in the background | names and versions of packages from Debian and Ubuntu, and of well-known programs such as PHP |
-| `ntfy.sh` or your own server | [notifications](benachrichtigungen.md#was-verschickt-wird), off by default | the message, without names if you like |
-| `api.push.apple.com`, `api.sandbox.push.apple.com` | [notifications](benachrichtigungen.md#einrichten-mit-der-iphone-app) in the iPhone app, off by default | the message, without names if you like, and the address of the iPhone at Apple |
+| `ntfy.sh` or your own server | [notifications](benachrichtigungen.md#was-verschickt-wird), off by default | the message, optionally without names |
+| `api.push.apple.com`, `api.sandbox.push.apple.com` | [notifications](benachrichtigungen.md#einrichten-mit-der-iphone-app) in the iPhone app, off by default | the message, optionally without names, and the address of the iPhone at Apple |
 | Package sources of Debian | updates of its own container, over `http` in older containers until you run `proxmoxmanager-tidy` | what `apt` always sends |
 
 Each of these servers sees your public IP. The app does not send an account, an identifier or usage data.
@@ -134,7 +134,7 @@ The installation creates the role `ProxmoxManager`. It applies to the whole clus
 
 ### The Update Agent
 
-It knows four jobs: update an app, update packages, roll back to a snapshot of its own and delete a snapshot of its own. Before an update, it makes a snapshot or a backup if you want one. It also reads versions, waiting packages, which backup files exist, free storage and the last log lines of a container. During an update, it looks before and after whether a service in the container has crashed.
+It knows four jobs: update an app, update packages, roll back to a snapshot of its own and delete a snapshot of its own. Before an update, it creates a snapshot or a backup if you choose one. It also reads versions, waiting packages, which backup files exist, free storage and the last log lines of a container. During an update, it checks before and after whether a service in the container has crashed.
 
 If the service has a link or an address for the health check, the agent opens it after an update. Only internal IP addresses are allowed, and it does not follow redirects. It does not check the certificate of the service, because many services at home use a self-signed one. It does not send any credentials.
 
@@ -157,14 +157,14 @@ Every login has full access. Read-only users do not exist yet. The app can neith
 | **the GitHub account of the project** | attack new installations, because `install.sh` and this guide are stored there | get an update into your app, because they lack the [key](#releases-and-updates) |
 | **root on a Proxmox host** | do everything on that host | – |
 
-“They cannot” means: this is how it is designed. An unknown vulnerability can change that. It would be most serious in the Update Agent, because that runs as root.
+“They cannot” describes the intended design. An unknown vulnerability can change that. It would be most serious in the Update Agent, because it runs as root.
 
 **ProxmoxManager does not protect you against:**
 
 - **Malicious code in the updates of your apps.** The agent starts the update command that comes with the container. It does not check what that command downloads. A snapshot helps you go back.
 - **Privileged containers.** They are less isolated from the host, with or without ProxmoxManager.
 - **The very first installation.** It verifies the checksum, but no signature yet.
-- **A browser warning you click away.** Without the certificate set up, you will not notice if someone in your network gets in between.
+- **A browser warning that you dismiss.** Without the certificate set up, you will not notice if someone in your network intercepts the connection.
 
 ## Hardening
 
@@ -175,10 +175,10 @@ The most important things first:
 - [ ] **Proxmox itself:** Protect it with a second factor too. Whoever is root there does not need ProxmoxManager.
 - [ ] **[Set up the certificate](installation.md#4-optional-geräte-einrichten)** on every device. After that, a warning in the browser is a real warning sign.
 - [ ] **Install updates:** for ProxmoxManager, the Update Agent and [Debian in the container](updates.md#container-von-proxmoxmanager).
-- [ ] **Look at the security report:** “Settings” > “Security report” shows [what is open](ueberwachen.md#sicherheitsbericht). Only give it to people you trust.
+- [ ] **Look at the security report:** “Settings” > “Security report” shows [what is open](ueberwachen.md#sicherheitsbericht). Only share it with people you trust.
 - [ ] **Restrict the network**, see below.
 - [ ] **Protect backups**, see the [next section](#backup-and-restore).
-- [ ] **Only set up what you need:** Install the Update Agent only on hosts whose containers you want to update from the app. If you only want to watch, the API key works [without `VM.PowerMgmt`](installation.md#einstellungen-von-hand). Updates through the agent would still work, so leave it out in that case.
+- [ ] **Only set up what you need:** Install the Update Agent only on hosts whose containers you want to update from the app. For read-only access, the API key works [without `VM.PowerMgmt`](installation.md#einstellungen-von-hand). Updates through the agent would still work, so leave it out in that case.
 
 ### Which connections it needs
 
@@ -202,7 +202,7 @@ Names, links and favorites of your services, schedules with their history, notif
 
 ### Back up
 
-Add the container `proxmoxmanager` to your normal backup job in Proxmox. That is all it takes.
+Add the container `proxmoxmanager` to your normal backup job in Proxmox. No further steps are needed.
 
 **Whoever can read the backup has the keys.** This includes the key of the CA that your devices trust. It can be used to issue valid certificates for all private IP addresses. Therefore:
 
@@ -270,7 +270,7 @@ If the cause is a vulnerability in ProxmoxManager, [please report it privately](
 ## Releases and updates
 
 - **Signature:** Every release is signed with a key that is not on GitHub. The key is encrypted with a passphrase. The app only installs an update if the signature matches the key of the running version. The command for the Update Agent checks it too.
-- **Rebuilt:** GitHub only builds a draft. Before it is signed, the release is built again on a separate computer and compared file by file.
+- **Built twice:** GitHub only builds a draft. Before it is signed, the release is built again on a separate computer and compared file by file.
 - **Immutable:** The files of a published release cannot be replaced anymore.
 - **Never backwards:** The app only accepts higher versions. It cannot be tricked into installing an old version with known vulnerabilities.
 - **No silent updates:** ProxmoxManager only updates itself when you start the update.

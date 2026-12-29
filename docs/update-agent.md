@@ -28,7 +28,7 @@ Unter „Einstellungen“ > „Update Agent“ steht jeder Host deines Clusters 
 | Problem | den Grund lesen. Darunter steht der Befehl zum Neuinstallieren |
 | Host ist offline | den Host einschalten |
 
-- **Pro Host zwei Befehle:** Der erste installiert den Agent und zeigt am Ende den Token dieses Hosts. Der zweite fragt nach ihm und trägt den Host in ProxmoxManager ein. Die Reihenfolge der Hosts ist egal.
+- **Pro Host zwei Befehle:** Der erste installiert den Agent und zeigt am Ende den Token dieses Hosts. Der zweite fragt nach ihm und trägt den Host in ProxmoxManager ein. Die Reihenfolge der Hosts spielt keine Rolle.
 - **Neuer Host im Cluster:** Er erscheint automatisch. Hosts außerhalb des Clusters kennt die App nicht.
 - **Dauer:** Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird. Abgeschlossen ist es mit der Meldung „Update Agent OK“.
 

@@ -12,7 +12,7 @@ The Update Agents on the hosts do not need an update.
 
 #### New
 
-- **Package source needs your consent:** If a package source in a container has changed its details, `apt` only uses it again once you agree. The app now says so, names the source and shows the matching command for the console. It never agrees by itself. If a source was not available, the app now names it too.
+- **Package source needs your consent:** If a package source in a container has changed its details, `apt` only uses it again once you agree. The app now says so, names the source and shows the matching command for the console. It never agrees on your behalf. If a source was not available, the app now names it too.
 
 - **Push for exploited vulnerabilities:** You can get a message when a vulnerability in a service or host is already used for attacks and an update that fixes it is waiting. It names the service, the CVE and the update. This works with ntfy and the iPhone app, but only with the expert view on. You turn it on under “Settings” > “Notifications”.
 
@@ -20,7 +20,7 @@ The Update Agents on the hosts do not need an update.
 
 #### Fixed
 
-- **After an update that does not start:** The app goes back to the old version. Sometimes that one was not started again. Now it always is.
+- **After an update that does not start:** The app goes back to the old version. In some cases, that version was not started again. This is fixed.
 - **OS update without one source:** If only a package source was left out, the update now counts as done, with a yellow hint instead of a red error. In a schedule, the next containers are updated too, even if it is set to stop after an error.
 - **Running time during an update:** Next to “Updating” it no longer says how long the container has been running. That looked like the duration of the update.
 - **“Stop reporting this”:** After the click, the app now shows that the problem is no longer reported.
@@ -28,11 +28,11 @@ The Update Agents on the hosts do not need an update.
 
 #### Security
 
-- **The app is locked in more tightly:** In its container, it can no longer start other programs, only reads its own files and only writes its own data. The update does this by itself.
+- **Stronger isolation of the app:** In its container, it can no longer start other programs, only reads its own files and only writes its own data. The update sets this up automatically.
 - **SSH in new containers:** It stays off. If you turn it on, signing in only works with a key.
 - **Text from containers:** Invisible characters that reverse the direction of text are removed. A container could use them to make its log look different from what it says.
 - **ntfy server:** Addresses that lead to the container of ProxmoxManager itself, such as `localhost`, are no longer accepted. Addresses in your home network still work.
-- **Broken requests:** Requests that are too large or cannot be read now get a matching answer and no longer show up as errors in the log.
+- **Malformed requests:** Requests that are too large or cannot be read now get a matching answer and no longer show up as errors in the log.
 
 ### Deutsch
 
@@ -40,27 +40,27 @@ Die Update Agents auf den Hosts brauchen kein Update.
 
 #### Neu
 
-- **Paketquelle braucht deine Zustimmung:** Hat eine Paketquelle in einem Container ihre Angaben geändert, nutzt `apt` sie erst wieder, wenn du zustimmst. Die App sagt das jetzt, nennt die Quelle und zeigt den passenden Befehl für die Konsole. Selbst stimmt sie nie zu. War eine Quelle nicht abrufbar, nennt die App jetzt auch ihren Namen.
+- **Paketquelle braucht deine Zustimmung:** Hat eine Paketquelle in einem Container ihre Angaben geändert, nutzt `apt` sie erst wieder, wenn du zustimmst. Die App sagt das jetzt, nennt die Quelle und zeigt den passenden Befehl für die Konsole. Sie stimmt nie von sich aus zu. War eine Quelle nicht abrufbar, nennt die App jetzt auch ihren Namen.
 
-- **Push bei ausgenutzten Lücken:** Du kannst dir melden lassen, wenn eine Lücke in einem Dienst oder Host schon für Angriffe genutzt wird und ein Update dagegen wartet. Die Nachricht nennt den Dienst, die CVE und das Update. Das geht mit ntfy und der iPhone-App, aber nur mit eingeschalteter Profi-Ansicht. Einschalten kannst du es unter „Einstellungen“ > „Benachrichtigungen“.
+- **Push bei ausgenutzten Lücken:** Du kannst dir melden lassen, wenn eine Lücke in einem Dienst oder Host schon für Angriffe genutzt wird und ein Update dagegen wartet. Die Nachricht nennt den Dienst, die CVE und das Update. Das ist mit ntfy und der iPhone-App möglich, aber nur mit eingeschalteter Profi-Ansicht. Einschalten kannst du es unter „Einstellungen“ > „Benachrichtigungen“.
 
 - **Container aufräumen:** In einem neuen Container sind der Mailserver, Cron und anderes, was die App nicht braucht, von Anfang an abgeschaltet. Außerdem meldet sich die Konsole nach 15 Minuten ohne Eingabe ab. In einem bestehenden gibst du in der Konsole `proxmoxmanager-aufraeumen` ein. Der Befehl zeigt zuerst, was er ändern würde.
 
 #### Behoben
 
-- **Nach einem Update, das nicht startet:** Die App kehrt zur alten Version zurück. Manchmal wurde die aber nicht wieder gestartet. Jetzt klappt das immer.
+- **Nach einem Update, das nicht startet:** Die App kehrt zur alten Version zurück. In einigen Fällen wurde diese nicht wieder gestartet. Das ist behoben.
 - **OS-Update ohne eine Quelle:** Wurde nur eine Paketquelle ausgelassen, gilt das Update jetzt als erledigt, mit gelbem Hinweis statt rotem Fehler. In einem Zeitplan geht es danach mit den nächsten Containern weiter, auch wenn er bei einem Fehler anhalten soll.
 - **Laufzeit während eines Updates:** Neben „Wird aktualisiert“ steht nicht mehr, wie lange der Container schon läuft. Das sah aus wie die Dauer des Updates.
 - **„Nicht mehr melden“:** Nach dem Klick zeigt die App jetzt, dass das Problem nicht mehr gemeldet wird.
-- **Flackerndes Protokoll:** Das Protokoll eines laufenden Updates fängt nicht mehr jede Sekunde von vorn an. Beim Log eines Dienstes und beim Protokoll einer Aufgabe war es genauso.
+- **Flackerndes Protokoll:** Das Protokoll eines laufenden Updates fängt nicht mehr jede Sekunde von vorn an. Das Log eines Dienstes und das Protokoll einer Aufgabe waren ebenfalls betroffen.
 
 #### Sicherheit
 
-- **Die App ist enger eingesperrt:** In ihrem Container kann sie keine anderen Programme mehr starten, liest nur ihre eigenen Dateien und schreibt nur ihre eigenen Daten. Das macht das Update von selbst.
-- **SSH in neuen Containern:** Es bleibt aus. Schaltest du es ein, geht die Anmeldung nur mit einem Schlüssel.
+- **App stärker abgeschottet:** In ihrem Container kann sie keine anderen Programme mehr starten, liest nur ihre eigenen Dateien und schreibt nur ihre eigenen Daten. Das Update richtet das automatisch ein.
+- **SSH in neuen Containern:** Es bleibt aus. Schaltest du es ein, ist die Anmeldung nur mit einem Schlüssel möglich.
 - **Texte aus Containern:** Unsichtbare Zeichen, die die Schreibrichtung umkehren, werden entfernt. Damit hätte ein Container sein Log anders aussehen lassen können, als es ist.
-- **ntfy-Server:** Adressen, die zum Container von ProxmoxManager selbst führen, zum Beispiel `localhost`, nimmt die App nicht mehr an. Adressen im Heimnetz gehen weiter.
-- **Kaputte Anfragen:** Zu große oder unlesbare Anfragen bekommen jetzt eine passende Antwort und stehen nicht mehr als Fehler im Log.
+- **ntfy-Server:** Adressen, die zum Container von ProxmoxManager selbst führen, zum Beispiel `localhost`, nimmt die App nicht mehr an. Adressen im Heimnetz funktionieren weiterhin.
+- **Fehlerhafte Anfragen:** Zu große oder unlesbare Anfragen bekommen jetzt eine passende Antwort und stehen nicht mehr als Fehler im Log.
 
 ## v1.4.0
 

@@ -69,8 +69,8 @@ Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein
 - **Der Score ist kein Urteil über deinen Container.** Er sagt nichts darüber aus, ob die Lücke dich dort tatsächlich betrifft.
 - **Was übertragen wird:** Namen und Versionen der Pakete an [OSV.dev](https://osv.dev), eine offene Datenbank von Google. Bei den Apps fragt die App GitHub nach dem jeweiligen Projekt. Namen und Adressen deiner Container werden nicht übertragen. Ist die Ansicht aus, wird nichts abgefragt.
 - **Push:** Mit der Profi-Ansicht kannst du dir melden lassen, wenn eine Lücke [schon ausgenutzt wird](benachrichtigungen.md#ausgenutzte-sicherheitslücken). Dafür fragt die App auch nach, wenn kein Browser offen ist.
-- **Bekannte Programme aus anderen Quellen:** Hier vergleicht die App die Version des Programms selbst. Das geht bei PHP, Node.js, Java, Python, .NET, Apache, Tomcat, nginx, HAProxy, MariaDB, PostgreSQL, MongoDB, Redis, Valkey, Elasticsearch, Kibana, Logstash, Grafana, RabbitMQ, Cassandra, CouchDB, GitLab, Jenkins, Vault, Consul, containerd, Caddy, CrowdSec, NetBird und GitHub CLI, wenn sie über `apt` installiert sind. Bei Docker selbst, MySQL, InfluxDB, Zabbix und Jellyfin reichen die Daten dafür nicht.
-- **Neue Lücken** stehen in der Datenbank manchmal erst einige Tage nach dem Update. Warte deshalb nicht, nur weil dort „Schließt keine bekannten Lücken“ steht.
+- **Bekannte Programme aus anderen Quellen:** Hier vergleicht die App die Version des Programms selbst. Möglich ist das bei PHP, Node.js, Java, Python, .NET, Apache, Tomcat, nginx, HAProxy, MariaDB, PostgreSQL, MongoDB, Redis, Valkey, Elasticsearch, Kibana, Logstash, Grafana, RabbitMQ, Cassandra, CouchDB, GitLab, Jenkins, Vault, Consul, containerd, Caddy, CrowdSec, NetBird und GitHub CLI, wenn sie über `apt` installiert sind. Bei Docker selbst, MySQL, InfluxDB, Zabbix und Jellyfin reichen die Daten dafür nicht aus.
+- **Neue Lücken** stehen in der Datenbank manchmal erst einige Tage nach dem Update. Verschiebe ein Update deshalb nicht, nur weil dort „Schließt keine bekannten Lücken“ steht.
 - **Lücken im Kernel** zählen nicht mit, weil Container den Kernel vom Host nutzen.
 - **Eigener Container:** Auch beim Container von ProxmoxManager siehst du die Pakete und Lücken. Aktualisieren musst du ihn weiter selbst.
 - **Hosts:** Auch bei den [Proxmox-Hosts](#proxmox-hosts) siehst du die Lücken, außer bei Paketen von Proxmox.
@@ -104,7 +104,7 @@ Unter „Updates“ > „OS“ steht unterhalb der Container, was auf den Hosts 
 - **Zurückrollen löscht**, was seit dem Update hinzugekommen ist. Automatisch geschieht das nur, wenn du es [im Zeitplan einschaltest](#automatisch-zurückrollen).
 - **Ein Snapshot pro Container:** Ein OS-Update ersetzt den Snapshot vom letzten App-Update und umgekehrt. Zurückrollen kannst du nur das letzte Update.
 - **Alte Update-Snapshots** löscht ProxmoxManager nach 7 Tagen, einstellbar unter „Einstellungen“. Welche es gerade gibt, steht unter „Backups“ unterhalb der Dienste. Deine eigenen Snapshots bleiben immer erhalten.
-- **Nicht bei jedem Container ist ein Snapshot möglich:** Es geht nicht, wenn er einen Ordner vom Host nutzt oder eine seiner Platten auf einem Speicher ohne Snapshots liegt, zum Beispiel oft auf NFS. „Snapshot“ ist dann ausgegraut, und „Backup“ ist vorgewählt. Ein Ordner vom Host ist nicht im Backup enthalten.
+- **Nicht bei jedem Container ist ein Snapshot möglich:** Er ist nicht möglich, wenn der Container einen Ordner vom Host nutzt oder eine seiner Platten auf einem Speicher ohne Snapshots liegt, häufig zum Beispiel auf NFS. „Snapshot“ ist dann ausgegraut, und „Backup“ ist vorgewählt. Ein Ordner vom Host ist nicht im Backup enthalten.
 - **Zusätzliche Platten** eines Containers sichert Proxmox nur mit, wenn dort der Haken „Backup“ gesetzt ist: beim Container unter „Ressourcen“ > Mount Point. Fehlt er, zeigt die App die Platte unter „Nicht im Backup“ an.
 - **Zu wenig Speicherplatz:** Ist der Speicher zu voll, startet kein Update. Die Grenze steht unter „Einstellungen“, voreingestellt sind 85 %.
 
@@ -157,16 +157,16 @@ Läuft ein Dienst nach einem geplanten Update nicht mehr, stellt ProxmoxManager 
 - **Welche Container:** alle, die im Zeitplan einen Snapshot bekommen. Bei „Wie beim Dienst“ entscheidet das jeder Container für sich. Container mit „Backup“ oder „Nichts“ rollt die App nie zurück.
 - **Was verloren geht:** alles, was seit dem Snapshot hinzugekommen ist, also meist wenige Minuten.
 - **Adresse:** Es zählt der Link des Dienstes oder die „Adresse für den Funktionscheck“ in seinen Einstellungen. Sie muss die IP des Containers selbst enthalten, zum Beispiel `http://192.168.1.20:5678`. Ein Name oder die Adresse eines Reverse Proxys funktioniert nicht.
-- **Im Zweifel nicht:** Lief der Dienst schon vorher nicht oder ist er gar nicht erreichbar, etwa weil das Netzwerk ausfällt, bleibt alles, wie es ist. Der Grund steht beim Dienst.
+- **Im Zweifel keine Änderung:** Lief der Dienst schon vorher nicht oder ist er gar nicht erreichbar, etwa weil das Netzwerk ausfällt, bleibt alles, wie es ist. Der Grund steht beim Dienst.
 - **Die Version wird übersprungen:** Kein Zeitplan versucht sie noch einmal, erst die nächste wird wieder installiert. Von Hand ist das Update jederzeit möglich.
-- **Abgestürzte Dienste:** Nach jedem Update schaut der Agent auch, ob im Container ein Dienst abgestürzt ist, der vorher lief. Dann gilt das Update als fehlgeschlagen, und der Name steht im Protokoll. Solange die Adresse noch antwortet, rollt die App deshalb aber nicht zurück.
+- **Abgestürzte Dienste:** Nach jedem Update prüft der Agent auch, ob im Container ein Dienst abgestürzt ist, der vorher lief. Dann gilt das Update als fehlgeschlagen, und der Name steht im Protokoll. Solange die Adresse noch antwortet, rollt die App deshalb aber nicht zurück.
 - **Was die Prüfung nicht erkennt:** ob in der App alles stimmt. Es zählt nur, ob sie antwortet und ob ein Dienst abgestürzt ist. Programme in Docker sieht sie nicht einzeln.
 
 ## Eine Paketquelle braucht deine Zustimmung
 
 Manchmal ändert eine Paketquelle ihre Angaben, zum Beispiel ihren Namen („Label“). `apt` nutzt sie dann erst wieder, wenn du zustimmst. Die Pakete aus den übrigen Quellen sind trotzdem aktualisiert.
 
-1. Prüfe, ob die Änderung stimmen kann. Am besten schaust du auf der Seite des Projekts nach, von dem die Quelle stammt.
+1. Prüfe, ob die Änderung stimmen kann. Am besten siehst du auf der Seite des Projekts nach, von dem die Quelle stammt.
 2. Öffne in Proxmox die Konsole des Containers und gib den Befehl aus der Meldung ein, zum Beispiel:
 
    ```sh
@@ -174,7 +174,7 @@ Manchmal ändert eine Paketquelle ihre Angaben, zum Beispiel ihren Namen („Lab
    ```
 3. Starte das OS-Update in ProxmoxManager noch einmal.
 
-ProxmoxManager stimmt nie selbst zu. Der Befehl gilt für alle Quellen des Containers, bei denen sich diese Angabe geändert hat.
+ProxmoxManager stimmt nie von sich aus zu. Der Befehl gilt für alle Quellen des Containers, bei denen sich diese Angabe geändert hat.
 
 ## Fehlerbehebung
 
