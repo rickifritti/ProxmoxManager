@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -559,6 +560,88 @@ func TestOnlyTheAppGetsIn(t *testing.T) {
 		if code, _ := h.send("GET", "/v1/jobs", "", test.change); code != test.code {
 			t.Errorf("%s: %d", name, code)
 		}
+	}
+}
+
+// An IPv4 address can also be written as IPv6, and a system may report it either way.
+func TestAppAddressInIPv6(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	for _, test := range []struct {
+		app, remote string
+		code        int
+	}{
+		{"192.0.2.1", "[::ffff:192.0.2.1]:5000", 200},
+		{"::ffff:192.0.2.1", "192.0.2.1:5000", 200},
+		{"192.0.2.1", "[::ffff:192.0.2.2]:5000", 403},
+		{"192.0.2.1", "[::1]:5000", 403},
+		{"192.0.2.1", "", 403},
+		{"fd00::5", "[fd00:0:0:0:0:0:0:5]:5000", 200},
+		{"fd00::5", "[FD00::5]:5000", 200},
+		{"fd00::5", "[fd00::6]:5000", 403},
+		{"fd00::5", "[fd00::5%eth0]:5000", 200},
+	} {
+		h.api.appIP = netip.MustParseAddr(test.app)
+		if code, _ := h.send("GET", "/v1/jobs", "", func(r *http.Request) { r.RemoteAddr = test.remote }); code != test.code {
+			t.Errorf("App %s, Anfrage von %q: %d", test.app, test.remote, code)
+		}
+	}
+}
+
+func TestLargeRequestsAreRefused(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	padded := func(size int) string {
+		body := updateRequest("none")
+		return "{" + strings.Repeat(" ", size-len(body)) + body[1:]
+	}
+	if code, answer := h.send("POST", "/v1/jobs", padded(4097), nil); code != 400 {
+		t.Errorf("Zu groß: %d %s", code, answer)
+	}
+	// Without a length, the limit counts too.
+	if code, answer := h.send("POST", "/v1/jobs", padded(1<<20), func(r *http.Request) { r.ContentLength = -1 }); code != 400 {
+		t.Errorf("Zu groß ohne Länge: %d %s", code, answer)
+	}
+	if h.calls() != "" || len(h.api.jobs.store.List()) != 0 {
+		t.Errorf("Es darf nichts gelaufen sein:\n%s", h.calls())
+	}
+	h.expect(h.order(padded(4096)), Done, "")
+}
+
+func TestCheckURL(t *testing.T) {
+	t.Parallel()
+	for _, raw := range []string{"http://192.168.1.20:8096/", "https://10.0.0.5/", "http://[fd00::1]/", "http://[FD00:0::1]:8080/x", "http://[::ffff:192.168.1.5]/"} {
+		if _, err := parseCheckURL(raw); err != nil {
+			t.Errorf("%s: %v", raw, err)
+		}
+	}
+	for _, raw := range []string{
+		"http://[::1]/", "http://[::]/", "http://[::ffff:127.0.0.1]/", "http://[::ffff:7f00:1]/", "http://[::ffff:8.8.8.8]/", "http://[::ffff:169.254.169.254]/",
+		"http://[fe80::1]/", "http://[fe80::1%25eth0]/", "http://[2001:db8::1]/", "http://[64:ff9b::7f00:1]/", "http://[::127.0.0.1]/",
+		"http://169.254.169.254/", "http://0.0.0.0/", "http://2130706433/", "http://0x7f.0.0.1/", "http://127.1/", "http://localhost/",
+	} {
+		if _, err := parseCheckURL(raw); err == nil {
+			t.Errorf("%s muss abgelehnt werden", raw)
+		}
+	}
+}
+
+// A redirect could lead anywhere, so only the first answer counts.
+func TestVerifyFollowsNoRedirect(t *testing.T) {
+	t.Parallel()
+	var asked atomic.Int32
+	target := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { asked.Add(1) }))
+	defer target.Close()
+	for _, code := range []int{301, 302, 303, 307, 308} {
+		service := httptest.NewServer(http.RedirectHandler(target.URL, code))
+		answer, err := waitForService(t.Context(), service.URL, 100*time.Millisecond, time.Millisecond)
+		service.Close()
+		if err != nil || !strings.Contains(answer, strconv.Itoa(code)) {
+			t.Errorf("%d: %q %v", code, answer, err)
+		}
+	}
+	if asked.Load() != 0 {
+		t.Errorf("Der Weiterleitung wurde %d-mal gefolgt", asked.Load())
 	}
 }
 
