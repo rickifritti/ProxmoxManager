@@ -1,6 +1,6 @@
 import { secondFactorState } from '#lib/server/auth/second-factor.ts';
 import { getDb } from '#lib/server/db/index.ts';
-import { loadHelpers, loadHome, loadHostUpdates, loadOwnSecurity, loadPrivileges, loadSecurity } from '#lib/server/services/index.ts';
+import { loadAppSecurity, loadHelpers, loadHome, loadHostUpdates, loadOwnSecurity, loadPrivileges, loadSecurity } from '#lib/server/services/index.ts';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ locals, cookies }) => {
@@ -14,6 +14,7 @@ export const load: PageServerLoad = async ({ locals, cookies }) => {
 		at: Math.floor(Date.now() / 1000),
 		// Off means that nothing is asked about security holes.
 		security: expert ? loadSecurity(services) : null,
+		appSecurity: expert ? loadAppSecurity(services) : null,
 		hostUpdates: loadHostUpdates(overview.nodes, expert),
 		own: { os: ownSystem, security: expert ? loadOwnSecurity(ownSystem) : null },
 		backups,

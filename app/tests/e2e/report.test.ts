@@ -45,6 +45,14 @@ test('Mit Profi-Ansicht stehen alle Lücken mit Score im Anhang', async ({ page 
 	await expect(list.getByRole('row').nth(1)).toContainText('CVE-2025-32463');
 	await expect(area(page, 'Ausgenutzte Lücken')).toContainText('Dringend');
 	await expect(page.getByRole('region', { name: /Feststellungen/ }).getByRole('listitem').first()).toContainText('CVE-2025-32463');
+	// The update of an app closes holes too
+	const immich = list.getByRole('row').filter({ has: page.getByRole('link', { name: 'CVE-2026-23896' }) });
+	await expect(immich).toContainText('7,2 Hoch');
+	await expect(immich).toContainText('Immich');
+	await expect(area(page, 'Lücken in Apps')).toContainText('Updates schließen 2 Lücken in 1 App');
+	const apps = page.getByRole('region', { name: /Systeme mit wartenden Updates/ }).getByRole('listitem');
+	await expect(apps.filter({ hasText: '2.3.1 → 2.6.3' })).toContainText('2 Lücken');
+	await expect(apps.filter({ hasText: '2.13.4 → 2.13.5' })).toContainText('Unbekannt, ob das Lücken schließt');
 	await expectNoSidewaysScroll(page);
 });
 

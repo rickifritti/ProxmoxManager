@@ -4,7 +4,7 @@
 	import { t } from '#lib/i18n/index.ts';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import { formatDate, formatNumber } from '#lib/format.ts';
-	import { buildReport, checkedLately, type Report } from '#lib/report.ts';
+	import { buildReport, checkedLately, type HoleCount, type Report } from '#lib/report.ts';
 	import { scoreText, severity } from '#lib/security.ts';
 	import type { PageProps } from './$types';
 
@@ -44,6 +44,21 @@
 {#snippet badge(tone: keyof typeof tones)}<span class="inline-block rounded px-2 py-0.5 text-xs font-semibold whitespace-nowrap {tones[tone]}">{text.tones[tone]}</span>{/snippet}
 {#snippet heading(id: string, number: number | null, title: string)}
 	<h2 {id} class="mb-3 flex break-after-avoid gap-3 text-lg font-semibold tracking-tight">{#if number !== null}<span class="text-soft tabular-nums">{number}</span>{/if}{title}</h2>
+{/snippet}
+
+{#snippet closes(holes: HoleCount)}
+	<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+		{#if holes.count > 0}
+			<span class="font-medium tabular-nums">{text.systems.count(holes.count)}</span>
+			{#if holes.best !== null}
+				{const { label, level } = $derived(severity(holes.best))}
+				<span class="rounded px-2 py-0.5 font-medium tabular-nums {levels[level]}">{scoreText(holes.best)} {label}</span>
+			{/if}
+			{#if holes.exploited > 0}<span class="inline-flex items-center gap-1 rounded bg-bad-bg px-2 py-0.5 font-medium text-bad"><Flame size={14} aria-hidden="true" />{text.systems.exploited(holes.exploited)}</span>{/if}
+		{:else}
+			<span class="text-soft">{text.systems.noHoles}</span>
+		{/if}
+	</span>
 {/snippet}
 
 {#if !data.found}
@@ -165,18 +180,7 @@
 									<td class="max-sm:block sm:pr-3 sm:py-2">{text.systems.packages(row.packages, row.securityPackages)}</td>
 									<td class="max-sm:mt-1.5 max-sm:block sm:pr-3 sm:py-2">
 										{#if row.holes}
-											<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-												{#if row.holes.count > 0}
-													<span class="font-medium tabular-nums">{text.systems.count(row.holes.count)}</span>
-													{#if row.holes.best !== null}
-														{const { label, level } = $derived(severity(row.holes.best))}
-														<span class="rounded px-2 py-0.5 font-medium tabular-nums {levels[level]}">{scoreText(row.holes.best)} {label}</span>
-													{/if}
-													{#if row.holes.exploited > 0}<span class="inline-flex items-center gap-1 rounded bg-bad-bg px-2 py-0.5 font-medium text-bad"><Flame size={14} aria-hidden="true" />{text.systems.exploited(row.holes.exploited)}</span>{/if}
-												{:else}
-													<span class="text-soft">{text.systems.noHoles}</span>
-												{/if}
-											</span>
+											{@render closes(row.holes)}
 											{#if row.holes.unknown > 0}<span class="mt-0.5 block text-soft">{text.systems.partly(row.holes.unknown)}</span>{/if}
 										{:else}
 											<span class="text-soft">{row.checking ? text.systems.checking : data.security === null ? text.systems.notAsked : text.systems.unknown}</span>
@@ -196,10 +200,22 @@
 						{#if report.apps.length > 0}
 							<ul class="divide-y divide-line border-y border-t-ink border-b-line">
 								{#each report.apps as app (app.vmid)}
-									<li class="flex flex-wrap justify-between gap-x-4 py-1.5"><span class="font-medium wrap-anywhere">{app.name}</span><span class="text-soft tabular-nums">{app.from} → {app.to}</span></li>
+									<li class="break-inside-avoid py-1.5">
+										<p class="flex flex-wrap justify-between gap-x-4"><span class="font-medium wrap-anywhere">{app.name}</span><span class="text-soft tabular-nums">{app.from} → {app.to}</span></p>
+										{#if data.appSecurity !== null}
+											<div class="mt-0.5">
+												{#if app.holes && (app.holes.count > 0 || app.holes.unknown === 0)}
+													{@render closes(app.holes)}
+													{#if app.holes.unclear > 0}<span class="mt-0.5 block text-soft">{text.apps.unclear(app.holes.unclear)}</span>{/if}
+												{:else}
+													<span class="text-soft">{app.checking ? text.apps.checking : text.apps.unknown}</span>
+												{/if}
+											</div>
+										{/if}
+									</li>
 								{/each}
 							</ul>
-							<p class="mt-2 text-soft">{text.apps.note}</p>
+							{#if data.appSecurity === null}<p class="mt-2 text-soft">{text.apps.notAsked}</p>{/if}
 						{:else}
 							<p class="text-soft">{text.apps.none}</p>
 						{/if}

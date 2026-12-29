@@ -16,7 +16,7 @@ export default {
 	facts: {
 		asOf: 'As of', scope: 'Scope', sources: 'Sources', kind: 'Type',
 		scopeText: (hosts, containers, vms) => `${plural(hosts, { one: '1 Proxmox host', other: `${hosts} Proxmox hosts` })}, ${plural(containers, { one: '1 container', other: `${containers} containers` })}, ${plural(vms, { one: '1 VM', other: `${vms} VMs` })}`,
-		sourcesText: (holes) => `Proxmox, Update Agent${holes ? ', OSV.dev, CISA list of exploited vulnerabilities' : ''}`,
+		sourcesText: (holes) => `Proxmox, Update Agent${holes ? ', OSV.dev, security advisories on GitHub, CISA list of exploited vulnerabilities' : ''}`,
 		kindText: 'Automatic snapshot, not an independent audit'
 	},
 	summary: {
@@ -41,8 +41,9 @@ export default {
 		affected: 'Affected',
 		action: 'Recommendation',
 		refs: 'Vulnerabilities',
-		exploited: { title: (count) => plural(count, { one: 'One system has vulnerabilities that are already exploited', other: `${count} systems have vulnerabilities that are already exploited` }), action: 'Install the OS updates here first.' },
+		exploited: { title: (count) => plural(count, { one: 'One system has vulnerabilities that are already exploited', other: `${count} systems have vulnerabilities that are already exploited` }), action: 'Install the updates here first.' },
 		security: { title: (count, more) => plural(count, { one: `Security updates are waiting on one ${more ? 'more ' : ''}system`, other: `Security updates are waiting on ${count} ${more ? 'more ' : ''}systems` }), action: 'Install the OS updates.' },
+		apps: { title: (count, more) => plural(count, { one: `For one ${more ? 'more ' : ''}app, an update fixes known vulnerabilities`, other: `For ${count} ${more ? 'more ' : ''}apps, an update fixes known vulnerabilities` }), action: 'Install the app updates.' },
 		backupBad: { title: (count) => plural(count, { one: 'One service has no backup, or it failed', other: `${count} services have no backup, or it failed` }), action: 'Look up the reason under “Backups” and make a new backup.' },
 		backupOld: { title: (count) => plural(count, { one: 'The backup of one service is too old or missing', other: `The backups of ${count} services are too old or missing` }), action: 'Make a new backup and look at the backup job in Proxmox.' },
 		restart: { title: 'A new kernel is installed, but not running yet', action: 'Restart the host.' },
@@ -55,10 +56,12 @@ export default {
 	},
 	areas: {
 		title: 'Overview by area', area: 'Area', state: 'State', rating: 'Rating', finding: 'See',
-		names: { exploited: 'Exploited vulnerabilities', security: 'Security updates', restart: 'Host restart', backups: 'Backups', agent: 'Update Agent', version: 'Version of the app', factor: 'Sign-in to the app', key: 'API key' },
+		names: { exploited: 'Exploited vulnerabilities', security: 'Security updates', apps: 'Vulnerabilities in apps', restart: 'Host restart', backups: 'Backups', agent: 'Update Agent', version: 'Version of the app', factor: 'Sign-in to the app', key: 'API key' },
 		exploited: (count) => plural(count, { one: '1 vulnerability is already exploited', other: `${count} vulnerabilities are already exploited` }),
 		exploitedNone: 'None known', exploitedPartly: 'None found, but not everything is known',
 		security: (packages, systems) => `${plural(packages, { one: '1 package', other: `${packages} packages` })} waiting on ${plural(systems, { one: '1 system', other: `${systems} systems` })}`,
+		apps: (holes, apps) => `Updates fix ${plural(holes, { one: '1 vulnerability', other: `${holes} vulnerabilities` })} in ${plural(apps, { one: '1 app', other: `${apps} apps` })}`,
+		appsNone: 'None known', appsPartly: 'None found, but not everything is known',
 		securityNone: 'None waiting', securityPartly: 'None found, but not all systems are known',
 		restart: (hosts) => `Needed: ${hosts}`, restartNone: 'Not needed', restartPartly: 'Not known for all hosts',
 		backups: (good, all) => `${good} of ${all} services backed up`,
@@ -84,7 +87,13 @@ export default {
 		current: (count, systems) => `${plural(count, { one: '1 system is up to date', other: `${count} systems are up to date` })}: ${systems}`,
 		none: 'No updates are waiting, as far as the app knows.'
 	},
-	apps: { title: 'Waiting app updates', none: 'None, as far as the app knows.', note: 'The app does not know whether they fix vulnerabilities.' },
+	apps: {
+		title: 'Waiting app updates', none: 'None, as far as the app knows.',
+		notAsked: 'Whether they fix vulnerabilities was not looked up.',
+		checking: 'Vulnerabilities are being checked',
+		unknown: 'Unknown whether this fixes vulnerabilities',
+		unclear: (count) => plural(count, { one: '1 advisory is unclear', other: `${count} advisories are unclear` })
+	},
 	backups: {
 		title: 'Backups',
 		good: (good, all) => `${good} of ${all} services are backed up.`,
@@ -92,10 +101,10 @@ export default {
 	},
 	list: {
 		title: 'Appendix: vulnerabilities in detail',
-		about: 'The waiting OS updates fix them. Each one is listed once, even if several systems have it.',
-		id: 'CVE ID',
+		about: 'The waiting updates of the OS and the apps fix them. Each one is listed once, even if several systems have it.',
+		id: 'Vulnerability',
 		score: 'Score',
-		packages: 'Package',
+		packages: 'Package or app',
 		systems: 'Systems',
 		exploited: 'already exploited'
 	},
@@ -106,6 +115,7 @@ export default {
 		vms: (services) => `What is waiting in the VMs: ${services}`,
 		others: (services) => `What is waiting in containers without Debian or Ubuntu: ${services}`,
 		holes: (systems) => `For some of the packages, which vulnerabilities they fix: ${systems}`,
+		apps: (services) => `Which vulnerabilities these app updates fix, at least in part: ${services}`,
 		offline: 'Whether there are more vulnerabilities. Not everything could be looked up.',
 		exploited: 'Whether vulnerabilities are already exploited. The list could not be loaded.',
 		version: 'Whether there is a newer version of ProxmoxManager. GitHub has not been reachable lately.',
