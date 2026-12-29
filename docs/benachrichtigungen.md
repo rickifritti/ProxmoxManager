@@ -1,6 +1,6 @@
 # Benachrichtigungen
 
-ProxmoxManager benachrichtigt dich auf dem Handy, wenn ein Problem auftritt, auch unterwegs. Dafür gibt es zwei Wege: die kostenlose App [ntfy](https://ntfy.sh) oder auf dem iPhone die App von ProxmoxManager. Beide funktionieren ohne Portfreigabe im Router und auch gleichzeitig.
+ProxmoxManager benachrichtigt dich auf dem Handy, wenn ein Problem auftritt, auch unterwegs. Das läuft über die kostenlose App [ntfy](https://ntfy.sh), ohne Portfreigabe im Router. Eine eigene [App für das iPhone](#einrichten-mit-der-iphone-app) ist in Entwicklung.
 
 <img src="bilder/anleitungen/de/benachrichtigungen.webp" width="640" alt="Seite Benachrichtigungen mit den drei Schritten zum Einrichten">
 
@@ -12,18 +12,6 @@ ProxmoxManager benachrichtigt dich auf dem Handy, wenn ein Problem auftritt, auc
 4. „Testnachricht senden“, am besten bei gesperrtem Handy.
 
 Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte abonnieren einfach dasselbe Thema.
-
-## Einrichten mit der iPhone-App
-
-Die App bekommt die Nachrichten direkt über Apple, ntfy ist dafür nicht nötig.
-
-1. **Einmal pro Server:** Unter „Einstellungen“ > „Benachrichtigungen“ > „iPhone-App“ den Schlüssel von Apple eintragen, mit Key ID und Team ID. Er kommt aus dem Entwicklerkonto, über das die App veröffentlicht ist.
-2. **Auf jedem iPhone:** In der App „Einstellungen“ > „Benachrichtigungen“ öffnen, einschalten und Mitteilungen erlauben.
-3. „Testnachricht senden“, am besten bei gesperrtem iPhone.
-
-Antippen öffnet in der App den Dienst, um den es geht. Wer sich in der App abmeldet oder das Gerät im Browser entfernt, bekommt nichts mehr. Eine abgelaufene Anmeldung ändert dagegen nichts.
-
-Auswahl, Ruhezeit und „Namen weglassen“ gelten für beide Wege. Ist auf demselben iPhone auch ntfy eingerichtet, kommt jede Nachricht doppelt.
 
 ## Wann eine Nachricht kommt
 
@@ -64,3 +52,15 @@ Prüfe danach mit einer Testnachricht bei gesperrtem iPhone.
 
 - Fällt der Host mit ProxmoxManager aus oder zu Hause das Internet, kommt keine Nachricht.
 - Verlasse dich bei wichtigen Diensten nicht allein auf die Push-Nachrichten. Die Startseite zeigt immer alle Meldungen.
+
+## Einrichten mit der iPhone-App
+
+Die App ist noch in Entwicklung und nicht im App Store. Sie bekommt die Nachrichten direkt über Apple, ntfy ist dafür nicht nötig.
+
+1. **Einmal pro Server:** Ganz unten in den „Einstellungen“ bei „iPhone-App“ den Schlüssel von Apple eintragen, mit Key ID und Team ID. Er kommt aus dem Entwicklerkonto, über das die App veröffentlicht ist.
+2. **Auf jedem iPhone:** In der App „Einstellungen“ > „Benachrichtigungen“ öffnen, einschalten und Mitteilungen erlauben.
+3. „Testnachricht senden“, am besten bei gesperrtem iPhone.
+
+Antippen öffnet in der App den Dienst, um den es geht. Wer sich in der App abmeldet oder das Gerät im Browser entfernt, bekommt nichts mehr. Eine abgelaufene Anmeldung ändert dagegen nichts.
+
+Auswahl, Ruhezeit und „Namen weglassen“ gelten für beide Wege. Ist auf demselben iPhone auch ntfy eingerichtet, kommt jede Nachricht doppelt.

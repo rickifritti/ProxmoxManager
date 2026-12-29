@@ -4,7 +4,7 @@ const plural = pluralOf('de');
 
 export default {
 	title: 'Benachrichtigungen',
-	about: 'Bei Problemen bekommst du eine Nachricht aufs Handy, auch unterwegs. Das geht mit der kostenlosen App ntfy ohne Konto, oder auf dem iPhone mit der App von ProxmoxManager.',
+	about: 'Bei Problemen bekommst du eine Nachricht aufs Handy, auch unterwegs. Dafür nutzt du die kostenlose App ntfy, ein Konto ist nicht nötig.',
 	demo: 'In der Demo wird nichts verschickt. Unter „Zuletzt verschickt“ siehst du, welche Nachrichten ankommen würden.',
 	good: {
 		title: 'Gut zu wissen',
@@ -45,9 +45,9 @@ export default {
 	},
 	/** Messages straight to the app for the iPhone */
 	phone: {
-		title: 'iPhone-App',
-		about: 'Die ProxmoxManager-App bekommt die Nachrichten direkt, ohne ntfy.',
-		empty: 'Noch kein iPhone. Schalte sie in der App unter „Einstellungen“ > „Benachrichtigungen“ ein.',
+		title: 'iPhone-App (in Entwicklung)',
+		about: 'Die App ist noch nicht im App Store. Benachrichtigungen bekommt sie direkt, ohne ntfy.',
+		empty: 'Noch kein iPhone. Schalte die Benachrichtigungen in der App unter „Einstellungen“ > „Benachrichtigungen“ ein.',
 		since: (day: string) => `Eingeschaltet: ${day}`,
 		remove: 'Entfernen',
 		key: {
@@ -67,7 +67,7 @@ export default {
 			phone: 'Dieses iPhone hat keine gültige Adresse für Nachrichten geschickt.'
 		},
 		failed: {
-			noKey: 'Auf dem Server fehlt noch der Schlüssel von Apple. Trage ihn im Browser unter „Einstellungen“ > „Benachrichtigungen“ ein.',
+			noKey: 'Auf dem Server fehlt noch der Schlüssel von Apple. Trage ihn im Browser unter „Einstellungen“ > „iPhone-App“ ein.',
 			nobody: 'Kein iPhone hat die Nachrichten eingeschaltet.',
 			gone: 'Das iPhone nimmt keine Nachrichten mehr an. Schalte sie in der App neu ein.',
 			tooMany: 'Apple nimmt vorübergehend nichts mehr an, weil es zu viele Nachrichten waren.',

@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from 'node:crypto';
-import { expect, test, type APIRequestContext } from '@playwright/test';
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { chooseScenario, expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
 
 watchConsole();
@@ -10,6 +10,15 @@ const phone = { token: 'c'.repeat(64), appId: 'de.rickifritti.proxmoxmanager', n
 async function signIn(request: APIRequestContext) {
 	const { token } = await (await request.post('/api/v1/login', { data: { name: 'demo', password: 'demo' } })).json();
 	return { authorization: `Bearer ${token}`, 'accept-language': 'de' };
+}
+
+/** Folded away at the end of the settings, because the app is still being developed */
+async function openPhoneApp(page: Page) {
+	await page.goto('/einstellungen');
+	const app = page.locator('details', { hasText: 'iPhone-App' });
+	await expect(app.getByLabel('Key ID')).toBeHidden();
+	await app.locator('summary').click();
+	return app;
 }
 
 test('Die App schaltet Nachrichten ein, stellt sie ein und bekommt Meldungen', async ({ page, request }) => {
@@ -34,11 +43,10 @@ test('Die App schaltet Nachrichten ein, stellt sie ein und bekommt Meldungen', a
 	await chooseScenario(page, 'problems');
 	await expect.poll(async () => JSON.stringify((await view()).log), { timeout: 15_000 }).toContain('Paperless läuft nicht');
 
-	// ntfy is off, the page still shows the phone, the choice and what was sent.
+	// ntfy is off, the page still shows the choice and what was sent. The phone is in the settings.
 	await page.goto('/einstellungen/benachrichtigungen');
 	await expect(page.getByRole('button', { name: 'Einschalten' })).toBeVisible();
-	const app = page.getByRole('region', { name: 'iPhone-App' });
-	await expect(app).toContainText('Eingeschaltet: Heute');
+	await expect(page.getByText('iPhone-App')).toHaveCount(0);
 	await expect(page.getByRole('region', { name: 'Zuletzt verschickt' })).toContainText('Paperless läuft nicht');
 	await expect(page.getByLabel(/^Backups/)).not.toBeChecked();
 	await page.getByLabel(/^Backups/).check();
@@ -47,6 +55,8 @@ test('Die App schaltet Nachrichten ein, stellt sie ein und bekommt Meldungen', a
 	expect((await view()).kinds.find((kind: { id: string }) => kind.id === 'backup').on).toBe(true);
 	await expectNoSidewaysScroll(page);
 
+	const app = await openPhoneApp(page);
+	await expect(app).toContainText('Eingeschaltet: Heute');
 	await app.getByRole('button', { name: /^Entfernen/ }).click();
 	await expect(app).toContainText('Noch kein iPhone');
 	expect((await view()).on).toBe(false);
@@ -54,9 +64,7 @@ test('Die App schaltet Nachrichten ein, stellt sie ein und bekommt Meldungen', a
 
 test('Der Schlüssel von Apple lässt sich eintragen und entfernen, aber nicht mehr ansehen', async ({ page }) => {
 	await login(page, 'healthy');
-	await page.goto('/einstellungen/benachrichtigungen');
-	const app = page.getByRole('region', { name: 'iPhone-App' });
-	await app.getByText('Schlüssel von Apple').click();
+	const app = await openPhoneApp(page);
 	await expectNoSidewaysScroll(page);
 	await app.getByLabel(/^Inhalt der Datei/).fill('quatsch');
 	await app.getByLabel('Key ID').fill('AB12CD34EF');
@@ -67,10 +75,10 @@ test('Der Schlüssel von Apple lässt sich eintragen und entfernen, aber nicht m
 	await app.getByLabel(/^Inhalt der Datei/).fill(key);
 	await app.getByRole('button', { name: 'Schlüssel speichern' }).click();
 	await expect(app.getByText('Schlüssel AB12CD34EF ist eingetragen.')).toBeVisible();
-	expect(await (await page.request.get('/einstellungen/benachrichtigungen')).text()).not.toContain(key.split('\n')[1]);
+	expect(await (await page.request.get('/einstellungen')).text()).not.toContain(key.split('\n')[1]);
 	page.once('dialog', (dialog) => dialog.accept());
 	await app.getByRole('button', { name: /^Schlüssel entfernen/ }).click();
-	await expect(app.getByText('Schlüssel von Apple')).toBeVisible();
+	await expect(app.getByRole('heading', { name: 'Schlüssel von Apple' })).toBeVisible();
 });
 
 test('Abmelden beendet die Nachrichten', async ({ request }) => {

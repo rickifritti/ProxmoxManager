@@ -5,7 +5,7 @@ const plural = pluralOf('en');
 
 export default {
 	title: 'Notifications',
-	about: 'You get a message on your phone when there is a problem, even when you are away. This works with the free app ntfy, without an account, or on an iPhone with the ProxmoxManager app.',
+	about: 'You get a message on your phone when there is a problem, even when you are away. This uses the free app ntfy, without an account.',
 	demo: 'The demo sends nothing. “Recently sent” shows you what would arrive.',
 	good: {
 		title: 'Good to know',
@@ -43,9 +43,9 @@ export default {
 		then: 'Then lock your iPhone and send a test message.'
 	},
 	phone: {
-		title: 'iPhone app',
-		about: 'The ProxmoxManager app gets the messages directly, without ntfy.',
-		empty: 'No iPhone yet. Turn them on in the app under “Settings” > “Notifications”.',
+		title: 'iPhone app (in development)',
+		about: 'The app is not in the App Store yet. It gets notifications directly, without ntfy.',
+		empty: 'No iPhone yet. Turn on notifications in the app under “Settings” > “Notifications”.',
 		since: (day) => `Turned on: ${day}`,
 		remove: 'Remove',
 		key: {
@@ -65,7 +65,7 @@ export default {
 			phone: 'This iPhone did not send a valid address for messages.'
 		},
 		failed: {
-			noKey: 'The key from Apple is still missing on the server. Enter it in the browser under “Settings” > “Notifications”.',
+			noKey: 'The key from Apple is still missing on the server. Enter it in the browser under “Settings” > “iPhone app”.',
 			nobody: 'No iPhone has turned on the messages.',
 			gone: 'The iPhone no longer accepts messages. Turn them on again in the app.',
 			tooMany: 'Apple does not accept any more right now because there were too many messages.',

@@ -7,6 +7,7 @@
 	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import PhoneApp from '#lib/components/PhoneApp.svelte';
 	import SelfUpdateRow from '#lib/components/SelfUpdateRow.svelte';
 	import ThemePreview from '#lib/components/ThemePreview.svelte';
 	import { keepValues } from '#lib/forms.ts';
@@ -168,12 +169,13 @@
 		</section>
 	{/if}
 
-	{#if data.selfUpdate}
-		<section class="mt-7" aria-labelledby="version">
-			<h2 id="version" class="group-title">ProxmoxManager</h2>
-			<SelfUpdateRow info={data.selfUpdate} csrf={data.csrf} />
-		</section>
-	{/if}
+	<section class="mt-7" aria-labelledby="version">
+		<h2 id="version" class="group-title">ProxmoxManager</h2>
+		<div class="card divide-y divide-line">
+			{#if data.selfUpdate}<SelfUpdateRow info={data.selfUpdate} csrf={data.csrf} />{/if}
+			<PhoneApp info={data.phoneApp} csrf={data.csrf} error={form && 'keyMessage' in form ? (form.keyMessage ?? null) : null} />
+		</div>
+	</section>
 </div>
 
 {#snippet page(href: string, Icon: typeof Bell, title: string, state: string, warns: boolean)}
