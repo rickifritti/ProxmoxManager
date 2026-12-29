@@ -19,6 +19,7 @@ The Update Agents on the hosts do not need an update.
 - **OS update without one source:** If only a package source was left out, the update now counts as done, with a yellow hint instead of a red error. In a schedule, the next containers are updated too, even if it is set to stop after an error.
 - **Running time during an update:** Next to “Updating” it no longer says how long the container has been running. That looked like the duration of the update.
 - **“Stop reporting this”:** After the click, the app now shows that the problem is no longer reported.
+- **Flickering log:** The log of a running update no longer starts again every second. The logs of a service and of a task had the same problem.
 
 #### Security
 
@@ -39,6 +40,7 @@ Die Update Agents auf den Hosts brauchen kein Update.
 - **OS-Update ohne eine Quelle:** Wurde nur eine Paketquelle ausgelassen, gilt das Update jetzt als erledigt, mit gelbem Hinweis statt rotem Fehler. In einem Zeitplan geht es danach mit den nächsten Containern weiter, auch wenn er bei einem Fehler anhalten soll.
 - **Laufzeit während eines Updates:** Neben „Wird aktualisiert“ steht nicht mehr, wie lange der Container schon läuft. Das sah aus wie die Dauer des Updates.
 - **„Nicht mehr melden“:** Nach dem Klick zeigt die App jetzt, dass das Problem nicht mehr gemeldet wird.
+- **Flackerndes Protokoll:** Das Protokoll eines laufenden Updates fängt nicht mehr jede Sekunde von vorn an. Beim Log eines Dienstes und beim Protokoll einer Aufgabe war es genauso.
 
 #### Sicherheit
 

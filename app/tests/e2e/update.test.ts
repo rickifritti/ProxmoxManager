@@ -19,12 +19,19 @@ test('Update mit Snapshot, Live-Log und Zurückrollen', async ({ page }) => {
 	await expect(panel(page)).toContainText('Version 3.8.0 ist verfügbar.');
 	const state = page.getByRole('region', { name: 'Zustand' });
 	await expect(state).toContainText(/seit \d/);
+	await expect(page.locator('#log').getByRole('region')).not.toContainText('Wird geladen');
+	const opened: string[] = [];
+	page.on('request', (request) => {
+		if (/\/(protokoll\/\w+|log)$/.test(request.url())) opened.push(new URL(request.url()).pathname);
+	});
 	await start(page);
 	await expect(panel(page).getByRole('log')).toContainText('Stopping Service', slow);
 	await expect(page.getByRole('button', { name: 'Herunterfahren' })).toHaveCount(0);
 	// The running time of the container would look like that of the update.
 	await expect(state).toContainText('Wird aktualisiert');
 	await expect(state).not.toContainText(/seit \d/);
+	// The page has new data every second by now. The logs must not start again each time, that flickers.
+	expect(opened).toEqual([expect.stringMatching(/^\/dienst\/203\/protokoll\/\w+$/)]);
 	// The update does not depend on the open page.
 	await page.reload();
 	await expect(panel(page).getByRole('log')).toContainText('== Prüfen');

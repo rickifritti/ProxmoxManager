@@ -10,16 +10,20 @@
 	let log = $state<string | null>(null);
 	let box = $state<HTMLPreElement>();
 
+	// The page gets new data every second. Derived, so that the log is not read again each time.
+	const address = $derived(`${resolve('/(app)/aufgaben/protokoll')}?upid=${encodeURIComponent(upid)}`);
+	const live = $derived(running);
+
 	async function load(signal: AbortSignal) {
 		try {
-			const response = await fetch(`${resolve('/(app)/aufgaben/protokoll')}?upid=${encodeURIComponent(upid)}`, { signal });
+			const response = await fetch(address, { signal });
 			const body = (await response.json()) as { lines?: string[]; message?: string };
 			log = body.lines ? body.lines.join('\n') || text.logEmpty : (body.message ?? '');
 		} catch {
 			if (signal.aborted) return;
 			log ??= text.logFailed;
 		}
-		if (!running) return;
+		if (!live) return;
 		await tick();
 		// The newest lines are at the end.
 		box?.scrollTo({ top: box.scrollHeight });
@@ -28,7 +32,7 @@
 	$effect(() => {
 		const abort = new AbortController();
 		void load(abort.signal);
-		const timer = running ? setInterval(() => void load(abort.signal), 4_000) : undefined;
+		const timer = live ? setInterval(() => void load(abort.signal), 4_000) : undefined;
 		return () => {
 			clearInterval(timer);
 			abort.abort();
