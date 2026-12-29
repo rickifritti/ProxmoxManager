@@ -551,6 +551,8 @@ export interface UpdateView {
 	rollback: { job: string; snapshot: string } | null;
 	/** Waiting version that schedules leave out, because it had to be undone */
 	skipped: string | null;
+	/** The problem of the newest job is no longer reported, because the user wanted that */
+	muted: boolean;
 }
 
 /** null if the app cannot update this service at all. */
@@ -573,7 +575,8 @@ export async function describeUpdate(service: Service, details: ServiceDetails, 
 		storage,
 		checkUrl: checkAddress(service),
 		rollback: last?.snapshot && exists && !last.rolledBack ? { job: last.id, snapshot: last.snapshot } : null,
-		skipped: isSkipped(service) ? getSkippedVersion(db, service.vmid) : null
+		skipped: isSkipped(service) ? getSkippedVersion(db, service.vmid) : null,
+		muted: jobs[0] !== undefined && getUpdates().isSeen(jobs[0].id)
 	};
 }
 

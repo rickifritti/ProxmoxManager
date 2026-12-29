@@ -36,6 +36,7 @@
 			checkUrl: string | null;
 			rollback: { job: string; snapshot: string } | null;
 			skipped: string | null;
+			muted: boolean;
 		};
 		/** Why the last click was refused */
 		message: string | null;
@@ -94,6 +95,8 @@
 		failed: { icon: X, css: 'text-bad' },
 		interrupted: { icon: Warn, css: 'text-warn' }
 	};
+	/** Done, but with something to look at, such as a package source that was left out */
+	const lookOf = (job: Job) => (job.state === 'done' && job.problem ? looks.needs_input : looks[job.state]);
 	function summary(job: Job): string {
 		if (job.state === 'running') return `${t().services.jobs[job.type].busy} …`;
 		if (job.problem) return job.problem.title;
@@ -154,7 +157,7 @@
 	{/if}
 
 	{#if latest}
-		{const look = $derived(looks[latest.state])}
+		{const look = $derived(lookOf(latest))}
 		{const back = $derived(latest.state === 'running' ? '' : wayBack(latest))}
 		<div class="mt-4 rounded-2xl border border-line p-4" aria-label={text.run.last} role="group">
 			<div class="flex items-start gap-3">
@@ -184,7 +187,9 @@
 					{#if update.rollback && !running}
 						<button class="btn" disabled={sending} onclick={() => dialog?.showModal()}><Undo size={18} aria-hidden="true" />{panel.rollBack} …</button>
 					{/if}
-					{#if latest.problem && !running}
+					{#if latest.problem && !running && update.muted}
+						<p class="flex min-h-11 items-center text-sm text-soft" role="status">{panel.muted}</p>
+					{:else if latest.problem && !running}
 						<form method="POST" action="?/seen" {@attach fromAction(enhance, () => submit)}>
 							<input type="hidden" name="csrf" value={csrf} />
 							<input type="hidden" name="job" value={latest.id} />
@@ -265,7 +270,7 @@
 			</summary>
 			<ul class="divide-y divide-line">
 				{#each older as job (job.id)}
-					{const look = $derived(looks[job.state])}
+					{const look = $derived(lookOf(job))}
 					<li class="py-3">
 						<div class="flex items-start gap-3">
 							<look.icon size={20} class="mt-0.5 shrink-0 {look.css}" aria-hidden="true" />

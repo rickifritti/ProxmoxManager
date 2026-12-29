@@ -103,6 +103,7 @@ export default {
 	refused: {
 		language: 'This language does not exist.',
 		server: 'The server must look like this: https://ntfy.sh',
+		ownAddress: 'This address leads to the container of ProxmoxManager itself. Enter the address of your ntfy server in the home network or on the internet.',
 		quiet: 'Enter two times for the quiet hours, for example 22:00 and 07:00.',
 		sameTime: 'The quiet hours start and end at the same time.'
 	},

@@ -292,6 +292,9 @@ describe('Was die Startseite weiß', () => {
 			({ schedule: 's', kind: 'app', cancelled: false, items: states.map((state, i) => ({ vmid: 201 + i, title: `D${i}`, state })) }) as unknown as BulkRun;
 		expect(scheduleNews(run('done', 'done'), undefined)).toMatchObject({ kind: 'scheduleOk', tone: 'info' });
 		expect(scheduleNews(run('done', 'failed'), undefined)).toMatchObject({ kind: 'update', text: '(Apps): 1 aktualisiert, 1 fehlgeschlagen. Betroffen: D1.' });
+		const withHint = run('done', 'done');
+		withHint.items[1]!.problem = { title: 'Eine Paketquelle braucht deine Zustimmung', hint: '', detail: '' };
+		expect(scheduleNews(withHint, undefined)).toMatchObject({ kind: 'update', text: '(Apps): 2 aktualisiert. Betroffen: D1.' });
 		expect(scheduleNews(run('done', 'rolled_back'), undefined)).toMatchObject({ tone: 'warn', title: 'D1: Update fehlgeschlagen, alte Version läuft wieder' });
 		expect(scheduleNews(run('failed', 'rolled_back'), undefined)?.text).toContain('Betroffen: D0, D1 (alte Version läuft wieder).');
 		expect(scheduleNews({ ...run('done'), cancelled: true }, undefined)).toBeNull();
@@ -314,6 +317,10 @@ describe('Einstellungen', () => {
 		expect(parse({ link: 'on' })).toMatchObject({ value: { link: 'https://192.168.1.50' } });
 		expect(parse({ kind: 'quatsch' })).toMatchObject({ value: { kinds: [] } });
 		for (const server of ['', 'ntfy.sh', 'ftp://ntfy.sh', 'https://a:b@ntfy.sh', 'https://ntfy.sh/thema']) expect(parse({ server }).ok).toBe(false);
+		for (const host of ['localhost', 'LOCALHOST.', 'ntfy.localhost', '127.0.0.1', '127.1', '2130706433', '0x7f.0.0.1', '0.0.0.0', '169.254.169.254', '[::1]', '[::]', '[::ffff:127.0.0.1]', '[::ffff:a9fe:a9fe]', '[fe80::1]']) {
+			expect(parse({ server: `http://${host}:8080` }), host).toMatchObject({ ok: false, message: expect.stringContaining('Container von ProxmoxManager selbst') });
+		}
+		for (const host of ['192.168.1.5', '10.0.0.5', '172.16.3.4', '100.64.0.1', '[fd00::5]', 'ntfy.lan', 'localhost.example.org']) expect(parse({ server: `http://${host}` }).ok, host).toBe(true);
 		expect(parse({ quiet: 'on', from: '22:00', to: '7' }).ok).toBe(false);
 		expect(parse({ quiet: 'on', from: '22:00', to: '22:00' }).ok).toBe(false);
 		expect(parse({ language: 'en' })).toMatchObject({ value: { language: 'en' } });

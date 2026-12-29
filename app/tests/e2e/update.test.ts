@@ -17,9 +17,14 @@ test('Update mit Snapshot, Live-Log und Zurückrollen', async ({ page }) => {
 	await reset(page);
 	await page.goto('/dienst/203');
 	await expect(panel(page)).toContainText('Version 3.8.0 ist verfügbar.');
+	const state = page.getByRole('region', { name: 'Zustand' });
+	await expect(state).toContainText(/seit \d/);
 	await start(page);
 	await expect(panel(page).getByRole('log')).toContainText('Stopping Service', slow);
 	await expect(page.getByRole('button', { name: 'Herunterfahren' })).toHaveCount(0);
+	// The running time of the container would look like that of the update.
+	await expect(state).toContainText('Wird aktualisiert');
+	await expect(state).not.toContainText(/seit \d/);
 	// The update does not depend on the open page.
 	await page.reload();
 	await expect(panel(page).getByRole('log')).toContainText('== Prüfen');
@@ -54,12 +59,23 @@ test('Ohne Sicherung gibt es kein Zurück, Eingaben sind kein Fehler', async ({ 
 	await page.goto('/');
 	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Ein Dienst mit Problemen');
 	await page.goto('/dienst/102');
-	// Leaving the page too early would cancel the request.
-	const answered = page.waitForResponse((response) => response.request().method() === 'POST' && response.url().includes('/seen'));
-	await panel(page).getByRole('button', { name: 'Nicht mehr melden' }).click();
-	await answered;
+	const mute = panel(page).getByRole('button', { name: 'Nicht mehr melden' });
+	await mute.click();
+	const muted = panel(page).getByText('Wird nicht mehr gemeldet.');
+	await expect(muted).toBeVisible();
+	await expect(mute).toHaveCount(0);
+	await page.reload();
+	await expect(muted).toBeVisible();
+	await expect(mute).toHaveCount(0);
+	await expectNoSidewaysScroll(page);
 	await page.goto('/');
 	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Alles läuft');
+	// A new problem is reported again.
+	await page.goto('/dienst/102');
+	await panel(page).getByText('Nichts', { exact: true }).click();
+	await start(page);
+	await expect(mute).toBeVisible(slow);
+	await expect(muted).toHaveCount(0);
 });
 
 test('Die Sicherung lässt sich ohne Update merken', async ({ page }) => {

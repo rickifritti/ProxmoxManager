@@ -1,3 +1,4 @@
+import { BlockList, isIP } from 'node:net';
 import { t, toLanguage } from '../../i18n/index.ts';
 import { isIconName } from '../../icon-names.ts';
 import { isBackupChoice, isUpdateKind } from '../../updates.ts';
@@ -144,6 +145,24 @@ export function parseAppleKey(form: FormData): Parsed<AppleKey> {
 	return { ok: true, value: { key, keyId, teamId } };
 }
 
+/** The container itself and addresses that only exist on one cable. A message there would never reach a phone. */
+const own = new BlockList();
+own.addSubnet('0.0.0.0', 8);
+own.addSubnet('127.0.0.0', 8);
+own.addSubnet('169.254.0.0', 16);
+own.addAddress('::', 'ipv6');
+own.addAddress('::1', 'ipv6');
+own.addSubnet('fe80::', 10, 'ipv6');
+
+/** `host` comes from a URL, which already turns other spellings such as 0x7f.1 into the usual one. */
+export function isOwnAddress(host: string): boolean {
+	const name = host.replace(/^\[|\]$/g, '').replace(/\.$/, '');
+	if (name === 'localhost' || name.endsWith('.localhost')) return true;
+	const family = isIP(name);
+	// This also finds IPv4 addresses inside of IPv6, such as ::ffff:127.0.0.1.
+	return family !== 0 && own.check(name, family === 6 ? 'ipv6' : 'ipv4');
+}
+
 export function parseNotify(form: FormData, origin: string): Parsed<Pick<NotifySettings, 'server' | 'kinds' | 'language' | 'recovered' | 'neutral' | 'link' | 'quiet' | 'zone'>> {
 	const no = (message: string) => ({ ok: false, message }) as const;
 	const raw = text(form, 'server');
@@ -151,6 +170,7 @@ export function parseNotify(form: FormData, origin: string): Parsed<Pick<NotifyS
 	if (!server || !['http:', 'https:'].includes(server.protocol) || server.username || server.password || server.pathname !== '/' || server.search || server.hash) {
 		return no(t().notify.refused.server);
 	}
+	if (isOwnAddress(server.hostname)) return no(t().notify.refused.ownAddress);
 	const zone = text(form, 'zone') || Intl.DateTimeFormat().resolvedOptions().timeZone;
 	if (!isZone(zone)) return no(t().schedules.refused.unknownZone);
 	const language = toLanguage(text(form, 'language'));

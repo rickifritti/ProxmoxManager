@@ -1,3 +1,4 @@
+import { request as startRequest } from 'node:http';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 // No browser here: this is what the app for the iPhone does.
@@ -39,6 +40,43 @@ test('die Anmeldung im Browser zählt hier nicht', async ({ page }) => {
 	// The same address, written differently
 	expect((await page.request.get('/%61pi/v1/home', { maxRedirects: 0 })).status()).toBe(401);
 	expect((await page.request.post('/%61pi/v1/services/104/power', { data: { action: 'reboot' }, maxRedirects: 0 })).status()).toBe(401);
+});
+
+test('unbekannte Adressen bekommen JSON statt einer Seite', async ({ request }) => {
+	const headers = { ...(await signIn(request)), accept: 'text/html', 'accept-language': 'de' };
+	for (const path of ['gibtsnicht', 'services/abc', 'login/x']) {
+		const answer = await request.get(`${V1}/${path}`, { headers });
+		expect([path, answer.status()]).toEqual([path, 404]);
+		expect(await answer.json()).toEqual({ message: 'Diese Adresse gibt es nicht.' });
+	}
+	expect((await request.post(`${V1}/gibtsnicht`, { headers, data: {} })).status()).toBe(404);
+	const broken = await request.get(`${V1}/%ff`);
+	expect(broken.status()).toBe(400);
+	expect(await broken.json()).toMatchObject({ message: expect.any(String) });
+});
+
+test('lehnt zu große Anfragen ab, mit und ohne Längenangabe', async ({ request, baseURL }) => {
+	const headers = { 'content-type': 'application/json', 'accept-language': 'de' };
+	const login = (size: number) => JSON.stringify({ name: 'demo', password: 'x'.repeat(size) });
+	const tooLarge = await request.post(`${V1}/login`, { headers, data: login(520 * 1024) });
+	expect(tooLarge.status()).toBe(413);
+	expect(await tooLarge.json()).toEqual({ message: 'Die Anfrage ist zu groß.' });
+	const chunked = (size: number) =>
+		new Promise<number | undefined>((resolve, reject) => {
+			const sent = startRequest(`${baseURL}${V1}/login`, { method: 'POST', headers }, (answer) => {
+				answer.resume();
+				resolve(answer.statusCode);
+			});
+			sent.on('error', reject);
+			// Without a length, Node sends it in chunks.
+			const text = login(size);
+			for (let at = 0; at < text.length; at += 64 * 1024) sent.write(text.slice(at, at + 64 * 1024));
+			sent.end();
+		});
+	expect(await chunked(520 * 1024)).toBe(413);
+	// Still below the limit: read, but the password is too long.
+	expect(await chunked(500 * 1024)).toBe(400);
+	expect((await request.post(`${V1}/login`, { headers, data: login(500 * 1024) })).status()).toBe(400);
 });
 
 test('lehnt Formulare ab, wie sie eine fremde Seite schicken könnte', async ({ request, baseURL }) => {

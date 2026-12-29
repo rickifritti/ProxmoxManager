@@ -197,7 +197,9 @@ pct exec 101 -- sed -i \
 | Meldung in der App | Ursache |
 |---|---|
 | Der Update Agent ist zu alt | [Aktualisiere ihn](#update-agent-aktualisieren) auf diesem Host |
-| Nicht alle Paketquellen haben geantwortet | Eine Quelle im Container ist nicht erreichbar oder veraltet. In seiner Konsole zeigt `apt update`, welche |
+| Eine Paketquelle braucht deine Zustimmung | [So stimmst du zu](updates.md#eine-paketquelle-braucht-deine-zustimmung) |
+| Eine Paketquelle war nicht abrufbar | Die Meldung nennt die Quelle, der Grund steht im Protokoll |
+| Nicht alle Paketquellen haben geantwortet | Das Protokoll nennt die Quelle nicht. In der Konsole des Containers zeigt `apt update`, welche es ist |
 | Der Update Agent fehlt | [Richte ihn ein](#in-der-app-einrichten). Von Hand eingerichtet: Der Host steht nicht in `HELPERS`, oder der Name stimmt nicht |
 | Der Update Agent antwortet nicht | Dienst läuft nicht, falsche IP, oder eine Firewall blockiert Port 8010 |
 | Das Zertifikat des Agents ist nicht vertrauenswürdig | Der Host nutzt eine andere CA. Dann `HELPER_CA_FILE` setzen |

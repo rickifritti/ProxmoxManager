@@ -1,5 +1,6 @@
 import { Agent, request } from 'node:https';
 import type { ProxmoxConfig } from '../config.ts';
+import { parseForeign } from '../foreign-json.ts';
 import { ProxmoxError, type ProxmoxErrorKind } from './source.ts';
 
 const CONNECT_TIMEOUT_MS = 3_000;
@@ -119,7 +120,7 @@ export class ProxmoxClient {
 							return fail(kindForStatus(status), `${status} ${res.statusMessage ?? ''}`.trim());
 						}
 						try {
-							const body = JSON.parse(Buffer.concat(chunks).toString('utf8')) as { data?: unknown };
+							const body = parseForeign(Buffer.concat(chunks).toString('utf8')) as { data?: unknown };
 							clearTimeout(responseTimer);
 							resolve(body.data);
 						} catch {

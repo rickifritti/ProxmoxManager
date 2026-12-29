@@ -23,10 +23,33 @@ export const init: ServerInit = async () => {
 	startBackground();
 };
 
+const isForm = (request: Request): boolean => /^(multipart\/form-data|application\/x-www-form-urlencoded)/i.test(request.headers.get('content-type') ?? '');
+
+/** Why the content of a request cannot be used. null if it can. SvelteKit stops reading at 512 KB. */
+async function unreadable(read: () => Promise<unknown>): Promise<{ status: 400 | 413; message: string } | null> {
+	try {
+		await read();
+		return null;
+	} catch (error) {
+		const { failure } = t().general;
+		const isTooLarge = typeof error === 'object' && error !== null && 'status' in error && error.status === 413;
+		return isTooLarge ? { status: 413, message: failure.tooLarge } : { status: 400, message: failure.badRequest };
+	}
+}
+
+/** For example false for /%ff. Nobody gets such an address by clicking. */
+function isReadable(path: string): boolean {
+	try {
+		decodeURI(path);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 /** Every change needs the token of the session, in addition to SvelteKit's origin check. */
 async function hasCsrfToken(request: Request, expected: string): Promise<boolean> {
-	const type = request.headers.get('content-type') ?? '';
-	if (!/^(multipart\/form-data|application\/x-www-form-urlencoded)/i.test(type)) return false;
+	if (!isForm(request)) return false;
 	const form = await request.clone().formData();
 	return csrfMatches(expected, form.get('csrf'));
 }
@@ -36,6 +59,14 @@ export const handle: Handle = (input) => {
 	const language = pickLanguage(cookies.get('language'), request.headers.get('accept-language'));
 	// The route too, because an address such as /%61pi/ leads there as well.
 	const isApi = [input.event.url.pathname, input.event.route.id].some((path) => path?.startsWith(API_PREFIX));
+	if (!isReadable(input.event.url.pathname)) {
+		return withLanguage(language, () => {
+			const response = isApi ? refuse(400, t().general.failure.badRequest) : new Response(t().general.failure.badRequest, { status: 400 });
+			response.headers.set('cache-control', 'no-store');
+			response.headers.set('x-content-type-options', 'nosniff');
+			return response;
+		});
+	}
 	return withLanguage(language, () => (isApi ? answerApi(input) : answer(input, language)));
 };
 
@@ -50,7 +81,13 @@ async function answerApi({ event, resolve }: Parameters<Handle>[0]): Promise<Res
 			const unused = token !== null && endedUnused(getDb(), token);
 			return refuse(401, unused ? t().login.unused : t().login.again, unused ? 'unused' : 'signed-out');
 		}
+		// Otherwise SvelteKit answers with a page.
+		if (event.route.id === null) return refuse(404, t().general.failure.noAddress);
 		if (changes && !/^application\/json\b/i.test(request.headers.get('content-type') ?? '')) return refuse(415, t().general.failure.badRequest);
+		if (changes) {
+			const problem = await unreadable(() => request.clone().arrayBuffer());
+			if (problem) return refuse(problem.status, problem.message);
+		}
 		if (token && event.locals.session) {
 			touchSession(getDb(), token, { address: event.getClientAddress(), userAgent: request.headers.get('user-agent') ?? '' });
 			// The app refreshes itself with GET, so only a change counts as use, like on the pages.
@@ -75,6 +112,10 @@ async function answer({ event, resolve }: Parameters<Handle>[0], language: Langu
 	const changes = !['GET', 'HEAD', 'OPTIONS'].includes(event.request.method);
 
 	if (!event.locals.session && !isLogin) redirect(303, '/login');
+	if (changes && isForm(event.request)) {
+		const problem = await unreadable(() => event.request.clone().formData());
+		if (problem) return new Response(problem.message, { status: problem.status });
+	}
 	if (changes && event.locals.session && !isLogin) {
 		if (!(await hasCsrfToken(event.request, event.locals.session.csrfToken))) {
 			return new Response(t().general.failure.badRequest, {

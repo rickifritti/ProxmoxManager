@@ -76,6 +76,11 @@ const systems: Record<number, Partial<HelperSystem>> = {
 	304: { list: [...basics, ...foreign('php8.4', '8.4.28-1+debsuryorg13.1+1', '8.4.29-2+debsuryorg13.1+1', php)] }
 };
 
+/** What apt says when it leaves out a package source. Such a container stays unclear, even after an update. */
+const leftOut: Record<number, string> = {
+	303: "E: Repository 'https://pakete.example.org/postgresql noble InRelease' changed its 'Label' value from '' to 'postgresql-noble'"
+};
+
 /** Waiting packages of the container that the app itself runs in */
 export const demoOwnPackages: HelperPackage[] = [
 	...from('base-files', '13.8', '13.8+deb13u2', ['base-files']),
@@ -236,11 +241,12 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 			if (isOs) {
 				const packages = patched.has(job.vmid) ? 0 : (systems[job.vmid]?.list?.length ?? 0);
 				await say(`== OS-Update von ${app?.script}`);
+				if (leftOut[job.vmid]) await say(leftOut[job.vmid]!);
 				await say('Reading package lists...', 1);
 				await say(`${packages} upgraded, 0 newly installed, 0 to remove and 0 not upgraded.`);
 				for (let i = 1; i <= Math.min(packages, 4); i++) await say(`Setting up package-${i} ...`);
 				job.packages = packages;
-				patched.add(job.vmid);
+				if (!leftOut[job.vmid]) patched.add(job.vmid);
 				if (packages > 10) {
 					step('restart');
 					await say('== Neustart, damit alle Programme die neuen Pakete nutzen', 1);
@@ -307,6 +313,7 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 			await say('== Der Dienst antwortet mit 200 OK', 1);
 			job.verified = 'ok';
 		}
+		if (job.kind === 'os' && leftOut[job.vmid]) return end('failed', 'sources_failed', 'apt-get update: nicht alle Paketquellen haben geantwortet');
 		end('done');
 		}
 	}

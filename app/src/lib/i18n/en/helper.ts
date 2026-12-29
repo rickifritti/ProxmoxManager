@@ -47,6 +47,15 @@ export default {
 		certificate: { title: 'The certificate of the agent is not trusted', hint: 'Check HELPER_CA_FILE and the address in HELPERS.' },
 		auth: { title: 'The Update Agent rejects the app', hint: 'The token or the address of the app does not match its settings. You find the commands to repair it under “Settings” > “Update Agent”.' }
 	},
+	sourceConsent: {
+		title: 'A package source needs your consent',
+		hint: (names, missing, command) =>
+			`${names.length > 0 ? `This has changed: ${names.join(', ')}. ` : 'A source has changed its details. '}apt only uses the source again once you agree. The other packages are updated.${missing.length > 0 ? ` Also not available: ${missing.join(', ')}.` : ''} If you trust the change, enter this in the console of the container: ${command}`
+	},
+	sourceMissing: {
+		title: 'A package source was not available',
+		hint: (names) => `Affected: ${names.join(', ')}. Packages from the other sources are updated. You find the reason in the log.`
+	},
 	other: { title: 'Something went wrong in the agent', hint: 'The original message helps to find the cause.' },
 	rollbackInterrupted: { title: 'The rollback was interrupted', hint: 'The agent was stopped halfway. Check in Proxmox whether the service is running.' },
 	rollbackNotAnswering: { title: 'The service does not respond', hint: 'It was rolled back, but the address for the health check returns nothing useful.' },

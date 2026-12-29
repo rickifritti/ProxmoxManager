@@ -15,6 +15,7 @@ import { Refused } from '../../src/lib/server/services/power.ts';
 import { createDemoReleases } from '../../src/lib/server/services/releases.ts';
 import { createUpdates, type Updates } from '../../src/lib/server/services/updates.ts';
 import type { BackupChoice, Job, OnError } from '../../src/lib/types.ts';
+import { outcomeOf } from '../../src/lib/schedule-axis.ts';
 import { planText, resultText, runShare, stepState } from '../../src/lib/updates.ts';
 
 let scenario: DemoScenario;
@@ -92,6 +93,15 @@ describe('Warteschlange', () => {
 		const [job] = (await updates.fetchJobs('pve-1')).filter((entry) => entry.vmid === 105);
 		expect(job).toMatchObject({ kind: 'os', changes: [] });
 		expect(job!.snapshot).toMatch(/^vor-os-update-/);
+	});
+	it('hält nicht an, wenn nur eine Paketquelle fehlt', async () => {
+		bulk.start([303, 203].map((vmid) => ({ vmid, title: `T${vmid}`, choice: 'none' as const })), 'stop', null, 'os');
+		await toEnd();
+		const { items } = bulk.latest()!;
+		expect(states()).toEqual(['done', 'done']);
+		expect(items.map(({ problem }) => problem?.title)).toEqual(['Eine Paketquelle braucht deine Zustimmung', undefined]);
+		expect(outcomeOf(items)).toBe('partly');
+		expect(outcomeOf(items.slice(1))).toBe('ok');
 	});
 	it('nennt den Schritt des laufenden Containers, und nur dort', async () => {
 		start([[203, 'snapshot'], 103]);

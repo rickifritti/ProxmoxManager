@@ -35,7 +35,7 @@ Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte ab
 - **Die Nachrichten laufen über den Server ntfy.sh, bei der iPhone-App über Apple.** Darin stehen Namen wie „Paperless läuft nicht“, aber keine Passwörter oder Logs. Mit „Namen weglassen“ steht dort nur „Ein Dienst mit Problemen“.
 - **Das Thema von ntfy ist geheim.** Wer es kennt, kann mitlesen. „Neues Thema erzeugen“ macht das alte wertlos.
 - **„Antippen öffnet ProxmoxManager“** betrifft nur ntfy. Es schickt dessen Adresse mit und funktioniert nur im Heimnetz oder mit VPN. Voreingestellt ist es aus.
-- **Eigener ntfy-Server:** ist möglich, aber nur ohne Anmeldung. Für das iPhone braucht er die Einstellung [`upstream-base-url`](https://docs.ntfy.sh/config/#ios-instant-notifications).
+- **Eigener ntfy-Server:** ist möglich, aber nur ohne Anmeldung. Gib seine Adresse im Heimnetz oder im Internet an. `localhost` nimmt ProxmoxManager nicht an, denn das wäre sein eigener Container. Für das iPhone braucht er die Einstellung [`upstream-base-url`](https://docs.ntfy.sh/config/#ios-instant-notifications).
 
 ## Mit ntfy kein Push auf dem iPhone?
 

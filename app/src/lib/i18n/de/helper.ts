@@ -47,6 +47,16 @@ export default {
 		certificate: { title: 'Das Zertifikat des Agents ist nicht vertrauenswürdig', hint: 'Prüfe HELPER_CA_FILE und die Adresse in HELPERS.' },
 		auth: { title: 'Der Update Agent lehnt die App ab', hint: 'Token oder Adresse der App stimmen nicht mit seinen Einstellungen überein. Die Befehle zur Reparatur findest du unter „Einstellungen“ > „Update Agent“.' }
 	},
+	/** What apt says about a source in the log. The command comes last, so that it is easy to copy. */
+	sourceConsent: {
+		title: 'Eine Paketquelle braucht deine Zustimmung',
+		hint: (names: string[], missing: string[], command: string) =>
+			`${names.length > 0 ? `Geändert hat sich: ${names.join(', ')}. ` : 'Eine Quelle hat ihre Angaben geändert. '}apt nutzt die Quelle erst wieder, wenn du zustimmst. Die übrigen Pakete sind aktualisiert.${missing.length > 0 ? ` Außerdem nicht abrufbar: ${missing.join(', ')}.` : ''} Wenn du der Änderung vertraust, gib in der Konsole des Containers ein: ${command}`
+	},
+	sourceMissing: {
+		title: 'Eine Paketquelle war nicht abrufbar',
+		hint: (names: string[]) => `Betroffen: ${names.join(', ')}. Pakete aus den übrigen Quellen sind aktualisiert. Den Grund findest du im Protokoll.`
+	},
 	other: { title: 'Im Agent ist ein Fehler aufgetreten', hint: 'Die Originalmeldung hilft bei der Suche nach der Ursache.' },
 	rollbackInterrupted: { title: 'Das Zurückrollen wurde unterbrochen', hint: 'Der Agent wurde währenddessen beendet. Prüfe in Proxmox, ob der Dienst läuft.' },
 	rollbackNotAnswering: { title: 'Der Dienst antwortet nicht', hint: 'Er wurde zurückgerollt, aber die Adresse für den Funktionscheck liefert keine gültige Antwort.' },

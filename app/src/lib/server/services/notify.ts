@@ -426,7 +426,7 @@ export function lookAtHome({ items, services, overview, backups, unreadableHosts
 export function scheduleNews(run: BulkRun, schedule: Schedule | undefined): Omit<Finding, 'key'> | null {
 	if (!run.schedule || run.cancelled) return null;
 	const { push } = t().notify;
-	const failed = run.items.filter((item) => item.state !== 'done');
+	const failed = run.items.filter((item) => item.state !== 'done' || item.problem);
 	const missed = failed.map((item) => (item.state === 'rolled_back' ? push.oldVersionRuns(item.title) : item.title));
 	const name = `${schedule ? `${scheduleTitle(schedule)} ` : ''}(${t().updates.kinds[run.kind]})`;
 	const base = { text: `${name}: ${resultText(run.items)}.`, path: '/updates' };

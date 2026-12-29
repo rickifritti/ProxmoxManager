@@ -4,6 +4,48 @@ Newest version first. Each section is also the text of its release on GitHub. Up
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v1.4.1
+
+### English
+
+The Update Agents on the hosts do not need an update.
+
+#### New
+
+- **Package source needs your consent:** If a package source in a container has changed its details, `apt` only uses it again once you agree. The app now says so, names the source and shows the matching command for the console. It never agrees by itself. If a source was not available, the app now names it too.
+
+#### Fixed
+
+- **OS update without one source:** If only a package source was left out, the update now counts as done, with a yellow hint instead of a red error. In a schedule, the next containers are updated too, even if it is set to stop after an error.
+- **Running time during an update:** Next to “Updating” it no longer says how long the container has been running. That looked like the duration of the update.
+- **“Stop reporting this”:** After the click, the app now shows that the problem is no longer reported.
+
+#### Security
+
+- **Text from containers:** Invisible characters that reverse the direction of text are removed. A container could use them to make its log look different from what it says.
+- **ntfy server:** Addresses that lead to the container of ProxmoxManager itself, such as `localhost`, are no longer accepted. Addresses in your home network still work.
+- **Broken requests:** Requests that are too large or cannot be read now get a matching answer and no longer show up as errors in the log.
+
+### Deutsch
+
+Die Update Agents auf den Hosts brauchen kein Update.
+
+#### Neu
+
+- **Paketquelle braucht deine Zustimmung:** Hat eine Paketquelle in einem Container ihre Angaben geändert, nutzt `apt` sie erst wieder, wenn du zustimmst. Die App sagt das jetzt, nennt die Quelle und zeigt den passenden Befehl für die Konsole. Selbst stimmt sie nie zu. War eine Quelle nicht abrufbar, nennt die App jetzt auch ihren Namen.
+
+#### Behoben
+
+- **OS-Update ohne eine Quelle:** Wurde nur eine Paketquelle ausgelassen, gilt das Update jetzt als erledigt, mit gelbem Hinweis statt rotem Fehler. In einem Zeitplan geht es danach mit den nächsten Containern weiter, auch wenn er bei einem Fehler anhalten soll.
+- **Laufzeit während eines Updates:** Neben „Wird aktualisiert“ steht nicht mehr, wie lange der Container schon läuft. Das sah aus wie die Dauer des Updates.
+- **„Nicht mehr melden“:** Nach dem Klick zeigt die App jetzt, dass das Problem nicht mehr gemeldet wird.
+
+#### Sicherheit
+
+- **Texte aus Containern:** Unsichtbare Zeichen, die die Schreibrichtung umkehren, werden entfernt. Damit hätte ein Container sein Log anders aussehen lassen können, als es ist.
+- **ntfy-Server:** Adressen, die zum Container von ProxmoxManager selbst führen, zum Beispiel `localhost`, nimmt die App nicht mehr an. Adressen im Heimnetz gehen weiter.
+- **Kaputte Anfragen:** Zu große oder unlesbare Anfragen bekommen jetzt eine passende Antwort und stehen nicht mehr als Fehler im Log.
+
 ## v1.4.0
 
 ### English

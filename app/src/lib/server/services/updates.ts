@@ -5,8 +5,9 @@ import { isUpdatable, noUpdate } from '../../updates.ts';
 import type { AttentionItem, BackupChoice, BackupJob, Guest, HelperHost, HelperJob, HostOs, Job, NoSnapshot, OsInfo, Problem, Service, StorageInfo, UpdateInfo, UpdateKind } from '../../types.ts';
 import { getPoolLimit, setBackupChoice } from '../db/settings.ts';
 import { HelperError, type HelperHostSystem, type HelperOrder, type HelperSource, type HelperSystem, type LogChunk } from '../helper/source.ts';
+import { readSourceTrouble, type SourceTrouble } from '../helper/package-sources.ts';
 import { internalAddress } from './input.ts';
-import { asSentence, explainHelperError, helperProblem, jobProblem, leavesServiceDown } from './job-text.ts';
+import { asSentence, explainHelperError, helperProblem, jobProblem, leavesServiceDown, leftSourceOut } from './job-text.ts';
 import { Refused } from './power.ts';
 import { showInfo, type KeptInfo, type Releases } from './releases.ts';
 
@@ -20,6 +21,10 @@ const FILES_TTL = 30 * 60_000;
 const RETRY_AFTER = 15_000;
 /** Pages do not wait longer than this for a slow helper. They show what is known. */
 const PATIENCE = 1_000;
+/** How many logs are read at once to find out which package source is missing */
+const MAX_LOGS = 10;
+/** How many parts of such a log are read. The answer stands before the packages, so this is plenty. */
+const MAX_CHUNKS = 4;
 
 export interface UpdatesDeps {
 	helper: HelperSource;
@@ -98,6 +103,8 @@ const showJob = (job: KeptJob): Job => ({ ...job, problem: job.problem && showPr
 
 interface HostState {
 	jobs: Remembered<KeptJob[]>;
+	/** What the logs say about package sources, by job. A finished log never changes, so each is read once. */
+	sources: Map<string, SourceTrouble>;
 	infos: Remembered<Map<number, KeptInfo>>;
 	/** The community script of each container */
 	scripts: Map<number, string>;
@@ -151,6 +158,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		if (known) return known;
 		const state: HostState = {
 			jobs: new Remembered(jobsTtl, () => loadJobs(node, state)),
+			sources: new Map(),
 			scripts: new Map(),
 			infos: new Remembered(INFO_TTL, async () => {
 				const containers = await helper.containers(node);
@@ -195,9 +203,40 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		}
 	}
 
+	/** The helper only says that a source is missing. Which one and why is in the log. */
+	async function readSources(node: string, { sources }: HostState, jobs: HelperJob[]) {
+		const unread = jobs.filter((job) => leftSourceOut(job) && !sources.has(job.id)).slice(0, MAX_LOGS);
+		await Promise.all(
+			unread.map(async ({ id }) => {
+				try {
+					let text = '';
+					let from = 0;
+					for (let i = 0; i < MAX_CHUNKS; i++) {
+						const chunk = await helper.log(node, id, from);
+						text += chunk.text;
+						if (!chunk.running || chunk.next <= from) break;
+						from = chunk.next;
+					}
+					sources.set(id, readSourceTrouble(text));
+				} catch (error) {
+					// The general text is good enough. Only a log that is gone is not asked for again.
+					if (error instanceof HelperError && error.kind === 'refused') sources.set(id, readSourceTrouble(''));
+				}
+			})
+		);
+	}
+
 	async function loadJobs(node: string, state: HostState): Promise<KeptJob[]> {
 		const before = state.jobs.value;
-		const jobs = (await helper.jobs(node)).map((job): KeptJob => ({ ...job, node, problem: jobProblem(job) }));
+		const found = await helper.jobs(node);
+		await readSources(node, state, found);
+		const jobs = found.map((job): KeptJob => ({
+			...job,
+			node,
+			// The update went through and the service works. That a source was left out is said by the problem.
+			state: leftSourceOut(job) ? 'done' : job.state,
+			problem: jobProblem(job, state.sources.get(job.id))
+		}));
 		// A finished job may have changed the installed version.
 		const ended = before?.some((job) => job.state === 'running' && jobs.find((j) => j.id === job.id)?.state !== 'running');
 		if (ended) {
@@ -212,6 +251,12 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 	const jobsOf = (guest: Pick<Guest, 'vmid' | 'node'>): Job[] => keptJobsOf(guest).map(showJob);
 	const active = (guest: Pick<Guest, 'vmid' | 'node'>) =>
 		keptJobsOf(guest).find((job) => job.state === 'running') ?? null;
+
+	/** Whether the last update of the system has found a source that needs consent */
+	function needsConsent(guest: Pick<Guest, 'vmid' | 'node'>): boolean {
+		const last = keptJobsOf(guest).find((job) => job.type === 'update' && job.kind === 'os' && job.state !== 'running');
+		return last !== undefined && (hosts.get(guest.node)?.sources.get(last.id)?.changed.length ?? 0) > 0;
+	}
 
 	function isSeen(id: string): boolean {
 		return db.prepare('SELECT 1 FROM seen_jobs WHERE id = ?').get(id) !== undefined;
@@ -303,6 +348,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 			if (found?.supported === false) return null;
 			if (guest.status !== 'running') return { state: 'unknown', reason: t().updates.reasons.notRunning };
 			if (systems?.problem) return { state: 'unknown', reason: asSentence(systems.problem.title) };
+			if (found?.error === 'sources' && needsConsent(guest)) return { state: 'unknown', reason: t().updates.reasons.consent };
 			return found ? toOsInfo(found) : { state: 'checking' };
 		},
 		/** null: not known */
@@ -338,6 +384,8 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		},
 		active,
 		jobsOf,
+		/** Whether the user does not want to hear about the problem of this job any more */
+		isSeen,
 		helperAddress: (node: string): string | null => helper.address(node),
 		helperSharesToken: (node: string): boolean => helper.sharesToken(node),
 		/** Whether the helper on this host belongs to this release of the app */

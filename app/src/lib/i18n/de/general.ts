@@ -44,6 +44,8 @@ export default {
 	failure: {
 		inApp: 'In der App ist ein Fehler aufgetreten.',
 		badRequest: 'Ungültige Anfrage. Lade die Seite neu und versuche es noch einmal.',
+		noAddress: 'Diese Adresse gibt es nicht.',
+		tooLarge: 'Die Anfrage ist zu groß.',
 		reload: 'Das hat nicht funktioniert. Lade die Seite neu und versuche es noch einmal.',
 		offline: 'Die App ist gerade nicht erreichbar. Prüfe deine Verbindung.'
 	}

@@ -161,6 +161,20 @@ Läuft ein Dienst nach einem geplanten Update nicht mehr, stellt ProxmoxManager 
 - **Abgestürzte Dienste:** Nach jedem Update schaut der Agent auch, ob im Container ein Dienst abgestürzt ist, der vorher lief. Dann gilt das Update als fehlgeschlagen, und der Name steht im Protokoll. Solange die Adresse noch antwortet, rollt die App deshalb aber nicht zurück.
 - **Was die Prüfung nicht erkennt:** ob in der App alles stimmt. Es zählt nur, ob sie antwortet und ob ein Dienst abgestürzt ist. Programme in Docker sieht sie nicht einzeln.
 
+## Eine Paketquelle braucht deine Zustimmung
+
+Manchmal ändert eine Paketquelle ihre Angaben, zum Beispiel ihren Namen („Label“). `apt` nutzt sie dann erst wieder, wenn du zustimmst. Die Pakete aus den übrigen Quellen sind trotzdem aktualisiert.
+
+1. Prüfe, ob die Änderung stimmen kann. Am besten schaust du auf der Seite des Projekts nach, von dem die Quelle stammt.
+2. Öffne in Proxmox die Konsole des Containers und gib den Befehl aus der Meldung ein, zum Beispiel:
+
+   ```sh
+   apt update --allow-releaseinfo-change-label
+   ```
+3. Starte das OS-Update in ProxmoxManager noch einmal.
+
+ProxmoxManager stimmt nie selbst zu. Der Befehl gilt für alle Quellen des Containers, bei denen sich diese Angabe geändert hat.
+
 ## Fehlerbehebung
 
 | Meldung | Lösung |
@@ -168,6 +182,8 @@ Läuft ein Dienst nach einem geplanten Update nicht mehr, stellt ProxmoxManager 
 | Update-Befehl nicht möglich | Dem Container fehlt das Tag `community-script`. Stammt er aus den Community Scripts, ergänze es in Proxmox |
 | Manuelles Update nötig | Das Update stellt Fragen. Gib in der Konsole des Containers `update` ein |
 | Der Update-Befehl ist veraltet | [So reparierst du ihn](update-agent.md#der-update-befehl-ist-veraltet) |
-| Nicht alle Paketquellen haben geantwortet | Eine Quelle im Container ist nicht erreichbar oder veraltet. `apt update` in seiner Konsole zeigt, welche |
+| Eine Paketquelle braucht deine Zustimmung | [So stimmst du zu](#eine-paketquelle-braucht-deine-zustimmung) |
+| Eine Paketquelle war nicht abrufbar | Die Meldung nennt die Quelle, der Grund steht im Protokoll. Oft ist sie nur kurz nicht erreichbar oder veraltet |
+| Nicht alle Paketquellen haben geantwortet | Das Protokoll nennt die Quelle nicht. `apt update` in der Konsole des Containers zeigt, welche es ist |
 | Für die Lücken ist der Update Agent zu alt | Aktualisiere ihn unter „Einstellungen“ > „Update Agent“ |
 | Meldungen zum Update Agent | [Update Agent: Fehlerbehebung](update-agent.md#fehlerbehebung) |

@@ -105,6 +105,7 @@ export default {
 	refused: {
 		language: 'Diese Sprache gibt es nicht.',
 		server: 'Der Server muss so aussehen: https://ntfy.sh',
+		ownAddress: 'Diese Adresse führt zum Container von ProxmoxManager selbst. Gib die Adresse deines ntfy-Servers im Heimnetz oder im Internet an.',
 		quiet: 'Gib für die Ruhezeit zwei Uhrzeiten an, zum Beispiel 22:00 und 07:00.',
 		sameTime: 'Anfang und Ende der Ruhezeit sind gleich.'
 	},

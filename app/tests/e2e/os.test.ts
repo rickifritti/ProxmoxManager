@@ -163,6 +163,24 @@ test('OS-Update eines Containers, danach zurückrollen', async ({ page }) => {
 	await expect(panel).toContainText('OS-Updates sind verfügbar.');
 });
 
+test('Eine Paketquelle braucht Zustimmung', async ({ page }) => {
+	await open(page);
+	await page.goto('/dienst/303');
+	const panel = page.locator('#update');
+	await panel.getByText('Nichts', { exact: true }).click();
+	await panel.getByRole('button', { name: 'OS aktualisieren' }).click();
+	const last = panel.getByRole('group', { name: 'Letzter Lauf' });
+	await expect(last).toContainText('Eine Paketquelle braucht deine Zustimmung', { timeout: 30_000 });
+	await expect(last).toContainText('pakete.example.org');
+	await expect(last).toContainText('apt update --allow-releaseinfo-change-label');
+	await expect(last.locator('.text-warn')).toHaveCount(1);
+	await expect(last.locator('.text-bad')).toHaveCount(0);
+	await expect(panel).toContainText('Eine Paketquelle des Containers braucht deine Zustimmung.');
+	await expectNoSidewaysScroll(page);
+	await page.goto('/');
+	await expect(page.getByText(/Eine Paketquelle braucht deine Zustimmung/).first()).toBeVisible();
+});
+
 test('Eigener Zeitplan für das OS', async ({ page }) => {
 	test.setTimeout(90_000);
 	await open(page);

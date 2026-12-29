@@ -1,6 +1,7 @@
 import { Agent, request } from 'node:https';
 import type { BackupChoice, HelperJob, JobState, JobStep } from '../../types.ts';
 import type { HelperConfig } from '../config.ts';
+import { parseForeign } from '../foreign-json.ts';
 import { isCertificateError } from '../proxmox/client.ts';
 import { HelperError, type HelperContainer, type HelperHostSystem, type HelperPackage, type HelperSource, type HelperSystem, type LogChunk } from './source.ts';
 
@@ -138,7 +139,7 @@ export function createRealHelper({ urls, tokens, ca }: HelperConfig): HelperSour
 						}
 						let answer: unknown;
 						try {
-							answer = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+							answer = parseForeign(Buffer.concat(chunks).toString('utf8'));
 						} catch {
 							return fail('other', 'Answer is not valid JSON');
 						}

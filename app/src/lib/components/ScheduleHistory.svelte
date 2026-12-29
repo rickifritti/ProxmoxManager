@@ -36,7 +36,7 @@
 		return beamOf(stops.length === 0 ? [] : [{ color: 'var(--line)', place: 0 }, { color: 'var(--line)', place: Math.max(0, first - 0.04) }, { ...stops[0]!, place: first }, ...stops]);
 	});
 
-	const good = ({ state }: ScheduleRunItem) => state === 'done';
+	const good = ({ state, problem }: ScheduleRunItem) => state === 'done' && !problem;
 	function detail(item: ScheduleRunItem): string {
 		if (item.problem) return item.problem;
 		if (item.packages !== undefined) return osResult(item);

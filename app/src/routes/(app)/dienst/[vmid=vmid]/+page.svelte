@@ -56,6 +56,7 @@
 	{const down = $derived(service.tone === 'bad')}
 	<!-- Nobody answers behind the link while the service is off. Then starting it is the main thing. -->
 	{const startable = $derived(service.actions.includes('start'))}
+	{const changing = $derived(service.updating !== null || service.busy !== null || Boolean(control.pending[service.vmid]))}
 	{const acting = $derived(!service.isOwn && !service.updating && (service.actions.length > 0 || service.busy !== null || Boolean(control.pending[service.vmid])))}
 	<div class="grid grid-cols-1 gap-4">
 		<section class="card lit" aria-label={text.state} style:--glow={lightOf(service)}>
@@ -66,7 +67,8 @@
 						<h1 class="text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">{service.title}</h1>
 						<div class="flex flex-wrap items-center gap-x-2">
 							<ServiceState {service} />
-							{#if service.uptime !== null}<span class="text-sm text-soft">{service.uptime < 120 ? text.justStarted : text.since(formatDuration(service.uptime))}</span>{/if}
+							<!-- Next to "is being updated", the running time of the container would look like that of the update. -->
+							{#if service.uptime !== null && !changing}<span class="text-sm text-soft">{service.uptime < 120 ? text.justStarted : text.since(formatDuration(service.uptime))}</span>{/if}
 							{#if service.lock}<span class="text-sm text-soft">{lockText(service.lock)}</span>{/if}
 						</div>
 					</div>
