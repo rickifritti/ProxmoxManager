@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/bilder/readme/icon.svg" width="96" alt="App-Icon">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/bilder/readme/schriftzug-dunkel.svg"><img src="docs/bilder/readme/schriftzug-hell.svg" width="260" alt="Undryx"></picture>
 
 # Undryx Server
 

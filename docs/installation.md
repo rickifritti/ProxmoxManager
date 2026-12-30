@@ -61,6 +61,8 @@ Nach etwa einer Minute im Browser öffnen, im Beispiel `https://192.168.1.50`:
 https://<IP des Containers>
 ```
 
+<img src="bilder/anleitungen/de/anmelden.webp" width="640" alt="Anmeldeseite mit dem Schriftzug Undryx Server und den Feldern für Name und Passwort">
+
 Die IP steht auch in der Konsole des Containers, sobald du dich dort anmeldest. Der Name ist `admin`, das Passwort steht in der Ausgabe von Schritt 1. Die Warnung vor dem Zertifikat ist normal, du kannst sie bestätigen.
 
 **Mit nur einem Host bist du jetzt fertig.** Willst du Container aus der App heraus aktualisieren oder ihre Logs sehen, richte noch den [Update Agent](update-agent.md) ein.

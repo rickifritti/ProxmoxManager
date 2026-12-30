@@ -1,5 +1,6 @@
 export default {
 	title: 'Anmelden',
+	slogan: 'Deine Absturzsicherung bei Updates',
 	name: 'Name',
 	password: 'Passwort',
 	submit: 'Anmelden',

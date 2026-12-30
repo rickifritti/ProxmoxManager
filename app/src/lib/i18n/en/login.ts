@@ -2,6 +2,7 @@ import type { Texts } from '../index.ts';
 
 export default {
 	title: 'Sign in',
+	slogan: 'Your safety net for updates',
 	name: 'Name',
 	password: 'Password',
 	submit: 'Sign in',

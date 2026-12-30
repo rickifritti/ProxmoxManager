@@ -347,6 +347,25 @@ Noch zu prüfen:
 
 Zeigen Website und README etwas, das erst mit der nächsten Version kommt, lade zuerst den Tag hoch und `main` erst, wenn das Release da ist.
 
+### Neuer Name (seit v1.4.1)
+
+Aus ProxmoxManager wurde **Undryx Server**, die iPhone-App heißt **Undryx**. Neue Installationen bekommen auch den Container, die Rolle, den Nutzer und das Zertifikat mit dem neuen Namen.
+
+Diese Namen dürfen sich nicht ändern, weil installierte Server daran hängen:
+
+| Was | Warum |
+|---|---|
+| Zeile `ProxmoxManager <Version>` in `SHA256SUMS` | Steht in der Signatur. Ohne sie nimmt kein installierter Server ein Update an |
+| Pakete `proxmoxmanager-linux-amd64.tar.gz` und `proxmoxmanager-helper.tar.gz` | Unter diesem Namen lädt sie das Update |
+| Dienste, Ordner und der Nutzer `proxmoxmanager` im Container | Bestehende Container haben sie schon |
+| `app: 'proxmoxmanager'` in `/api/v1/info` | Daran erkennt die iPhone-App den Server |
+| Alles in `helper/` | Jede Änderung dort verlangt ein Update auf allen Hosts |
+| Alte Befehle wie `proxmoxmanager-passwort` | Bleiben neben den neuen mit `undryx-` |
+
+Den Schriftzug zeichnet `app/src/lib/components/Wordmark.svelte`. Die beiden Dateien `docs/bilder/readme/schriftzug-*.svg` sind Kopien davon für die README. Der Slogan steht in `i18n/*/login.ts`.
+
+Noch zu prüfen: eine neue Installation am echten Proxmox. Das geht erst mit der fertigen v1.4.1, weil der Installer keine Betas lädt.
+
 ### Englisch (seit v1.1.0)
 
 | Teil | Stand |
