@@ -1,22 +1,22 @@
 <div align="center">
 
-<img src="docs/bilder/readme/icon.svg" width="96" alt="App icon">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/bilder/readme/schriftzug-dunkel.svg"><img src="docs/bilder/readme/schriftzug-hell.svg" width="260" alt="Undryx"></picture>
 
-# ProxmoxManager
+# Undryx Server
 
-**A simple web interface for your Proxmox cluster at home.**<br>It shows whether everything is running and updates your containers, with a snapshot first.
+**A simple web interface for your Proxmox cluster at home.**<br>It shows whether everything is running and updates your containers, with a snapshot first.<br>Formerly ProxmoxManager. The app shows the new name from version 1.4.1.
 
-[![Tests](https://github.com/rickifritti/ProxmoxManager/actions/workflows/tests.yml/badge.svg)](https://github.com/rickifritti/ProxmoxManager/actions/workflows/tests.yml)
-[![Components](https://github.com/rickifritti/ProxmoxManager/actions/workflows/components.yml/badge.svg)](https://github.com/rickifritti/ProxmoxManager/actions/workflows/components.yml)
-[![Release](https://img.shields.io/github/v/release/rickifritti/ProxmoxManager?include_prereleases&label=release)](https://github.com/rickifritti/ProxmoxManager/releases)
-[![License](https://img.shields.io/github/license/rickifritti/ProxmoxManager)](https://github.com/rickifritti/ProxmoxManager/blob/main/LICENSE)
-[![GitHub Stars](https://img.shields.io/github/stars/rickifritti/ProxmoxManager?style=flat)](https://github.com/rickifritti/ProxmoxManager/stargazers)
+[![Tests](https://github.com/rickifritti/undryx-server/actions/workflows/tests.yml/badge.svg)](https://github.com/rickifritti/undryx-server/actions/workflows/tests.yml)
+[![Components](https://github.com/rickifritti/undryx-server/actions/workflows/components.yml/badge.svg)](https://github.com/rickifritti/undryx-server/actions/workflows/components.yml)
+[![Release](https://img.shields.io/github/v/release/rickifritti/undryx-server?include_prereleases&label=release)](https://github.com/rickifritti/undryx-server/releases)
+[![License](https://img.shields.io/github/license/rickifritti/undryx-server)](https://github.com/rickifritti/undryx-server/blob/main/LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/rickifritti/undryx-server?style=flat)](https://github.com/rickifritti/undryx-server/stargazers)
 
 **English** · [Deutsch](README.de.md)
 
 ### [▶ Try the demo](https://proxmoxmanager.rickifritti.de/#try)
 
-[Set up](#set-up) · [Phone](#on-your-phone) · [Guides](#read-more) · [Releases](https://github.com/rickifritti/ProxmoxManager/releases)
+[Set up](#set-up) · [Phone](#on-your-phone) · [Guides](#read-more) · [Releases](https://github.com/rickifritti/undryx-server/releases)
 
 <a href="https://proxmoxmanager.rickifritti.de/#try"><img src="docs/bilder/readme/en/update.webp" alt="An update in fast motion: select two containers, snapshot, update, health check, done"></a>
 
@@ -55,29 +55,29 @@ To see the vulnerabilities, turn on the [expert view](docs/updates.md#profi-ansi
 
 ## On your phone
 
-<p><img src="docs/bilder/readme/en/geraete.webp" alt="ProxmoxManager on the computer with the overview, and on the phone with the page of Jellyfin"></p>
+<p><img src="docs/bilder/readme/en/geraete.webp" alt="Undryx Server on the computer with the overview, and on the phone with the page of Jellyfin"></p>
 
-1. Make your phone trust the certificate, then the browser no longer warns you. You find the steps in ProxmoxManager under “Settings” > “Fix the browser warning”.
-2. Put ProxmoxManager on your home screen:
+1. Make your phone trust the certificate, then the browser no longer warns you. You find the steps in Undryx Server under “Settings” > “Fix the browser warning”.
+2. Put Undryx Server on your home screen:
    - **iPhone:** in Safari, tap **Share**, then **Add to Home Screen**.
    - **Android:** in Chrome, tap **⋮**, then **Install and create shortcut**. Older versions call it **Add to Home screen**.
 3. For messages, get the free app ntfy. You find the steps under “Settings” > “Notifications”.
 
 ## Set up
 
-You need Proxmox VE 9 and a host with internet access. ProxmoxManager runs there in its own small container. On your devices you only open its address in the browser.
+You need Proxmox VE 9 and a host with internet access. Undryx Server runs there in its own small container. On your devices you only open its address in the browser.
 
 ### 1. Install
 
 In Proxmox, click a **host**, open “Shell” and paste this. In a cluster, any host will do:
 
 ```sh
-bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
+bash -c "$(curl -fsSL https://github.com/rickifritti/undryx-server/releases/latest/download/install.sh)" -- https://github.com/rickifritti/undryx-server
 ```
 
 Choose your language first. For the number of the container, just press Enter. Choose a root password with at least 8 characters. You will not see anything while you type it.
 
-**Write down the password for ProxmoxManager at the end.** It is shown only this once.
+**Write down the password for Undryx Server at the end.** It is shown only this once.
 
 ### 2. Give it a fixed IP and start it
 
@@ -97,7 +97,7 @@ After about a minute, open the IP in your browser, in this example `https://192.
 
 The person icon at the top right opens your account. There you can change the password and turn on two-factor sign-in.
 
-The warning about the certificate is normal, you can accept it. To get rid of it, see “Settings” > “Fix the browser warning” in ProxmoxManager.
+The warning about the certificate is normal, you can accept it. To get rid of it, see “Settings” > “Fix the browser warning” in Undryx Server.
 
 ### 4. Set up the Update Agent
 
@@ -125,7 +125,7 @@ When there is a new version, the start page tells you. “Update now” shows wh
 
 Every release is signed with a key that is not on GitHub. The app only installs new versions with a valid signature.
 
-The container of ProxmoxManager needs updates for Debian too. “Updates” > “OS” shows how many are waiting and the command for them. You install them [yourself](docs/updates.md#container-von-proxmoxmanager).
+The container of Undryx Server needs updates for Debian too. “Updates” > “OS” shows how many are waiting and the command for them. You install them [yourself](docs/updates.md#container-von-proxmoxmanager).
 
 ## Built with AI
 
@@ -161,11 +161,11 @@ Apart from the page on security, the guides are only in German so far. The app i
 <details>
 <summary><b>Known limits</b></summary>
 
-- ProxmoxManager does not update VMs or the Proxmox hosts themselves.
+- Undryx Server does not update VMs or the Proxmox hosts themselves.
 - Containers with a folder from the host cannot have a snapshot. Use a backup there, which can only be restored in Proxmox.
 - Rolling back deletes everything that was added since the update, and only works for the latest update.
 - The IP of VMs is not visible.
-- If the host with ProxmoxManager or your internet goes down, no message arrives.
+- If the host with Undryx Server or your internet goes down, no message arrives.
 
 </details>
 
