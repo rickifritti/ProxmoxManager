@@ -109,7 +109,7 @@ function onApp(command: string, env: string, typed = '', APP_LANGUAGE = 'de') {
 	const local = (name: string) => readFileSync(`../deploy/container/${name}`, 'utf8')
 		.replaceAll('/opt/proxmoxmanager/current', current).replaceAll('/etc/proxmoxmanager/', `${dir}/`);
 	writeFileSync(join(current, 'container/texts.sh'), local('texts.sh'));
-	const programs = { 'proxmoxmanager-agent': local('agent.sh'), systemctl: `#!/bin/sh\necho "$*" >> '${dir}/calls'\n`, id: '#!/bin/sh\necho 0\n' };
+	const programs = { 'undryx-agent': local('agent.sh'), systemctl: `#!/bin/sh\necho "$*" >> '${dir}/calls'\n`, id: '#!/bin/sh\necho 0\n' };
 	for (const [name, code] of Object.entries(programs)) writeFileSync(join(dir, name), code, { mode: 0o755 });
 	rmSync(join(dir, 'calls'), { force: true });
 	const { status, stdout, stderr } = spawnSync('bash', ['-c', command], { input: `${typed}\n`, encoding: 'utf8', env: { PATH: `${dir}:/usr/bin:/bin` } });
@@ -121,7 +121,7 @@ const parsed = (env: string) =>
 		...Object.fromEntries(env.split('\n').filter((line) => /^\w+=/.test(line)).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]))
 	}).helper!;
 
-describe('Eintragen in ProxmoxManager', () => {
+describe('Eintragen in Undryx Server', () => {
 	const [token, second, old] = ['ab', 'cd', 'ef'].map((pair) => pair.repeat(32)) as [string, string, string];
 	const register = (host: string, hostIp: string) => setupSteps({ ...input, host, hostIp }).at(-1)!.command;
 	const both = 'pve-1=https://192.168.1.11:8010,pve-2=https://192.168.1.12:8010';
@@ -132,12 +132,12 @@ describe('Eintragen in ProxmoxManager', () => {
 		expect(parsed(env).urls.get('pve-2')!.href).toBe('https://192.168.1.12:8010/');
 		expect(restarted).toBe(true);
 		expect(mode).toBe(0o600);
-		expect(said).toContain('Fertig. ProxmoxManager nutzt jetzt den Update Agent auf pve-2.');
+		expect(said).toContain('Fertig. Undryx Server nutzt jetzt den Update Agent auf pve-2.');
 		expect(said).not.toContain(token);
 	});
 	it('ändert mit einem falschen Token oder ohne Angaben nichts', () => {
 		const before = `HELPERS=${both}\nHELPER_TOKEN=${old}\n`;
-		for (const [command, typed, says] of [[register('pve-2', '192.168.1.12'), 'falsch', 'nichts geändert'], [register('pve-2', '192.168.1.12'), '', 'nichts geändert'], ['proxmoxmanager-agent', token, 'Aufruf'], ['proxmoxmanager-agent "pve 2" 1.2.3.4', token, 'Aufruf']] as const) {
+		for (const [command, typed, says] of [[register('pve-2', '192.168.1.12'), 'falsch', 'nichts geändert'], [register('pve-2', '192.168.1.12'), '', 'nichts geändert'], ['undryx-agent', token, 'Aufruf'], ['undryx-agent "pve 2" 1.2.3.4', token, 'Aufruf']] as const) {
 			const { status, env, said, restarted } = onApp(command, before, typed);
 			expect([status, env, restarted]).toEqual([1, before, false]);
 			expect(said).toContain(says);

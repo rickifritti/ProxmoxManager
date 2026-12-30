@@ -1,6 +1,6 @@
 #!/bin/sh
-# "proxmoxmanager-agent": tells the app about the Update Agent of one Proxmox host, or gives it the new token of that host.
-# Usage: proxmoxmanager-agent <name of the host> <IP of the host>
+# "undryx-agent": tells the app about the Update Agent of one Proxmox host, or gives it the new token of that host.
+# Usage: undryx-agent <name of the host> <IP of the host>
 set -eu
 # shellcheck source=deploy/container/texts.sh
 . /opt/proxmoxmanager/current/container/texts.sh

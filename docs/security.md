@@ -2,9 +2,9 @@
 
 **English** · [Deutsch](sicherheit.md)
 
-This page describes how ProxmoxManager is built, what it is allowed to do, what can happen in the worst case and how you harden it. As of v1.4.1.
+This page describes how Undryx Server is built, what it is allowed to do, what can happen in the worst case and how you harden it. As of v1.4.1.
 
-ProxmoxManager is a hobby project. There has been no independent audit so far. Found a vulnerability? [Report it privately](../SECURITY.md).
+Undryx Server is a hobby project. There has been no independent audit so far. Found a vulnerability? [Report it privately](../SECURITY.md).
 
 The other guides linked here are only in German so far.
 
@@ -30,7 +30,7 @@ The other guides linked here are only in German so far.
 flowchart LR
     B["Your browser"]
     N["Internet<br>GitHub, ntfy and others"]
-    subgraph C["Container proxmoxmanager"]
+    subgraph C["Container undryx-server"]
         A["App<br>without root privileges"]
     end
     subgraph H["Every Proxmox host"]
@@ -65,7 +65,7 @@ All connections of the app are encrypted. The only exception is an ntfy server o
 
 What it needs to work stays open: its keys, its database and the network.
 
-**The system:** The mail server, cron and jobs without use are turned off, packages from Debian come over `https`, and the container forwards nothing for others and refuses redirects from the network. The console signs out after 15 minutes without input. If you turn on SSH, signing in only works with a key. This applies to containers created with v1.4.1 or later. You change an older one with the command `proxmoxmanager-tidy` in its console. It shows first what it would change, and leaves the settings of SSH as they are.
+**The system:** The mail server, cron and jobs without use are turned off, packages from Debian come over `https`, and the container forwards nothing for others and refuses redirects from the network. The console signs out after 15 minutes without input. If you turn on SSH, signing in only works with a key. This applies to containers created with v1.4.1 or later. You change an older one with the command `undryx-tidy` in its console. It shows first what it would change, and leaves the settings of SSH as they are.
 
 **Left out on purpose:** a firewall in the container. Only the app itself can be reached from outside anyway.
 
@@ -87,7 +87,7 @@ Since v1.4.0, there is an interface for the iPhone app under `/api/`. The app is
 - **Sign-in:** the same as in the browser, with the same lockout, the same second factor and the same time limits for signing out.
 - **Its own token:** The iPhone gets a token when it signs in, and only its hash is stored. Being signed in with the browser does not count here. Another site in your browser therefore cannot use the interface in your name.
 - **Signing out:** You find the iPhone under “Account” with your other devices. If you sign it out there, it no longer gets notifications through Apple either.
-- **Without signing in**, it only reveals that ProxmoxManager is running here, the number of the interface and the public certificate of the CA. It does not tell the version.
+- **Without signing in**, it only reveals that Undryx Server is running here, the number of the interface and the public certificate of the CA. It does not tell the version.
 
 ### Where the secrets are
 
@@ -105,12 +105,12 @@ Root on a Proxmox host can access everything that is stored on that host. No con
 
 | Destination | What for | What is sent |
 |---|---|---|
-| GitHub | new versions of ProxmoxManager and your apps, with the expert view turned on also security advisories of the apps | names of the projects |
+| GitHub | new versions of Undryx Server and your apps, with the expert view turned on also security advisories of the apps | names of the projects |
 | npm, PyPI, Apache, OpenProject | new versions of some apps | names of the projects |
 | `api.osv.dev`, `www.cisa.gov` | [known vulnerabilities](updates.md#profi-ansicht), only with the expert view turned on. With the [push for exploited vulnerabilities](benachrichtigungen.md#ausgenutzte-sicherheitslücken) also in the background | names and versions of packages from Debian and Ubuntu, and of well-known programs such as PHP |
 | `ntfy.sh` or your own server | [notifications](benachrichtigungen.md#was-verschickt-wird), off by default | the message, optionally without names |
 | `api.push.apple.com`, `api.sandbox.push.apple.com` | [notifications](benachrichtigungen.md#einrichten-mit-der-iphone-app) in the iPhone app, off by default | the message, optionally without names, and the address of the iPhone at Apple |
-| Package sources of Debian | updates of its own container, over `http` in older containers until you run `proxmoxmanager-tidy` | what `apt` always sends |
+| Package sources of Debian | updates of its own container, over `http` in older containers until you run `undryx-tidy` | what `apt` always sends |
 
 Each of these servers sees your public IP. The app does not send an account, an identifier or usage data.
 
@@ -118,7 +118,7 @@ Each of these servers sees your public IP. The app does not send an account, an 
 
 ### The API key in Proxmox
 
-The installation creates the role `ProxmoxManager`. It applies to the whole cluster.
+The installation creates the role `UndryxServer`, up to v1.4.0 it was called `ProxmoxManager`. It applies to the whole cluster.
 
 | Privilege | What for | Without it |
 |---|---|---|
@@ -148,7 +148,7 @@ Every login has full access. Read-only users do not exist yet. The app can neith
 
 | Someone has … | They can | They cannot |
 |---|---|---|
-| **your password**, without a second factor | stop containers and VMs, start updates, roll back to snapshots made by ProxmoxManager (everything added since then is lost), read logs, lock you out by setting up a second factor of their own | run arbitrary commands, delete backups, read the keys |
+| **your password**, without a second factor | stop containers and VMs, start updates, roll back to snapshots made by Undryx Server (everything added since then is lost), read logs, lock you out by setting up a second factor of their own | run arbitrary commands, delete backups, read the keys |
 | **a device on which you are signed in** | do the same, but without locking you out | change the password or the second factor, because that needs your password |
 | **taken over the app itself**, through a vulnerability | do everything the password allows, and read the keys and the database | run arbitrary commands on the host, permanently change the code of the app |
 | **the API key** | read, start and stop within the privileges above, from any device that reaches port 8006 | start updates, roll back, read logs from inside containers |
@@ -159,10 +159,10 @@ Every login has full access. Read-only users do not exist yet. The app can neith
 
 “They cannot” describes the intended design. An unknown vulnerability can change that. It would be most serious in the Update Agent, because it runs as root.
 
-**ProxmoxManager does not protect you against:**
+**Undryx Server does not protect you against:**
 
 - **Malicious code in the updates of your apps.** The agent starts the update command that comes with the container. It does not check what that command downloads. A snapshot helps you go back.
-- **Privileged containers.** They are less isolated from the host, with or without ProxmoxManager.
+- **Privileged containers.** They are less isolated from the host, with or without Undryx Server.
 - **The very first installation.** It verifies the checksum, but no signature yet.
 - **A browser warning that you dismiss.** Without the certificate set up, you will not notice if someone in your network intercepts the connection.
 
@@ -172,9 +172,9 @@ The most important things first:
 
 - [ ] **No access from the internet:** no port forwarding in the router, no public tunnel. Use a VPN when you are away, for example WireGuard.
 - [ ] **Two-factor sign-in:** Turn it on under “Account”. Do not keep the recovery codes on your phone.
-- [ ] **Proxmox itself:** Protect it with a second factor too. Whoever is root there does not need ProxmoxManager.
+- [ ] **Proxmox itself:** Protect it with a second factor too. Whoever is root there does not need Undryx Server.
 - [ ] **[Set up the certificate](installation.md#4-optional-geräte-einrichten)** on every device. After that, a warning in the browser is a real warning sign.
-- [ ] **Install updates:** for ProxmoxManager, the Update Agent and [Debian in the container](updates.md#container-von-proxmoxmanager).
+- [ ] **Install updates:** for Undryx Server, the Update Agent and [Debian in the container](updates.md#container-von-undryx-server).
 - [ ] **Look at the security report:** “Settings” > “Security report” shows [what is open](ueberwachen.md#sicherheitsbericht). Only share it with people you trust.
 - [ ] **Restrict the network**, see below.
 - [ ] **Protect backups**, see the [next section](#backup-and-restore).
@@ -198,11 +198,11 @@ You can block everything else in your firewall. Only your own devices need port 
 
 ### What is in the container
 
-Names, links and favorites of your services, schedules with their history, notifications, your login and all the [secrets](#where-the-secrets-are). Your other containers do not depend on it. If ProxmoxManager fails, they keep running.
+Names, links and favorites of your services, schedules with their history, notifications, your login and all the [secrets](#where-the-secrets-are). Your other containers do not depend on it. If Undryx Server fails, they keep running.
 
 ### Back up
 
-Add the container `proxmoxmanager` to your normal backup job in Proxmox. No further steps are needed.
+Add the container `undryx-server` to your normal backup job in Proxmox. No further steps are needed.
 
 **Whoever can read the backup has the keys.** This includes the key of the CA that your devices trust. It can be used to issue valid certificates for all private IP addresses. Therefore:
 
@@ -229,11 +229,11 @@ Before every update of the app, its database is saved, and it comes back if the 
 | Token or API key renewed after the backup | Enter it again, see [Update Agent](update-agent.md#in-der-app-einrichten) and [API key](installation.md#api-key) |
 | Proxmox set up from scratch | The role, user, key and CA are missing there. A [new installation](installation.md) is the easier way then |
 
-**No backup?** Install ProxmoxManager again and set up the agent again on every host. Only the settings in the app are lost. To delete the old API key, run `pveum user token remove proxmoxmanager@pve app-<old VMID>` on a host.
+**No backup?** Install Undryx Server again and set up the agent again on every host. Only the settings in the app are lost. To delete the old API key, run `pveum user token remove undryx-server@pve app-<old VMID>` on a host. If the app was installed with v1.4.0 or earlier, the user is called `proxmoxmanager@pve`.
 
 ## In an emergency
 
-**Only the password has become known:** Change it under “Account”. This signs out all other devices. If you can no longer sign in, `proxmoxmanager-password` in the console of the container helps. It can also turn off the second factor.
+**Only the password has become known:** Change it under “Account”. This signs out all other devices. If you can no longer sign in, `undryx-password` in the console of the container helps. It can also turn off the second factor.
 
 **You think someone was in the app or in the container:** Block all access first. `<VMID>` is the number of the container.
 
@@ -243,10 +243,10 @@ Before every update of the app, its database is saved, and it comes back if the 
    pct stop <VMID>
    ```
 
-2. Revoke the API key, on any host:
+2. Revoke the API key, on any host. If the app was installed with v1.4.0 or earlier, the user is called `proxmoxmanager@pve`:
 
    ```sh
-   pveum user token remove proxmoxmanager@pve app-<VMID>
+   pveum user token remove undryx-server@pve app-<VMID>
    ```
 
 3. Stop the Update Agent, on every host. Its service is called `proxmoxmanager-helper` there:
@@ -260,12 +260,12 @@ Before every update of the app, its database is saved, and it comes back if the 
    | Where | What you find there |
    |---|---|
    | `journalctl -u proxmoxmanager-helper` on every host | every job for the agent with its VMID |
-   | Tasks in Proxmox | what the user `proxmoxmanager@pve` started and stopped |
+   | Tasks in Proxmox | what the user `undryx-server@pve` started and stopped |
    | `journalctl -u proxmoxmanager` in the container | sign-ins with their address. The container has to run for this, so disconnect its network in Proxmox first |
 
-5. Start fresh: Install ProxmoxManager again instead of continuing to use the old container. Remove the agent on [every host](update-agent.md#entfernen) first, so that it gets a new token when you set it up. Also remove the old certificate “ProxmoxManager CA” from your devices.
+5. Start fresh: Install Undryx Server again instead of continuing to use the old container. Remove the agent on [every host](update-agent.md#entfernen) first, so that it gets a new token when you set it up. Also remove the old certificate “Undryx Server CA” (up to v1.4.0 “ProxmoxManager CA”) from your devices.
 
-If the cause is a vulnerability in ProxmoxManager, [please report it privately](../SECURITY.md).
+If the cause is a vulnerability in Undryx Server, [please report it privately](../SECURITY.md).
 
 ## Releases and updates
 
@@ -273,7 +273,7 @@ If the cause is a vulnerability in ProxmoxManager, [please report it privately](
 - **Built twice:** GitHub only builds a draft. Before it is signed, the release is built again on a separate computer and compared file by file.
 - **Immutable:** The files of a published release cannot be replaced anymore.
 - **Never backwards:** The app only accepts higher versions. It cannot be tricked into installing an old version with known vulnerabilities.
-- **No silent updates:** ProxmoxManager only updates itself when you start the update.
+- **No silent updates:** Undryx Server only updates itself when you start the update.
 - **Beta versions:** off by default. They are signed like every release. The app can only choose whether betas are included, but not a particular version or another address.
 - **Tests:** If a test fails before a release, there is no release.
 - **Third-party components:** GitHub checks them for known vulnerabilities every week. Every release comes with a list of all components (SBOM). [How quickly fixes arrive](../SECURITY.md#how-quickly-a-fix-arrives).

@@ -73,7 +73,7 @@ export default {
 		unsavedDisks: (count: number) => plural(count, { one: '1 Platte ist nicht im Backup', other: `${count} Platten sind nicht im Backup` }),
 		unsavedWhy: 'In Proxmox fehlt dafür der Haken „Backup“:',
 		snapshots: 'Alle Snapshots',
-		byHelper: 'Vor dem Update angelegt von ProxmoxManager'
+		byHelper: 'Vor dem Update angelegt von Undryx Server'
 	},
 	tasks: 'Letzte Aufgaben',
 	customize: {

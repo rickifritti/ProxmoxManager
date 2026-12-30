@@ -6,7 +6,7 @@ export default {
 	busy: 'Einen Moment …',
 	noUser: 'Es gibt noch keinen Nutzer. Lege ihn auf dem Server an:',
 	again: 'Melde dich noch einmal an.',
-	unused: 'Du hast ProxmoxManager hier 7 Tage nicht benutzt. Deshalb wurdest du abgemeldet.',
+	unused: 'Du hast Undryx Server hier 7 Tage nicht benutzt. Deshalb wurdest du abgemeldet.',
 	demo: 'Demo-Modus mit Beispieldaten.',
 	missing: 'Gib Name und Passwort ein.',
 	locked: (minutes: number) => `Zu viele Fehlversuche. Versuche es in ${minutes} Min. wieder.`,
@@ -21,7 +21,7 @@ export default {
 	/** The second step, if a second factor is set up */
 	code: {
 		title: 'Code eingeben',
-		about: 'Öffne die Authenticator-App auf deinem Handy und gib den Code für ProxmoxManager ein.',
+		about: 'Öffne die Authenticator-App auf deinem Handy und gib den Code für Undryx Server ein. Ältere Einträge heißen dort noch ProxmoxManager.',
 		label: 'Code aus der App',
 		aboutRecovery: 'Gib einen der Codes ein, die du beim Einrichten gespeichert hast. Jeder gilt nur einmal.',
 		recovery: 'Wiederherstellungscode',

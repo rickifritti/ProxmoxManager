@@ -161,7 +161,8 @@ describe('Eigene Version', () => {
 		const own = setup();
 		await own.check();
 		own.start();
-		clock += 61;
+		// A little more than the limit, because the file gets the real time.
+		clock += 70;
 		expect(own.view().run).toMatchObject({ state: 'failed', message: expect.stringContaining('nicht gestartet') });
 		// It can be tried again, and the time counts from then on.
 		utimesSync(file('request'), clock - 500, clock - 500);

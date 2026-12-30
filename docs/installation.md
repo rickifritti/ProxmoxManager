@@ -18,15 +18,17 @@ Das Skript fragt nach der Sprache, nach der VMID (Enter nimmt die nächste freie
 
 | Was es anlegt | Einzelheiten |
 |---|---|
-| Container `proxmoxmanager` | Unprivilegiert, startet später mit dem Host, bleibt jetzt aus |
-| Rolle `ProxmoxManager` und Nutzer `proxmoxmanager@pve` | `VM.Audit`, `Sys.Audit`, `Datastore.Audit`, `VM.PowerMgmt`: lesen und Dienste schalten, sonst nichts |
+| Container `undryx-server` | Unprivilegiert, startet später mit dem Host, bleibt jetzt aus |
+| Rolle `UndryxServer` und Nutzer `undryx-server@pve` | `VM.Audit`, `Sys.Audit`, `Datastore.Audit`, `VM.PowerMgmt`: lesen und Dienste schalten, sonst nichts |
 | API-Token `app-<VMID>` | Liegt nur im Container, für root lesbar |
+
+<a id="alte-namen"></a>**Mit v1.4.0 oder früher installiert?** Dann heißen bei dir der Container `proxmoxmanager`, die Rolle `ProxmoxManager`, der Nutzer `proxmoxmanager@pve` und das Zertifikat „ProxmoxManager CA“. Das bleibt so und funktioniert weiter. Setze in den Befehlen für Proxmox auf dieser Seite deine Namen ein. Die Befehle in der Konsole des Containers fingen bis v1.4.0 mit `proxmoxmanager-` an statt mit `undryx-`. Nach dem Update funktioniert beides.
 
 Am Ende stehen Name und Passwort für den ersten Login in der App. **Das Passwort wird nur dort angezeigt.** Schlägt die Installation fehl, entfernt das Skript den angefangenen Container und seinen Token wieder.
 
 ## 2. Netzwerk einstellen und starten
 
-In Proxmox den neuen **Container** `proxmoxmanager` anklicken, dann „Netzwerk“ > `net0` > „Bearbeiten“:
+In Proxmox den neuen **Container** `undryx-server` anklicken, dann „Netzwerk“ > `net0` > „Bearbeiten“:
 
 | Feld | Automatische IP | Feste IP (empfohlen) |
 |---|---|---|
@@ -35,7 +37,7 @@ In Proxmox den neuen **Container** `proxmoxmanager` anklicken, dann „Netzwerk�
 | IPv4 | DHCP (voreingestellt) | Statisch, z. B. `192.168.1.50/24` |
 | Gateway | leer | IP deines Routers, z. B. `192.168.1.1` |
 
-Trage hier die IP ein, unter der du **ProxmoxManager** öffnen willst, nicht die des Hosts. Sie muss im Netz noch frei sein.
+Trage hier die IP ein, unter der du **Undryx Server** öffnen willst, nicht die des Hosts. Sie muss im Netz noch frei sein.
 
 Dann den Container **starten**.
 
@@ -69,12 +71,12 @@ Auf deinen Geräten wird kein Programm installiert. Der Container erstellt beim 
 
 In der App unter „Einstellungen“ > „Warnung im Browser beheben“ auf „Zertifikat laden“ tippen, dann:
 
-- **Mac:** Datei doppelklicken, in der Schlüsselbundverwaltung „ProxmoxManager CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.
+- **Mac:** Datei doppelklicken, in der Schlüsselbundverwaltung „Undryx Server CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.
 - **Windows:** Datei doppelklicken und „Zertifikat installieren“ wählen. Im Assistenten „Alle Zertifikate in folgendem Speicher speichern“ > „Durchsuchen“ > „Vertrauenswürdige Stammzertifizierungsstellen“. Danach den Browser neu öffnen.
 - **iPhone:** In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein > Info > Zertifikatsvertrauenseinstellungen einschalten.
 - **Android:** Laden, dann in den Einstellungen nach „CA-Zertifikat“ suchen, „Trotzdem installieren“ wählen und die Datei öffnen. Beim Pixel liegt es unter „Sicherheit & Datenschutz“ > „Weitere Sicherheitseinstellungen“ > „Verschlüsselung & Anmeldedaten“ > „Ein Zertifikat installieren“, andere Hersteller nennen es anders.
 
-Danach kannst du ProxmoxManager [wie eine App auf den Startbildschirm legen](../README.de.md#auf-dem-handy).
+Danach kannst du Undryx Server [wie eine App auf den Startbildschirm legen](../README.de.md#auf-dem-handy).
 
 Die CA gilt nur für private IP-Adressen, nie für Seiten im Internet. Ihr Schlüssel bleibt im Container. Ändert sich die IP, erstellt der Container beim nächsten Start ein neues Zertifikat, die Geräte musst du nicht neu einrichten. Vor dem Ablauf erneuert er es selbst.
 
@@ -88,7 +90,7 @@ Dann ist nichts zu tun. Das Skript hat die Adressen aller Hosts eingetragen, und
 
 ### 5.2 Der Host kam erst später in den Cluster
 
-Die App zeigt ihn automatisch an. Trage trotzdem seine Adresse ein, damit die App auch ihn fragen kann, wenn ein anderer Host ausfällt. In der Konsole des **Containers** `proxmoxmanager`:
+Die App zeigt ihn automatisch an. Trage trotzdem seine Adresse ein, damit die App auch ihn fragen kann, wenn ein anderer Host ausfällt. In der Konsole des **Containers** `undryx-server`:
 
 ```sh
 nano /etc/proxmoxmanager/env
@@ -136,7 +138,7 @@ Beides lädt das neueste Release von GitHub, prüft Signatur und Prüfsumme, sic
 Debian startet im Container Dienste, die die App nicht benötigt, zum Beispiel einen Mailserver. Ab v1.4.1 ist das bei neuen Containern von Anfang an abgeschaltet. Bei einem älteren Container machst du es selbst, in seiner Konsole:
 
 ```sh
-proxmoxmanager-aufraeumen
+undryx-aufraeumen
 ```
 
 Der Befehl zeigt zuerst die geplanten Änderungen und fragt dann nach:
@@ -154,7 +156,7 @@ Hast du eigene Aufgaben für Cron angelegt oder den Mailserver selbst eingericht
 Unter „Einstellungen“ ganz unten schaltest du „Beta-Versionen erhalten“ ein. Neue Versionen wie `1.4.0-beta.1` stehen dann genauso auf der Startseite wie andere, und auch `update` in der Konsole installiert sie. Installiert wird nur, was du selbst startest.
 
 - **Keine Rückkehr per Klick:** Schaltest du die Betas wieder aus, bleibt die installierte Beta, bis eine neuere normale Version erscheint.
-- **Zweiter Container:** Installiere ProxmoxManager zum Testen am besten [noch einmal](#1-host-container-anlegen) mit eigener Nummer und eigener IP, und schalte die Betas nur dort ein. Er hat eine eigene Datenbank, eine eigene Anmeldung und einen eigenen API-Key.
+- **Zweiter Container:** Installiere Undryx Server zum Testen am besten [noch einmal](#1-host-container-anlegen) mit eigener Nummer und eigener IP, und schalte die Betas nur dort ein. Er hat eine eigene Datenbank, eine eigene Anmeldung und einen eigenen API-Key.
 - **Derselbe Cluster:** Auch der zweite Container schaltet echte Dienste. Was du dort stoppst, ist aus.
 - **Update Agent:** Der Agent auf einem Host gehört immer zu genau einer App. Führst du den Befehl aus dem zweiten Container auf einem Host aus, kann die erste App dort keine Container mehr aktualisieren.
 
@@ -173,7 +175,7 @@ Alles in der Konsole des Containers, angemeldet als `root`:
 
 | Was | Befehl |
 |---|---|
-| Passwort für die Anmeldung im Browser vergessen oder kein Zugriff auf das Smartphone für den zweiten Faktor, der Name ist `admin` | `proxmoxmanager-passwort` |
+| Passwort für die Anmeldung im Browser vergessen oder kein Zugriff auf das Smartphone für den zweiten Faktor, der Name ist `admin` | `undryx-passwort` |
 | Root-Passwort ändern | `passwd` |
 | Sprache dieser Befehle ändern, `de` oder `en` | `echo en > /etc/proxmoxmanager/language` |
 | Einstellungen ändern | `nano /etc/proxmoxmanager/env`, danach `systemctl restart proxmoxmanager` |
@@ -182,7 +184,7 @@ Alles in der Konsole des Containers, angemeldet als `root`:
 
 Ein neues Passwort für den Browser braucht mindestens 12 Zeichen. Sehr häufige Passwörter werden abgelehnt. Nach 5 falschen Anmeldungen ist die Adresse 15 Minuten gesperrt.
 
-Ist die Zwei-Faktor-Anmeldung an, fragt `proxmoxmanager-passwort` am Ende, ob sie ausgeschaltet werden soll.
+Ist die Zwei-Faktor-Anmeldung an, fragt `undryx-passwort` am Ende, ob sie ausgeschaltet werden soll.
 
 ## API-Key
 
@@ -191,14 +193,14 @@ Es gibt zwei Schlüssel. Beide stehen im Container in `/etc/proxmoxmanager/env`.
 | Schlüssel | Wofür | Woher |
 |---|---|---|
 | `PVE_TOKEN_ID` und `PVE_TOKEN_SECRET` | Proxmox-API: lesen, starten und stoppen | legt die Installation an, gelangt nie in den Browser |
-| `HELPER_TOKENS` | [Update Agent](update-agent.md) | von jedem Host sein eigener, zum Beispiel `pve-1=…,pve-2=…`. Eintragen mit `proxmoxmanager-agent` |
+| `HELPER_TOKENS` | [Update Agent](update-agent.md) | von jedem Host sein eigener, zum Beispiel `pve-1=…,pve-2=…`. Eintragen mit `undryx-agent` |
 
-**Den API-Key erneuern**, zum Beispiel wenn er bekannt geworden ist. Auf einem Proxmox-Host, hier für die VMID `150`:
+**Den API-Key erneuern**, zum Beispiel wenn er bekannt geworden ist. Auf einem Proxmox-Host, hier für die VMID `150` ([ältere Installationen](#alte-namen) haben andere Namen):
 
 ```sh
-pveum user token remove proxmoxmanager@pve app-150
-pveum user token add proxmoxmanager@pve app-150 --privsep 1
-pveum acl modify / --tokens 'proxmoxmanager@pve!app-150' --roles ProxmoxManager
+pveum user token remove undryx-server@pve app-150
+pveum user token add undryx-server@pve app-150 --privsep 1
+pveum acl modify / --tokens 'undryx-server@pve!app-150' --roles UndryxServer
 ```
 
 Der zweite Befehl zeigt unter `value` den neuen Schlüssel. Trage ihn im Container in `/etc/proxmoxmanager/env` bei `PVE_TOKEN_SECRET` ein, dann `systemctl restart proxmoxmanager`.
@@ -212,25 +214,25 @@ Sie stehen im Container in `/etc/proxmoxmanager/env`. Nach einer Änderung `syst
 **Nur lesen, nichts schalten**, auf einem Proxmox-Host:
 
 ```sh
-pveum role modify ProxmoxManager --privs "VM.Audit Sys.Audit Datastore.Audit"
+pveum role modify UndryxServer --privs "VM.Audit Sys.Audit Datastore.Audit"
 ```
 
 **Bridges auf der Seite eines Hosts anzeigen** braucht zusätzlich das Leserecht `SDN.Audit`:
 
 ```sh
-pveum role modify ProxmoxManager --privs "SDN.Audit" --append 1
+pveum role modify UndryxServer --privs "SDN.Audit" --append 1
 ```
 
 **Eigenes Zertifikat:** Nutzt ein Host für die Weboberfläche ein eigenes Zertifikat, zum Beispiel von Let's Encrypt, trage in `PVE_URLS` den Namen aus dem Zertifikat ein. Bei einer öffentlichen CA die Zeile `PVE_CA_FILE` löschen, sonst dort die passende CA angeben. Der Update Agent nutzt weiter die CA des Clusters: `HELPER_CA_FILE=/etc/proxmoxmanager/pve-root-ca.pem`.
 
 ## Entfernen
 
-Auf dem Host, auf dem der Container liegt, mit der VMID des Containers. Das löscht auch alle Einstellungen der App.
+Auf dem Host, auf dem der Container liegt, mit der VMID des Containers. Das löscht auch alle Einstellungen der App. [Ältere Installationen](#alte-namen) nutzen `proxmoxmanager@pve`.
 
 ```sh
 pct stop <VMID>
 pct destroy <VMID>
-pveum user token remove proxmoxmanager@pve app-<VMID>
+pveum user token remove undryx-server@pve app-<VMID>
 ```
 
 Hast du den Update Agent eingerichtet, entferne ihn auf jedem Host einzeln, siehe [Update Agent entfernen](update-agent.md#entfernen).
@@ -242,7 +244,7 @@ Hast du den Update Agent eingerichtet, entferne ihn auf jedem Host einzeln, sieh
 | Die Seite öffnet sich nicht | Hat der Container eine IP? `journalctl -u proxmoxmanager-setup -n 20` zeigt es |
 | Die IP hat sich geändert | Container neu starten, dann passt das Zertifikat wieder. Danach den Update Agent auf jedem Host neu installieren, er kennt nur die alte IP |
 | Der Code vom Smartphone wird immer abgelehnt | Die Uhrzeit stimmt nicht. Der Container nimmt die Zeit vom Host, dort zeigt `timedatectl` sie an |
-| Kein Zugriff auf das Smartphone und keine Wiederherstellungscodes | In der Konsole des Containers `proxmoxmanager-passwort` ausführen und die Zwei-Faktor-Anmeldung ausschalten |
+| Kein Zugriff auf das Smartphone und keine Wiederherstellungscodes | In der Konsole des Containers `undryx-passwort` ausführen und die Zwei-Faktor-Anmeldung ausschalten |
 | Root-Passwort vergessen | Auf dem Host `pct exec <VMID> -- passwd` ausführen, der Container muss laufen |
 | Die App erreicht Proxmox nicht | Firewall oder VLAN: Port 8006 vom Container zu den Hosts freigeben |
 
@@ -250,7 +252,7 @@ Hast du den Update Agent eingerichtet, entferne ihn auf jedem Host einzeln, sieh
 |---|---|
 | Das Zertifikat von Proxmox ist nicht vertrauenswürdig | Falsche CA, oder die Adresse in `PVE_URLS` steht nicht im Zertifikat des Hosts |
 | Proxmox lehnt den API-Token ab | `PVE_TOKEN_ID` oder `PVE_TOKEN_SECRET` stimmt nicht |
-| Dem API-Token fehlen Rechte | Nutzer oder Token hat die Rolle `ProxmoxManager` nicht mehr. Prüfe das in Proxmox unter „Berechtigungen“ |
+| Dem API-Token fehlen Rechte | Nutzer oder Token hat die Rolle `UndryxServer` nicht mehr. Prüfe das in Proxmox unter „Berechtigungen“ |
 | Dem API-Token fehlt das Recht zum Steuern | `VM.PowerMgmt` fehlt in der Rolle |
 | Keine Dienste sichtbar | `VM.Audit` fehlt für Nutzer oder Token |
 

@@ -43,7 +43,7 @@ export default {
 	offline: 'Offline',
 	newVersion: {
 		label: 'Neue Version',
-		title: (version: string) => `ProxmoxManager ${version} ist verfügbar`,
+		title: (version: string) => `Undryx Server ${version} ist verfügbar`,
 		current: (version: string) => `Installiert ist ${version}.`,
 		helpers: 'Danach auch die Update Agents aktualisieren',
 		start: 'Update durchführen'

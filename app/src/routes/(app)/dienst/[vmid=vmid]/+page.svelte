@@ -42,7 +42,7 @@
 	const lightOf = (service: Service) => (service.busy || service.updating || control.pending[service.vmid] ? 'var(--warn-fill)' : lights[service.tone]);
 </script>
 
-<svelte:head><title>{data.found ? data.service.title : t().general.noConnection} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{data.found ? data.service.title : t().general.noConnection} · Undryx Server</title></svelte:head>
 
 <div>
 <a href={resolve('/(app)')} class="-ml-2 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-soft hover:bg-sunken">

@@ -118,7 +118,7 @@ test('Bind-Mount, eigener Container und fehlender Agent', async ({ page, context
 	expect(await post('/dienst/100?/update', { csrf, kind: 'os', backup: 'none' })).toContain('App selbst');
 	expect(await post('/dienst/203?/rollback', { csrf, job: 'x' })).toContain('muss bestätigt werden');
 	expect(await post('/dienst/203?/update', { backup: 'none' })).toContain('Ungültige Anfrage');
-	for (const [vmid, reason] of [[100, 'ProxmoxManager selbst'], [301, 'nicht in VMs'], [305, 'Tag „community-script“ fehlt']] as const) {
+	for (const [vmid, reason] of [[100, 'Undryx Server selbst'], [301, 'nicht in VMs'], [305, 'Tag „community-script“ fehlt']] as const) {
 		await page.goto(`/dienst/${vmid}`);
 		await expect(panel(page)).toContainText(reason);
 		await expect(panel(page).getByRole('button', { name: 'Jetzt aktualisieren' })).toHaveCount(0);

@@ -16,7 +16,7 @@
 </script>
 
 <section class="mt-8" aria-labelledby="own">
-	<h2 id="own" class="section-title">ProxmoxManager</h2>
+	<h2 id="own" class="section-title">Undryx Server</h2>
 	<p class="mt-0.5 mb-3 text-sm text-soft">{text.own.text}</p>
 	<div class="card px-4 py-2 sm:px-5">
 		<div class="flex min-h-10 items-center gap-3">

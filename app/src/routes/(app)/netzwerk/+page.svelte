@@ -46,7 +46,7 @@
 		].join(' · ');
 </script>
 
-<svelte:head><title>{text.title} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{text.title} · Undryx Server</title></svelte:head>
 
 {#snippet badge(label: string)}
 	<span class="inline-flex items-center gap-1 rounded-lg bg-warn-bg px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-warn"><Warn size={13} aria-hidden="true" />{label}</span>

@@ -14,7 +14,7 @@ test('Einrichten, testen, Meldungen ansehen und wieder ausschalten', async ({ pa
 
 	const topic = page.getByRole('region', { name: 'Thema' });
 	await expect(topic).toHaveText(/^pm-[a-z2-9]{24}$/);
-	await expect(page.getByText('Erst danach verschickt ProxmoxManager Meldungen.')).toBeVisible();
+	await expect(page.getByText('Erst danach verschickt Undryx Server Meldungen.')).toBeVisible();
 	await page.getByRole('button', { name: 'Testnachricht senden' }).click();
 	const log = page.getByRole('region', { name: 'Zuletzt verschickt' });
 	await expect(log).toContainText('Testnachricht');
@@ -29,14 +29,14 @@ test('Einrichten, testen, Meldungen ansehen und wieder ausschalten', async ({ pa
 	await expect(log).toContainText('Immich: Backup fehlgeschlagen');
 
 	// A new version of the app itself is only reported if wanted.
-	await expect(log).not.toContainText('ProxmoxManager 1.1.0');
-	await page.getByLabel(/^Neue Version von ProxmoxManager/).check();
+	await expect(log).not.toContainText('Undryx Server 1.1.0');
+	await page.getByLabel(/^Neue Version von Undryx Server/).check();
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	// Leaving the page too early would cancel the request.
 	await expect(page.getByText('Gespeichert.')).toBeVisible();
 	await expect(async () => {
 		await page.goto(PAGE);
-		await expect(log).toContainText('ProxmoxManager 1.1.0 ist verfügbar', { timeout: 1_000 });
+		await expect(log).toContainText('Undryx Server 1.1.0 ist verfügbar', { timeout: 1_000 });
 	}).toPass();
 
 	const old = await topic.textContent();

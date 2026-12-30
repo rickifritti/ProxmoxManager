@@ -83,7 +83,7 @@
 	}
 </script>
 
-<svelte:head><title>{text.title} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{text.title} · Undryx Server</title></svelte:head>
 
 <div>
 	<h1 class="text-3xl font-semibold tracking-tight">{text.title}</h1>
@@ -175,7 +175,7 @@
 	{/if}
 
 	<section class="mt-7" aria-labelledby="version">
-		<h2 id="version" class="group-title">ProxmoxManager</h2>
+		<h2 id="version" class="group-title">Undryx Server</h2>
 		<div class="card divide-y divide-line">
 			{#if data.selfUpdate}<SelfUpdateRow info={data.selfUpdate} csrf={data.csrf} />{/if}
 			<PhoneApp info={data.phoneApp} csrf={data.csrf} error={form && 'keyMessage' in form ? (form.keyMessage ?? null) : null} />

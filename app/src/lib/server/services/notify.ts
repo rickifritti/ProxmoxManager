@@ -134,7 +134,7 @@ export function compose(rows: Pick<Finding, 'kind' | 'tone' | 'title' | 'text' |
 		problems > 0 ? problemsText(about)
 		: onlyNew ? push.newUpdates(rows.length)
 		: push.news;
-	if (neutral) return { ...look, title: 'ProxmoxManager', text: `${summary}.` };
+	if (neutral) return { ...look, title: 'Undryx Server', text: `${summary}.` };
 	if (rows.length === 1) return { ...look, title: withoutIps(first.title), text: withoutIps(first.text) };
 	const shown = rows.slice(0, 10).map((row) => `• ${row.title}`);
 	if (rows.length > shown.length) shown.push(push.more(rows.length - shown.length));
@@ -409,7 +409,7 @@ export function lookAtHome({ items, services, overview, backups, unreadableHosts
 	const latest = own?.newer[0];
 	if (own && latest && !own.later) {
 		const helper = own.newer.some((release) => release.helper) ? ` ${push.agentsToo}` : '';
-		findings.push({ key: `new-self-${latest.version}`, kind: 'newVersion', tone: 'info', title: push.newVersion('ProxmoxManager', latest.version), text: `${push.installed(own.version)}${helper}`, path: '/' });
+		findings.push({ key: `new-self-${latest.version}`, kind: 'newVersion', tone: 'info', title: push.newVersion('Undryx Server', latest.version), text: `${push.installed(own.version)}${helper}`, path: '/' });
 	}
 
 	function exploitedAbsent(kind: string, place: string): Absence {

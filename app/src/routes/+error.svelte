@@ -7,7 +7,7 @@
 	const text = t().general.errorPage;
 </script>
 
-<svelte:head><title>{text.title} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{text.title} · Undryx Server</title></svelte:head>
 <main class="backdrop mx-auto flex min-h-[80dvh] max-w-md flex-col items-center justify-center px-4 py-10 text-center">
 	<BrandRing color={page.status === 404 ? 'var(--ink-soft)' : 'var(--bad)'}><span class="text-2xl font-semibold tracking-tight" aria-hidden="true">{page.status}</span></BrandRing>
 	<h1 class="mt-7 text-3xl font-semibold tracking-tight">

@@ -64,10 +64,10 @@ export default {
 	},
 	/** Why the app cannot update something */
 	impossible: {
-		own: 'Hier läuft ProxmoxManager selbst. Neue Versionen installierst du mit „update“ in der Konsole dieses Containers.',
+		own: 'Hier läuft Undryx Server selbst. Neue Versionen installierst du mit „update“ in der Konsole dieses Containers.',
 		vm: 'Der Update-Befehl funktioniert nur in Containern, nicht in VMs. Aktualisiere sie direkt in der VM.',
 		noTag: 'Der Update-Befehl ist hier nicht möglich, weil dem Container das Tag „community-script“ fehlt.',
-		ownSystem: 'Hier läuft ProxmoxManager selbst. Gib in der Konsole dieses Containers „apt update && apt upgrade“ ein.',
+		ownSystem: 'Hier läuft Undryx Server selbst. Gib in der Konsole dieses Containers „apt update && apt upgrade“ ein.',
 		vmSystem: 'Das ist nur in Containern möglich, nicht in VMs. Aktualisiere das System direkt in der VM.',
 		otherSystem: 'Das ist bisher nur mit Debian und Ubuntu möglich.'
 	},
@@ -166,7 +166,7 @@ export default {
 		restart: 'Enthält das Update einen neuen Kernel, starte den Host danach neu. Alle Dienste darauf sind währenddessen nicht erreichbar.',
 		oneByOne: 'Aktualisiere den nächsten Host erst, wenn auf diesem alles wieder läuft.'
 	},
-	/** The container that ProxmoxManager itself runs in */
+	/** The container that Undryx Server itself runs in */
 	own: {
 		text: 'Diesen Container aktualisierst du selbst. Die App zeigt nur, was wartet.',
 		howTo: 'So aktualisierst du ihn',

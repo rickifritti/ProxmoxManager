@@ -27,7 +27,7 @@ Unter „Einstellungen“ wählst du helle oder dunkle Farben. Die „Technik-An
 
 Hier startest du einen Container oder eine VM, fährst sie herunter oder startest sie neu. Dazu kommen Auslastung, Snapshots, Backups, Netzwerk und bei Containern die letzten Logs. Name, Symbol und Link zur App kannst du selbst festlegen.
 
-Seinen eigenen Container schaltet ProxmoxManager nie aus.
+Seinen eigenen Container schaltet Undryx Server nie aus.
 
 ## Backups
 
@@ -40,7 +40,7 @@ Die Ampel zeigt pro Dienst, ob und wann das letzte Backup erfolgreich war. Diens
 - **Striche beim Dienst:** einer pro Tag. Ein roter Strich mit Lücke heißt fehlgeschlagen, ein grauer Punkt heißt, dass für den Tag kein Backup gefunden wurde. Bei einem wöchentlichen Backup sind graue Punkte also normal.
 - **Snapshots von Updates** stehen unter den Diensten. Tippe einen an, um beim Dienst den Stand vor dem Update wiederherzustellen.
 - **Gelb** wird die Ampel nach 7 Tagen ohne erfolgreiches Backup. Die Zahl änderst du unter „Einstellungen“.
-- **Quelle:** die Protokolle von Proxmox. Ob die Backup-Dateien noch vorhanden sind, prüft der [Update Agent](update-agent.md). Ohne ihn erkennt ProxmoxManager eine gelöschte Datei nicht.
+- **Quelle:** die Protokolle von Proxmox. Ob die Backup-Dateien noch vorhanden sind, prüft der [Update Agent](update-agent.md). Ohne ihn erkennt Undryx Server eine gelöschte Datei nicht.
 
 ## Aufgaben
 
@@ -58,7 +58,7 @@ Alle laufenden und letzten Aufgaben von Proxmox: Backups, Snapshots, Starts und 
 
 <img src="bilder/anleitungen/de/speicher.webp" width="640" alt="Seite Speicher mit Ring, Füllstand und Prognose">
 
-Der Ring zeigt den vollsten Thin-Pool, darunter steht jeder Speicher einzeln. ProxmoxManager schätzt aus den letzten 30 Tagen, wann er voll sein wird. Gewarnt wird ab 85 %, auch das ist einstellbar.
+Der Ring zeigt den vollsten Thin-Pool, darunter steht jeder Speicher einzeln. Undryx Server schätzt aus den letzten 30 Tagen, wann er voll sein wird. Gewarnt wird ab 85 %, auch das ist einstellbar.
 
 ## Netzwerk
 
@@ -66,7 +66,7 @@ Der Ring zeigt den vollsten Thin-Pool, darunter steht jeder Speicher einzeln. Pr
 
 Die Seite zeigt zu jedem Dienst IP, VLAN und Host. Doppelt vergebene IPs werden hervorgehoben. Du findest die Seite bei jedem Dienst im Abschnitt „Netzwerk“ unter „Alle Netze ansehen“.
 
-Die IP von VMs kann ProxmoxManager nicht anzeigen.
+Die IP von VMs kann Undryx Server nicht anzeigen.
 
 ## Sicherheitsbericht
 
@@ -92,4 +92,4 @@ Mit Cmd+K oder Strg+K, auch für Aktionen: „jelly neu“ startet Jellyfin neu.
   <img src="bilder/anleitungen/de/iphone-dienst.webp" width="280" alt="Seite eines Dienstes auf dem Smartphone">
 </p>
 
-Lege ProxmoxManager [auf den Startbildschirm](../README.de.md#auf-dem-handy), dann öffnet er sich wie eine App.
+Lege Undryx Server [auf den Startbildschirm](../README.de.md#auf-dem-handy), dann öffnet er sich wie eine App.

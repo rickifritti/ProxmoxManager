@@ -59,10 +59,10 @@ export default {
 		none: (count) => `${count} without backup`
 	},
 	impossible: {
-		own: 'ProxmoxManager itself runs here. Get new versions with “update” in the console of this container.',
+		own: 'Undryx Server itself runs here. Get new versions with “update” in the console of this container.',
 		vm: 'The update command only works in containers, not in VMs. Update it inside the VM.',
 		noTag: 'The update command does not work here, because the container lacks the tag “community-script”.',
-		ownSystem: 'ProxmoxManager itself runs here. Enter “apt update && apt upgrade” in the console of this container.',
+		ownSystem: 'Undryx Server itself runs here. Enter “apt update && apt upgrade” in the console of this container.',
 		vmSystem: 'This only works in containers, not in VMs. Update the system inside the VM.',
 		otherSystem: 'So far this only works with Debian and Ubuntu.'
 	},

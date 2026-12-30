@@ -51,7 +51,7 @@ export default {
 		agentOld: { title: 'Der Update Agent ist veraltet', action: 'Aktualisieren. Den Befehl zeigt „Einstellungen“ > „Update Agent“.' },
 		agentProblem: { title: 'Der Update Agent meldet ein Problem', action: 'Den Grund zeigt „Einstellungen“ > „Update Agent“.' },
 		agentMissing: { title: 'Der Update Agent fehlt', action: 'Einrichten. Ohne ihn weiß die App dort nicht, welche Updates warten.' },
-		version: { title: (version: string) => `ProxmoxManager ${version} ist verfügbar`, action: 'Das Update auf der Startseite starten.' },
+		version: { title: (version: string) => `Undryx Server ${version} ist verfügbar`, action: 'Das Update auf der Startseite starten.' },
 		factor: { title: 'Die Zwei-Faktor-Anmeldung ist aus', action: 'Im Konto einschalten. Sonst genügt das Passwort, um hineinzukommen.' },
 		key: { title: 'Der API-Schlüssel darf mehr, als die App braucht', action: (privileges: string) => `Diese Rechte entziehen: ${privileges}` }
 	},
@@ -119,10 +119,10 @@ export default {
 		apps: (services: string) => `Welche Lücken diese App-Updates schließen, zumindest teilweise: ${services}`,
 		offline: 'Ob es weitere Lücken gibt. Nicht alles ließ sich abfragen.',
 		exploited: 'Ob Lücken schon ausgenutzt werden. Die Liste dazu ließ sich nicht abrufen.',
-		version: 'Ob es eine neuere Version von ProxmoxManager gibt. GitHub war länger nicht erreichbar.',
+		version: 'Ob es eine neuere Version von Undryx Server gibt. GitHub war länger nicht erreichbar.',
 		backups: (services: string) => `Ob diese Dienste gesichert sind: ${services}`,
 		logs: (hosts: string) => `Was in den Protokollen von ${hosts} steht. Die Angaben zu Backups können veraltet sein.`,
 		always: ['Lücken, für die es noch kein Update gibt', 'Ob Backups sich wirklich zurückspielen lassen', 'Offene Ports, Firewall-Regeln, Passwörter und Einstellungen deiner Dienste']
 	},
-	madeWith: (version: string | null) => `Erstellt mit ProxmoxManager${version ? ` ${version}` : ''}. Der Bericht ist eine Momentaufnahme und keine unabhängige Prüfung.`
+	madeWith: (version: string | null) => `Erstellt mit Undryx Server${version ? ` ${version}` : ''}. Der Bericht ist eine Momentaufnahme und keine unabhängige Prüfung.`
 };

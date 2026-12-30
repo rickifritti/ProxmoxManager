@@ -12,11 +12,13 @@ The Update Agents on the hosts do not need an update.
 
 #### New
 
+- **New name:** ProxmoxManager is now called **Undryx Server**. Your data, your login, the address and the certificate stay the same. The commands in the console now start with `undryx-`, for example `undryx-password`, and the old ones still work. In new installations the container, the role and the user in Proxmox have the new name too. In existing ones they stay as they are. The project on GitHub keeps the old name. In your authenticator app, an existing entry is still called ProxmoxManager and continues to work.
+
 - **Package source needs your consent:** If a package source in a container has changed its details, `apt` only uses it again once you agree. The app now says so, names the source and shows the matching command for the console. It never agrees on your behalf. If a source was not available, the app now names it too.
 
 - **Push for exploited vulnerabilities:** You can get a message when a vulnerability in a service or host is already used for attacks and an update that fixes it is waiting. It names the service, the CVE and the update. This works with ntfy and the iPhone app, but only with the expert view on. You turn it on under “Settings” > “Notifications”.
 
-- **Tidy up the container:** In a new container, the mail server, cron and other things that the app does not need are turned off from the start. The console also signs out after 15 minutes without input. In an existing one, enter `proxmoxmanager-tidy` in its console. It shows first what it would change.
+- **Tidy up the container:** In a new container, the mail server, cron and other things that the app does not need are turned off from the start. The console also signs out after 15 minutes without input. In an existing one, enter `undryx-tidy` in its console. It shows first what it would change.
 
 #### Fixed
 
@@ -31,7 +33,7 @@ The Update Agents on the hosts do not need an update.
 - **Stronger isolation of the app:** In its container, it can no longer start other programs, only reads its own files and only writes its own data. The update sets this up automatically.
 - **SSH in new containers:** It stays off. If you turn it on, signing in only works with a key.
 - **Text from containers:** Invisible characters that reverse the direction of text are removed. A container could use them to make its log look different from what it says.
-- **ntfy server:** Addresses that lead to the container of ProxmoxManager itself, such as `localhost`, are no longer accepted. Addresses in your home network still work.
+- **ntfy server:** Addresses that lead to the container of Undryx Server itself, such as `localhost`, are no longer accepted. Addresses in your home network still work.
 - **Malformed requests:** Requests that are too large or cannot be read now get a matching answer and no longer show up as errors in the log.
 
 ### Deutsch
@@ -40,11 +42,13 @@ Die Update Agents auf den Hosts brauchen kein Update.
 
 #### Neu
 
+- **Neuer Name:** ProxmoxManager heißt jetzt **Undryx Server**. Deine Daten, deine Anmeldung, die Adresse und das Zertifikat bleiben gleich. Die Befehle in der Konsole beginnen jetzt mit `undryx-`, zum Beispiel `undryx-passwort`, und die alten funktionieren weiter. Bei neuen Installationen tragen auch der Container, die Rolle und der Nutzer in Proxmox den neuen Namen. Bei bestehenden bleiben sie, wie sie sind. Das Projekt auf GitHub behält den alten Namen. In deiner Authenticator-App heißt ein vorhandener Eintrag weiter ProxmoxManager und funktioniert wie bisher.
+
 - **Paketquelle braucht deine Zustimmung:** Hat eine Paketquelle in einem Container ihre Angaben geändert, nutzt `apt` sie erst wieder, wenn du zustimmst. Die App sagt das jetzt, nennt die Quelle und zeigt den passenden Befehl für die Konsole. Sie stimmt nie von sich aus zu. War eine Quelle nicht abrufbar, nennt die App jetzt auch ihren Namen.
 
 - **Push bei ausgenutzten Lücken:** Du kannst dir melden lassen, wenn eine Lücke in einem Dienst oder Host schon für Angriffe genutzt wird und ein Update dagegen wartet. Die Nachricht nennt den Dienst, die CVE und das Update. Das ist mit ntfy und der iPhone-App möglich, aber nur mit eingeschalteter Profi-Ansicht. Einschalten kannst du es unter „Einstellungen“ > „Benachrichtigungen“.
 
-- **Container aufräumen:** In einem neuen Container sind der Mailserver, Cron und anderes, was die App nicht braucht, von Anfang an abgeschaltet. Außerdem meldet sich die Konsole nach 15 Minuten ohne Eingabe ab. In einem bestehenden gibst du in der Konsole `proxmoxmanager-aufraeumen` ein. Der Befehl zeigt zuerst, was er ändern würde.
+- **Container aufräumen:** In einem neuen Container sind der Mailserver, Cron und anderes, was die App nicht braucht, von Anfang an abgeschaltet. Außerdem meldet sich die Konsole nach 15 Minuten ohne Eingabe ab. In einem bestehenden gibst du in der Konsole `undryx-aufraeumen` ein. Der Befehl zeigt zuerst, was er ändern würde.
 
 #### Behoben
 
@@ -59,7 +63,7 @@ Die Update Agents auf den Hosts brauchen kein Update.
 - **App stärker abgeschottet:** In ihrem Container kann sie keine anderen Programme mehr starten, liest nur ihre eigenen Dateien und schreibt nur ihre eigenen Daten. Das Update richtet das automatisch ein.
 - **SSH in neuen Containern:** Es bleibt aus. Schaltest du es ein, ist die Anmeldung nur mit einem Schlüssel möglich.
 - **Texte aus Containern:** Unsichtbare Zeichen, die die Schreibrichtung umkehren, werden entfernt. Damit hätte ein Container sein Log anders aussehen lassen können, als es ist.
-- **ntfy-Server:** Adressen, die zum Container von ProxmoxManager selbst führen, zum Beispiel `localhost`, nimmt die App nicht mehr an. Adressen im Heimnetz funktionieren weiterhin.
+- **ntfy-Server:** Adressen, die zum Container von Undryx Server selbst führen, zum Beispiel `localhost`, nimmt die App nicht mehr an. Adressen im Heimnetz funktionieren weiterhin.
 - **Fehlerhafte Anfragen:** Zu große oder unlesbare Anfragen bekommen jetzt eine passende Antwort und stehen nicht mehr als Fehler im Log.
 
 ## v1.4.0

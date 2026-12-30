@@ -28,7 +28,7 @@ Unter „Einstellungen“ > „Update Agent“ steht jeder Host deines Clusters 
 | Problem | den Grund lesen. Darunter steht der Befehl zum Neuinstallieren |
 | Host ist offline | den Host einschalten |
 
-- **Pro Host zwei Befehle:** Der erste installiert den Agent und zeigt am Ende den Token dieses Hosts. Der zweite fragt nach ihm und trägt den Host in ProxmoxManager ein. Die Reihenfolge der Hosts spielt keine Rolle.
+- **Pro Host zwei Befehle:** Der erste installiert den Agent und zeigt am Ende den Token dieses Hosts. Der zweite fragt nach ihm und trägt den Host in Undryx Server ein. Die Reihenfolge der Hosts spielt keine Rolle.
 - **Neuer Host im Cluster:** Er erscheint automatisch. Hosts außerhalb des Clusters kennt die App nicht.
 - **Dauer:** Das Installieren kann bis zu 3 Minuten dauern, ohne dass etwas angezeigt wird. Abgeschlossen ist es mit der Meldung „Update Agent OK“.
 
@@ -46,8 +46,8 @@ Die Schritte 1 bis 4 zeigen denselben Weg ohne die Seite in der App. Mit einem H
 |---|---|---|
 | Name des Hosts | `pve-1` | in Proxmox in der Liste links |
 | IP des Hosts | `192.168.1.11` | Host anklicken > „System“ > „Netzwerk“ |
-| IP von ProxmoxManager | `192.168.1.50` | die Adresse, die du im Browser öffnest |
-| VMID von ProxmoxManager | `150` | die Zahl bei `proxmoxmanager` in der Liste links |
+| IP von Undryx Server | `192.168.1.50` | die Adresse, die du im Browser öffnest |
+| VMID von Undryx Server | `150` | die Zahl bei `undryx-server` in der Liste links |
 
 ## 1. Host: Agent installieren
 
@@ -55,8 +55,8 @@ In Proxmox den **Host** anklicken und „Shell“ öffnen. Zuerst deine drei Wer
 
 ```sh
 HOST_IP=192.168.1.11      # IP des Hosts
-MANAGER_IP=192.168.1.50   # IP von ProxmoxManager
-MANAGER_VMID=150          # VMID von ProxmoxManager
+MANAGER_IP=192.168.1.50   # IP von Undryx Server
+MANAGER_VMID=150          # VMID von Undryx Server
 ```
 
 Dann in derselben Shell unverändert kopieren:
@@ -73,7 +73,7 @@ tar -xzf proxmoxmanager-helper.tar.gz) &&
 sh /root/proxmoxmanager-helper/install.sh "$HOST_IP" "$MANAGER_IP" "$MANAGER_VMID"
 ```
 
-Die Installation war erfolgreich, wenn „Update Agent OK“ erscheint. Vorher prüft der Befehl, ob das Paket wirklich von ProxmoxManager kommt:
+Die Installation war erfolgreich, wenn „Update Agent OK“ erscheint. Vorher prüft der Befehl, ob das Paket wirklich von Undryx Server kommt:
 
 | Meldung | Bedeutung |
 |---|---|
@@ -106,10 +106,10 @@ In der Shell des **Hosts** den Token anzeigen und kopieren:
 cat /etc/proxmoxmanager-helper/token; echo
 ```
 
-Jetzt den **Container** `proxmoxmanager` anklicken, „Konsole“ öffnen und als `root` anmelden. Der Befehl braucht den Namen und die IP **des Hosts**, nicht die von ProxmoxManager:
+Jetzt den **Container** `undryx-server` anklicken, „Konsole“ öffnen und als `root` anmelden. Der Befehl braucht den Namen und die IP **des Hosts**, nicht die von Undryx Server:
 
 ```sh
-proxmoxmanager-agent pve-1 192.168.1.11
+undryx-agent pve-1 192.168.1.11
 ```
 
 Er fragt nach dem Token. Füge ihn ein und drücke Enter. Der Befehl trägt den Host in `/etc/proxmoxmanager/env` ein und startet die App neu.
@@ -133,9 +133,9 @@ Nur nötig, wenn dein Cluster mehrere Hosts hat und du auch deren Container aktu
 Wiederhole für jeden weiteren Host Schritt 1 und 2:
 
 - **In Schritt 1** ändert sich nur `HOST_IP`. Der Host erzeugt dabei seinen eigenen Token.
-- **In Schritt 2** verwendest du Name und IP des neuen Hosts, zum Beispiel `proxmoxmanager-agent pve-2 192.168.1.12`.
+- **In Schritt 2** verwendest du Name und IP des neuen Hosts, zum Beispiel `undryx-agent pve-2 192.168.1.12`.
 
-**Kam der Host erst nach der Installation von ProxmoxManager in den Cluster?** Dann ergänze seine Adresse in derselben Datei auch bei `PVE_URLS`, zum Beispiel `,https://192.168.1.13:8006`. So kann ProxmoxManager auch ihn fragen, wenn ein anderer Host ausfällt.
+**Kam der Host erst nach der Installation von Undryx Server in den Cluster?** Dann ergänze seine Adresse in derselben Datei auch bei `PVE_URLS`, zum Beispiel `,https://192.168.1.13:8006`. So kann Undryx Server auch ihn fragen, wenn ein anderer Host ausfällt.
 
 ## Update Agent aktualisieren
 
@@ -147,8 +147,8 @@ In Proxmox den **Host** anklicken und „Shell“ öffnen. Zuerst deine drei Wer
 
 ```sh
 HOST_IP=192.168.1.11      # IP DIESES Hosts, auf jedem Host anders
-MANAGER_IP=192.168.1.50   # IP von ProxmoxManager, überall gleich
-MANAGER_VMID=150          # VMID von ProxmoxManager, überall gleich
+MANAGER_IP=192.168.1.50   # IP von Undryx Server, überall gleich
+MANAGER_VMID=150          # VMID von Undryx Server, überall gleich
 ```
 
 Dann in derselben Shell unverändert kopieren:

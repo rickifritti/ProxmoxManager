@@ -37,7 +37,7 @@ export default {
 		title: 'Fix the browser warning',
 		text: 'Optional, once per device. After that the connection counts as secure.',
 		devices: {
-			Mac: 'Double-click the file, open “ProxmoxManager CA” in Keychain Access and set “Trust” to “Always Trust”.',
+			Mac: 'Double-click the file, open “Undryx Server CA” in Keychain Access (“ProxmoxManager CA” in older installations) and set “Trust” to “Always Trust”.',
 			Windows: 'Double-click the file and choose “Install Certificate”. Pick the store “Trusted Root Certification Authorities”, not the automatic choice.',
 			iPhone: 'Download it in Safari and install the profile in Settings. Then switch it on under General, About, Certificate Trust Settings.',
 			Android: 'Download it, search the settings for “CA certificate”, choose “Install anyway” and open the file.'

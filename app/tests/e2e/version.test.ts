@@ -7,14 +7,14 @@ test('Banner, „Später“ und Einstellungen', async ({ page }) => {
 	await login(page, 'problems');
 	await chooseScenario(page, 'healthy');
 	const banner = page.getByRole('region', { name: 'Neue Version' });
-	await expect(banner).toContainText('ProxmoxManager 1.1.0 ist verfügbar');
+	await expect(banner).toContainText('Undryx Server 1.1.0 ist verfügbar');
 	await expect(banner).toContainText('Danach auch die Update Agents aktualisieren');
 	await expectNoSidewaysScroll(page);
 	await banner.getByRole('button', { name: 'Später' }).click();
 	await expect(banner).toHaveCount(0);
 
 	await page.goto('/einstellungen');
-	const own = page.getByRole('region', { name: 'ProxmoxManager' });
+	const own = page.getByRole('region', { name: 'Undryx Server' });
 	await expect(own).toContainText('Version 1.0.0');
 	await own.getByRole('button', { name: 'Jetzt prüfen' }).click();
 	await expect(own).toContainText('1.1.0 ist verfügbar');
@@ -53,17 +53,17 @@ test('Update durchführen', async ({ page, context, baseURL }) => {
 	await page.goto('/');
 	await expect(page.getByRole('region', { name: 'Neue Version' })).toHaveCount(0);
 	await page.goto('/einstellungen');
-	await expect(page.getByRole('region', { name: 'ProxmoxManager' })).toContainText('Version 1.1.0');
+	await expect(page.getByRole('region', { name: 'Undryx Server' })).toContainText('Version 1.1.0');
 	await chooseScenario(page, 'problems');
 });
 
 test('Beta-Versionen einschalten, installieren und wieder ausschalten', async ({ page }) => {
 	await login(page, 'problems');
 	await page.goto('/einstellungen');
-	const own = page.getByRole('region', { name: 'ProxmoxManager' });
+	const own = page.getByRole('region', { name: 'Undryx Server' });
 	const beta = own.getByRole('checkbox', { name: 'Beta-Versionen erhalten' });
 	const dialog = page.getByRole('dialog');
-	const brand = page.getByRole('banner').getByRole('link', { name: /^ProxmoxManager/ });
+	const brand = page.getByRole('banner').getByRole('link', { name: /^Undryx Server/ });
 	await expect(beta).not.toBeChecked();
 	await beta.click();
 	await expect(dialog).toContainText('Zurück auf eine ältere Version geht es nicht per Klick.');
@@ -75,18 +75,18 @@ test('Beta-Versionen einschalten, installieren und wieder ausschalten', async ({
 	await dialog.getByRole('button', { name: 'Einschalten' }).click();
 	await expect(beta).toBeChecked();
 	await expect(own).toContainText('1.2.0-beta.1 ist verfügbar');
-	await expect(brand).toHaveText('ProxmoxManager');
+	await expect(brand).toHaveText('Undryx Server');
 	await own.getByRole('button', { name: 'Update ansehen' }).click();
 	await dialog.getByRole('button', { name: 'Jetzt aktualisieren' }).click();
 	await expect(dialog).toContainText('Fertig, Version 1.2.0-beta.1 läuft', { timeout: 20_000 });
 	await page.goto('/einstellungen');
 	await expect(own).toContainText('Version 1.2.0-beta.1');
-	await expect(brand).toHaveText('ProxmoxManager Beta');
+	await expect(brand).toHaveText('Undryx Server Beta');
 	await expectNoSidewaysScroll(page);
 
 	// The beta stays, and the page says so.
 	await beta.click();
 	await expect(beta).not.toBeChecked();
 	await expect(own).toContainText('1.2.0-beta.1 bleibt installiert, bis eine neuere normale Version erscheint');
-	await expect(brand).toHaveText('ProxmoxManager Beta');
+	await expect(brand).toHaveText('Undryx Server Beta');
 });

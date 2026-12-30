@@ -45,7 +45,7 @@ describe('Sprache der Nachrichten', () => {
 	});
 	it('gilt für die ganze Nachricht', () => {
 		const message = withLanguage('en', () => compose(lookAtHome({ items: [], services: [], overview: { nodes: [], poolErrors: [], quorate: true }, backups: {}, unreadableHosts: [] }, null, { version: '0.7.0', newer: [{ version: '0.8.0', notes: '', helper: true }], later: false } as unknown as SelfUpdateView).findings, false));
-		expect(message).toMatchObject({ title: 'ProxmoxManager 0.8.0 is available', text: 'Version 0.7.0 is installed. The Update Agents then need an update too.' });
+		expect(message).toMatchObject({ title: 'Undryx Server 0.8.0 is available', text: 'Version 0.7.0 is installed. The Update Agents then need an update too.' });
 	});
 });
 
@@ -176,7 +176,7 @@ describe('Melden', () => {
 
 describe('Nachricht', () => {
 	it('verrät ohne Namen nichts und nie eine IP', () => {
-		expect(compose([down()], true)).toMatchObject({ title: 'ProxmoxManager', text: 'Ein Dienst mit Problemen.' });
+		expect(compose([down()], true)).toMatchObject({ title: 'Undryx Server', text: 'Ein Dienst mit Problemen.' });
 		expect(compose([down(1, { title: 'nas 192.168.1.20 läuft nicht' })], false).title).toBe('nas … läuft nicht');
 		expect(compose(Array.from({ length: 12 }, (_, i) => down(i)), false).text).toMatch(/und 2 weitere$/);
 	});
@@ -263,7 +263,7 @@ describe('Was die Startseite weiß', () => {
 			({ version: '0.7.0', newer: [{ version: '0.8.0', notes: '', helper: false }, { version: '0.7.1', notes: '', helper: true }], later: false, ...change }) as SelfUpdateView;
 		const found = (self: SelfUpdateView | null) => lookAtHome(home(), null, self).findings;
 		expect(found(own())).toEqual([
-			{ key: 'new-self-0.8.0', kind: 'newVersion', tone: 'info', title: 'ProxmoxManager 0.8.0 ist verfügbar', text: 'Installiert ist 0.7.0. Danach müssen auch die Update Agents aktualisiert werden.', path: '/' }
+			{ key: 'new-self-0.8.0', kind: 'newVersion', tone: 'info', title: 'Undryx Server 0.8.0 ist verfügbar', text: 'Installiert ist 0.7.0. Danach müssen auch die Update Agents aktualisiert werden.', path: '/' }
 		]);
 		for (const nothing of [null, own({ later: true }), own({ newer: [] })]) expect(found(nothing)).toEqual([]);
 		expect(absent('new-self-0.8.0', {})).toBe('gone');
@@ -272,9 +272,9 @@ describe('Was die Startseite weiß', () => {
 		expect(compose([...found(own()), update], true)).toMatchObject({ text: '2 Updates verfügbar.', path: '/' });
 	});
 	it('meldet OS-Updates auch für den eigenen Container', () => {
-		const services = [service({ vmid: 100, title: 'ProxmoxManager', isOwn: true })];
+		const services = [service({ vmid: 100, title: 'Undryx Server', isOwn: true })];
 		const look = (ownSystem: LookInput['ownSystem']) => lookAtHome({ ...home({ services }), ownSystem }, null);
-		expect(look({ state: 'available', name: 'Debian 13', packages: 6, security: 2, other: [] }).findings).toMatchObject([{ key: 'new-os-100', title: 'ProxmoxManager: OS-Update verfügbar', text: '6 Pakete warten.', path: '/dienst/100' }]);
+		expect(look({ state: 'available', name: 'Debian 13', packages: 6, security: 2, other: [] }).findings).toMatchObject([{ key: 'new-os-100', title: 'Undryx Server: OS-Update verfügbar', text: '6 Pakete warten.', path: '/dienst/100' }]);
 		expect(look({ state: 'checking' }).absent('new-os-100')).toBe('unsure');
 		expect(look({ state: 'current', name: 'Debian 13', checkedAt: 1 }).absent('new-os-100')).toBe('gone');
 		expect(look(null).findings).toEqual([]);
@@ -381,7 +381,7 @@ describe('Einstellungen', () => {
 		expect(parse({ kind: 'quatsch' })).toMatchObject({ value: { kinds: [] } });
 		for (const server of ['', 'ntfy.sh', 'ftp://ntfy.sh', 'https://a:b@ntfy.sh', 'https://ntfy.sh/thema']) expect(parse({ server }).ok).toBe(false);
 		for (const host of ['localhost', 'LOCALHOST.', 'ntfy.localhost', '127.0.0.1', '127.1', '2130706433', '0x7f.0.0.1', '0.0.0.0', '169.254.169.254', '[::1]', '[::]', '[::ffff:127.0.0.1]', '[::ffff:a9fe:a9fe]', '[fe80::1]']) {
-			expect(parse({ server: `http://${host}:8080` }), host).toMatchObject({ ok: false, message: expect.stringContaining('Container von ProxmoxManager selbst') });
+			expect(parse({ server: `http://${host}:8080` }), host).toMatchObject({ ok: false, message: expect.stringContaining('Container von Undryx Server selbst') });
 		}
 		for (const host of ['192.168.1.5', '10.0.0.5', '172.16.3.4', '100.64.0.1', '[fd00::5]', 'ntfy.lan', 'localhost.example.org']) expect(parse({ server: `http://${host}` }).ok, host).toBe(true);
 		expect(parse({ quiet: 'on', from: '22:00', to: '7' }).ok).toBe(false);

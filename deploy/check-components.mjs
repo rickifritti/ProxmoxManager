@@ -105,7 +105,7 @@ export function agentFindings({ status, stdout, stderr }) {
 /** @param {Finding[]} findings @param {string[]} failed */
 export function report(findings, failed) {
 	const cell = (/** @type {string} */ text) => text.replaceAll('|', '\\|').replaceAll('\n', ' ');
-	const lines = ['## Bausteine von ProxmoxManager', ''];
+	const lines = ['## Bausteine von Undryx Server', ''];
 	const [todo, notes] = [findings.filter((entry) => entry.todo), findings.filter((entry) => !entry.todo)];
 	if (todo.length > 0) {
 		lines.push('| Baustein | Lücke | Schwere | Release mit Fix |', '|---|---|---|---|');

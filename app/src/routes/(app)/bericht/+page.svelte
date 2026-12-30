@@ -15,7 +15,7 @@
 	const report = $derived(data.found ? buildReport({ ...data, version }) : null);
 	const urgent = $derived(report?.findings.filter(({ tone }) => tone === 'bad').length ?? 0);
 	/** The browser suggests it as the name of the file. */
-	const fileName = $derived(`${text.title} ProxmoxManager${data.found ? ` ${new Date(data.at * 1000).toLocaleDateString('sv-SE')}` : ''}`);
+	const fileName = $derived(`${text.title} Undryx Server${data.found ? ` ${new Date(data.at * 1000).toLocaleDateString('sv-SE')}` : ''}`);
 
 	const levels = { bad: 'bg-bad-bg text-bad', warn: 'bg-warn-bg text-warn', low: 'bg-sunken text-ink', unknown: 'text-soft' };
 	const tones = { bad: 'bg-bad-bg text-bad', warn: 'bg-warn-bg text-warn', good: 'bg-good-bg text-good', unknown: 'bg-sunken text-soft' };
@@ -72,7 +72,7 @@
 
 		<article class="card px-5 py-6 sm:px-10 sm:py-9 print:border-0 print:p-0">
 			<div class="flex items-baseline justify-between gap-4 border-b-2 border-ink pb-2 text-sm">
-				<p class="font-semibold">Proxmox<span class="text-accent">Manager</span></p>
+				<p class="font-semibold">Undryx <span class="text-accent">Server</span></p>
 				<p class="font-medium">{text.confidential}</p>
 			</div>
 			<h1 class="mt-8 text-3xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">{text.title}</h1>

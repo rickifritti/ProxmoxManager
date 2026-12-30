@@ -20,7 +20,7 @@ function flat(value: unknown, path = ''): [string, unknown][] {
 }
 
 it('übersetzt nur die eigene Notiz an Snapshots', () => {
-	expect(ids.map((id) => withLanguage(id, () => snapshotNote(`${HELPER_NOTE}\n`)))).toEqual([HELPER_NOTE, 'Created by ProxmoxManager before the update']);
+	expect(ids.map((id) => withLanguage(id, () => snapshotNote(`${HELPER_NOTE}\n`)))).toEqual(['Vor dem Update angelegt von Undryx Server', 'Created by Undryx Server before the update']);
 	expect(withLanguage('en', () => snapshotNote('Von Hand'))).toBe('Von Hand');
 });
 

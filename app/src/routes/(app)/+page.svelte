@@ -96,7 +96,7 @@
 						: null;
 </script>
 
-<svelte:head><title>{home ? home.headline : t().general.noConnection} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{home ? home.headline : t().general.noConnection} · Undryx Server</title></svelte:head>
 
 {#if !data.home.ok}
 	<ProblemCard problem={data.home.problem} large />

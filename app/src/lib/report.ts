@@ -163,7 +163,7 @@ export function buildReport(input: ReportInput): Report {
 	const text = t().report;
 	const { services, security, appSecurity, hostUpdates, own, helpers, version } = input;
 	const ownService = services.find((service) => service.isOwn);
-	const ownName = ownService?.title ?? 'ProxmoxManager';
+	const ownName = ownService?.title ?? 'Undryx Server';
 
 	const systems = [
 		...services.flatMap(({ vmid, title, os, isOwn }) => (os?.state === 'available' && !isOwn ? [toRow({ id: `s-${vmid}`, name: title, kind: 'container' }, os, security?.[vmid])] : [])),
@@ -221,7 +221,7 @@ export function buildReport(input: ReportInput): Report {
 	const restart = hostUpdates.filter((host) => host.restart).map(({ name }) => name);
 	const more = input.privileges ? sortPrivileges(input.privileges).more : [];
 	const ask = text.findings;
-	const app = 'ProxmoxManager';
+	const app = 'Undryx Server';
 	const troubledBy = (tone: 'bad' | 'warn') => troubled.filter((entry) => entry.tone === tone).map(({ name }) => name);
 	const [backupBad, backupOld] = [troubledBy('bad'), troubledBy('warn')];
 	const findings: Finding[] = [

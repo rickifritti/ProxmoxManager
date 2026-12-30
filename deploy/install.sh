@@ -1,5 +1,5 @@
 #!/bin/bash
-# Creates a container for ProxmoxManager on this Proxmox host and leaves it switched off.
+# Creates a container for Undryx Server on this Proxmox host and leaves it switched off.
 # Asks for the language, the number of the container and a password for root inside it.
 #   bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)"
 # Options, after "--": [link to the project on GitHub] [--lang en|de] [--vmid N] [--storage NAME] [--bridge NAME]
@@ -9,8 +9,8 @@ set -euo pipefail
 
 PVE_DIR=${PVE_DIR:-/etc/pve}
 REPO=rickifritti/ProxmoxManager
-ROLE=ProxmoxManager
-PVE_USER=proxmoxmanager@pve
+ROLE=UndryxServer
+PVE_USER=undryx-server@pve
 ASSET=proxmoxmanager-linux-amd64.tar.gz
 VMID='' STORAGE='' BRIDGE=vmbr0
 WORK='' CREATED='' MOUNTED='' TOKEN='' ROOT_HASH=''
@@ -50,7 +50,7 @@ text_en() { # which text, values
 	not_root) say "Please run this as root on the Proxmox host" ;;
 	no_proxmox) say "This is not a Proxmox host" ;;
 	no_ca) say "The CA of the cluster is missing: $2" ;;
-	load_app) say "Getting ProxmoxManager from github.com/$2 …" ;;
+	load_app) say "Getting Undryx Server from github.com/$2 …" ;;
 	no_release) say "The release cannot be loaded. Is the project public, and does it have a release?" ;;
 	bad_checksum) say "The checksum of the package is wrong" ;;
 	no_storage) say "There is no storage for containers" ;;
@@ -63,7 +63,7 @@ text_en() { # which text, values
 	for_updates) say "For updates of other containers, see docs/update-agent.md" ;;
 	finished) cat <<-EOF
 
-		Done. Container $2 (proxmoxmanager) with version $3 has been created and is SWITCHED OFF.
+		Done. Container $2 (undryx-server) with version $3 has been created and is SWITCHED OFF.
 
 		What to do next:
 		  1. In Proxmox, set IP, gateway and VLAN under $2 > Network > net0.
@@ -75,7 +75,7 @@ text_en() { # which text, values
 		Login in the app:
 		  Name:      admin
 		  Password:  $4
-		  The password is only shown here. To change it, enter “proxmoxmanager-password” in the console.
+		  The password is only shown here. To change it, enter “undryx-password” in the console.
 
 		Login in the console of the container:
 		  Name:      root
@@ -118,7 +118,7 @@ text_de() {
 	not_root) say "Bitte als root auf dem Proxmox-Host ausführen" ;;
 	no_proxmox) say "Das ist kein Proxmox-Host" ;;
 	no_ca) say "Die CA des Clusters fehlt: $2" ;;
-	load_app) say "ProxmoxManager von github.com/$2 holen …" ;;
+	load_app) say "Undryx Server von github.com/$2 holen …" ;;
 	no_release) say "Das Release lässt sich nicht laden. Ist das Projekt öffentlich und gibt es ein Release?" ;;
 	bad_checksum) say "Die Prüfsumme des Pakets stimmt nicht" ;;
 	no_storage) say "Es gibt keinen Speicher für Container" ;;
@@ -131,7 +131,7 @@ text_de() {
 	for_updates) say "Für Updates anderer Container, siehe docs/update-agent.md" ;;
 	finished) cat <<-EOF
 
-		Fertig. Container $2 (proxmoxmanager) mit Version $3 ist angelegt und AUSGESCHALTET.
+		Fertig. Container $2 (undryx-server) mit Version $3 ist angelegt und AUSGESCHALTET.
 
 		So geht es weiter:
 		  1. In Proxmox unter $2 > Netzwerk > net0 IP, Gateway und VLAN einstellen.
@@ -143,7 +143,7 @@ text_de() {
 		Login in der App:
 		  Name:      admin
 		  Passwort:  $4
-		  Das Passwort steht nur hier. Ändern: in der Konsole „proxmoxmanager-passwort“ eingeben.
+		  Das Passwort steht nur hier. Ändern: in der Konsole „undryx-passwort“ eingeben.
 
 		Login in der Konsole des Containers:
 		  Name:      root
@@ -307,7 +307,7 @@ make_token() {
 		pveum role add "$ROLE" --privs "VM.Audit Sys.Audit Datastore.Audit VM.PowerMgmt"
 	fi
 	if ! pveum user list --output-format json | json 'exit !grep { $_->{userid} eq q('"$PVE_USER"') } @$d'; then
-		pveum user add "$PVE_USER" --comment "ProxmoxManager-App"
+		pveum user add "$PVE_USER" --comment "Undryx Server"
 	fi
 	local name=app-$VMID
 	# Left over from an earlier container with this VMID, so nothing uses it any more
@@ -354,10 +354,10 @@ main() {
 	[ -n "$nodes" ] || stop no_hosts
 
 	text create "$VMID" "$STORAGE"
-	pct create "$VMID" "$image" --hostname proxmoxmanager --ostype debian --unprivileged 1 --features nesting=1 \
+	pct create "$VMID" "$image" --hostname undryx-server --ostype debian --unprivileged 1 --features nesting=1 \
 		--tty 1 --cores 1 --memory 1024 --swap 512 --rootfs "$STORAGE:8" --onboot 1 --start 0 \
-		--net0 "name=eth0,bridge=$BRIDGE,ip=dhcp,firewall=1" --tags proxmoxmanager \
-		--description "ProxmoxManager, https://github.com/$REPO" > /dev/null
+		--net0 "name=eth0,bridge=$BRIDGE,ip=dhcp,firewall=1" --tags undryx-server \
+		--description "Undryx Server, https://github.com/$REPO" > /dev/null
 	CREATED=1
 
 	text access

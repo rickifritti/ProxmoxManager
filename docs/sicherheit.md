@@ -2,9 +2,9 @@
 
 [English](security.md) · **Deutsch**
 
-Hier steht, wie ProxmoxManager aufgebaut ist, was er darf, was im schlimmsten Fall passieren kann und wie du ihn absicherst. Stand: v1.4.1.
+Hier steht, wie Undryx Server aufgebaut ist, was er darf, was im schlimmsten Fall passieren kann und wie du ihn absicherst. Stand: v1.4.1.
 
-ProxmoxManager ist ein Hobbyprojekt. Eine unabhängige Prüfung gab es bisher nicht. Eine Lücke gefunden? [So meldest du sie privat](../SECURITY.de.md).
+Undryx Server ist ein Hobbyprojekt. Eine unabhängige Prüfung gab es bisher nicht. Eine Lücke gefunden? [So meldest du sie privat](../SECURITY.de.md).
 
 - [Das Wichtigste in Kürze](#das-wichtigste-in-kürze)
 - [Aufbau](#aufbau)
@@ -28,7 +28,7 @@ ProxmoxManager ist ein Hobbyprojekt. Eine unabhängige Prüfung gab es bisher ni
 flowchart LR
     B["Dein Browser"]
     N["Internet<br>GitHub, ntfy und andere"]
-    subgraph C["Container proxmoxmanager"]
+    subgraph C["Container undryx-server"]
         A["App<br>ohne root-Rechte"]
     end
     subgraph H["Jeder Proxmox-Host"]
@@ -85,7 +85,7 @@ Seit v1.4.0 gibt es unter `/api/` eine Schnittstelle für die iPhone-App. Die Ap
 - **Anmeldung:** wie im Browser, mit derselben Sperre, demselben zweiten Faktor und denselben Fristen für die Abmeldung.
 - **Eigener Token:** Das iPhone bekommt bei der Anmeldung einen Token, gespeichert wird nur dessen Hash. Die Anmeldung im Browser gilt hier nicht. Eine fremde Seite in deinem Browser kann die Schnittstelle deshalb nicht in deinem Namen benutzen.
 - **Abmelden:** Das iPhone steht unter „Konto“ bei deinen anderen Geräten. Dort kannst du es abmelden, dann bekommt es über Apple auch keine Benachrichtigungen mehr.
-- **Ohne Anmeldung** verrät sie nur, dass hier ProxmoxManager läuft, die Nummer der Schnittstelle und das öffentliche Zertifikat der CA. Die Version nennt sie nicht.
+- **Ohne Anmeldung** verrät sie nur, dass hier Undryx Server läuft, die Nummer der Schnittstelle und das öffentliche Zertifikat der CA. Die Version nennt sie nicht.
 
 ### Wo die Geheimnisse liegen
 
@@ -103,7 +103,7 @@ Wer auf einem Proxmox-Host root ist, kann auf alles zugreifen, was auf diesem Ho
 
 | Ziel | Wofür | Was übertragen wird |
 |---|---|---|
-| GitHub | neue Versionen von ProxmoxManager und deinen Apps, mit eingeschalteter Profi-Ansicht auch Sicherheitsmeldungen der Apps | Namen der Projekte |
+| GitHub | neue Versionen von Undryx Server und deinen Apps, mit eingeschalteter Profi-Ansicht auch Sicherheitsmeldungen der Apps | Namen der Projekte |
 | npm, PyPI, Apache, OpenProject | neue Versionen einzelner Apps | Namen der Projekte |
 | `api.osv.dev`, `www.cisa.gov` | [bekannte Lücken](updates.md#profi-ansicht), nur mit eingeschalteter Profi-Ansicht. Mit dem [Push zu ausgenutzten Lücken](benachrichtigungen.md#ausgenutzte-sicherheitslücken) auch im Hintergrund | Namen und Versionen der Pakete aus Debian und Ubuntu und von bekannten Programmen wie PHP |
 | `ntfy.sh` oder dein eigener Server | [Benachrichtigungen](benachrichtigungen.md#was-verschickt-wird), voreingestellt aus | die Nachricht, auf Wunsch ohne Namen |
@@ -116,7 +116,7 @@ Jeder dieser Server sieht deine öffentliche IP. Ein Konto, eine Kennung oder Nu
 
 ### Der API-Schlüssel in Proxmox
 
-Die Installation legt die Rolle `ProxmoxManager` an. Sie gilt für den ganzen Cluster.
+Die Installation legt die Rolle `UndryxServer` an, bis v1.4.0 hieß sie `ProxmoxManager`. Sie gilt für den ganzen Cluster.
 
 | Recht | Wofür | Ohne dieses Recht |
 |---|---|---|
@@ -146,7 +146,7 @@ Jeder Login hat vollen Zugriff. Nutzer, die nur lesen dürfen, gibt es noch nich
 
 | Jemand hat … | Das kann er | Das kann er nicht |
 |---|---|---|
-| **dein Passwort**, ohne zweiten Faktor | Container und VMs stoppen, Updates starten, auf Snapshots von ProxmoxManager zurückrollen (was seitdem hinzugekommen ist, geht verloren), Logs lesen, dich durch das Einrichten eines zweiten Faktors aussperren | beliebige Befehle ausführen, Backups löschen, die Schlüssel auslesen |
+| **dein Passwort**, ohne zweiten Faktor | Container und VMs stoppen, Updates starten, auf Snapshots von Undryx Server zurückrollen (was seitdem hinzugekommen ist, geht verloren), Logs lesen, dich durch das Einrichten eines zweiten Faktors aussperren | beliebige Befehle ausführen, Backups löschen, die Schlüssel auslesen |
 | **ein Gerät, auf dem du angemeldet bist** | dasselbe, aber ohne dich auszusperren | Passwort oder zweiten Faktor ändern, dafür braucht er dein Passwort |
 | **die App selbst übernommen**, durch eine Lücke | wie mit dem Passwort, dazu die Schlüssel und die Datenbank lesen | auf dem Host beliebige Befehle ausführen, den Code der App dauerhaft ändern |
 | **den API-Schlüssel** | im Rahmen der Rechte oben lesen, starten und stoppen, von jedem Gerät, das Port 8006 erreicht | Updates starten, zurückrollen, Logs aus Containern lesen |
@@ -157,10 +157,10 @@ Jeder Login hat vollen Zugriff. Nutzer, die nur lesen dürfen, gibt es noch nich
 
 „Das kann er nicht“ beschreibt den vorgesehenen Aufbau. Eine unbekannte Lücke kann das ändern. Am schwersten wäre sie im Update Agent, weil er als root läuft.
 
-**Davor schützt ProxmoxManager nicht:**
+**Davor schützt Undryx Server nicht:**
 
 - **Schadcode in den Updates deiner Apps.** Der Agent startet den Update-Befehl, den der Container mitbringt. Was dieser lädt, prüft er nicht. Mit einem Snapshot kannst du den vorherigen Stand wiederherstellen.
-- **Privilegierte Container.** Sie sind schwächer vom Host getrennt, mit und ohne ProxmoxManager.
+- **Privilegierte Container.** Sie sind schwächer vom Host getrennt, mit und ohne Undryx Server.
 - **Die erste Installation.** Sie prüft die Prüfsumme, aber noch keine Signatur.
 - **Eine übergangene Warnung im Browser.** Ohne eingerichtetes Zertifikat bemerkst du nicht, wenn jemand in deinem Netz die Verbindung abfängt.
 
@@ -170,9 +170,9 @@ Das Wichtigste zuerst:
 
 - [ ] **Kein Zugriff aus dem Internet:** keine Portfreigabe im Router, kein öffentlicher Tunnel. Unterwegs per VPN, zum Beispiel WireGuard.
 - [ ] **Zwei-Faktor-Anmeldung** unter „Konto“ einschalten. Die Wiederherstellungscodes gehören nicht auf das Smartphone.
-- [ ] **Auch Proxmox selbst** mit einem zweiten Faktor schützen. Wer dort root ist, braucht ProxmoxManager nicht.
+- [ ] **Auch Proxmox selbst** mit einem zweiten Faktor schützen. Wer dort root ist, braucht Undryx Server nicht.
 - [ ] **[Zertifikat einrichten](installation.md#4-optional-geräte-einrichten)** auf jedem Gerät. Danach ist eine Warnung im Browser ein echtes Warnzeichen.
-- [ ] **Updates einspielen:** ProxmoxManager, den Update Agent und [Debian im Container](updates.md#container-von-proxmoxmanager).
+- [ ] **Updates einspielen:** Undryx Server, den Update Agent und [Debian im Container](updates.md#container-von-undryx-server).
 - [ ] **Sicherheitsbericht ansehen:** „Einstellungen“ > „Sicherheitsbericht“ zeigt, [was offen ist](ueberwachen.md#sicherheitsbericht). Gib ihn nur an Personen weiter, denen du vertraust.
 - [ ] **Netz begrenzen**, siehe unten.
 - [ ] **Backups schützen**, siehe [nächster Abschnitt](#backup-und-wiederherstellung).
@@ -196,11 +196,11 @@ Alles andere kannst du in deiner Firewall sperren. Port 443 der App brauchen nur
 
 ### Was der Container enthält
 
-Namen, Links und Favoriten deiner Dienste, Zeitpläne samt Verlauf, Benachrichtigungen, dein Login und alle [Geheimnisse](#wo-die-geheimnisse-liegen). Deine anderen Container hängen nicht davon ab. Fällt ProxmoxManager aus, laufen sie weiter.
+Namen, Links und Favoriten deiner Dienste, Zeitpläne samt Verlauf, Benachrichtigungen, dein Login und alle [Geheimnisse](#wo-die-geheimnisse-liegen). Deine anderen Container hängen nicht davon ab. Fällt Undryx Server aus, laufen sie weiter.
 
 ### Sichern
 
-Nimm den Container `proxmoxmanager` in deinen normalen Backup-Job in Proxmox auf. Weitere Schritte sind nicht nötig.
+Nimm den Container `undryx-server` in deinen normalen Backup-Job in Proxmox auf. Weitere Schritte sind nicht nötig.
 
 **Wer das Backup lesen kann, hat die Schlüssel.** Dazu gehört auch der Schlüssel der CA, der deine Geräte vertrauen. Damit lassen sich gültige Zertifikate für alle privaten IP-Adressen ausstellen. Deshalb:
 
@@ -227,11 +227,11 @@ Vor jedem Update sichert die App ihre Datenbank selbst und stellt sie wieder her
 | Token oder API-Schlüssel nach dem Backup erneuert | Neu eintragen, siehe [Update Agent](update-agent.md#in-der-app-einrichten) und [API-Key](installation.md#api-key) |
 | Proxmox ganz neu aufgesetzt | Rolle, Nutzer, Schlüssel und CA fehlen dort. Dann ist eine [neue Installation](installation.md) der einfachere Weg |
 
-**Kein Backup vorhanden?** Installiere ProxmoxManager neu und richte den Agent auf jedem Host neu ein. Verloren sind nur die Einstellungen in der App. Den alten API-Schlüssel löscht `pveum user token remove proxmoxmanager@pve app-<alte VMID>` auf einem Host.
+**Kein Backup vorhanden?** Installiere Undryx Server neu und richte den Agent auf jedem Host neu ein. Verloren sind nur die Einstellungen in der App. Den alten API-Schlüssel löscht `pveum user token remove undryx-server@pve app-<alte VMID>` auf einem Host. Wurde die App mit v1.4.0 oder früher installiert, heißt der Nutzer `proxmoxmanager@pve`.
 
 ## Im Notfall
 
-**Nur das Passwort ist bekannt geworden:** Unter „Konto“ ändern. Das meldet alle anderen Geräte ab. Kannst du dich nicht mehr anmelden, hilft `proxmoxmanager-passwort` in der Konsole des Containers. Es kann auch den zweiten Faktor ausschalten.
+**Nur das Passwort ist bekannt geworden:** Unter „Konto“ ändern. Das meldet alle anderen Geräte ab. Kannst du dich nicht mehr anmelden, hilft `undryx-passwort` in der Konsole des Containers. Es kann auch den zweiten Faktor ausschalten.
 
 **Du glaubst, jemand war in der App oder im Container:** Sperre zuerst alle Zugänge. `<VMID>` ist die Nummer des Containers.
 
@@ -241,10 +241,10 @@ Vor jedem Update sichert die App ihre Datenbank selbst und stellt sie wieder her
    pct stop <VMID>
    ```
 
-2. API-Schlüssel sperren, auf einem beliebigen Host:
+2. API-Schlüssel sperren, auf einem beliebigen Host. Wurde die App mit v1.4.0 oder früher installiert, heißt der Nutzer `proxmoxmanager@pve`:
 
    ```sh
-   pveum user token remove proxmoxmanager@pve app-<VMID>
+   pveum user token remove undryx-server@pve app-<VMID>
    ```
 
 3. Update Agent anhalten, auf jedem Host. Sein Dienst heißt dort `proxmoxmanager-helper`:
@@ -258,12 +258,12 @@ Vor jedem Update sichert die App ihre Datenbank selbst und stellt sie wieder her
    | Wo | Was dort steht |
    |---|---|
    | `journalctl -u proxmoxmanager-helper` auf jedem Host | jeder Auftrag an den Agent mit VMID |
-   | Aufgaben in Proxmox | was der Nutzer `proxmoxmanager@pve` gestartet und gestoppt hat |
+   | Aufgaben in Proxmox | was der Nutzer `undryx-server@pve` gestartet und gestoppt hat |
    | `journalctl -u proxmoxmanager` im Container | Anmeldungen mit Adresse. Dafür muss er laufen, trenne vorher in Proxmox sein Netz |
 
-5. Neu anfangen: Installiere ProxmoxManager neu, statt den alten Container weiterzubenutzen. Entferne vorher den Agent auf [jedem Host](update-agent.md#entfernen), dann bekommt er bei der Einrichtung einen neuen Token. Entferne auch das alte Zertifikat „ProxmoxManager CA“ von deinen Geräten.
+5. Neu anfangen: Installiere Undryx Server neu, statt den alten Container weiterzubenutzen. Entferne vorher den Agent auf [jedem Host](update-agent.md#entfernen), dann bekommt er bei der Einrichtung einen neuen Token. Entferne auch das alte Zertifikat „Undryx Server CA“ (bis v1.4.0 „ProxmoxManager CA“) von deinen Geräten.
 
-Liegt es an einer Lücke in ProxmoxManager, [melde sie bitte privat](../SECURITY.de.md).
+Liegt es an einer Lücke in Undryx Server, [melde sie bitte privat](../SECURITY.de.md).
 
 ## Releases und Updates
 
@@ -271,7 +271,7 @@ Liegt es an einer Lücke in ProxmoxManager, [melde sie bitte privat](../SECURITY
 - **Erneut gebaut:** GitHub baut nur einen Entwurf. Vor dem Signieren wird das Release auf einem separaten Rechner ein zweites Mal gebaut und Datei für Datei verglichen.
 - **Unveränderlich:** Die Dateien eines veröffentlichten Releases lassen sich nicht mehr austauschen.
 - **Nie rückwärts:** Die App nimmt nur höhere Versionen an. Eine alte Version mit bekannten Lücken lehnt sie ab.
-- **Kein stilles Update:** ProxmoxManager aktualisiert sich nur, wenn du es startest.
+- **Kein stilles Update:** Undryx Server aktualisiert sich nur, wenn du es startest.
 - **Beta-Versionen:** voreingestellt aus. Sie sind signiert wie jedes Release. Die App kann nur wählen, ob Betas dabei sind, aber keine bestimmte Version und keine andere Adresse.
 - **Tests:** Schlägt vor einem Release ein Test fehl, entsteht keines.
 - **Fremde Komponenten:** GitHub prüft sie jede Woche auf bekannte Lücken. Jedem Release liegt eine Liste aller Komponenten bei (SBOM). [So schnell kommen Korrekturen](../SECURITY.de.md#wie-schnell-eine-korrektur-kommt).

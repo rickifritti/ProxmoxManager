@@ -1,5 +1,5 @@
 [Unit]
-Description=ProxmoxManager: look for waiting packages of this container
+Description=Undryx Server: look for waiting packages of this container
 # The app can only ask for this. It only looks and installs nothing.
 
 [Service]

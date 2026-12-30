@@ -50,7 +50,7 @@ export default {
 		agentOld: { title: 'The Update Agent is outdated', action: 'Update it. “Settings” > “Update Agent” shows the command.' },
 		agentProblem: { title: 'The Update Agent reports a problem', action: '“Settings” > “Update Agent” shows the reason.' },
 		agentMissing: { title: 'The Update Agent is missing', action: 'Set it up. Without it, the app does not know which updates are waiting there.' },
-		version: { title: (version) => `ProxmoxManager ${version} is available`, action: 'Start the update on the overview page.' },
+		version: { title: (version) => `Undryx Server ${version} is available`, action: 'Start the update on the overview page.' },
 		factor: { title: 'Two-factor sign-in is off', action: 'Turn it on in your account. Without it, the password is enough to get in.' },
 		key: { title: 'The API key may do more than the app needs', action: (privileges) => `Remove these privileges: ${privileges}` }
 	},
@@ -118,10 +118,10 @@ export default {
 		apps: (services) => `Which vulnerabilities these app updates fix, at least in part: ${services}`,
 		offline: 'Whether there are more vulnerabilities. Not everything could be looked up.',
 		exploited: 'Whether vulnerabilities are already exploited. The list could not be loaded.',
-		version: 'Whether there is a newer version of ProxmoxManager. GitHub has not been reachable lately.',
+		version: 'Whether there is a newer version of Undryx Server. GitHub has not been reachable lately.',
 		backups: (services) => `Whether these services are backed up: ${services}`,
 		logs: (hosts) => `What is in the logs of ${hosts}. The details on backups may be outdated.`,
 		always: ['Vulnerabilities that no update fixes yet', 'Whether backups can really be restored', 'Open ports, firewall rules, passwords and settings of your services']
 	},
-	madeWith: (version) => `Made with ProxmoxManager${version ? ` ${version}` : ''}. The report is a snapshot and not an independent audit.`
+	madeWith: (version) => `Made with Undryx Server${version ? ` ${version}` : ''}. The report is a snapshot and not an independent audit.`
 } satisfies Texts['report'];

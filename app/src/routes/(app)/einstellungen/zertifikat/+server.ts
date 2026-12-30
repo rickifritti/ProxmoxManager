@@ -12,7 +12,7 @@ export const GET: RequestHandler = async () => {
 	return new Response(pem, {
 		headers: {
 			'content-type': 'application/x-x509-ca-cert',
-			'content-disposition': 'attachment; filename="proxmoxmanager-ca.crt"'
+			'content-disposition': 'attachment; filename="undryx-server-ca.crt"'
 		}
 	});
 };

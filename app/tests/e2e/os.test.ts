@@ -78,16 +78,16 @@ test('Profi-Ansicht zeigt die geschlossenen Lücken', async ({ page }) => {
 
 test('Der eigene Container wird nur angezeigt', async ({ page }) => {
 	await open(page);
-	const own = page.getByRole('region', { name: 'ProxmoxManager', exact: true });
+	const own = page.getByRole('region', { name: 'Undryx Server', exact: true });
 	await expect(own).toContainText('Debian 13 · 6 Pakete, davon 2 Sicherheitsupdates');
 	await expect(own).toContainText('Manuelles Update nötig');
 	await expect(own.getByRole('checkbox')).toHaveCount(0);
 	await own.getByText('So aktualisierst du ihn').click();
 	await expect(own.getByRole('region', { name: 'Befehl für die OS-Updates dieses Containers' })).toHaveText('apt update && apt upgrade');
 	await page.getByText(/^OS-Updates nicht möglich/).click();
-	await expect(page.getByText('Hier läuft ProxmoxManager selbst.')).toHaveCount(0);
+	await expect(page.getByText('Hier läuft Undryx Server selbst.')).toHaveCount(0);
 	await expectNoSidewaysScroll(page);
-	await own.getByRole('link', { name: /ProxmoxManager/i }).click();
+	await own.getByRole('link', { name: /Undryx Server/i }).click();
 	await expect(page.getByText('OS-Updates sind verfügbar.')).toBeVisible();
 	await expect(page.getByRole('button', { name: 'OS aktualisieren' })).toHaveCount(0);
 	await expectNoSidewaysScroll(page);
@@ -95,7 +95,7 @@ test('Der eigene Container wird nur angezeigt', async ({ page }) => {
 
 test('Profi-Ansicht zeigt die Lücken auch beim eigenen Container', async ({ page }) => {
 	await open(page);
-	const own = page.getByRole('region', { name: 'ProxmoxManager', exact: true });
+	const own = page.getByRole('region', { name: 'Undryx Server', exact: true });
 	await expect(own.getByText(/Lücken/)).toHaveCount(0);
 	await setExpertView(page, true);
 	await expect(own).toContainText('Schließt 9 Lücken, höchster Score 9,8');

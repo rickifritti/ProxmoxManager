@@ -1,5 +1,5 @@
 [Unit]
-Description=ProxmoxManager: certificate and first login
+Description=Undryx Server: certificate and first login
 After=network-online.target
 Wants=network-online.target
 

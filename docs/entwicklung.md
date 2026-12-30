@@ -235,7 +235,7 @@ Stand vom 27.12.2026 (v1.3.1). Die Tabelle gilt für v1.0.0. Was danach kam und 
 | OS-Updates, einzeln und nach Zeitplan | Ja |
 | Zeitpläne für Apps | Ja |
 | Verlauf der Zeitpläne | Ja |
-| ProxmoxManager per Klick aktualisieren | Ja, von v0.7.0 auf v0.8.0 |
+| Undryx Server per Klick aktualisieren | Ja, von v0.7.0 auf v0.8.0 |
 | Balken und Schritte bei laufenden Updates | Ja |
 | Profi-Ansicht mit Sicherheitslücken | Ja |
 | Updates der Proxmox-Hosts anzeigen | Ja, beide Hosts erscheinen. Zahl der Pakete und „Neustart offen“ nicht gezielt geprüft |
@@ -276,7 +276,7 @@ Am echten Proxmox geprüft (26.12.2026): Zwei-Faktor-Anmeldung mit einer echten 
 ### Token je Host (seit v1.3.0)
 
 - **Jeder Agent macht seinen eigenen Token.** Die App liest sie aus `HELPER_TOKENS`. Hosts ohne Eintrag dort nutzen weiter den gemeinsamen aus `HELPER_TOKEN`.
-- **Eintragen** macht `deploy/container/agent.sh`, im Container der Befehl `proxmoxmanager-agent`. Braucht kein Host den gemeinsamen Token mehr, entfernt er ihn.
+- **Eintragen** macht `deploy/container/agent.sh`, im Container der Befehl `undryx-agent`. Braucht kein Host den gemeinsamen Token mehr, entfernt er ihn.
 - **Die App zeigt keinen Token mehr an.** Er geht nur vom Host in die Konsole des Containers.
 
 Am echten Proxmox geprüft (26.12.2026): Eigener Token je Host. Nicht gezielt geprüft: Danach fehlt `HELPER_TOKEN` in `/etc/proxmoxmanager/env`.
@@ -396,7 +396,7 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 |---|---|
 | Dienst der App, eingesperrt durch systemd und Node.js | `deploy/container/proxmoxmanager.service` |
 | Dienste für Einrichtung, Paketsuche und Update, alle root | die übrigen `.service` in `deploy/container/` |
-| Unnötiges abschalten: neue Container und der Befehl `proxmoxmanager-aufraeumen` | `deploy/container/tidy.sh` |
+| Unnötiges abschalten: neue Container und der Befehl `undryx-aufraeumen` | `deploy/container/tidy.sh` |
 
 - **Liest die App eine neue Datei,** trage sie bei `--allow-fs-read` ein. Fehlt sie dort, geht es in der Demo und nur im Container nicht. `deploy.test.ts` prüft die Pfade aus `services/index.ts` und `env`.
 - **Für systemd:** Ein Update bringt die Dienst-Dateien mit, sie gelten also auch in bestehenden Containern. Abschalten darf ein Update dort nichts, dafür ist der Befehl da.

@@ -83,7 +83,7 @@ const register = ({ host, hostIp }: CommandInput): CommandStep => ({
 	where: 'app',
 	title: t().agent.steps.register,
 	hint: t().agent.steps.registerAsks,
-	command: `proxmoxmanager-agent ${host} ${hostIp}`
+	command: `undryx-agent ${host} ${hostIp}`
 });
 
 /** For a host without a helper, or whose token the app does not know. Each helper makes its own token and keeps it. */

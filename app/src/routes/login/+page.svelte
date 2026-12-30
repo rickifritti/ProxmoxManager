@@ -23,11 +23,11 @@
 	};
 </script>
 
-<svelte:head><title>{data.needsCode ? text.code.title : text.title} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{data.needsCode ? text.code.title : text.title} · Undryx Server</title></svelte:head>
 <main class="backdrop mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-10">
 	<div class="mb-8 flex flex-col items-center gap-5">
 		<BrandRing />
-		<p class="text-3xl font-semibold tracking-tight">Proxmox<span class="text-accent">Manager</span></p>
+		<p class="text-3xl font-semibold tracking-tight">Undryx <span class="text-accent">Server</span></p>
 	</div>
 
 	<section class="card lit p-6 sm:p-7" style:--glow="var(--lamp)" aria-labelledby="title">

@@ -45,7 +45,7 @@ export default {
 	starting: 'Starting …',
 	byHand: 'Enter this in the console of the container:',
 	command: 'Command',
-	current: 'ProxmoxManager is up to date',
+	current: 'Undryx Server is up to date',
 	refused: {
 		noRelease: 'This is not a release that can be updated.',
 		busy: 'Containers are still being updated. Wait until they are done.',

@@ -71,7 +71,7 @@ export default {
 		unsavedDisks: (count) => plural(count, { one: '1 disk is not in the backup', other: `${count} disks are not in the backup` }),
 		unsavedWhy: '“Backup” is not ticked for this in Proxmox:',
 		snapshots: 'All snapshots',
-		byHelper: 'Created by ProxmoxManager before the update'
+		byHelper: 'Created by Undryx Server before the update'
 	},
 	tasks: 'Recent tasks',
 	customize: {

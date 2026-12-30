@@ -23,7 +23,7 @@ export default {
 	ipOf: (host: string) => `IP von ${host}`,
 	inShell: (host: string) => `In Proxmox „${host}“ anklicken und „Shell“ öffnen.`,
 	inShellPaste: (host: string) => `In Proxmox „${host}“ anklicken, „Shell“ öffnen und einfügen:`,
-	inConsole: 'In Proxmox den Container von ProxmoxManager anklicken und „Konsole“ öffnen.',
+	inConsole: 'In Proxmox den Container von Undryx Server anklicken und „Konsole“ öffnen.',
 	/** Names of the boxes with commands, read aloud */
 	step: (host: string, number: number) => `${host}, Schritt ${number}`,
 	commandFor: (host: string) => `Befehl für ${host}`,
@@ -36,15 +36,15 @@ export default {
 	},
 	wrong: {
 		host: 'Der Name des Hosts enthält unerwartete Zeichen.',
-		appIp: 'Trage oben die IP von ProxmoxManager ein, zum Beispiel 192.168.1.50.',
-		vmid: 'Trage oben die VMID von ProxmoxManager ein, zum Beispiel 150.',
+		appIp: 'Trage oben die IP von Undryx Server ein, zum Beispiel 192.168.1.50.',
+		vmid: 'Trage oben die VMID von Undryx Server ein, zum Beispiel 150.',
 		hostIp: (host: string) => `Trage die IP von ${host} ein, zum Beispiel 192.168.1.11.`
 	},
 	steps: {
 		install: 'Agent installieren',
 		showsToken: 'Am Ende zeigt der Befehl den Token dieses Hosts. Kopiere ihn für Schritt 2. Er ist geheim.',
 		renew: 'Neuen Token erzeugen',
-		register: 'Host in ProxmoxManager eintragen',
+		register: 'Host in Undryx Server eintragen',
 		registerAsks: 'Der Befehl fragt nach dem Token. Füge ihn dort ein und drücke Enter.'
 	},
 	/** Folded out below a host that already works */
@@ -85,7 +85,7 @@ export default {
 			'Freie Befehle annehmen',
 			'Auf dem Host etwas installieren',
 			'Backups oder deine eigenen Snapshots löschen',
-			'Den Container von ProxmoxManager verändern'
+			'Den Container von Undryx Server verändern'
 		],
 		key: {
 			title: 'Der API-Schlüssel der App',

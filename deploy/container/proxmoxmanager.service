@@ -1,5 +1,5 @@
 [Unit]
-Description=ProxmoxManager
+Description=Undryx Server
 After=network-online.target proxmoxmanager-setup.service
 Wants=network-online.target proxmoxmanager-setup.service
 # Started from here, so that they also run right after an update that brings them

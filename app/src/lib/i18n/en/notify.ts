@@ -28,7 +28,7 @@ export default {
 		topic: 'Topic',
 		test: 'Test it',
 		testAll: 'The message goes to all devices with this topic.',
-		testFirst: 'ProxmoxManager only sends messages after this.',
+		testFirst: 'Undryx Server only sends messages after this.',
 		send: 'Send test message',
 		sent: 'Sent. If nothing arrives, compare the topic in ntfy.',
 		pretended: 'The demo did not send anything.'
@@ -72,7 +72,7 @@ export default {
 			otherApp: 'The key from Apple does not belong to this app.',
 			key: 'Apple rejects the key. Check Key ID and Team ID, and whether the clock of the server is right.',
 			rejected: (code) => `Apple rejected the message (${code}).`,
-			unreachable: 'Apple cannot be reached. Check whether ProxmoxManager has internet access.'
+			unreachable: 'Apple cannot be reached. Check whether Undryx Server has internet access.'
 		}
 	},
 	when: 'When you get a message',
@@ -83,7 +83,7 @@ export default {
 		update: { label: 'Problems with updates', hint: 'An update has failed or a schedule did not start' },
 		exploited: { label: 'Exploited vulnerabilities (only with the expert view)', hint: 'Attackers already exploit a vulnerability in a service or host, and an update that fixes it is waiting' },
 		newUpdates: { label: 'New updates', hint: 'There is an update for an app or the OS' },
-		newVersion: { label: 'New version of ProxmoxManager', hint: 'Once per version' },
+		newVersion: { label: 'New version of Undryx Server', hint: 'Once per version' },
 		scheduleOk: { label: 'Schedule finished', hint: 'All scheduled updates were successful' }
 	},
 	look: 'What it looks like',
@@ -91,28 +91,28 @@ export default {
 		language: { label: 'Language', hint: 'Applies to all devices' },
 		recovered: { label: 'Also report when a problem is fixed', hint: 'Otherwise each problem is only reported once' },
 		neutral: { label: 'Leave out names', hint: 'It then only says “1 service with problems”' },
-		link: { label: 'Tapping opens ProxmoxManager', hint: 'Only works in your home network or with a VPN. The address of this page is sent along for this' }
+		link: { label: 'Tapping opens Undryx Server', hint: 'Only works in your home network or with a VPN. The address of this page is sent along for this' }
 	},
 	quiet: { title: 'Quiet hours', label: 'No messages at night', hint: 'Anything still open is sent in one message afterwards', from: 'From', to: 'To' },
 	server: { title: 'Your own ntfy server', hint: 'Only if you run one yourself. Test again afterwards.', label: 'Address of the ntfy server' },
 	save: 'Save',
 	saved: 'Saved.',
 	log: { title: 'Recently sent', empty: 'Nothing yet.', notSent: (reason) => `Not sent. ${reason}`, partly: (reason) => `Only some got it. ${reason}` },
-	limits: { title: 'Limits', text: 'If the host with ProxmoxManager or your internet at home goes down, no message is sent.' },
+	limits: { title: 'Limits', text: 'If the host with Undryx Server or your internet at home goes down, no message is sent.' },
 	renew: 'Create a new topic',
 	confirmRenew: 'The old topic then no longer gets any messages. You have to subscribe to the new one in ntfy.',
 	refused: {
 		language: 'This language does not exist.',
 		expert: 'First turn on the expert view in the browser, under “Settings”. You can then turn on the message about exploited vulnerabilities there.',
 		server: 'The server must look like this: https://ntfy.sh',
-		ownAddress: 'This address leads to the container of ProxmoxManager itself. Enter the address of your ntfy server in the home network or on the internet.',
+		ownAddress: 'This address leads to the container of Undryx Server itself. Enter the address of your ntfy server in the home network or on the internet.',
 		quiet: 'Enter two times for the quiet hours, for example 22:00 and 07:00.',
 		sameTime: 'The quiet hours start and end at the same time.'
 	},
 	failed: {
-		unreachable: 'The ntfy server cannot be reached. Check whether ProxmoxManager has internet access.',
+		unreachable: 'The ntfy server cannot be reached. Check whether Undryx Server has internet access.',
 		tooMany: 'The ntfy server does not accept any more right now because there were too many messages.',
-		login: 'The ntfy server requires a login. ProxmoxManager does not support that.',
+		login: 'The ntfy server requires a login. Undryx Server does not support that.',
 		rejected: (status) => `The ntfy server rejected the message (error ${status}).`,
 		other: 'There was an unexpected error while sending.'
 	},
@@ -122,7 +122,7 @@ export default {
 		news: 'New messages',
 		more: (count) => `and ${count} more`,
 		fixed: { title: (problem) => `Fixed: ${problem}`, text: 'Everything is fine again.' },
-		noConnection: 'ProxmoxManager cannot read the state of your services right now.',
+		noConnection: 'Undryx Server cannot read the state of your services right now.',
 		backupFailed: (service) => `${service}: backup failed`,
 		noBackup: (service) => `${service}: no backup yet`,
 		goneBackup: (service) => `${service}: backup file missing`,

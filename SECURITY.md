@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](SECURITY.de.md)
 
-How ProxmoxManager is built, what it is allowed to do and how you harden it is described in [Security in detail](docs/security.md).
+How Undryx Server is built, what it is allowed to do and how you harden it is described in [Security in detail](docs/security.md).
 
 ## Report a vulnerability
 
@@ -12,11 +12,11 @@ It helps to know:
 
 - what can happen
 - how to reproduce it
-- your version of ProxmoxManager (at the very bottom of “Settings”)
+- your version of Undryx Server (at the very bottom of “Settings”)
 
 Please do not send any real passwords, tokens or keys.
 
-ProxmoxManager is a hobby project. I answer as quickly as I can, but I cannot promise fixed response times. Please wait with publishing until there is a fixed version. If you like, I will credit you there.
+Undryx Server is a hobby project. I answer as quickly as I can, but I cannot promise fixed response times. Please wait with publishing until there is a fixed version. If you like, I will credit you there.
 
 ## Which versions get fixes
 
@@ -24,7 +24,7 @@ Only the [latest version](https://github.com/rickifritti/ProxmoxManager/releases
 
 ## How quickly a fix arrives
 
-ProxmoxManager also consists of third-party components: npm packages, Node.js and Go. Once a week, GitHub automatically checks them for known vulnerabilities. As soon as a fixed version of a component is available, these are the targets:
+Undryx Server also consists of third-party components: npm packages, Node.js and Go. Once a week, GitHub automatically checks them for known vulnerabilities. As soon as a fixed version of a component is available, these are the targets:
 
 | Vulnerability | Release with the fix |
 |---|---|
@@ -32,7 +32,7 @@ ProxmoxManager also consists of third-party components: npm packages, Node.js an
 | High | within 30 days |
 | Everything else | with the next regular release |
 
-The same targets apply to vulnerabilities in ProxmoxManager itself. They are the targets of a hobby project, not a promise.
+The same targets apply to vulnerabilities in Undryx Server itself. They are the targets of a hobby project, not a promise.
 
 From v1.3.1 on, every release lists its components and their versions in `proxmoxmanager-sbom.cdx.json`. This is a list in the [CycloneDX](https://cyclonedx.org) format, also called an SBOM. It contains all npm packages that are present during the build, including those that leave nothing in the finished app. The signature of the release covers this list too.
 

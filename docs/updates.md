@@ -14,7 +14,7 @@ Es gibt zwei Arten von Updates, jede mit eigenem Reiter unter „Updates“:
 | **Apps** | die App im Container, zum Beispiel n8n | aus den Community Scripts, erkennbar am Tag `community-script` |
 | **OS** | die Pakete von Debian oder Ubuntu darunter | alle mit Debian oder Ubuntu, auch ohne Community Scripts |
 
-VMs und die [Proxmox-Hosts](#proxmox-hosts) aktualisierst du von Hand. Für ProxmoxManager selbst gibt es eine Schaltfläche auf der Startseite, die Pakete in seinem Container installierst du [von Hand](#container-von-proxmoxmanager). Alpine wird nur unter „Apps“ unterstützt.
+VMs und die [Proxmox-Hosts](#proxmox-hosts) aktualisierst du von Hand. Für Undryx Server selbst gibt es eine Schaltfläche auf der Startseite, die Pakete in seinem Container installierst du [von Hand](#container-von-undryx-server). Alpine wird nur unter „Apps“ unterstützt.
 
 ## Apps
 
@@ -37,15 +37,15 @@ Bei manchen Containern ist unbekannt, ob es ein Update gibt. Der Grund steht dab
 Das entspricht `apt update` und `apt upgrade`. Bei jedem Container steht, wie viele Pakete warten und wie viele davon Sicherheitsupdates sind.
 
 - **Neustart:** Der Container startet danach neu, wenn seine Programme sonst alte Pakete weiter nutzen würden. Der Dienst ist dann kurz nicht erreichbar.
-- **Pakete aus anderen Quellen:** Manche Apps sind selbst ein Paket, zum Beispiel OpenProject oder Grafana. Sie werden mit aktualisiert. ProxmoxManager zeigt vorher, welche das sind.
+- **Pakete aus anderen Quellen:** Manche Apps sind selbst ein Paket, zum Beispiel OpenProject oder Grafana. Sie werden mit aktualisiert. Undryx Server zeigt vorher, welche das sind.
 - **Eigene Einstellungen** in den Dateien des Systems bleiben erhalten.
-- **Neue Hauptversion**, zum Beispiel von Debian 12 auf 13: Das übernimmt ProxmoxManager nicht.
+- **Neue Hauptversion**, zum Beispiel von Debian 12 auf 13: Das übernimmt Undryx Server nicht.
 
-### Container von ProxmoxManager
+### Container von Undryx Server
 
-<img src="bilder/anleitungen/de/eigener-container.webp" width="640" alt="Abschnitt ProxmoxManager: sechs Pakete warten, darunter der Befehl zum Aktualisieren">
+<img src="bilder/anleitungen/de/eigener-container.webp" width="640" alt="Abschnitt Undryx Server: sechs Pakete warten, darunter der Befehl zum Aktualisieren">
 
-Unter der Liste steht auch, wie viele Pakete im Container von ProxmoxManager warten. **Hier zeigt die App sie nur an**, denn das Update könnte sie währenddessen selbst neu starten. Zeitpläne und „Alle auswählen“ schließen ihn nie ein.
+Unter der Liste steht auch, wie viele Pakete im Container von Undryx Server warten. **Hier zeigt die App sie nur an**, denn das Update könnte sie währenddessen selbst neu starten. Zeitpläne und „Alle auswählen“ schließen ihn nie ein.
 
 1. Warte, bis keine anderen Updates mehr laufen.
 2. Wähle in Proxmox den Container aus, öffne „Konsole“ und melde dich als `root` an.
@@ -72,7 +72,7 @@ Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein
 - **Bekannte Programme aus anderen Quellen:** Hier vergleicht die App die Version des Programms selbst. Möglich ist das bei PHP, Node.js, Java, Python, .NET, Apache, Tomcat, nginx, HAProxy, MariaDB, PostgreSQL, MongoDB, Redis, Valkey, Elasticsearch, Kibana, Logstash, Grafana, RabbitMQ, Cassandra, CouchDB, GitLab, Jenkins, Vault, Consul, containerd, Caddy, CrowdSec, NetBird und GitHub CLI, wenn sie über `apt` installiert sind. Bei Docker selbst, MySQL, InfluxDB, Zabbix und Jellyfin reichen die Daten dafür nicht aus.
 - **Neue Lücken** stehen in der Datenbank manchmal erst einige Tage nach dem Update. Verschiebe ein Update deshalb nicht, nur weil dort „Schließt keine bekannten Lücken“ steht.
 - **Lücken im Kernel** zählen nicht mit, weil Container den Kernel vom Host nutzen.
-- **Eigener Container:** Auch beim Container von ProxmoxManager siehst du die Pakete und Lücken. Aktualisieren musst du ihn weiter selbst.
+- **Eigener Container:** Auch beim Container von Undryx Server siehst du die Pakete und Lücken. Aktualisieren musst du ihn weiter selbst.
 - **Hosts:** Auch bei den [Proxmox-Hosts](#proxmox-hosts) siehst du die Lücken, außer bei Paketen von Proxmox.
 - **Apps:** Hier zählen die Sicherheitsmeldungen, die das Projekt auf GitHub veröffentlicht. Sagt eine Meldung nicht eindeutig, welche Versionen betroffen sind, steht „unklar“ dabei. Hat ein Projekt noch nie etwas gemeldet, bleibt es bei „unbekannt“, denn Lücken kann es trotzdem haben. Der [Sicherheitsbericht](ueberwachen.md#sicherheitsbericht) führt diese Lücken auch auf.
 
@@ -80,7 +80,7 @@ Du schaltest sie unter „Einstellungen“ > „Anzeige auf diesem Gerät“ ein
 
 <img src="bilder/anleitungen/de/hosts.webp" width="640" alt="Abschnitt Proxmox-Hosts: ein Host mit Updates, einer mit offenem Neustart, einer unbekannt">
 
-Unter „Updates“ > „OS“ steht unterhalb der Container, was auf den Hosts wartet. **ProxmoxManager zeigt es nur an.** Zeitpläne und „Alle auswählen“ schließen die Hosts nie ein.
+Unter „Updates“ > „OS“ steht unterhalb der Container, was auf den Hosts wartet. **Undryx Server zeigt es nur an.** Zeitpläne und „Alle auswählen“ schließen die Hosts nie ein.
 
 | Beim Host steht | Bedeutung |
 |---|---|
@@ -103,7 +103,7 @@ Unter „Updates“ > „OS“ steht unterhalb der Container, was auf den Hosts 
 
 - **Zurückrollen löscht**, was seit dem Update hinzugekommen ist. Automatisch geschieht das nur, wenn du es [im Zeitplan einschaltest](#automatisch-zurückrollen).
 - **Ein Snapshot pro Container:** Ein OS-Update ersetzt den Snapshot vom letzten App-Update und umgekehrt. Zurückrollen kannst du nur das letzte Update.
-- **Alte Update-Snapshots** löscht ProxmoxManager nach 7 Tagen, einstellbar unter „Einstellungen“. Welche es gerade gibt, steht unter „Backups“ unterhalb der Dienste. Deine eigenen Snapshots bleiben immer erhalten.
+- **Alte Update-Snapshots** löscht Undryx Server nach 7 Tagen, einstellbar unter „Einstellungen“. Welche es gerade gibt, steht unter „Backups“ unterhalb der Dienste. Deine eigenen Snapshots bleiben immer erhalten.
 - **Nicht bei jedem Container ist ein Snapshot möglich:** Er ist nicht möglich, wenn der Container einen Ordner vom Host nutzt oder eine seiner Platten auf einem Speicher ohne Snapshots liegt, häufig zum Beispiel auf NFS. „Snapshot“ ist dann ausgegraut, und „Backup“ ist vorgewählt. Ein Ordner vom Host ist nicht im Backup enthalten.
 - **Zusätzliche Platten** eines Containers sichert Proxmox nur mit, wenn dort der Haken „Backup“ gesetzt ist: beim Container unter „Ressourcen“ > Mount Point. Fehlt er, zeigt die App die Platte unter „Nicht im Backup“ an.
 - **Zu wenig Speicherplatz:** Ist der Speicher zu voll, startet kein Update. Die Grenze steht unter „Einstellungen“, voreingestellt sind 85 %.
@@ -129,7 +129,7 @@ Mit „Jetzt ausführen“ testest du einen Zeitplan sofort. Das Ergebnis steht 
 - **Container, bei denen kein Snapshot möglich ist,** bekommen stattdessen ein Backup.
 - **Nur echte Updates:** Container ohne neue oder mit unbekannter Version bleiben unberührt.
 - **Andere Aufgaben:** Bei anderen Updates oder einem Backup wartet der Zeitplan bis zu 2 Stunden. Ist der Start dann noch nicht möglich, entfällt er bis zum nächsten Termin, und die Startseite nennt den Grund.
-- **ProxmoxManager war ausgeschaltet:** Verpasste Termine werden nicht nachgeholt.
+- **Undryx Server war ausgeschaltet:** Verpasste Termine werden nicht nachgeholt.
 
 ### Verlauf
 
@@ -148,7 +148,7 @@ Zu sehen sind bei täglichen Zeitplänen 2 Wochen, bei wöchentlichen 12 Wochen 
 
 ### Automatisch zurückrollen
 
-Läuft ein Dienst nach einem geplanten Update nicht mehr, stellt ProxmoxManager den Snapshot wieder her und meldet es dir. Der Schalter steht im Zeitplan und ist am Anfang aus.
+Läuft ein Dienst nach einem geplanten Update nicht mehr, stellt Undryx Server den Snapshot wieder her und meldet es dir. Der Schalter steht im Zeitplan und ist am Anfang aus.
 
 1. **Vor dem Update** ruft der Update Agent die Adresse des Dienstes auf, so wie dein Browser.
 2. **Nach dem Update** hat der Dienst bis zu 5 Minuten Zeit. Er muss fünfmal hintereinander antworten.
@@ -172,9 +172,9 @@ Manchmal ändert eine Paketquelle ihre Angaben, zum Beispiel ihren Namen („Lab
    ```sh
    apt update --allow-releaseinfo-change-label
    ```
-3. Starte das OS-Update in ProxmoxManager noch einmal.
+3. Starte das OS-Update in Undryx Server noch einmal.
 
-ProxmoxManager stimmt nie von sich aus zu. Der Befehl gilt für alle Quellen des Containers, bei denen sich diese Angabe geändert hat.
+Undryx Server stimmt nie von sich aus zu. Der Befehl gilt für alle Quellen des Containers, bei denen sich diese Angabe geändert hat.
 
 ## Fehlerbehebung
 

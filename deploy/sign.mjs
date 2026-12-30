@@ -63,6 +63,7 @@ const sha256 = (content) => createHash('sha256').update(content).digest('hex');
  */
 export function listSums(dir, version) {
 	const names = readdirSync(dir).filter((name) => !name.endsWith('.tar.gz.sha256') && !name.startsWith(SUMS)).sort();
+	// Installed versions look for exactly this line, so it keeps the old name of the app.
 	return Buffer.from([`ProxmoxManager ${version}`, ...names.map((name) => `${sha256(readFileSync(join(dir, name)))}  ${name}`), ''].join('\n'));
 }
 

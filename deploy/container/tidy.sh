@@ -1,5 +1,5 @@
 #!/bin/sh
-# "proxmoxmanager-tidy", in German also "proxmoxmanager-aufraeumen": turns off what Debian starts in this
+# "undryx-tidy", in German also "undryx-aufraeumen": turns off what Debian starts in this
 # container and the app does not need. Says first what it would change, and leaves alone what someone has set up.
 # For a new container that has never started, on the Proxmox host: tidy.sh --new <root of the container> <owner of its files>
 set -eu

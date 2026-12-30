@@ -75,7 +75,7 @@ describe('Installation auf dem Proxmox-Host', () => {
 		program('pvesm', `echo 'Name Type Status Total Used Available %'
 case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inactive 9 1 9999 1%'; echo 'klein lvmthin active 9 1 10 1%'; echo 'ssd lvmthin active 9 1 500 1%' ;; vztmpl) echo 'local dir active 9 1 8 1%' ;; esac`);
 		program('pveam', `case "$1" in available) printf 'system debian-12-standard_12.7-1_amd64.tar.zst\\nsystem debian-13-standard_13.1-2_amd64.tar.zst\\nsystem debian-13-standard_13.6-1_amd64.tar.zst\\nsystem debian-13-standard_13.6-1_arm64.tar.zst\\n' ;; esac`);
-		program('pveum', `case "$1 $2 $3" in "user token add") echo '{"full-tokenid":"proxmoxmanager@pve!app-117","value":"${SECRET}"}' ;; "user token list") cat "$D/tokens" ;; "role list --output-format") cat "$D/roles" ;; "user list --output-format") cat "$D/users" ;; esac`);
+		program('pveum', `case "$1 $2 $3" in "user token add") echo '{"full-tokenid":"undryx-server@pve!app-117","value":"${SECRET}"}' ;; "user token list") cat "$D/tokens" ;; "role list --output-format") cat "$D/roles" ;; "user list --output-format") cat "$D/users" ;; esac`);
 		program('pct', `umask >> "$D/umasks"; case "$1" in mount) [ ! -f "$D/kaputt" ] || exit 1; echo "mounted CT $2 in '$D/rootfs'" ;; esac`);
 		write(at('tokens'), '[]');
 		write(at('roles'), '[{"roleid":"PVEAdmin"}]');
@@ -106,7 +106,7 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 
 		const env = readFileSync(at('rootfs/etc/proxmoxmanager/env'), 'utf8');
 		const values = Object.fromEntries(env.split('\n').filter((line) => /^[A-Z]/.test(line)).map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
-		expect(values).toMatchObject({ PVE_TOKEN_ID: 'proxmoxmanager@pve!app-117', PVE_TOKEN_SECRET: SECRET, OWN_VMID: '117' });
+		expect(values).toMatchObject({ PVE_TOKEN_ID: 'undryx-server@pve!app-117', PVE_TOKEN_SECRET: SECRET, OWN_VMID: '117' });
 		const config = loadConfig({ ...values, PVE_CA_FILE: at('pve/pve-root-ca.pem') });
 		expect(config.proxmox?.urls.map(String)).toEqual(['https://192.168.1.11:8006/', 'https://192.168.1.12:8006/']);
 		expect(config).toMatchObject({ ownVmid: 117, appCaFile: '/etc/proxmoxmanager/certs/ca.crt' });
@@ -126,7 +126,7 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		expect(readFileSync(at('rootfs/etc/proxmoxmanager/repo'), 'utf8')).toBe('jemand/projekt\n');
 		expect(readlinkSync(at('rootfs/opt/proxmoxmanager/current'))).toBe('releases/1.2.3');
 		expect(readlinkSync(at('rootfs/etc/systemd/system/multi-user.target.wants/proxmoxmanager.service'))).toBe('/etc/systemd/system/proxmoxmanager.service');
-		for (const command of ['update', 'proxmoxmanager-password', 'proxmoxmanager-agent', 'proxmoxmanager-tidy', 'proxmoxmanager-aufraeumen']) expect(statSync(at('rootfs/usr/local/bin', command)).mode & 0o777).toBe(0o755);
+		for (const command of ['update', 'undryx-password', 'undryx-agent', 'undryx-tidy', 'undryx-aufraeumen', 'proxmoxmanager-password', 'proxmoxmanager-agent', 'proxmoxmanager-tidy', 'proxmoxmanager-aufraeumen']) expect(statSync(at('rootfs/usr/local/bin', command)).mode & 0o777).toBe(0o755);
 		// The app starts what waits for its button, and both agree on the file.
 		const unit = (name: string) => readFileSync(at('rootfs/etc/systemd/system', name), 'utf8');
 		expect(unit('proxmoxmanager.service')).toContain('Wants=proxmoxmanager-update.path');
@@ -136,24 +136,24 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 	});
 	it('gibt dem Token nur die nötigen Rechte und nutzt Vorhandenes weiter', () => {
 		expect(install().status).toBe(0);
-		expect(calls()).toContain('pveum role add ProxmoxManager --privs VM.Audit Sys.Audit Datastore.Audit VM.PowerMgmt\n');
-		expect(calls()).toContain('pveum acl modify / --tokens proxmoxmanager@pve!app-117 --roles ProxmoxManager\n');
+		expect(calls()).toContain('pveum role add UndryxServer --privs VM.Audit Sys.Audit Datastore.Audit VM.PowerMgmt\n');
+		expect(calls()).toContain('pveum acl modify / --tokens undryx-server@pve!app-117 --roles UndryxServer\n');
 
 		rmSync(at('rootfs/opt/proxmoxmanager'), { recursive: true });
 		write(at('calls'), '');
-		write(at('roles'), '[{"roleid":"ProxmoxManager"}]');
-		write(at('users'), '[{"userid":"proxmoxmanager@pve"}]');
+		write(at('roles'), '[{"roleid":"UndryxServer"}]');
+		write(at('users'), '[{"userid":"undryx-server@pve"}]');
 		write(at('tokens'), '[{"tokenid":"app-117"},{"tokenid":"app"}]');
 		expect(install('--storage', 'nas', '--vmid', '117', '--bridge', 'vmbr1').status).toBe(0);
 		expect(calls()).not.toMatch(/pveum (role|user) add/);
-		expect(calls().match(/pveum user token remove .*/g)).toEqual(['pveum user token remove proxmoxmanager@pve app-117']);
+		expect(calls().match(/pveum user token remove .*/g)).toEqual(['pveum user token remove undryx-server@pve app-117']);
 		expect(calls()).toMatch(/--rootfs nas:8 .*bridge=vmbr1/);
 	});
 	it('räumt nach einem Fehler nur das Eigene weg', () => {
 		write(at('kaputt'), '');
 		expect(install().status).not.toBe(0);
 		expect(calls()).toContain('pct destroy 117');
-		expect(calls()).toContain('pveum user token remove proxmoxmanager@pve app-117');
+		expect(calls()).toContain('pveum user token remove undryx-server@pve app-117');
 	});
 	it('legt bei falscher Prüfsumme oder ohne Release nichts an', () => {
 		write(at('files', `${ASSET}.sha256`), `${'0'.repeat(64)}  ${ASSET}\n`);
@@ -262,7 +262,7 @@ case "$3" in rootdir) echo 'nas nfs active 9 1 9000 1%'; echo 'alt lvmthin inact
 		expect(english.stdout).not.toMatch(/[äöüß„]|\b(Passwort|und|wird)\b/);
 		expect(kept()).toBe('en\n');
 		// Both names of the command are there.
-		for (const name of ['password', 'passwort']) expect(statSync(at(`rootfs/usr/local/bin/proxmoxmanager-${name}`)).mode & 0o777).toBe(0o755);
+		for (const name of ['undryx-password', 'undryx-passwort', 'proxmoxmanager-password', 'proxmoxmanager-passwort']) expect(statSync(at(`rootfs/usr/local/bin/${name}`)).mode & 0o777).toBe(0o755);
 	});
 	it('schlägt die Sprache der Shell vor, sonst Englisch', () => {
 		for (const [LC_ALL, number] of [['de_DE.UTF-8', 2], ['en_US.UTF-8', 1], ['fr_FR.UTF-8', 1], ['C.UTF-8', 1]] as const) {
@@ -300,9 +300,9 @@ describe('Texte in der Konsole', () => {
 	it('folgt im Container der Sprache der Installation, ohne Angabe bleibt es Deutsch', () => {
 		const code = readFileSync(join(REPO, 'deploy/container/texts.sh'), 'utf8').replace('/etc/proxmoxmanager/language', join(dir, 'language'));
 		const said = () => execFileSync('sh', ['-c', `${code}\ntext running 1.1.0 192.168.1.50; text commands`], { encoding: 'utf8' });
-		expect(said()).toMatch(/^ProxmoxManager 1\.1\.0 läuft unter https:\/\/192\.168\.1\.50\n[^]*proxmoxmanager-passwort/);
+		expect(said()).toMatch(/^Undryx Server 1\.1\.0 läuft unter https:\/\/192\.168\.1\.50\n[^]*undryx-passwort/);
 		write(join(dir, 'language'), 'en\n');
-		expect(said()).toMatch(/ is running at [^]*proxmoxmanager-password/);
+		expect(said()).toMatch(/ is running at [^]*undryx-password/);
 		write(join(dir, 'language'), 'xx; reboot\n');
 		expect(said()).toContain('is running at');
 	});
@@ -469,12 +469,12 @@ describe('Befehl „update“', () => {
 		write(join(dir, 'conf/language'), 'en\n');
 		publish('v1.1.0');
 		expect(await run()).toBe('1.1.0');
-		expect(said).toEqual(['Updating from 1.0.0 to 1.1.0', 'Downloading and checking …', 'Backing up the database and restarting …', 'Done. ProxmoxManager 1.1.0 is running.', expect.stringContaining('The Update Agent has changed too.')]);
+		expect(said).toEqual(['Updating from 1.0.0 to 1.1.0', 'Downloading and checking …', 'Backing up the database and restarting …', 'Done. Undryx Server 1.1.0 is running.', expect.stringContaining('The Update Agent has changed too.')]);
 		// Written by hand, so it can be anything.
 		write(join(dir, 'conf/language'), 'constructor');
 		said = [];
 		await run();
-		expect(said).toEqual(['ProxmoxManager is up to date (1.1.0).']);
+		expect(said).toEqual(['Undryx Server is up to date (1.1.0).']);
 	});
 	it('ändert nichts, wenn es nichts Neueres gibt', async () => {
 		for (const tag of ['v1.0.0', 'v0.9.9']) {

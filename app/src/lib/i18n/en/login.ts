@@ -8,7 +8,7 @@ export default {
 	busy: 'One moment …',
 	noUser: 'There is no user yet. Create one on the server:',
 	again: 'Please sign in again.',
-	unused: 'You have not used ProxmoxManager here for 7 days, so you have been signed out.',
+	unused: 'You have not used Undryx Server here for 7 days, so you have been signed out.',
 	demo: 'Demo mode with sample data.',
 	missing: 'Enter your name and password.',
 	locked: (minutes) => `Too many failed attempts. Try again in ${minutes} min.`,
@@ -21,7 +21,7 @@ export default {
 	},
 	code: {
 		title: 'Enter the code',
-		about: 'Open the authenticator app on your phone and enter the code for ProxmoxManager.',
+		about: 'Open the authenticator app on your phone and enter the code for Undryx Server. Older entries are still called ProxmoxManager there.',
 		label: 'Code from the app',
 		aboutRecovery: 'Enter one of the codes you saved during setup. Each one works only once.',
 		recovery: 'Recovery code',

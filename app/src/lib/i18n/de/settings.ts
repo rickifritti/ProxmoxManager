@@ -36,7 +36,7 @@ export default {
 		title: 'Warnung im Browser beheben',
 		text: 'Optional, einmal pro Gerät. Danach gilt die Verbindung als sicher.',
 		devices: {
-			Mac: 'Datei doppelklicken, in der Schlüsselbundverwaltung „ProxmoxManager CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.',
+			Mac: 'Datei doppelklicken, in der Schlüsselbundverwaltung „Undryx Server CA“ öffnen (bei älteren Installationen „ProxmoxManager CA“) und unter „Vertrauen“ auf „Immer vertrauen“ stellen.',
 			Windows: 'Datei doppelklicken und „Zertifikat installieren“ wählen. Als Speicher „Vertrauenswürdige Stammzertifizierungsstellen“ angeben, nicht die automatische Auswahl.',
 			iPhone: 'In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein, Info, Zertifikatsvertrauenseinstellungen einschalten.',
 			Android: 'Laden, dann in den Einstellungen nach „CA-Zertifikat“ suchen, „Trotzdem installieren“ wählen und die Datei öffnen.'
