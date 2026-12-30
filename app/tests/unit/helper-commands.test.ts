@@ -53,7 +53,7 @@ describe('Befehle für den Update Agent', () => {
 		signSums(from, '1.2.3');
 		change(from);
 		const command = updateCommand(input)
-			.replaceAll('https://github.com/rickifritti/ProxmoxManager/releases/download/v1.2.3', `file://${from}`)
+			.replaceAll('https://github.com/rickifritti/undryx-server/releases/download/v1.2.3', `file://${from}`)
 			.replaceAll('/root/proxmoxmanager-helper', target);
 		const { stdout } = spawnSync('bash', ['-c', `cd '${from}' && ${command}; pwd`], { encoding: 'utf8', env: { ...process.env, PATH: `${OPENSSL_DIR}:${process.env.PATH}` } });
 		expect(stdout.includes('installiert')).toBe(works);

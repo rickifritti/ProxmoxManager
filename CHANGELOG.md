@@ -12,7 +12,7 @@ The Update Agents on the hosts do not need an update.
 
 #### New
 
-- **New name:** ProxmoxManager is now called **Undryx Server**. Your data, your login, the address and the certificate stay the same. The commands in the console now start with `undryx-`, for example `undryx-password`, and the old ones still work. In new installations the container, the role and the user in Proxmox have the new name too. In existing ones they stay as they are. The project on GitHub keeps the old name. In your authenticator app, an existing entry is still called ProxmoxManager and continues to work.
+- **New name:** ProxmoxManager is now called **Undryx Server**. Your data, your login, the address and the certificate stay the same. The commands in the console now start with `undryx-`, for example `undryx-password`, and the old ones still work. In new installations the container, the role and the user in Proxmox have the new name too. In existing ones they stay as they are. The project on GitHub is now called `undryx-server`, and the old address still leads there. In your authenticator app, an existing entry is still called ProxmoxManager and continues to work.
 
 - **New sign-in page and app icon:** The page shows the new lettering of Undryx. The orange arrow in the x points back, because after a failed update you get the previous state back. The new app icon is the shield of the iPhone app. A phone may keep the old one until you remove Undryx Server from the home screen and add it again.
 
@@ -44,7 +44,7 @@ Die Update Agents auf den Hosts brauchen kein Update.
 
 #### Neu
 
-- **Neuer Name:** ProxmoxManager heißt jetzt **Undryx Server**. Deine Daten, deine Anmeldung, die Adresse und das Zertifikat bleiben gleich. Die Befehle in der Konsole beginnen jetzt mit `undryx-`, zum Beispiel `undryx-passwort`, und die alten funktionieren weiter. Bei neuen Installationen tragen auch der Container, die Rolle und der Nutzer in Proxmox den neuen Namen. Bei bestehenden bleiben sie, wie sie sind. Das Projekt auf GitHub behält den alten Namen. In deiner Authenticator-App heißt ein vorhandener Eintrag weiter ProxmoxManager und funktioniert wie bisher.
+- **Neuer Name:** ProxmoxManager heißt jetzt **Undryx Server**. Deine Daten, deine Anmeldung, die Adresse und das Zertifikat bleiben gleich. Die Befehle in der Konsole beginnen jetzt mit `undryx-`, zum Beispiel `undryx-passwort`, und die alten funktionieren weiter. Bei neuen Installationen tragen auch der Container, die Rolle und der Nutzer in Proxmox den neuen Namen. Bei bestehenden bleiben sie, wie sie sind. Das Projekt auf GitHub heißt jetzt `undryx-server`, die alte Adresse führt weiter dorthin. In deiner Authenticator-App heißt ein vorhandener Eintrag weiter ProxmoxManager und funktioniert wie bisher.
 
 - **Neue Anmeldeseite und neues App-Symbol:** Die Seite zeigt den neuen Schriftzug von Undryx. Der orange Pfeil im x zeigt zurück, denn nach einem fehlgeschlagenen Update bekommst du den vorherigen Stand wieder. Das neue App-Symbol ist das Schild der iPhone-App. Auf dem Smartphone bleibt eventuell das alte, bis du Undryx Server vom Startbildschirm entfernst und neu hinzufügst.
 

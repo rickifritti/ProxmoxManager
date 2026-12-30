@@ -4,7 +4,7 @@ import { isVersion } from './version.ts';
 const DIR = '/root/proxmoxmanager-helper';
 const PACKAGE = 'proxmoxmanager-helper.tar.gz';
 const TOKEN = '/etc/proxmoxmanager-helper/token';
-const RELEASES = 'https://github.com/rickifritti/ProxmoxManager/releases';
+const RELEASES = 'https://github.com/rickifritti/undryx-server/releases';
 
 export const isIpv4 = (value: string) => {
 	const parts = value.split('.');

@@ -10,7 +10,7 @@
 
 ### [▶ Demo ausprobieren](https://proxmoxmanager.rickifritti.de/de/#try)
 
-[Einrichten](#einrichten) · [Handy](#auf-dem-handy) · [Anleitungen](#mehr-dazu) · [Versionen](https://github.com/rickifritti/ProxmoxManager/releases)
+[Einrichten](#einrichten) · [Handy](#auf-dem-handy) · [Anleitungen](#mehr-dazu) · [Versionen](https://github.com/rickifritti/undryx-server/releases)
 
 <a href="https://proxmoxmanager.rickifritti.de/de/#try"><img src="docs/bilder/readme/de/update.webp" alt="Ein Update im Zeitraffer: zwei Container auswählen, Snapshot, Update, Funktionscheck, fertig"></a>
 
@@ -66,7 +66,7 @@ Du brauchst Proxmox VE 9 und einen Host mit Internet. Undryx Server läuft dort 
 In Proxmox einen **Host** anklicken, „Shell“ öffnen und einfügen. Im Cluster kannst du einen beliebigen Host nehmen:
 
 ```sh
-bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
+bash -c "$(curl -fsSL https://github.com/rickifritti/undryx-server/releases/latest/download/install.sh)" -- https://github.com/rickifritti/undryx-server
 ```
 
 Wähle zuerst die Sprache, für Deutsch `2`. Bei der Nummer des Containers reicht Enter. Lege ein Root-Passwort mit mindestens 8 Zeichen fest. Die Eingabe bleibt unsichtbar.

@@ -1,14 +1,14 @@
 #!/bin/bash
 # Creates a container for Undryx Server on this Proxmox host and leaves it switched off.
 # Asks for the language, the number of the container and a password for root inside it.
-#   bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)"
+#   bash -c "$(curl -fsSL https://github.com/rickifritti/undryx-server/releases/latest/download/install.sh)"
 # Options, after "--": [link to the project on GitHub] [--lang en|de] [--vmid N] [--storage NAME] [--bridge NAME]
 # The curly quotes in the texts are meant to be there, and $ in single quotes belongs to Perl.
 # shellcheck disable=SC1111,SC2016
 set -euo pipefail
 
 PVE_DIR=${PVE_DIR:-/etc/pve}
-REPO=rickifritti/ProxmoxManager
+REPO=rickifritti/undryx-server
 ROLE=UndryxServer
 PVE_USER=undryx-server@pve
 ASSET=proxmoxmanager-linux-amd64.tar.gz

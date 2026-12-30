@@ -226,7 +226,7 @@ Das App-Symbol ist seit v1.4.1 dasselbe wie in der iPhone-App: das Schild mit de
 npm install --no-save sharp && node -e "for (const [name, size] of [['icon-512', 512], ['icon-192', 192], ['apple-touch-icon', 180]]) require('sharp')('static/icon.svg').resize(size).flatten().png().toFile('static/' + name + '.png')"
 ```
 
-Die Website hat noch Kopien des alten Symbols mit dem Haus.
+Die Website hat Kopien davon in `static/`.
 
 Geräte merken sich ein Symbol unter seiner Adresse. Ändert es sich, zähle deshalb in `app/src/app.html` und `app/static/manifest.webmanifest` die Zahl hinter `?v=` hoch.
 
@@ -367,6 +367,8 @@ Diese Namen dürfen sich nicht ändern, weil installierte Server daran hängen:
 | `app: 'proxmoxmanager'` in `/api/v1/info` | Daran erkennt die iPhone-App den Server |
 | Alles in `helper/` | Jede Änderung dort verlangt ein Update auf allen Hosts |
 | Alte Befehle wie `proxmoxmanager-passwort` | Bleiben neben den neuen mit `undryx-` |
+
+Das Repo hieß bis zum 31. Dezember 2026 `ProxmoxManager`. GitHub leitet von dort weiter, und installierte Server holen ihre Updates über die alte Adresse. **Unter `rickifritti/ProxmoxManager` darf deshalb nie wieder ein Projekt angelegt werden**, sonst endet die Umleitung.
 
 Den Schriftzug zeichnet `app/src/lib/components/Wordmark.svelte`. Die beiden Dateien `docs/bilder/readme/schriftzug-*.svg` sind Kopien davon für die README. Der Slogan steht in `i18n/*/login.ts`.
 

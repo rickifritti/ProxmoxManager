@@ -6,7 +6,7 @@ How Undryx Server is built, what it is allowed to do and how you harden it is de
 
 ## Report a vulnerability
 
-Please do **not** open a public issue. Report it privately instead: [Report a vulnerability](https://github.com/rickifritti/ProxmoxManager/security/advisories/new). You need a GitHub account for this. The report is not public.
+Please do **not** open a public issue. Report it privately instead: [Report a vulnerability](https://github.com/rickifritti/undryx-server/security/advisories/new). You need a GitHub account for this. The report is not public.
 
 It helps to know:
 
@@ -20,7 +20,7 @@ Undryx Server is a hobby project. I answer as quickly as I can, but I cannot pro
 
 ## Which versions get fixes
 
-Only the [latest version](https://github.com/rickifritti/ProxmoxManager/releases/latest). So please update first and check whether the problem is still there. Beta versions are only for testing. Fixes for them come with the next beta or the final version.
+Only the [latest version](https://github.com/rickifritti/undryx-server/releases/latest). So please update first and check whether the problem is still there. Beta versions are only for testing. Fixes for them come with the next beta or the final version.
 
 ## How quickly a fix arrives
 

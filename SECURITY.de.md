@@ -6,7 +6,7 @@ Wie Undryx Server aufgebaut ist, was er darf und wie du ihn absicherst, steht un
 
 ## Eine Lücke melden
 
-Bitte **nicht** als öffentliches Issue, sondern privat: [Lücke melden](https://github.com/rickifritti/ProxmoxManager/security/advisories/new). Du brauchst dafür ein Konto bei GitHub. Die Meldung ist nicht öffentlich.
+Bitte **nicht** als öffentliches Issue, sondern privat: [Lücke melden](https://github.com/rickifritti/undryx-server/security/advisories/new). Du brauchst dafür ein Konto bei GitHub. Die Meldung ist nicht öffentlich.
 
 Hilfreich sind:
 
@@ -20,7 +20,7 @@ Undryx Server ist ein Hobbyprojekt. Ich antworte so schnell ich kann, feste Fris
 
 ## Welche Versionen Korrekturen bekommen
 
-Nur die [neueste Version](https://github.com/rickifritti/ProxmoxManager/releases/latest). Aktualisiere also zuerst und schau, ob das Problem noch da ist. Beta-Versionen sind nur zum Testen da. Korrekturen dafür kommen mit der nächsten Beta oder der fertigen Version.
+Nur die [neueste Version](https://github.com/rickifritti/undryx-server/releases/latest). Aktualisiere also zuerst und schau, ob das Problem noch da ist. Beta-Versionen sind nur zum Testen da. Korrekturen dafür kommen mit der nächsten Beta oder der fertigen Version.
 
 ## Wie schnell eine Korrektur kommt
 

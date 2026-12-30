@@ -10,7 +10,7 @@
 
 ### [▶ Try the demo](https://proxmoxmanager.rickifritti.de/#try)
 
-[Set up](#set-up) · [Phone](#on-your-phone) · [Guides](#read-more) · [Releases](https://github.com/rickifritti/ProxmoxManager/releases)
+[Set up](#set-up) · [Phone](#on-your-phone) · [Guides](#read-more) · [Releases](https://github.com/rickifritti/undryx-server/releases)
 
 <a href="https://proxmoxmanager.rickifritti.de/#try"><img src="docs/bilder/readme/en/update.webp" alt="An update in fast motion: select two containers, snapshot, update, health check, done"></a>
 
@@ -66,7 +66,7 @@ You need Proxmox VE 9 and a host with internet access. Undryx Server runs there 
 In Proxmox, click a **host**, open “Shell” and paste this. In a cluster, any host will do:
 
 ```sh
-bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
+bash -c "$(curl -fsSL https://github.com/rickifritti/undryx-server/releases/latest/download/install.sh)" -- https://github.com/rickifritti/undryx-server
 ```
 
 Choose your language first. For the number of the container, just press Enter. Choose a root password with at least 8 characters. You will not see anything while you type it.

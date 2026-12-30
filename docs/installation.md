@@ -11,7 +11,7 @@ Mit einem Host brauchst du nur die Schritte 1 bis 3. Schritt 4 ist optional, [Sc
 In Proxmox den **Host** anklicken, „Shell“ öffnen und als root ausführen. Im Cluster kannst du einen beliebigen Host nehmen:
 
 ```sh
-bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
+bash -c "$(curl -fsSL https://github.com/rickifritti/undryx-server/releases/latest/download/install.sh)" -- https://github.com/rickifritti/undryx-server
 ```
 
 Das Skript fragt nach der Sprache, nach der VMID (Enter nimmt die nächste freie im Cluster) und zweimal nach einem Root-Passwort für den Container. Den Speicher wählt es selbst. Vorgeben kannst du die Werte mit `--lang de`, `--vmid 150`, `--storage local-lvm` oder `--bridge vmbr1` am Ende.
@@ -133,7 +133,7 @@ Ein oranges Ausrufezeichen heißt: Danach musst du auch den Update Agent auf jed
 update
 ```
 
-Beides lädt das neueste Release von GitHub, prüft Signatur und Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, wird die alte samt Datenbank wiederhergestellt. Laufende Container-Updates sind davon nicht betroffen. Ist danach ein Update Agent veraltet, steht es auf der Startseite, siehe [In der App einrichten](update-agent.md#in-der-app-einrichten). Debian selbst aktualisierst du [von Hand](updates.md#container-von-proxmoxmanager). Ausstehende Pakete stehen unter „Updates“ > „OS“.
+Beides lädt das neueste Release von GitHub, prüft Signatur und Prüfsumme, sichert die Datenbank und startet neu. Startet die neue Version nicht, wird die alte samt Datenbank wiederhergestellt. Laufende Container-Updates sind davon nicht betroffen. Ist danach ein Update Agent veraltet, steht es auf der Startseite, siehe [In der App einrichten](update-agent.md#in-der-app-einrichten). Debian selbst aktualisierst du [von Hand](updates.md#container-von-undryx-server). Ausstehende Pakete stehen unter „Updates“ > „OS“.
 
 ### Container aufräumen
 

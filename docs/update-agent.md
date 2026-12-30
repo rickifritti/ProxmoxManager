@@ -64,7 +64,7 @@ Dann in derselben Shell unverändert kopieren:
 ```sh
 mkdir -p /root/proxmoxmanager-helper &&
 (cd /root/proxmoxmanager-helper &&
-curl -fsSL --fail-early -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/SHA256SUMS -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/SHA256SUMS.sig &&
+curl -fsSL --fail-early -O https://github.com/rickifritti/undryx-server/releases/latest/download/proxmoxmanager-helper.tar.gz -O https://github.com/rickifritti/undryx-server/releases/latest/download/SHA256SUMS -O https://github.com/rickifritti/undryx-server/releases/latest/download/SHA256SUMS.sig &&
 echo MCowBQYDK2VwAyEA0asDZVonzgz53oC5wrycMiyUhSIq04I/77zT8Puj6oU= | base64 -d > release-key.der &&
 openssl pkeyutl -verify -pubin -keyform DER -inkey release-key.der -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig &&
 grep ' proxmoxmanager-helper.tar.gz$' SHA256SUMS > proxmoxmanager-helper.tar.gz.sha256 &&
@@ -81,7 +81,7 @@ Die Installation war erfolgreich, wenn „Update Agent OK“ erscheint. Vorher p
 | `Signature Verification Failure` | Die Signatur stimmt nicht. Es wurde nichts installiert |
 | `FAILED` | Das Paket ist beschädigt oder verändert. Es wurde nichts installiert |
 
-Versuche es bei einem Fehler noch einmal. Bleibt er bestehen, installiere nichts und melde es auf [GitHub](https://github.com/rickifritti/ProxmoxManager/issues). Die lange Zeichenfolge hinter `echo` ist der öffentliche Schlüssel. Er muss derselbe sein wie im Befehl, den dir die App unter „Einstellungen“ > „Update Agent“ zeigt.
+Versuche es bei einem Fehler noch einmal. Bleibt er bestehen, installiere nichts und melde es auf [GitHub](https://github.com/rickifritti/undryx-server/issues). Die lange Zeichenfolge hinter `echo` ist der öffentliche Schlüssel. Er muss derselbe sein wie im Befehl, den dir die App unter „Einstellungen“ > „Update Agent“ zeigt.
 
 Ohne Release ist die Installation auch vom MacBook aus möglich: `helper/build.sh` legt dieselben Dateien in `helper/dist` ab. Kopiere sie auf den Host nach `/root/proxmoxmanager-helper` und starte dort nur `install.sh`.
 
@@ -156,7 +156,7 @@ Dann in derselben Shell unverändert kopieren:
 ```sh
 mkdir -p /root/proxmoxmanager-helper &&
 (cd /root/proxmoxmanager-helper &&
-curl -fsSL --fail-early -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/proxmoxmanager-helper.tar.gz -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/SHA256SUMS -O https://github.com/rickifritti/ProxmoxManager/releases/latest/download/SHA256SUMS.sig &&
+curl -fsSL --fail-early -O https://github.com/rickifritti/undryx-server/releases/latest/download/proxmoxmanager-helper.tar.gz -O https://github.com/rickifritti/undryx-server/releases/latest/download/SHA256SUMS -O https://github.com/rickifritti/undryx-server/releases/latest/download/SHA256SUMS.sig &&
 echo MCowBQYDK2VwAyEA0asDZVonzgz53oC5wrycMiyUhSIq04I/77zT8Puj6oU= | base64 -d > release-key.der &&
 openssl pkeyutl -verify -pubin -keyform DER -inkey release-key.der -rawin -in SHA256SUMS -sigfile SHA256SUMS.sig &&
 grep ' proxmoxmanager-helper.tar.gz$' SHA256SUMS > proxmoxmanager-helper.tar.gz.sha256 &&

@@ -56,7 +56,7 @@ export function makeSbom({ version, node, lock, mod }) {
 		...goComponents(mod),
 		...npmComponents(lock)
 	];
-	const purl = `pkg:github/rickifritti/ProxmoxManager@v${version}`;
+	const purl = `pkg:github/rickifritti/undryx-server@v${version}`;
 	return {
 		bomFormat: 'CycloneDX',
 		specVersion: '1.6',

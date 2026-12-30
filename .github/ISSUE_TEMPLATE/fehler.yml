@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Danke fürs Melden! Schau vorher kurz, ob es mit der neuesten Version noch passiert.
-        **Alles hier ist öffentlich.** Bitte keine Passwörter oder Tokens einfügen. Sicherheitslücken meldest du [privat](https://github.com/rickifritti/ProxmoxManager/security/policy).
+        **Alles hier ist öffentlich.** Bitte keine Passwörter oder Tokens einfügen. Sicherheitslücken meldest du [privat](https://github.com/rickifritti/undryx-server/security/policy).
   - type: textarea
     id: problem
     attributes:

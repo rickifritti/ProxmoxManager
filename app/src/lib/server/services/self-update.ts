@@ -45,7 +45,7 @@ export function readRepo(dir = process.cwd()): string {
 	} catch {
 		// Built by hand
 	}
-	return 'rickifritti/ProxmoxManager';
+	return 'rickifritti/undryx-server';
 }
 
 export interface SelfUpdate {
