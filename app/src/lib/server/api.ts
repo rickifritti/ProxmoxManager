@@ -1,6 +1,7 @@
 import { t } from '../i18n/index.ts';
+import { byDanger, closedHoles, scoreText, securityText, severity } from '../security.ts';
 import { jobName, runShare, stepState, stepsOf } from '../updates.ts';
-import type { BulkRun, Job } from '../types.ts';
+import type { BulkRun, Job, PackageChange, SecurityInfo } from '../types.ts';
 import { toProblem } from './proxmox/source.ts';
 import { parseSchedule } from './services/input.ts';
 import { Refused } from './services/power.ts';
@@ -72,3 +73,56 @@ export const showJob = (job: Job) => ({
 });
 
 export const showBulk = (run: BulkRun | null) => run && { ...run, share: runShare(run) };
+
+/**
+ * The app keeps the expert view on the device, like a browser does, and says so with every request.
+ * Without it, nothing is looked up on the internet.
+ */
+export const isExpert = (url: URL): boolean => url.searchParams.get('expert') === '1';
+
+const showChange = (change: PackageChange) => {
+	const text = t().security;
+	return {
+		title: change.title,
+		version: change.from === null ? text.isNew(change.to) : `${change.from} → ${change.to}`,
+		notes: [
+			...(change.packages.length > 1 ? [text.packages(change.packages.join(', '))] : []),
+			...(change.foreign ? [text.foreign] : []),
+			...(change.packedAgain ? [text.packedAgain(change.packedAgain)] : [])
+		],
+		holes: (change.holes ?? []).toSorted(byDanger).map(({ id, score, exploited, url }) => ({
+			id, url, exploited, ...severity(score), score: score === null ? null : scoreText(score)
+		}))
+	};
+};
+
+/** The holes that an update closes, in the words of the expert view. `host`: the packages of a Proxmox host, not of a container. */
+export function showSecurity(info: SecurityInfo | null | undefined, host = false) {
+	if (!info) return null;
+	const text = t().security;
+	const nothing = { exploited: 0, exploitedText: null, notes: [], changes: [], unknown: [], without: [] };
+	if (info.state !== 'ready') {
+		return { ...nothing, state: info.state, text: { checking: text.checking, outdated: text.oldHelper, failed: `${text.unknown}.` }[info.state] };
+	}
+	const exploited = closedHoles(info).filter((hole) => hole.exploited).length;
+	const unknown = info.changes.filter((change) => change.holes === null);
+	const kernel = info.changes.filter((change) => change.kernel);
+	return {
+		state: info.state,
+		text: securityText(info),
+		exploited,
+		exploitedText: exploited > 0 ? text.exploited(exploited) : null,
+		notes: [
+			...(info.offline ? [text.offline] : []),
+			...(info.app?.silent ? [text.silent] : []),
+			...(info.app && info.app.unclear > 0 ? [text.unclear] : []),
+			...(info.exploitedKnown ? [] : [text.exploitedUnknown]),
+			...(host && unknown.length > 0 ? [text.proxmoxPackages] : []),
+			...(kernel.length > 0 ? [`${text.notCounted(kernel.map((change) => change.title).join(', '))} ${host ? text.hostKernel : text.containerKernel}`] : []),
+			...(info.missing > 0 ? [text.missing(info.missing)] : [])
+		],
+		changes: info.changes.filter((change) => change.holes && change.holes.length > 0).map(showChange),
+		unknown: unknown.map(showChange),
+		without: info.changes.filter((change) => change.holes?.length === 0 && !change.kernel).map(showChange)
+	};
+}

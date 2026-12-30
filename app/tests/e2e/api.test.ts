@@ -100,6 +100,29 @@ test('liefert alle Seiten in der gewünschten Sprache', async ({ request }) => {
 	expect((await request.get(`${V1}/services/999`, { headers })).status()).toBe(404);
 });
 
+test('nennt Lücken nur mit der Profi-Ansicht', async ({ request }) => {
+	const headers = { ...(await signIn(request)), 'accept-language': 'de' };
+	const get = async (path: string) => (await (await request.get(`${V1}/${path}`, { headers })).json()).value;
+	const plain = await get('updates');
+	expect(plain).not.toHaveProperty('security');
+	expect(plain.hosts.every((host: { security: unknown }) => host.security === null)).toBe(true);
+	expect(await get('services/104')).not.toHaveProperty('security');
+
+	type Security = { state: string; exploited: number };
+	const all = (list: Record<string, Security>) => Object.values(list);
+	await expect.poll(async () => {
+		const { app, os } = (await get('updates?expert=1')).security;
+		return [app, os].every((list) => all(list).length > 0 && all(list).every(({ state }) => state !== 'checking'));
+	}, { timeout: 20_000 }).toBe(true);
+	const { security, hosts } = await get('updates?expert=1');
+	expect(hosts.some((host: { security: unknown }) => host.security !== null)).toBe(true);
+	const [vmid, worst] = Object.entries(security.os as Record<string, Security>).find(([, { exploited }]) => exploited > 0)!;
+	expect(worst).toMatchObject({ state: 'ready', text: expect.stringMatching(/^Schließt \d+ Lücken, höchster Score /), exploitedText: '1 wird schon ausgenutzt' });
+	const holes = (worst as unknown as { changes: { holes: object[] }[] }).changes.flatMap((change) => change.holes);
+	expect(holes).toContainEqual({ id: 'CVE-2025-32463', url: expect.stringContaining('CVE-2025-32463'), exploited: true, score: expect.stringMatching(/^\d,\d$/), label: 'Hoch', level: 'warn' });
+	expect((await get(`services/${vmid}?expert=1`)).security.os).toEqual(worst);
+});
+
 test('hartes Stoppen und Zurückrollen brauchen eine Bestätigung', async ({ request }) => {
 	const headers = await signIn(request);
 	const post = (path: string, data: object) => request.post(`${V1}/services/${path}`, { headers, data });

@@ -35,7 +35,7 @@ Erst nach dem Test verschickt ProxmoxManager echte Meldungen. Weitere Geräte ab
 
 Diese Nachricht heißt: bald aktualisieren. Sie nennt den Dienst oder Host, die Nummer der Lücke (CVE) und welches Update sie schließt.
 
-- **Einschalten:** zuerst „Einstellungen“ > „Profi-Ansicht“, dann hier „Ausgenutzte Sicherheitslücken“. Sie gilt für ntfy und für die iPhone-App. Schaltest du die Profi-Ansicht später aus, ist auch diese Nachricht aus.
+- **Einschalten:** zuerst „Einstellungen“ > „Profi-Ansicht“, dann hier „Ausgenutzte Sicherheitslücken“. In der iPhone-App geht es genauso, dort steht beides in ihren Einstellungen. Sie gilt für ntfy und für die iPhone-App. Schaltest du die Profi-Ansicht später aus, ist auch diese Nachricht aus.
 - **Woher die App das weiß:** aus der [Liste der US-Behörde CISA](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) und den Daten der [Profi-Ansicht](updates.md#profi-ansicht). Dafür fragt sie auch dann nach, wenn kein Browser offen ist.
 - **Wie schnell:** Die Liste lädt die App etwa einmal am Tag. Bis zur Nachricht kann es deshalb gut einen Tag dauern.
 - **Was sie nicht findet:** Lücken, gegen die es noch kein Update gibt, und Lücken in Programmen ohne Daten. Keine Nachricht heißt also nicht, dass alles sicher ist.

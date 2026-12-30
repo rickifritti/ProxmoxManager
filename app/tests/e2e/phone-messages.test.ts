@@ -62,6 +62,22 @@ test('Die App schaltet Nachrichten ein, stellt sie ein und bekommt Meldungen', a
 	expect((await view()).on).toBe(false);
 });
 
+test('Die Meldung zu ausgenutzten Lücken braucht die Profi-Ansicht auf dem Gerät', async ({ request }) => {
+	const headers = await signIn(request);
+	const exploited = async (query = '') => (await (await request.get(`${API}${query}`, { headers })).json()).kinds.find((kind: { id: string }) => kind.id === 'exploited');
+	const save = async (kinds: string[], query = '') =>
+		(await request.post(`${API}${query}`, { headers, data: { kinds, recovered: false, neutral: false, quiet: null, zone: 'Europe/Berlin' } })).status();
+	expect(await exploited()).toMatchObject({ on: false, locked: true });
+	expect(await save(['down', 'exploited'])).toBe(409);
+	expect(await exploited('?expert=1')).toMatchObject({ on: false, locked: false });
+	expect(await save(['down', 'exploited'], '?expert=1')).toBe(200);
+	// Once on, other changes and switching it off work without it.
+	expect(await exploited()).toMatchObject({ on: true, locked: false });
+	expect(await save(['down', 'backup', 'exploited'])).toBe(200);
+	expect(await save(['down'])).toBe(200);
+	expect(await exploited()).toMatchObject({ on: false, locked: true });
+});
+
 test('Der Schlüssel von Apple lässt sich eintragen und entfernen, aber nicht mehr ansehen', async ({ page }) => {
 	await login(page, 'healthy');
 	const app = await openPhoneApp(page);
