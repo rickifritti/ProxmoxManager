@@ -220,7 +220,13 @@ So kommt ein Logo dazu:
 
 Hat ein Logo eine eigene Lizenz, bricht das Skript ab, bis unter `makers` steht, von wem es ist. Das gehört dann auch in den Abschnitt „Lizenz“ beider README.
 
-Vom App-Symbol gibt es zwei Fassungen: `docs/bilder/readme/icon.svg` mit Ring ist die Vorlage für die PNG-Dateien in `app/static/`. `app/static/icon.svg` ohne Ring ist für den kleinen Tab im Browser. Die Website hat Kopien.
+Das App-Symbol ist seit v1.4.1 dasselbe wie in der iPhone-App: das Schild mit dem Ring in den Farben der Status. `app/static/icon.svg` ist für den Tab im Browser und zugleich die Vorlage für die PNG-Dateien daneben. Es füllt die ganze Fläche, die Ecken runden die Geräte ab. So entstehen sie in `app/` neu:
+
+```sh
+npm install --no-save sharp && node -e "for (const [name, size] of [['icon-512', 512], ['icon-192', 192], ['apple-touch-icon', 180]]) require('sharp')('static/icon.svg').resize(size).flatten().png().toFile('static/' + name + '.png')"
+```
+
+Die Website hat noch Kopien des alten Symbols mit dem Haus.
 
 Geräte merken sich ein Symbol unter seiner Adresse. Ändert es sich, zähle deshalb in `app/src/app.html` und `app/static/manifest.webmanifest` die Zahl hinter `?v=` hoch.
 
