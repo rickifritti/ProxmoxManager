@@ -6,6 +6,12 @@
 
 **A simple web interface for your Proxmox cluster at home.**<br>It shows whether everything is running and updates your containers, with a snapshot first.<br>Formerly ProxmoxManager
 
+[![Tests](https://github.com/rickifritti/undryx-server/actions/workflows/tests.yml/badge.svg)](https://github.com/rickifritti/undryx-server/actions/workflows/tests.yml)
+[![Components](https://github.com/rickifritti/undryx-server/actions/workflows/components.yml/badge.svg)](https://github.com/rickifritti/undryx-server/actions/workflows/components.yml)
+[![Release](https://img.shields.io/github/v/release/rickifritti/undryx-server?include_prereleases&label=release)](https://github.com/rickifritti/undryx-server/releases)
+[![License](https://img.shields.io/github/license/rickifritti/undryx-server)](https://github.com/rickifritti/undryx-server/blob/main/LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/rickifritti/undryx-server?style=flat)](https://github.com/rickifritti/undryx-server/stargazers)
+
 **English** · [Deutsch](README.de.md)
 
 ### [▶ Try the demo](https://proxmoxmanager.rickifritti.de/#try)
