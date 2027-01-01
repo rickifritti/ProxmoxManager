@@ -12,6 +12,7 @@
 	import HostUpdates from '#lib/components/HostUpdates.svelte';
 	import OwnSystem from '#lib/components/OwnSystem.svelte';
 	import BulkRunCard from '#lib/components/BulkRunCard.svelte';
+	import Caution from '#lib/components/Caution.svelte';
 	import SecurityDetails from '#lib/components/SecurityDetails.svelte';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import ServiceMark from '#lib/components/ServiceMark.svelte';
@@ -19,7 +20,7 @@
 	import { formatMoment } from '#lib/format.ts';
 	import type { FormSubmit } from '#lib/forms.ts';
 	import type { BackupChoice, ScheduleBackup, Service, Tone, UpdateKind } from '#lib/types.ts';
-	import { backupChoices, osText, planText } from '#lib/updates.ts';
+	import { backupChoices, byHandOf, osText, planText } from '#lib/updates.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -53,17 +54,27 @@
 	const waiting = $derived(services.filter(hasUpdate));
 	const selectable = $derived(waiting.filter(isFree));
 	const allTicked = $derived(selectable.length > 0 && selectable.every((service) => ticked.has(service.vmid)));
-	const unclear = $derived(services.filter((service) => ['unknown', 'checking'].includes(infoOf(service)?.state ?? '')));
+	/** Their update command does nothing, so they cannot be chosen. */
+	const byHand = $derived(services.filter((service) => byHandOf(infoOf(service))));
+	const unclear = $derived(services.filter((service) => ['unknown', 'checking'].includes(infoOf(service)?.state ?? '') && !byHand.includes(service)));
 	const current = $derived(services.filter((service) => infoOf(service)?.state === 'current'));
+
+	const byHandWith = (state: ReturnType<typeof byHandOf>) => byHand.filter((service) => byHandOf(infoOf(service)) === state).length;
+	const upToDate = $derived(current.length + byHandWith('current'));
 
 	const now = $derived.by(() => {
 		if (waiting.length > 0) return { icon: Update, css: 'text-warn', color: 'var(--warn-fill)', title: text.headline[kind] };
-		if (unclear.length > 0) return { icon: Help, css: 'text-soft', color: 'var(--ink-soft)', title: text.headline.none };
+		if (byHandWith('available') > 0) return { icon: Update, css: 'text-warn', color: 'var(--warn-fill)', title: text.headline.byHand };
+		if (unclear.length > 0 || byHandWith('unknown') > 0) return { icon: Help, css: 'text-soft', color: 'var(--ink-soft)', title: text.headline.none };
 		return { icon: Check, css: 'text-good', color: 'var(--good)', title: text.headline.good };
 	});
-	const tones = $derived<Tone[]>([...waiting.map(() => 'warn' as const), ...current.map(() => 'good' as const), ...unclear.map(() => 'unknown' as const)]);
+	const tones = $derived<Tone[]>([...waiting.map(() => 'warn' as const), ...Array.from({ length: upToDate }, () => 'good' as const), ...Array.from({ length: services.length - waiting.length - upToDate }, () => 'unknown' as const)]);
 	const summary = $derived(
-		[current.length > 0 ? text.current(current.length) : '', unclear.length > 0 ? text.unknown(unclear.length) : ''].filter(Boolean).join(', ')
+		[
+			upToDate > 0 ? text.current(upToDate) : '',
+			unclear.length > 0 ? text.unknown(unclear.length) : '',
+			byHand.length > byHandWith('current') ? text.byHand(byHand.length - byHandWith('current')) : ''
+		].filter(Boolean).join(', ')
 	);
 
 	function versionText({ update, os }: Service): string {
@@ -76,6 +87,7 @@
 		if (update?.state === 'current') return text.version(update.installed);
 		return update?.state === 'unknown' ? update.reason : text.checkingVersion;
 	}
+	const cautionOf = ({ update, updating }: Service) => (kind === 'app' && !updating && update && 'caution' in update ? update.caution : undefined);
 	function toggle(vmid: number, on: boolean) {
 		if (on) ticked.add(vmid);
 		else ticked.delete(vmid);
@@ -161,6 +173,23 @@
 					<div class="card">{@render rows(unclear)}</div>
 				</section>
 			{/if}
+			{#if byHand.length > 0}
+				<section class="mt-8" aria-labelledby="by-hand">
+					<h2 id="by-hand" class="section-title mb-3">{text.byHandTitle}</h2>
+					<ul class="card divide-y divide-line">
+						{#each byHand as service (service.vmid)}
+							<li class="relative flex items-center gap-3 px-4 py-3 sm:px-5">
+								<ServiceMark icon={service.icon} logo={service.logo} size={22} />
+								<span class="min-w-0 flex-1">
+									<a class="font-medium wrap-anywhere after:absolute after:inset-0" href={resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(service.vmid) })}>{service.title}</a>
+									<span class="text-sm text-soft">{service.vmid}</span>
+									<span class="block text-sm text-soft wrap-anywhere">{service.updating ? service.stateLabel : versionText(service)}</span>
+								</span>
+							</li>
+						{/each}
+					</ul>
+				</section>
+			{/if}
 			{#if current.length > 0}
 				<section class="mt-8" aria-labelledby="current">
 					<h2 id="current" class="section-title mb-3">{text.currentTitle[kind]}</h2>
@@ -171,6 +200,7 @@
 								<span class="min-w-0 flex-1">
 									<a class="block font-medium wrap-anywhere after:absolute after:inset-0 after:rounded-[1.25rem]" href={resolve('/(app)/dienst/[vmid=vmid]', { vmid: String(service.vmid) })}>{service.title}</a>
 									<span class="block text-sm text-soft wrap-anywhere">{service.updating ? service.stateLabel : versionText(service)}</span>
+									{#if cautionOf(service)}<Caution text={cautionOf(service)!} />{/if}
 								</span>
 								<Check size={18} class="shrink-0 text-good" aria-hidden="true" />
 							</li>
@@ -271,6 +301,7 @@
 						<span class="min-w-0 flex-1">
 							<span class="block font-medium wrap-anywhere">{service.title} <span class="text-sm font-normal text-soft">{service.vmid}</span></span>
 							<span class="block text-sm text-soft wrap-anywhere">{service.updating ? service.stateLabel : (info?.blocked ?? versionText(service))}</span>
+							{#if cautionOf(service)}<Caution text={cautionOf(service)!} />{/if}
 							{#if kind === 'os' && service.os?.state === 'available' && service.os.other.length > 0}
 								<span class="block text-sm text-soft wrap-anywhere">{text.otherSources(service.os.other.join(', '))}</span>
 							{/if}

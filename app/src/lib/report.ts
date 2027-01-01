@@ -261,7 +261,7 @@ export function buildReport(input: ReportInput): Report {
 	const holesSure = holesState === 'known' && exploitedKnown && allListed;
 	const waiting = systems.reduce((sum, row) => sum + row.securityPackages, 0);
 	const appHoles = new Set(services.flatMap(({ vmid }) => { const info = appSecurity?.[vmid]; return info?.state === 'ready' ? closedHoles(info).map(({ id }) => id) : []; })).size;
-	const appsSure = appSecurity !== null && apps.every((row) => !isPartly(row.holes)) && services.every(({ update }) => update?.state !== 'unknown');
+	const appsSure = appSecurity !== null && apps.every((row) => !isPartly(row.holes)) && services.every(({ update }) => update?.state !== 'unknown' || update.byHand === 'current');
 	const goodBackups = wanted.filter(({ info }) => info.tone === 'good').length;
 	const currentAgents = agents('current').length;
 	const hostsKnown = hostUpdates.length > 0 && hostUpdates.every(({ os }) => os.state === 'available' || os.state === 'current');

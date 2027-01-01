@@ -106,7 +106,7 @@ Root on a Proxmox host can access everything that is stored on that host. No con
 | Destination | What for | What is sent |
 |---|---|---|
 | GitHub | new versions of Undryx Server and your apps, with the expert view turned on also security advisories of the apps | names of the projects |
-| npm, PyPI, Apache, OpenProject | new versions of some apps | names of the projects |
+| GitLab, Codeberg, npm, PyPI and the websites of some vendors, for example Apache and OpenProject | new versions of some apps, only if you have installed them | names of the projects, for some also part of the version |
 | `api.osv.dev`, `www.cisa.gov` | [known vulnerabilities](updates.md#profi-ansicht), only with the expert view turned on. With the [push for exploited vulnerabilities](benachrichtigungen.md#ausgenutzte-sicherheitslücken) also in the background | names and versions of packages from Debian and Ubuntu, and of well-known programs such as PHP |
 | `ntfy.sh` or your own server | [notifications](benachrichtigungen.md#was-verschickt-wird), off by default | the message, optionally without names |
 | `api.push.apple.com`, `api.sandbox.push.apple.com` | [notifications](benachrichtigungen.md#einrichten-mit-der-iphone-app) in the iPhone app, off by default | the message, optionally without names, and the address of the iPhone at Apple |

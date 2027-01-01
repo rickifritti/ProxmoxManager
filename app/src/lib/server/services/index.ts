@@ -63,7 +63,7 @@ import { explainHelperError } from './job-text.ts';
 import { hostAddress, planNetwork, subnetOf, type NetworkPlan, type ServiceNetwork } from '../../network.ts';
 import { isIpv4 } from '../../helper-commands.ts';
 import { axisOf } from '../../schedule-axis.ts';
-import { resultOf, resultText } from '../../updates.ts';
+import { byHandOf, resultOf, resultText } from '../../updates.ts';
 import { addDemoRuns } from './schedules-demo.ts';
 import { needsExpert, type NotifyLogEntry, type NotifySettings } from '../../notifications.ts';
 import { createDemoOwnSystem, createOwnSystem, type OwnSystem } from './own-system.ts';
@@ -733,7 +733,7 @@ async function launchSchedule(schedule: Pick<Schedule, 'id' | 'kind' | 'vmids' |
 	);
 	if (picks.length === 0) {
 		if (silent.length > 0) return wait(keep((texts) => texts.schedules.reasons.noHelper(silent.join(', '))));
-		const unknown = wanted.filter((service) => infoOf(service)?.state !== 'current' && !skipped.includes(service)).length;
+		const unknown = wanted.filter((service) => infoOf(service)?.state !== 'current' && !byHandOf(infoOf(service)) && !skipped.includes(service)).length;
 		const titles = skipped.map((service) => service.title);
 		return { kind: 'nothing', text: keep((texts) => texts.schedules.nothing(titles, unknown)) };
 	}

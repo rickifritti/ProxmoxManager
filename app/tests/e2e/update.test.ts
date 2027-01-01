@@ -175,3 +175,28 @@ test('Host-Seite und Netzwerk eines Dienstes', async ({ page }) => {
 	await expectNoSidewaysScroll(page);
 	expect((await page.goto('/host/gibt-es-nicht'))?.status()).toBe(404);
 });
+
+test('AdGuard wird in der eigenen Weboberfläche aktualisiert, das steht dabei', async ({ page }) => {
+	await reset(page);
+	await page.goto('/updates');
+	const section = page.getByRole('region', { name: 'Ohne Update-Befehl' });
+	await expect(section).toContainText('Version 0.107.71 ist verfügbar, installiert ist 0.107.69. Diese App aktualisierst du in ihrer Weboberfläche.');
+	await expect(section.getByRole('checkbox')).toHaveCount(0);
+	await expect(page.getByRole('region', { name: 'Stand' })).toContainText('1 ohne Update-Befehl');
+	await expectNoSidewaysScroll(page);
+	await section.getByRole('link', { name: 'AdGuard Home' }).click();
+	await expect(panel(page)).toContainText('Diese App aktualisierst du in ihrer Weboberfläche.');
+	await expect(panel(page)).not.toContainText('unbekannt');
+	await expect(panel(page).getByRole('button', { name: 'Jetzt aktualisieren' })).toHaveCount(0);
+});
+
+test('Ein Update, das Fragen stellen kann, hat vorher einen Hinweis', async ({ page }) => {
+	await reset(page);
+	await page.goto('/updates');
+	const note = 'Bei älteren Installationen stellt dieses Update Fragen.';
+	await expect(page.getByRole('listitem').filter({ hasText: 'Nginx Proxy Manager' })).toContainText(note);
+	await expect(page.getByRole('listitem').filter({ hasText: 'Mealie' })).not.toContainText(note);
+	await expectNoSidewaysScroll(page);
+	await page.goto('/dienst/102');
+	await expect(panel(page)).toContainText(note);
+});

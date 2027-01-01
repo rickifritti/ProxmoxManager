@@ -12,8 +12,9 @@
 	import { getControl } from '#lib/control.svelte.ts';
 	import type { FormSubmit } from '#lib/forms.ts';
 	import { formatShortDate, formatSpan } from '#lib/format.ts';
-	import { backupChoices, jobName, noUpdateReason, osResult, osText } from '#lib/updates.ts';
+	import { backupChoices, byHandOf, jobName, noUpdateReason, osResult, osText } from '#lib/updates.ts';
 	import type { BackupChoice, Job, NoSnapshot, Problem, Service } from '#lib/types.ts';
+	import Caution from './Caution.svelte';
 	import JobSteps from './JobSteps.svelte';
 	import JobLog from './JobLog.svelte';
 
@@ -66,6 +67,8 @@
 		none: null
 	});
 	const notInBackup = $derived([...update.bindMounts, ...update.unsavedDisks]);
+	/** The app has its own way to update. Then only the system is left. */
+	const byHand = $derived(byHandOf(service.update));
 	const cannotStart = $derived(service.status !== 'running' || Boolean(service.busy) || Boolean(control.pending[service.vmid]));
 
 	const submit: FormSubmit = () => {
@@ -129,10 +132,15 @@
 				<Check size={20} class="mt-0.5 shrink-0 text-good" aria-hidden="true" />{panel.current(info.installed)}
 			{:else if info.state === 'checking'}
 				<Loader size={20} class="mt-0.5 shrink-0 animate-spin text-soft" aria-hidden="true" />{text.checkingVersion}
+			{:else if byHand}
+				{#if byHand === 'available'}<Update size={20} class="mt-0.5 shrink-0" aria-hidden="true" />{/if}
+				{#if byHand === 'current'}<Check size={20} class="mt-0.5 shrink-0 text-good" aria-hidden="true" />{/if}
+				{info.reason}
 			{:else}
 				<span>{panel.unknown} <span class="text-soft">{info.reason}</span></span>
 			{/if}
 		</p>
+		{#if 'caution' in info && info.caution}<p class="mt-1"><Caution text={info.caution} /></p>{/if}
 		{#if update.skipped}
 			<p class="mt-2 text-soft">{panel.skipped(update.skipped)}</p>
 		{/if}
@@ -219,7 +227,7 @@
 			<p class="font-medium">{update.problem.title}</p>
 			<p class="mt-0.5 text-soft">{update.problem.hint}</p>
 		</div>
-	{:else if !running}
+	{:else if !running && (service.os || !byHand)}
 		<form method="POST" action="?/update" class="mt-5" {@attach fromAction(enhance, () => submitUpdate)}>
 			<input type="hidden" name="csrf" value={csrf} />
 			<fieldset>
@@ -246,7 +254,7 @@
 				<p class="mt-2 text-sm text-soft" role="status">{panel.remembered(text.backups[update.choice].label)}</p>
 			{/if}
 			<div class="mt-4 flex flex-wrap items-center gap-3">
-				{#if service.update}
+				{#if service.update && !byHand}
 					<button name="kind" value="app" class="btn {service.update.state === 'available' ? 'btn-main' : ''}" disabled={sending || cannotStart || blocked[choice] !== null}>
 						<Update size={18} aria-hidden="true" />{sending ? text.starting : text.start}
 					</button>

@@ -14,7 +14,7 @@ interface DemoApp {
 
 /** Together these containers show every way an update can end. */
 const apps: Record<number, DemoApp> = {
-	101: { node: 'pve-1', script: 'adguard', installed: null },
+	101: { node: 'pve-1', script: 'adguard', installed: '0.107.69' },
 	102: { node: 'pve-1', script: 'nginxproxymanager', installed: '2.13.4', ends: { code: 75, line: 'This update changes the Node.js major version. Run it interactively.' } },
 	103: { node: 'pve-1', script: 'vaultwarden', installed: '1.35.1' },
 	104: { node: 'pve-1', script: 'jellyfin', installed: null },
@@ -112,6 +112,7 @@ const hostSystems: Record<string, Partial<HelperHostSystem>> = {
 
 /** Stands in for GitHub. A missing entry means that it cannot be compared. */
 export const demoReleases: Record<string, string> = {
+	adguard: '0.107.71',
 	nginxproxymanager: '2.13.5',
 	vaultwarden: '1.35.1',
 	grafana: '12.3.1',
@@ -334,7 +335,7 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 				.filter(([vmid, app]) => app.node === node && host.isRunning(Number(vmid)))
 				.map(([vmid, { script, installed, retired }]): HelperContainer => {
 					const version = versions.get(Number(vmid)) ?? installed;
-					return { vmid: Number(vmid), error: null, script, retired: retired ?? false, versions: version ? { [script]: version } : {} };
+					return { vmid: Number(vmid), error: null, script, retired: retired ?? false, versions: version ? { [script]: version } : {}, ...(getScenario() === 'old-helper' && node === 'pve-2' ? { os: null, packages: null } : { os: 'debian', packages: {} }) };
 				});
 		},
 		async systems(node) {

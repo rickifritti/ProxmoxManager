@@ -116,7 +116,7 @@ Er fragt nach dem Token. Füge ihn ein und drücke Enter. Der Befehl trägt den 
 
 Auf der Seite des Hosts steht jetzt „Update Agent: Verbunden“.
 
-Für den Versionsvergleich fragt die App GitHub nach dem neuesten Stand. Bei n8n, Open WebUI, Apache Tika und OpenProject fragt sie die Quellen, aus denen auch deren Updates stammen: npm, PyPI, Apache und die Paketquelle von OpenProject. Der App-Container braucht dafür Internet. Übertragen werden nur die Namen der Projekte.
+Für den Versionsvergleich fragt die App dort nach dem neuesten Stand, wo auch das Update herkommt. Meistens ist das GitHub, bei manchen Apps GitLab, Codeberg, npm, PyPI oder die Website des Herstellers, zum Beispiel bei n8n, ESPHome und Odoo. Der App-Container braucht dafür Internet. Übertragen werden nur die Namen der Projekte, bei einzelnen auch ein Teil der Version. Ist eine App selbst ein Paket des Systems, zum Beispiel Grafana, zählt die Liste der wartenden Pakete, und es wird nichts zusätzlich abgefragt.
 
 ## 3. Mit einem Testcontainer ausprobieren
 

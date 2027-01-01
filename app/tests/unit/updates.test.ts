@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getBackupChoice } from '../../src/lib/server/db/settings.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
 import { createDemoHelper, demoReleases } from '../../src/lib/server/helper/demo.ts';
-import { HelperError, type HelperHostSystem, type HelperSource } from '../../src/lib/server/helper/source.ts';
+import { HelperError, type HelperHostSystem, type HelperSource, type HelperSystem } from '../../src/lib/server/helper/source.ts';
 import { createDemoSource, type DemoHost, type DemoScenario } from '../../src/lib/server/proxmox/demo.ts';
 import { explainJob } from '../../src/lib/server/services/job-text.ts';
 import { toService } from '../../src/lib/server/services/health.ts';
@@ -152,6 +152,35 @@ describe('Versionen', () => {
 		expect(updates.info(await guest(103))).toEqual({ state: 'current', installed: '1.35.1' });
 		expect(updates.info(await guest(104))?.state).toBe('unknown');
 		expect(updates.info(await guest(304))).toMatchObject({ state: 'unknown', reason: expect.stringContaining('abgeschaltete') });
+	});
+	it('startet kein Update, wenn die App keinen Update-Befehl hat', async () => {
+		await vi.waitFor(async () => expect(updates.info(await guest(101))).toMatchObject({ state: 'unknown', byHand: 'available', reason: expect.stringContaining('in ihrer Weboberfläche') }));
+		await expect(updates.start(await guest(101), options('none'))).rejects.toThrow(/in ihrer Weboberfläche/);
+	});
+	it('sagt vor dem Update, wenn es Fragen stellen kann', async () => {
+		await vi.waitFor(async () => expect(updates.info(await guest(102))).toMatchObject({ state: 'available', caution: expect.stringContaining('stellt dieses Update Fragen') }));
+		expect(updates.info(await guest(203))).not.toHaveProperty('caution');
+	});
+	it('kennt Apps, die ein Paket sind, aus der Liste der wartenden Pakete', async () => {
+		const waiting = [{ name: 'grafana', from: '12.3.0', to: '12.3.1', security: false, foreign: true, source: null, sourceFrom: null, sourceTo: null }];
+		const ask = async (installed: string | null, system: Partial<HelperSystem>) => {
+			const agent: HelperSource = {
+				...helper,
+				systems: async (node, wait) => (await helper.systems(node, wait)).map((entry) => (entry.vmid === 105 ? { ...entry, error: null, packages: 0, list: [], ...system } : entry))
+			};
+			const other = createUpdates({
+				helper: agent, db, ownVmid: 100, jobsTtl: 0,
+				releases: { project: () => null, stops: () => false, compare: () => Promise.resolve({ state: 'packages', names: ['grafana'], installed }) }
+			});
+			await other.sync(nodes);
+			await vi.waitFor(async () => expect(other.info(await guest(105))?.state).not.toBe('checking'));
+			return other.info(await guest(105));
+		};
+		expect(await ask('12.3.0', { packages: 1, list: waiting })).toEqual({ state: 'available', installed: '12.3.0', latest: '12.3.1' });
+		expect(await ask('12.3.1', {})).toEqual({ state: 'current', installed: '12.3.1' });
+		expect(await ask(null, {})).toMatchObject({ state: 'unknown' });
+		expect(await ask('12.3.0', { packages: 1, list: null })).toMatchObject({ state: 'unknown' });
+		expect(await ask('12.3.0', { error: 'sources' })).toMatchObject({ state: 'unknown' });
 	});
 });
 

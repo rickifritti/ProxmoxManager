@@ -267,9 +267,11 @@ export interface Service extends Guest {
 /** Unclear always means unknown, never current. */
 export type UpdateInfo =
 	| { state: 'checking' }
-	| { state: 'available'; installed: string; latest: string }
-	| { state: 'current'; installed: string }
-	| { state: 'unknown'; reason: string };
+	/** `caution`: what to know before the update, for example that it asks questions */
+	| { state: 'available'; installed: string; latest: string; caution?: string }
+	| { state: 'current'; installed: string; caution?: string }
+	/** `byHand`: the update command does nothing for this app, so it is not offered. Says what is known about its version. */
+	| { state: 'unknown'; reason: string; byHand?: 'available' | 'current' | 'unknown'; caution?: string };
 
 /** An update of the app in the container, or of the packages of its system */
 export type UpdateKind = 'app' | 'os';
