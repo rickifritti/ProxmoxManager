@@ -12,6 +12,7 @@ export function backupText(info: BackupInfo, now = Date.now() / 1000): string {
 		return `${about.good(formatMoment(lastSuccess))}${age >= 2 * 86_400 ? ` (${about.ago(formatDuration(age))})` : ''}`;
 	}
 	if (info.exempt) return about.exempt;
+	if (info.missing && last) return about.gone(formatMoment(last.at));
 	if (info.tone === 'unknown') return info.label === states.unknown ? about.unreadable : about.reading;
 	return about.none;
 }
@@ -109,6 +110,6 @@ export function forecastText(forecast: Forecast | undefined): string {
 	return days < 14 ? text.days(days) : days < 70 ? text.weeks(Math.round(days / 7)) : text.months(Math.round(days / 30.4));
 }
 
-/** The helper writes this to every snapshot, always in German. */
+/** The helper writes this to every snapshot, always in German and with the old name of the app. */
 export const HELPER_NOTE = 'Vor dem Update angelegt von ProxmoxManager';
 export const snapshotNote = (description: string): string => (description.trim() === HELPER_NOTE ? t().service.backups.byHelper : description);

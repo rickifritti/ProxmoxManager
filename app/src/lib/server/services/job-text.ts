@@ -2,6 +2,7 @@ import { keep, keepProblem, show, showProblem, type Kept, type KeptProblem } fro
 import { t, type Texts } from '../../i18n/index.ts';
 import type { HelperJob, Problem } from '../../types.ts';
 import { detailText } from '../helper/agent-text.ts';
+import { sourceProblem, type SourceTrouble } from '../helper/package-sources.ts';
 import { HelperError } from '../helper/source.ts';
 
 /** The helper tried to repair it, but the service still does not work. */
@@ -22,9 +23,14 @@ function textOfJob({ type, error }: HelperJob): (texts: Texts) => { title: strin
 	return textOf(error);
 }
 
-/** Why a job did not end well, to be remembered */
-export function jobProblem(job: HelperJob): KeptProblem | null {
+/** Everything is done, only a package source was left out. */
+export const leftSourceOut = (job: Pick<HelperJob, 'error'>): boolean => job.error === 'sources_failed';
+
+/** Why a job did not end well, to be remembered. `trouble` is what its log says about the package sources. */
+export function jobProblem(job: HelperJob, trouble?: SourceTrouble): KeptProblem | null {
 	if (!job.error) return null;
+	const better = trouble && leftSourceOut(job) ? sourceProblem(trouble, detailText(job.detail ?? job.error)) : null;
+	if (better) return better;
 	const text = textOfJob(job);
 	const problem = keepProblem(text, detailText(job.detail ?? job.error));
 	const why = job.noRollback;

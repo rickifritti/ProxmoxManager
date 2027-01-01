@@ -39,7 +39,7 @@
 	};
 </script>
 
-<svelte:head><title>{text.title} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{text.title} · Undryx Server</title></svelte:head>
 
 <div>
 	<div class="flex items-center justify-between gap-4">

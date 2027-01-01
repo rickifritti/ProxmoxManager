@@ -11,10 +11,11 @@
 	let note = $state('');
 	let box = $state<HTMLPreElement>();
 
+	// The page gets new data every second. Derived, so that the log only starts again for another job.
+	const address = $derived(resolve('/(app)/dienst/[vmid=vmid]/protokoll/[job=job]', { vmid: String(vmid), job }));
+
 	$effect(() => {
-		const source = new EventSource(
-			resolve('/(app)/dienst/[vmid=vmid]/protokoll/[job=job]', { vmid: String(vmid), job })
-		);
+		const source = new EventSource(address);
 		text = '';
 		note = '';
 		ended = false;

@@ -17,9 +17,21 @@ test('Update mit Snapshot, Live-Log und Zurückrollen', async ({ page }) => {
 	await reset(page);
 	await page.goto('/dienst/203');
 	await expect(panel(page)).toContainText('Version 3.8.0 ist verfügbar.');
+	const state = page.getByRole('region', { name: 'Zustand' });
+	await expect(state).toContainText(/seit \d/);
+	await expect(page.locator('#log').getByRole('region')).not.toContainText('Wird geladen');
+	const opened: string[] = [];
+	page.on('request', (request) => {
+		if (/\/(protokoll\/\w+|log)$/.test(request.url())) opened.push(new URL(request.url()).pathname);
+	});
 	await start(page);
 	await expect(panel(page).getByRole('log')).toContainText('Stopping Service', slow);
 	await expect(page.getByRole('button', { name: 'Herunterfahren' })).toHaveCount(0);
+	// The running time of the container would look like that of the update.
+	await expect(state).toContainText('Wird aktualisiert');
+	await expect(state).not.toContainText(/seit \d/);
+	// The page has new data every second by now. The logs must not start again each time, that flickers.
+	expect(opened).toEqual([expect.stringMatching(/^\/dienst\/203\/protokoll\/\w+$/)]);
 	// The update does not depend on the open page.
 	await page.reload();
 	await expect(panel(page).getByRole('log')).toContainText('== Prüfen');
@@ -54,9 +66,37 @@ test('Ohne Sicherung gibt es kein Zurück, Eingaben sind kein Fehler', async ({ 
 	await page.goto('/');
 	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Ein Dienst mit Problemen');
 	await page.goto('/dienst/102');
-	await panel(page).getByRole('button', { name: 'Nicht mehr melden' }).click();
+	const mute = panel(page).getByRole('button', { name: 'Nicht mehr melden' });
+	await mute.click();
+	const muted = panel(page).getByText('Wird nicht mehr gemeldet.');
+	await expect(muted).toBeVisible();
+	await expect(mute).toHaveCount(0);
+	await page.reload();
+	await expect(muted).toBeVisible();
+	await expect(mute).toHaveCount(0);
+	await expectNoSidewaysScroll(page);
 	await page.goto('/');
 	await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Alles läuft');
+	// A new problem is reported again.
+	await page.goto('/dienst/102');
+	await panel(page).getByText('Nichts', { exact: true }).click();
+	await start(page);
+	await expect(mute).toBeVisible(slow);
+	await expect(muted).toHaveCount(0);
+});
+
+test('Die Sicherung lässt sich ohne Update merken', async ({ page }) => {
+	await reset(page);
+	for (const choice of ['Backup', 'Snapshot']) {
+		await page.goto('/dienst/102');
+		await panel(page).getByText(choice, { exact: true }).click();
+		await panel(page).getByRole('button', { name: 'Für diesen Dienst merken' }).click();
+		await expect(panel(page).getByRole('status')).toHaveText(`Gemerkt: Für diesen Dienst ist ab jetzt „${choice}“ vorgewählt.`);
+		await expectNoSidewaysScroll(page);
+		await page.goto('/dienst/102');
+		await expect(panel(page).getByRole('radio', { name: choice })).toBeChecked();
+		await expect(panel(page).getByRole('button', { name: 'Für diesen Dienst merken' })).toHaveCount(0);
+	}
 });
 
 test('Bind-Mount, eigener Container und fehlender Agent', async ({ page, context, baseURL }) => {
@@ -78,7 +118,7 @@ test('Bind-Mount, eigener Container und fehlender Agent', async ({ page, context
 	expect(await post('/dienst/100?/update', { csrf, kind: 'os', backup: 'none' })).toContain('App selbst');
 	expect(await post('/dienst/203?/rollback', { csrf, job: 'x' })).toContain('muss bestätigt werden');
 	expect(await post('/dienst/203?/update', { backup: 'none' })).toContain('Ungültige Anfrage');
-	for (const [vmid, reason] of [[100, 'ProxmoxManager selbst'], [301, 'nicht in VMs'], [305, 'Tag „community-script“ fehlt']] as const) {
+	for (const [vmid, reason] of [[100, 'Undryx Server selbst'], [301, 'nicht in VMs'], [305, 'Tag „community-script“ fehlt']] as const) {
 		await page.goto(`/dienst/${vmid}`);
 		await expect(panel(page)).toContainText(reason);
 		await expect(panel(page).getByRole('button', { name: 'Jetzt aktualisieren' })).toHaveCount(0);
@@ -134,4 +174,29 @@ test('Host-Seite und Netzwerk eines Dienstes', async ({ page }) => {
 	await expect(page.getByText('vmbr0')).toBeVisible();
 	await expectNoSidewaysScroll(page);
 	expect((await page.goto('/host/gibt-es-nicht'))?.status()).toBe(404);
+});
+
+test('AdGuard wird in der eigenen Weboberfläche aktualisiert, das steht dabei', async ({ page }) => {
+	await reset(page);
+	await page.goto('/updates');
+	const section = page.getByRole('region', { name: 'Ohne Update-Befehl' });
+	await expect(section).toContainText('Version 0.107.71 ist verfügbar, installiert ist 0.107.69. Diese App aktualisierst du in ihrer Weboberfläche.');
+	await expect(section.getByRole('checkbox')).toHaveCount(0);
+	await expect(page.getByRole('region', { name: 'Stand' })).toContainText('1 ohne Update-Befehl');
+	await expectNoSidewaysScroll(page);
+	await section.getByRole('link', { name: 'AdGuard Home' }).click();
+	await expect(panel(page)).toContainText('Diese App aktualisierst du in ihrer Weboberfläche.');
+	await expect(panel(page)).not.toContainText('unbekannt');
+	await expect(panel(page).getByRole('button', { name: 'Jetzt aktualisieren' })).toHaveCount(0);
+});
+
+test('Ein Update, das Fragen stellen kann, hat vorher einen Hinweis', async ({ page }) => {
+	await reset(page);
+	await page.goto('/updates');
+	const note = 'Bei älteren Installationen stellt dieses Update Fragen.';
+	await expect(page.getByRole('listitem').filter({ hasText: 'Nginx Proxy Manager' })).toContainText(note);
+	await expect(page.getByRole('listitem').filter({ hasText: 'Mealie' })).not.toContainText(note);
+	await expectNoSidewaysScroll(page);
+	await page.goto('/dienst/102');
+	await expect(panel(page)).toContainText(note);
 });

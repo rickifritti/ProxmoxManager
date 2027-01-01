@@ -68,7 +68,7 @@ export default {
 		all: { app: 'All with updates, including future containers', os: 'All with OS updates, including future containers' },
 		some: 'Only certain containers',
 		leftOut: 'Left out as long as it is unknown whether there are updates',
-		snapshotHint: 'Containers that use a folder of the host get a backup instead.',
+		snapshotHint: 'Containers that cannot have a snapshot get a backup instead.',
 		undo: 'Roll back automatically on failure',
 		undoHint: 'If the service no longer responds after the update, the app restores the snapshot. Anything added since the snapshot is lost.',
 		undoOnlySnapshots: 'This applies to every container that gets a snapshot. The app does not roll back containers with “Backup” or “None”.',

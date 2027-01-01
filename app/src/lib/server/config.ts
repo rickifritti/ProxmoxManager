@@ -46,10 +46,10 @@ export interface Release {
 }
 
 /**
- * The relay of the person who has published the iPhone app, see docs/entwicklung.md. It is not secret, the key from Apple on it is.
- * Empty until it runs. Until then, only servers with a key from Apple can send to the app.
+ * The relay of the people who have published the iPhone app, see docs/entwicklung.md. It is not secret, the key from Apple on it is.
+ * It only hears from this server once somebody has turned on the messages in the app.
  */
-const RELAY = '';
+const RELAY = 'https://push.undryx.com';
 
 export const DEMO_OWN_VMID = 100;
 export const DEMO_RELEASE: Release = { version: '1.0.0', helperBuild: 'demo', key: `MCowBQYDK2VwAyEA${'Demo'.repeat(10)}Dem=` };

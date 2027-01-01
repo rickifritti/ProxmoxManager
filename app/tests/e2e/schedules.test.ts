@@ -23,7 +23,7 @@ test('Anlegen, ändern, pausieren und löschen', async ({ page }) => {
 	await form.getByLabel('Tag im Monat').selectOption('15');
 	await form.getByLabel('Uhrzeit').fill('03:30');
 	await form.getByLabel('Nur bestimmte Container').check();
-	await expect(form.getByRole('checkbox', { name: /ProxmoxManager/ })).toHaveCount(0);
+	await expect(form.getByRole('checkbox', { name: /Undryx Server/ })).toHaveCount(0);
 	await form.getByRole('button', { name: 'Speichern' }).click();
 	await expect(form.getByRole('status')).toHaveText('Wähle mindestens einen Container.');
 	await form.getByRole('checkbox', { name: /Mealie/ }).check();

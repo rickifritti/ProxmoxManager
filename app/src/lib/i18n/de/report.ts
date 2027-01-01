@@ -16,7 +16,7 @@ export default {
 	facts: {
 		asOf: 'Stand', scope: 'Umfang', sources: 'Quellen', kind: 'Art',
 		scopeText: (hosts: number, containers: number, vms: number) => `${plural(hosts, { one: '1 Proxmox-Host', other: `${hosts} Proxmox-Hosts` })}, ${containers} Container, ${plural(vms, { one: '1 VM', other: `${vms} VMs` })}`,
-		sourcesText: (holes: boolean) => `Proxmox, Update Agent${holes ? ', OSV.dev, Liste ausgenutzter Lücken der CISA' : ''}`,
+		sourcesText: (holes: boolean) => `Proxmox, Update Agent${holes ? ', OSV.dev, Sicherheitsmeldungen auf GitHub, Liste ausgenutzter Lücken der CISA' : ''}`,
 		kindText: 'Automatische Momentaufnahme, keine unabhängige Prüfung'
 	},
 	summary: {
@@ -41,25 +41,28 @@ export default {
 		affected: 'Betroffen',
 		action: 'Empfehlung',
 		refs: 'Lücken',
-		exploited: { title: (count: number) => plural(count, { one: 'Auf einem System gibt es Lücken, die schon ausgenutzt werden', other: `Auf ${count} Systemen gibt es Lücken, die schon ausgenutzt werden` }), action: 'Hier zuerst die OS-Updates installieren.' },
+		exploited: { title: (count: number) => plural(count, { one: 'Auf einem System gibt es Lücken, die schon ausgenutzt werden', other: `Auf ${count} Systemen gibt es Lücken, die schon ausgenutzt werden` }), action: 'Hier zuerst die Updates installieren.' },
 		/** `more`: others have been named before */
 		security: { title: (count: number, more: boolean) => plural(count, { one: `Auf ${more ? 'einem weiteren' : 'einem'} System warten Sicherheitsupdates`, other: `Auf ${count} ${more ? 'weiteren ' : ''}Systemen warten Sicherheitsupdates` }), action: 'Die OS-Updates installieren.' },
+		apps: { title: (count: number, more: boolean) => plural(count, { one: `Bei einer ${more ? 'weiteren ' : ''}App schließt ein Update bekannte Lücken`, other: `Bei ${count} ${more ? 'weiteren ' : ''}Apps schließt ein Update bekannte Lücken` }), action: 'Die App-Updates installieren.' },
 		backupBad: { title: (count: number) => plural(count, { one: 'Bei einem Dienst fehlt ein Backup, oder es ist gescheitert', other: `Bei ${count} Diensten fehlt ein Backup, oder es ist gescheitert` }), action: 'Den Grund unter „Backups“ ansehen und ein neues Backup machen.' },
-		backupOld: { title: (count: number) => plural(count, { one: 'Bei einem Dienst ist das Backup zu alt', other: `Bei ${count} Diensten ist das Backup zu alt` }), action: 'Ein neues Backup machen und den Backup-Job in Proxmox ansehen.' },
+		backupOld: { title: (count: number) => plural(count, { one: 'Bei einem Dienst ist das Backup zu alt oder fehlt', other: `Bei ${count} Diensten ist das Backup zu alt oder fehlt` }), action: 'Ein neues Backup machen und den Backup-Job in Proxmox ansehen.' },
 		restart: { title: 'Ein neuer Kernel ist installiert, läuft aber noch nicht', action: 'Den Host neu starten.' },
 		agentOld: { title: 'Der Update Agent ist veraltet', action: 'Aktualisieren. Den Befehl zeigt „Einstellungen“ > „Update Agent“.' },
 		agentProblem: { title: 'Der Update Agent meldet ein Problem', action: 'Den Grund zeigt „Einstellungen“ > „Update Agent“.' },
 		agentMissing: { title: 'Der Update Agent fehlt', action: 'Einrichten. Ohne ihn weiß die App dort nicht, welche Updates warten.' },
-		version: { title: (version: string) => `ProxmoxManager ${version} ist verfügbar`, action: 'Das Update auf der Startseite starten.' },
+		version: { title: (version: string) => `Undryx Server ${version} ist verfügbar`, action: 'Das Update auf der Startseite starten.' },
 		factor: { title: 'Die Zwei-Faktor-Anmeldung ist aus', action: 'Im Konto einschalten. Sonst genügt das Passwort, um hineinzukommen.' },
 		key: { title: 'Der API-Schlüssel darf mehr, als die App braucht', action: (privileges: string) => `Diese Rechte entziehen: ${privileges}` }
 	},
 	areas: {
 		title: 'Übersicht nach Bereich', area: 'Bereich', state: 'Stand', rating: 'Bewertung', finding: 'Siehe',
-		names: { exploited: 'Ausgenutzte Lücken', security: 'Sicherheitsupdates', restart: 'Neustart der Hosts', backups: 'Backups', agent: 'Update Agent', version: 'Version der App', factor: 'Anmeldung an der App', key: 'API-Schlüssel' },
+		names: { exploited: 'Ausgenutzte Lücken', security: 'Sicherheitsupdates', apps: 'Lücken in Apps', restart: 'Neustart der Hosts', backups: 'Backups', agent: 'Update Agent', version: 'Version der App', factor: 'Anmeldung an der App', key: 'API-Schlüssel' },
 		exploited: (count: number) => plural(count, { one: '1 Lücke wird schon ausgenutzt', other: `${count} Lücken werden schon ausgenutzt` }),
 		exploitedNone: 'Keine bekannt', exploitedPartly: 'Keine gefunden, aber nicht alles bekannt',
 		security: (packages: number, systems: number) => `${plural(packages, { one: '1 Paket wartet', other: `${packages} Pakete warten` })} auf ${plural(systems, { one: '1 System', other: `${systems} Systemen` })}`,
+		apps: (holes: number, apps: number) => `Updates schließen ${plural(holes, { one: '1 Lücke', other: `${holes} Lücken` })} in ${plural(apps, { one: '1 App', other: `${apps} Apps` })}`,
+		appsNone: 'Keine bekannt', appsPartly: 'Keine gefunden, aber nicht alles bekannt',
 		securityNone: 'Keine warten', securityPartly: 'Keine gefunden, aber nicht alle Systeme bekannt',
 		restart: (hosts: string) => `Nötig: ${hosts}`, restartNone: 'Nicht nötig', restartPartly: 'Nicht von allen Hosts bekannt',
 		backups: (good: number, all: number) => `${good} von ${all} Diensten gesichert`,
@@ -85,7 +88,13 @@ export default {
 		current: (count: number, systems: string) => `${plural(count, { one: 'Aktuell ist 1 System', other: `Aktuell sind ${count} Systeme` })}: ${systems}`,
 		none: 'Nirgends warten Updates, soweit die App es weiß.'
 	},
-	apps: { title: 'Wartende App-Updates', none: 'Keine, soweit die App es weiß.', note: 'Ob sie Sicherheitslücken schließen, weiß die App nicht.' },
+	apps: {
+		title: 'Wartende App-Updates', none: 'Keine, soweit die App es weiß.',
+		notAsked: 'Ob sie Lücken schließen, wurde nicht abgefragt.',
+		checking: 'Lücken werden geprüft',
+		unknown: 'Unbekannt, ob das Lücken schließt',
+		unclear: (count: number) => plural(count, { one: '1 Meldung ist unklar', other: `${count} Meldungen sind unklar` })
+	},
 	backups: {
 		title: 'Backups',
 		good: (good: number, all: number) => `${good} von ${all} Diensten sind gesichert.`,
@@ -93,10 +102,10 @@ export default {
 	},
 	list: {
 		title: 'Anhang: Lücken im Einzelnen',
-		about: 'Die wartenden OS-Updates schließen sie. Jede steht nur einmal hier, auch wenn mehrere Systeme sie haben.',
-		id: 'CVE-ID',
+		about: 'Die wartenden Updates von OS und Apps schließen sie. Jede steht nur einmal hier, auch wenn mehrere Systeme sie haben.',
+		id: 'Lücke',
 		score: 'Score',
-		packages: 'Paket',
+		packages: 'Paket oder App',
 		systems: 'Systeme',
 		exploited: 'schon ausgenutzt'
 	},
@@ -107,12 +116,13 @@ export default {
 		vms: (services: string) => `Was in den VMs wartet: ${services}`,
 		others: (services: string) => `Was in Containern ohne Debian oder Ubuntu wartet: ${services}`,
 		holes: (systems: string) => `Bei einem Teil der Pakete, welche Lücken sie schließen: ${systems}`,
+		apps: (services: string) => `Welche Lücken diese App-Updates schließen, zumindest teilweise: ${services}`,
 		offline: 'Ob es weitere Lücken gibt. Nicht alles ließ sich abfragen.',
 		exploited: 'Ob Lücken schon ausgenutzt werden. Die Liste dazu ließ sich nicht abrufen.',
-		version: 'Ob es eine neuere Version von ProxmoxManager gibt. GitHub war länger nicht erreichbar.',
+		version: 'Ob es eine neuere Version von Undryx Server gibt. GitHub war länger nicht erreichbar.',
 		backups: (services: string) => `Ob diese Dienste gesichert sind: ${services}`,
 		logs: (hosts: string) => `Was in den Protokollen von ${hosts} steht. Die Angaben zu Backups können veraltet sein.`,
 		always: ['Lücken, für die es noch kein Update gibt', 'Ob Backups sich wirklich zurückspielen lassen', 'Offene Ports, Firewall-Regeln, Passwörter und Einstellungen deiner Dienste']
 	},
-	madeWith: (version: string | null) => `Erstellt mit ProxmoxManager${version ? ` ${version}` : ''}. Der Bericht ist eine Momentaufnahme und keine unabhängige Prüfung.`
+	madeWith: (version: string | null) => `Erstellt mit Undryx Server${version ? ` ${version}` : ''}. Der Bericht ist eine Momentaufnahme und keine unabhängige Prüfung.`
 };

@@ -37,7 +37,7 @@
 	const errorFor = (node: string) => home?.overview.poolErrors.find((e) => e.node === node);
 </script>
 
-<svelte:head><title>{text.title} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{text.title} · Undryx Server</title></svelte:head>
 
 {#if !data.home.ok}
 	<ProblemCard problem={data.home.problem} large />

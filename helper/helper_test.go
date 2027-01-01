@@ -18,6 +18,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -55,6 +56,8 @@ exec)
   *proxmoxmanager-versions*) cat "$D/inspect"; exit "$(cat "$D/inspect-code")" ;;
   *journalctl*) cat "$D/journal"; exit "$(cat "$D/journal-code")" ;;
   *'ip -o addr'*) cat "$D/addresses" ;;
+  *auto-restart*) echo look >> "$D/looks"; . "$D/crashed" ;;
+  *cmdline*) cat "$D/updating" ;;
   *errinfo*) cat "$D/errinfo" ;;
   *proxmoxmanager-packages*) cat "$D/system"; exit "$(cat "$D/system-code")" ;;
   *force-confold*) . "$D/os-update" ;;
@@ -78,6 +81,7 @@ func newFakeHost(t *testing.T) *fakeHost {
 	h.set("journal", "2026-12-22T17:03:00+01:00 app[1]: \x1b[32mbereit\x1b[0m\n")
 	h.set("journal-code", "0")
 	h.set("reboot", "no")
+	h.set("updating", "no")
 	h.set("addresses", "1: lo    inet 127.0.0.1/8 scope host lo\n2: eth0    inet 192.168.1.20/24 brd 192.168.1.255 scope global eth0\n")
 	h.set("system", systemOutput)
 	h.set("system-code", "0")
@@ -85,7 +89,7 @@ func newFakeHost(t *testing.T) *fakeHost {
 	h.set("restart-out", "")
 	h.set("os-update", "echo '3 upgraded, 1 newly installed, 0 to remove and 0 not upgraded.'")
 	h.set("update", "echo fertig")
-	for _, name := range []string{"calls", "snapshots", "snapshot-out", "delete-out", "errinfo"} {
+	for _, name := range []string{"calls", "snapshots", "snapshot-out", "delete-out", "errinfo", "looks", "crashed"} {
 		h.set(name, "")
 	}
 	h.pool("46.00", "12.50")
@@ -559,6 +563,88 @@ func TestOnlyTheAppGetsIn(t *testing.T) {
 	}
 }
 
+// An IPv4 address can also be written as IPv6, and a system may report it either way.
+func TestAppAddressInIPv6(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	for _, test := range []struct {
+		app, remote string
+		code        int
+	}{
+		{"192.0.2.1", "[::ffff:192.0.2.1]:5000", 200},
+		{"::ffff:192.0.2.1", "192.0.2.1:5000", 200},
+		{"192.0.2.1", "[::ffff:192.0.2.2]:5000", 403},
+		{"192.0.2.1", "[::1]:5000", 403},
+		{"192.0.2.1", "", 403},
+		{"fd00::5", "[fd00:0:0:0:0:0:0:5]:5000", 200},
+		{"fd00::5", "[FD00::5]:5000", 200},
+		{"fd00::5", "[fd00::6]:5000", 403},
+		{"fd00::5", "[fd00::5%eth0]:5000", 200},
+	} {
+		h.api.appIP = netip.MustParseAddr(test.app)
+		if code, _ := h.send("GET", "/v1/jobs", "", func(r *http.Request) { r.RemoteAddr = test.remote }); code != test.code {
+			t.Errorf("App %s, Anfrage von %q: %d", test.app, test.remote, code)
+		}
+	}
+}
+
+func TestLargeRequestsAreRefused(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	padded := func(size int) string {
+		body := updateRequest("none")
+		return "{" + strings.Repeat(" ", size-len(body)) + body[1:]
+	}
+	if code, answer := h.send("POST", "/v1/jobs", padded(4097), nil); code != 400 {
+		t.Errorf("Zu groß: %d %s", code, answer)
+	}
+	// Without a length, the limit counts too.
+	if code, answer := h.send("POST", "/v1/jobs", padded(1<<20), func(r *http.Request) { r.ContentLength = -1 }); code != 400 {
+		t.Errorf("Zu groß ohne Länge: %d %s", code, answer)
+	}
+	if h.calls() != "" || len(h.api.jobs.store.List()) != 0 {
+		t.Errorf("Es darf nichts gelaufen sein:\n%s", h.calls())
+	}
+	h.expect(h.order(padded(4096)), Done, "")
+}
+
+func TestCheckURL(t *testing.T) {
+	t.Parallel()
+	for _, raw := range []string{"http://192.168.1.20:8096/", "https://10.0.0.5/", "http://[fd00::1]/", "http://[FD00:0::1]:8080/x", "http://[::ffff:192.168.1.5]/"} {
+		if _, err := parseCheckURL(raw); err != nil {
+			t.Errorf("%s: %v", raw, err)
+		}
+	}
+	for _, raw := range []string{
+		"http://[::1]/", "http://[::]/", "http://[::ffff:127.0.0.1]/", "http://[::ffff:7f00:1]/", "http://[::ffff:8.8.8.8]/", "http://[::ffff:169.254.169.254]/",
+		"http://[fe80::1]/", "http://[fe80::1%25eth0]/", "http://[2001:db8::1]/", "http://[64:ff9b::7f00:1]/", "http://[::127.0.0.1]/",
+		"http://169.254.169.254/", "http://0.0.0.0/", "http://2130706433/", "http://0x7f.0.0.1/", "http://127.1/", "http://localhost/",
+	} {
+		if _, err := parseCheckURL(raw); err == nil {
+			t.Errorf("%s muss abgelehnt werden", raw)
+		}
+	}
+}
+
+// A redirect could lead anywhere, so only the first answer counts.
+func TestVerifyFollowsNoRedirect(t *testing.T) {
+	t.Parallel()
+	var asked atomic.Int32
+	target := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { asked.Add(1) }))
+	defer target.Close()
+	for _, code := range []int{301, 302, 303, 307, 308} {
+		service := httptest.NewServer(http.RedirectHandler(target.URL, code))
+		answer, err := waitForService(t.Context(), service.URL, 100*time.Millisecond, time.Millisecond)
+		service.Close()
+		if err != nil || !strings.Contains(answer, strconv.Itoa(code)) {
+			t.Errorf("%d: %q %v", code, answer, err)
+		}
+	}
+	if asked.Load() != 0 {
+		t.Errorf("Der Weiterleitung wurde %d-mal gefolgt", asked.Load())
+	}
+}
+
 func TestOneJobAtATime(t *testing.T) {
 	t.Parallel()
 	h := newFakeHost(t)
@@ -613,12 +699,45 @@ func TestRestartMarksInterrupted(t *testing.T) {
 	}
 }
 
+func TestNoSecondUpdateInTheContainer(t *testing.T) {
+	t.Parallel()
+	for _, kind := range []string{"", "os"} {
+		h := newFakeHost(t)
+		h.set("updating", "yes")
+		request := strings.Replace(updateRequest("snapshot"), `"vmid"`, `"kind":"`+kind+`","vmid"`, 1)
+		job := h.order(request)
+		h.expect(job, Failed, "still_updating")
+		if job.Step != "check" || strings.Contains(h.calls(), "pct snapshot") {
+			t.Errorf("%+v\n%s", job, h.calls())
+		}
+		h.set("updating", "no")
+		h.expect(h.order(request), Done, "")
+	}
+}
+
+func TestInterruptedSnapshotIsFound(t *testing.T) {
+	t.Parallel()
+	h := newFakeHost(t)
+	store := h.api.jobs.store
+	there, _ := store.Create(Job{Type: "update", VMID: 101})
+	store.Update(there.ID, func(job *Job) { job.State, job.PlannedSnapshot = Interrupted, "vor-update-1" })
+	never, _ := store.Create(Job{Type: "update", VMID: 101})
+	store.Update(never.ID, func(job *Job) { job.State, job.PlannedSnapshot = Interrupted, "vor-update-2" })
+	h.set("snapshots", "vor-update-1\n")
+	h.api.jobs.findSnapshots(t.Context())
+	if job, _ := store.Get(there.ID); job.Snapshot != "vor-update-1" || !job.keepsSnapshot() {
+		t.Errorf("%+v", job)
+	}
+	if job, _ := store.Get(never.ID); job.Snapshot != "" {
+		t.Errorf("%+v", job)
+	}
+}
+
 func TestVerify(t *testing.T) {
 	t.Parallel()
 	status := 200
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(status) })
 	plain, selfSigned := httptest.NewServer(handler), httptest.NewTLSServer(handler)
-	selfSigned.Config.ErrorLog = log.New(io.Discard, "", 0)
 	defer selfSigned.Close()
 	ask := func(address string) error {
 		_, err := waitForService(t.Context(), address, 30*time.Millisecond, 10*time.Millisecond)
@@ -626,12 +745,12 @@ func TestVerify(t *testing.T) {
 	}
 	for code, ok := range map[int]bool{200: true, 302: true, 401: true, 404: true, 500: false, 502: false} {
 		status = code
-		if err := ask(plain.URL); (err == nil) != ok {
-			t.Errorf("%d: %v", code, err)
+		// A self-signed certificate must not hide what the service says.
+		for _, address := range []string{plain.URL, selfSigned.URL} {
+			if err := ask(address); (err == nil) != ok {
+				t.Errorf("%s, %d: %v", address, code, err)
+			}
 		}
-	}
-	if err := ask(selfSigned.URL); err != nil {
-		t.Errorf("Ein selbst signiertes Zertifikat ist auch eine Antwort: %v", err)
 	}
 	plain.Close()
 	if ask(plain.URL) == nil {
@@ -723,6 +842,75 @@ func TestAutoRollback(t *testing.T) {
 	}
 }
 
+// The address may still answer although a service behind it has crashed.
+func TestCrashedServices(t *testing.T) {
+	t.Parallel()
+	const (
+		unit  = `echo 'worker.service loaded failed failed Worker'`
+		other = `echo 'alt.service loaded failed failed Alt'`
+		// The looks after the update are number 4 to 8.
+		look = `n=$(wc -l < "$D/looks"); `
+	)
+	for name, test := range map[string]struct {
+		before, after string
+		code, detail  string
+		log           string
+	}{
+		"Nichts abgestürzt":          {"", "", "", "", "Kein Dienst im Container ist durch das Update abgestürzt"},
+		"Neu abgestürzt":             {other, other + "; " + unit, "service_crashed", "worker.service", "Seit dem Update abgestürzt: worker.service"},
+		"Schon vorher abgestürzt":    {unit, unit, "", "", "Kein Dienst im Container"},
+		"Stürzt immer wieder ab":     {"", look + `[ $n = 6 ] || ` + unit, "service_crashed", "worker.service", "Seit dem Update"},
+		"Startet beim zweiten Mal":   {"", look + `[ $n -gt 5 ] || ` + unit, "", "", "Kein Dienst im Container"},
+		"Vorher gerade beim Starten": {look + `[ $n != 2 ] || ` + unit, unit, "", "", "Kein Dienst im Container"},
+		"Vorher unbekannt":           {"exit 3", unit, "", "", "ließ sich nicht prüfen"},
+		"Nachher unbekannt":          {"", "exit 3", "", "", "ließ sich nicht prüfen"},
+		"Einmal keine Antwort":       {"", look + `[ $n != 4 ] || exit 1; ` + unit, "service_crashed", "worker.service", "Seit dem Update"},
+	} {
+		for _, kind := range []string{"", "os"} {
+			t.Run(name+kind, func(t *testing.T) {
+				t.Parallel()
+				h := newFakeHost(t)
+				server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+				defer server.Close()
+				h.set("addresses", "1: lo inet 127.0.0.1/8 scope host lo\n")
+				h.set("crashed", test.before)
+				h.set("crashed-after", test.after)
+				update := `cp "$D/crashed-after" "$D/crashed"; echo '1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.'`
+				h.set("update", update)
+				h.set("os-update", update)
+				job, err := h.api.jobs.store.Create(Job{Type: "update", Kind: kind, VMID: 101, Backup: "snapshot", PoolLimit: 85, CheckURL: server.URL, AutoRollback: true})
+				if err != nil {
+					t.Fatal(err)
+				}
+				h.api.jobs.Run(t.Context(), job)
+				job, _ = h.api.jobs.store.Get(job.ID)
+				state, verified, kept := Done, "ok", ""
+				if test.code != "" {
+					state, verified, kept = Failed, "failed", "still_answering"
+				}
+				h.expect(job, state, test.code)
+				if job.Detail != test.detail || job.Verified != verified || job.NoRollback != kept {
+					t.Errorf("%+v", job)
+				}
+				if strings.Contains(h.calls(), "pct rollback") {
+					t.Error("Solange die Adresse antwortet, darf nichts zurückgerollt werden")
+				}
+				if chunk, _ := h.api.jobs.store.ReadLog(job.ID, 0); !strings.Contains(chunk.Text, test.log) {
+					t.Errorf("%q fehlt:\n%s", test.log, chunk.Text)
+				}
+			})
+		}
+	}
+}
+
+func TestParseCrashed(t *testing.T) {
+	t.Parallel()
+	got := parseCrashed("redis@1.service loaded failed failed Redis\nnginx\n\n<b>x</b> loaded\n--x loaded\nnginx\n" + `a\x2db.service loaded activating auto-restart A` + "\n" + strings.Repeat("z", 300) + "\n")
+	if strings.Join(got, " ") != `redis@1.service nginx a\x2db.service` {
+		t.Errorf("%q", got)
+	}
+}
+
 func TestClearlyDown(t *testing.T) {
 	t.Parallel()
 	dial := func(cause error) error { return &net.OpError{Op: "dial", Err: cause} }
@@ -786,6 +974,27 @@ func TestInspectionOnlyShowsVersions(t *testing.T) {
 	got := parseInspection("bash -c \"$(curl -fsSL https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/ct/mealie.sh)\"\n" +
 		versionMarker + "\nmealie=v2.8.0\n\nimmich=2.1.0-rc.1\nbash_history=ls\npassword=geheim123\ntoken=9f3ab2c4d5e6f7a8b9c0d1e2f3a4b5c6\n../x=1.0\n")
 	if got.Script != "mealie" || got.Retired || len(got.Versions) != 2 || got.Versions["mealie"] != "2.8.0" || got.Versions["immich"] != "2.1.0-rc.1" {
+		t.Errorf("%+v", got)
+	}
+}
+
+func TestInspectionKnowsUnusualVersions(t *testing.T) {
+	t.Parallel()
+	for value, want := range map[string]bool{
+		"release-5.3.2_v2.1.3": true, "@papra/app@26.8.0": true, "RELEASE.2026-12-26T00-00-00Z": true, "version/2026.11.1": true, "twenty/v2.77.0": true,
+		"2.4.1.2_stable_2026-11-30": true, "precompiled-2026-12-21-26984c6": true, "release-2026-07-14d": true, "@emdash-cms/plugin-test@0.2.16": true, "26984c6": true,
+		"geheim": false, "geheim123": false, "mein-geheim-2024": false, "sk-9f3ab2c4d5e6f7a8b9c0": false, "1.2.3 x": false, "$(id)": false, "1.0/../x": false, "root:x:0:0": false,
+	} {
+		got := parseInspection("x\n" + versionMarker + "\napp=" + value + "\n").Versions["app"]
+		if (got == value) != want {
+			t.Errorf("%s: %q", value, got)
+		}
+	}
+	got := parseInspection("x\n" + versionMarker + "\n@os=alpine\n@package=grafana=12.3.0\n@package=mariadb-server=1:11.8.3+maria~deb13\n@package=x=geheim\n@package=../x=1.0\n")
+	if got.OS != "alpine" || len(got.Versions) != 0 || len(got.Packages) != 2 || got.Packages["mariadb-server"] != "1:11.8.3+maria~deb13" {
+		t.Errorf("%+v", got)
+	}
+	if got := parseInspection("x\n" + versionMarker + "\n@os=$(id)\n"); got.OS != "" {
 		t.Errorf("%+v", got)
 	}
 }
@@ -907,7 +1116,18 @@ func TestScriptsInARealShell(t *testing.T) {
 		"node/n8n/package.json":       "{\n\t\"name\": \"n8n\",\n\t\"version\": \"2.50.19\",\n\t\"x\": {\"version\": \"9\"}\n}",
 		"opt/Apache-Tika_version.txt": "3.4.0\n",
 		".local/share/uv/tools/open-webui/lib/python3.12/site-packages/open_webui-0.14.3.dist-info/METADATA": "",
-		"dpkg": "#!/bin/sh\nprintf 17.9.12-1797847826.6f773c8.debian12",
+		"dpkg":                       "#!/bin/sh\ncase \"$*\" in *grafana*) printf '@package=grafana=12.3.0=installed\\n@package=loki=3.0=config-files\\n' ;; *) printf 17.9.12-1797847826.6f773c8.debian12 ;; esac",
+		"opt/Nx Witness_version.txt": "6.1.1.42624\n",
+		"opt/app_version.txt":        "1.0.0\n",
+		"opt/matter-server/node_modules/matter-server/package.json":                     "{\n  \"version\": \"1.6.2\"\n}",
+		"opt/octoprint/lib/python3.13/site-packages/OctoPrint-2.0.3.dist-info/METADATA": "",
+		"opt/AdGuardHome/CHANGELOG.md":                                                  "<!--\n## [v1.1.0] – TBA\n\n## [v1.0.4] - 2026-12-24 (APPROX.)\n-->\n## [v1.0.3] - 2026-12-21\n## [v1.0.2] - 2026-12-07\n",
+		"opt/tomcat-11/RELEASE-NOTES":                                                   "\n                     Apache Tomcat Version 11.0.30\n",
+		"opt/fileflows/Agent/FileFlows.Agent.deps.json":                                 "{\n    \"FileFlows.Agent/26.12.9.9167\": {\n",
+		"pihole/versions": "CORE_VERSION=v6.7\nWEB_VERSION=v6.6.2\nFTL_VERSION=v6.9.1\nGITHUB_CORE_VERSION=v6.8\n",
+		"wp/version.php":  "<?php\n$wp_version = '7.2';\n",
+		"ha/.HA_VERSION":  "2026.12.4",
+		"os-release":      "NAME=\"Debian\"\nID=debian\n",
 	} {
 		path := filepath.Join(dir, name)
 		os.MkdirAll(filepath.Dir(path), 0o700)
@@ -915,11 +1135,24 @@ func TestScriptsInARealShell(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	elsewhere := parseInspection(run(inspectScript, "/usr/lib/node_modules", dir+"/node", "/opt/", dir+"/opt/", "dpkg-query", dir+"/dpkg")).Versions
-	for name, want := range map[string]string{"n8n": "2.50.19", "apache-tika": "3.4.0", "open-webui": "0.14.3", "openproject": "17.9.12", "app": "1.2.3"} {
-		if elsewhere[name] != want {
-			t.Errorf("%s: %q statt %q", name, elsewhere[name], want)
+	os.MkdirAll(filepath.Join(dir, "opt/kasm/1.19.0"), 0o700)
+	os.Symlink(filepath.Join(dir, "opt/kasm/1.19.0"), filepath.Join(dir, "opt/kasm/current"))
+	elsewhere := parseInspection(run(inspectScript, "/usr/lib/node_modules", dir+"/node", "/opt/", dir+"/opt/", "dpkg-query", dir+"/dpkg", "/etc/pihole", dir+"/pihole",
+		"/var/www/html/wordpress/wp-includes", dir+"/wp", "/var/lib/docker/volumes/hass_config/_data", dir+"/ha", "/etc/os-release", dir+"/os-release"))
+	for name, want := range map[string]string{
+		"n8n": "2.50.19", "apache-tika": "3.4.0", "open-webui": "0.14.3", "openproject": "17.9.12", "nxwitness": "6.1.1.42624", "matter-server": "1.6.2",
+		"octoprint": "2.0.3", "adguard": "1.0.3", "apache-tomcat": "11.0.30", "fileflows": "26.12.9.9167", "pihole": "6.7", "pihole-web": "6.6.2", "pihole-ftl": "6.9.1",
+		"wordpress": "7.2", "homeassistant": "2026.12.4", "kasm": "1.19.0",
+		// The newer file in /root counts more than the old one.
+		"app": "1.2.3",
+	} {
+		if elsewhere.Versions[name] != want {
+			t.Errorf("%s: %q statt %q", name, elsewhere.Versions[name], want)
 		}
+	}
+	// A package that was removed can leave its settings behind.
+	if elsewhere.OS != "debian" || len(elsewhere.Packages) != 1 || elsewhere.Packages["grafana"] != "12.3.0" {
+		t.Errorf("%q %v", elsewhere.OS, elsewhere.Packages)
 	}
 	os.WriteFile(filepath.Join(dir, "messages"), []byte("alt\nneu\n"), 0o600)
 	if out := run(logScript, "journalctl", "gibt-es-nicht", "/var/log", dir); out != "alt\nneu\n" {

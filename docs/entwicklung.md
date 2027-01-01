@@ -182,7 +182,7 @@ node deploy/check-components.mjs
 
 ## Website
 
-Die Website liegt auf <https://proxmoxmanager.rickifritti.de/>, Englisch oben und Deutsch darunter in `de/`. Sie hat ein eigenes Projekt und gehört nicht mehr zu diesem Repository. Die Bilder ihrer Demo nimmt sie aus dieser App auf, die Anleitungen aus `docs/`.
+Die Website liegt auf <https://undryx.com/>, Englisch oben und Deutsch darunter in `de/`. Sie hat ein eigenes Projekt und gehört nicht mehr zu diesem Repository. Die Bilder ihrer Demo nimmt sie aus dieser App auf, die Anleitungen aus `docs/`.
 
 ## Bilder der README
 
@@ -220,7 +220,13 @@ So kommt ein Logo dazu:
 
 Hat ein Logo eine eigene Lizenz, bricht das Skript ab, bis unter `makers` steht, von wem es ist. Das gehört dann auch in den Abschnitt „Lizenz“ beider README.
 
-Vom App-Symbol gibt es zwei Fassungen: `docs/bilder/readme/icon.svg` mit Ring ist die Vorlage für die PNG-Dateien in `app/static/`. `app/static/icon.svg` ohne Ring ist für den kleinen Tab im Browser. Die Website hat Kopien.
+Das App-Symbol ist seit v1.4.1 dasselbe wie in der iPhone-App: das Schild mit dem Ring in den Farben der Status. `app/static/icon.svg` ist für den Tab im Browser und zugleich die Vorlage für die PNG-Dateien daneben. Es füllt die ganze Fläche, die Ecken runden die Geräte ab. So entstehen sie in `app/` neu:
+
+```sh
+npm install --no-save sharp && node -e "for (const [name, size] of [['icon-512', 512], ['icon-192', 192], ['apple-touch-icon', 180]]) require('sharp')('static/icon.svg').resize(size).flatten().png().toFile('static/' + name + '.png')"
+```
+
+Die Website hat Kopien davon in `static/`.
 
 Geräte merken sich ein Symbol unter seiner Adresse. Ändert es sich, zähle deshalb in `app/src/app.html` und `app/static/manifest.webmanifest` die Zahl hinter `?v=` hoch.
 
@@ -235,7 +241,7 @@ Stand vom 27.12.2026 (v1.3.1). Die Tabelle gilt für v1.0.0. Was danach kam und 
 | OS-Updates, einzeln und nach Zeitplan | Ja |
 | Zeitpläne für Apps | Ja |
 | Verlauf der Zeitpläne | Ja |
-| ProxmoxManager per Klick aktualisieren | Ja, von v0.7.0 auf v0.8.0 |
+| Undryx Server per Klick aktualisieren | Ja, von v0.7.0 auf v0.8.0 |
 | Balken und Schritte bei laufenden Updates | Ja |
 | Profi-Ansicht mit Sicherheitslücken | Ja |
 | Updates der Proxmox-Hosts anzeigen | Ja, beide Hosts erscheinen. Zahl der Pakete und „Neustart offen“ nicht gezielt geprüft |
@@ -276,7 +282,7 @@ Am echten Proxmox geprüft (26.12.2026): Zwei-Faktor-Anmeldung mit einer echten 
 ### Token je Host (seit v1.3.0)
 
 - **Jeder Agent macht seinen eigenen Token.** Die App liest sie aus `HELPER_TOKENS`. Hosts ohne Eintrag dort nutzen weiter den gemeinsamen aus `HELPER_TOKEN`.
-- **Eintragen** macht `deploy/container/agent.sh`, im Container der Befehl `proxmoxmanager-agent`. Braucht kein Host den gemeinsamen Token mehr, entfernt er ihn.
+- **Eintragen** macht `deploy/container/agent.sh`, im Container der Befehl `undryx-agent`. Braucht kein Host den gemeinsamen Token mehr, entfernt er ihn.
 - **Die App zeigt keinen Token mehr an.** Er geht nur vom Host in die Konsole des Containers.
 
 Am echten Proxmox geprüft (26.12.2026): Eigener Token je Host. Nicht gezielt geprüft: Danach fehlt `HELPER_TOKEN` in `/etc/proxmoxmanager/env`.
@@ -347,6 +353,27 @@ Noch zu prüfen:
 
 Zeigen Website und README etwas, das erst mit der nächsten Version kommt, lade zuerst den Tag hoch und `main` erst, wenn das Release da ist.
 
+### Neuer Name (seit v1.4.1)
+
+Aus ProxmoxManager wurde **Undryx Server**, die iPhone-App heißt **Undryx**. Neue Installationen bekommen auch den Container, die Rolle, den Nutzer und das Zertifikat mit dem neuen Namen.
+
+Diese Namen dürfen sich nicht ändern, weil installierte Server daran hängen:
+
+| Was | Warum |
+|---|---|
+| Zeile `ProxmoxManager <Version>` in `SHA256SUMS` | Steht in der Signatur. Ohne sie nimmt kein installierter Server ein Update an |
+| Pakete `proxmoxmanager-linux-amd64.tar.gz` und `proxmoxmanager-helper.tar.gz` | Unter diesem Namen lädt sie das Update |
+| Dienste, Ordner und der Nutzer `proxmoxmanager` im Container | Bestehende Container haben sie schon |
+| `app: 'proxmoxmanager'` in `/api/v1/info` | Daran erkennt die iPhone-App den Server |
+| Alles in `helper/` | Jede Änderung dort verlangt ein Update auf allen Hosts |
+| Alte Befehle wie `proxmoxmanager-passwort` | Bleiben neben den neuen mit `undryx-` |
+
+Das Repo hieß bis zum 31. Dezember 2026 `ProxmoxManager`. GitHub leitet von dort weiter, und installierte Server holen ihre Updates über die alte Adresse. **Unter `rickifritti/ProxmoxManager` darf deshalb nie wieder ein Projekt angelegt werden**, sonst endet die Umleitung.
+
+Den Schriftzug zeichnet `app/src/lib/components/Wordmark.svelte`. Die beiden Dateien `docs/bilder/readme/schriftzug-*.svg` sind Kopien davon für die README. Der Slogan steht in `i18n/*/login.ts`.
+
+Noch zu prüfen: eine neue Installation am echten Proxmox. Das geht erst mit der fertigen v1.4.1, weil der Installer keine Betas lädt.
+
 ### Englisch (seit v1.1.0)
 
 | Teil | Stand |
@@ -388,6 +415,22 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 - **Während des Neustarts** fragt das Fenster weiter unter `/version` nach. Dort antwortet dann schon die neue Version, deshalb muss die Antwort ihre Form behalten.
 - **Oranges Ausrufezeichen:** Jedes Release enthält `helper.sha256`. Die App vergleicht damit, welche Version einen neuen Agent mitbringt.
 - **Projekt:** Die Datei `REPO` im Paket nennt es.
+- **Zurück nach einem Fehlstart:** Stürzt die neue Version ständig ab, verweigert systemd bald jeden weiteren Start, auch den der alten. Deshalb steht vor dem Start `systemctl reset-failed`, und `RestartSec` bleibt bei 5 Sekunden: Das hilft auch, wenn noch ein älterer Updater läuft.
+
+### So ist der Container gehärtet (ab v1.4.1)
+
+| Teil | Wo |
+|---|---|
+| Dienst der App, eingesperrt durch systemd und Node.js | `deploy/container/proxmoxmanager.service` |
+| Dienste für Einrichtung, Paketsuche und Update, alle root | die übrigen `.service` in `deploy/container/` |
+| Unnötiges abschalten: neue Container und der Befehl `undryx-aufraeumen` | `deploy/container/tidy.sh` |
+
+- **Liest die App eine neue Datei,** trage sie bei `--allow-fs-read` ein. Fehlt sie dort, geht es in der Demo und nur im Container nicht. `deploy.test.ts` prüft die Pfade aus `services/index.ts` und `env`.
+- **Für systemd:** Ein Update bringt die Dienst-Dateien mit, sie gelten also auch in bestehenden Containern. Abschalten darf ein Update dort nichts, dafür ist der Befehl da.
+- **Der Dienst für das Update** ist beim Schreiben nicht begrenzt. Er installiert die jeweils nächste Version, und die braucht vielleicht einen neuen Ort.
+- **`ProtectProc`** wirkt im unprivilegierten Container nicht. Andere Prozesse verbirgt nur die Schranke von Node.js.
+- **`MemoryDenyWriteExecute`** fehlt, weil Node.js damit nicht startet.
+- **Testen:** Die Dienst-Dateien lassen sich auf dem Mac nicht prüfen. Für v1.4.1 lief dafür ein unprivilegierter Container mit Debian 13 (LXC, `nesting=1`) in einer VM mit Lima. Immer auch prüfen: Update von der letzten Version, und zurück nach einer Version, die nicht startet.
 
 ### So arbeiten die Benachrichtigungen
 
@@ -402,22 +445,22 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 - **Unklar heißt nicht behoben:** Ist ein Host weg oder etwas nicht lesbar, bleibt ein gemeldetes Problem offen.
 - **IPv4-Adressen** werden aus jedem Text entfernt. Die Adresse der App geht nur auf Wunsch mit.
 - **Eigener Takt:** Ein langsamer ntfy-Server hält keine Updates auf. Sind die Nachrichten aus, fragt im Hintergrund niemand Proxmox.
+- **Ausgenutzte Lücken (ab v1.4.1):** Die Art `exploited` ist die Zustimmung, dass die App von selbst bei OSV.dev, GitHub und CISA nachsieht. Einschalten geht deshalb nur mit der Profi-Ansicht (`needsExpert`), die sonst nur ein Cookie im Browser ist. Die iPhone-App merkt sie sich auf dem Gerät und schickt sie als `?expert=1` mit (`isExpert` in `server/api.ts`). Nur dann liefern `/api/v1/updates` und `/api/v1/services/…` auch die Lücken (`security`). Gemerkt wird pro Dienst und CVE. Solange etwas unklar ist, gilt die Lücke nie als behoben. In `/api/v1/notifications` steht dafür `locked`.
 - **Push auf dem iPhone** ist bei ntfy nicht immer zuverlässig. Bleibt das so, wäre Web-Push direkt aus der App die Alternative. Ob das iPhone das mit der eigenen CA erlaubt, ist ungeprüft.
-- **Push in der iPhone-App:** `services/phones.ts` schickt direkt an Apple. Der Schlüssel dafür gehört dem Entwicklerkonto der App und darf nie ins Repo. Scheitert nur einer der beiden Wege, wird nicht wiederholt, sonst klingelt das andere Handy doppelt.
-- **Push ohne eigenen Schlüssel** ist vorbereitet, aber ausgeschaltet: siehe [Vermittlungsdienst](#vermittlungsdienst-für-die-iphone-app).
+- **Push in der iPhone-App:** `services/phones.ts` schickt über den [Vermittlungsdienst](#vermittlungsdienst-für-die-iphone-app), mit einem eigenen Schlüssel direkt an Apple. Dieser Schlüssel gehört dem Entwicklerkonto der App und darf nie ins Repo. Scheitert nur einer der beiden Wege, wird nicht wiederholt, sonst klingelt das andere Handy doppelt.
 
 ### Vermittlungsdienst für die iPhone-App
 
-**Stand:** Die Webapp kann ihn schon nutzen. Der Dienst selbst und die Entschlüsselung in der App fehlen noch.
+Er läuft unter `push.undryx.com`. Sein Code liegt in einem eigenen Projekt, `undryx-push`.
 
-Apple nimmt Nachrichten nur mit dem Schlüssel aus dem Entwicklerkonto der App an. Den darf man nicht an alle Nutzer verteilen: Wer ihn hat, kann Nachrichten an alle iPhones mit der App schicken. Deshalb soll er an genau einer Stelle liegen, im Vermittlungsdienst:
+Apple nimmt Nachrichten nur mit dem Schlüssel aus dem Entwicklerkonto der App an. Den darf man nicht an alle Nutzer verteilen: Wer ihn hat, kann Nachrichten an alle iPhones mit der App schicken. Deshalb liegt er an genau einer Stelle, im Vermittlungsdienst:
 
-ProxmoxManager → Vermittlungsdienst → Apple → iPhone
+Undryx Server → Vermittlungsdienst → Apple → iPhone
 
 **Ablauf**
 
 1. Beim Einschalten erzeugt die App einen zufälligen Schlüssel mit 32 Bytes. Sie schickt ihn als `key` (Base64) mit ihrer Adresse bei Apple an `/api/v1/notifications/phone`.
-2. Bei einem Problem verschlüsselt ProxmoxManager die Nachricht damit und schickt sie an den Dienst.
+2. Bei einem Problem verschlüsselt Undryx Server die Nachricht damit und schickt sie an den Dienst.
 3. Der Dienst reicht sie an Apple weiter, die App entschlüsselt sie. Weder der Dienst noch Apple können sie lesen.
 
 **Was der Dienst annimmt:** `POST /v1/messages` mit JSON
@@ -430,24 +473,24 @@ ProxmoxManager → Vermittlungsdienst → Apple → iPhone
 
 **Was er antwortet**
 
-| Status | Bedeutung | Was ProxmoxManager macht |
+| Status | Bedeutung | Was Undryx Server macht |
 |---|---|---|
 | 200 | Apple hat die Nachricht angenommen | nichts weiter |
 | 410 | Apple meldet `Unregistered` oder auf beiden Servern `BadDeviceToken` | entfernt das iPhone |
-| 422 | Die Adresse gehört zu einer anderen App (`DeviceTokenNotForTopic`) | weist auf den eigenen Schlüssel hin |
+| 422 | Die Adresse gehört zu einer anderen App (`DeviceTokenNotForTopic`), oder die App kommt direkt aus Xcode und der Schlüssel gilt nur für „Production“ | weist auf den eigenen Schlüssel hin |
 | 429 | zu viele Nachrichten in dieser Stunde | zeigt es an |
 | andere | Problem mit dem Dienst oder mit Apple | zeigt es an |
 
-**Worauf es beim Bauen ankommt**
+**Worauf es dabei ankommt**
 
 - **Schlüssel:** nur in einer geschützten Datei auf dem Server, nie im Repo.
 - **Nichts speichern:** Die Adresse kommt mit jeder Nachricht mit. Eine Datenbank ist nicht nötig, und Adressen gehören auch nicht ins Log.
-- **Missbrauch:** Er nimmt Nachrichten von jedem an, denn die Server haben kein Konto. Deshalb die Anzahl pro iPhone und pro IP begrenzen, vor allem bei ungültigen Adressen.
+- **Missbrauch:** Er nimmt Nachrichten von jedem an, denn die Server haben kein Konto. Deshalb ist die Anzahl pro iPhone und pro IP begrenzt, vor allem bei ungültigen Adressen.
 - **Kein fremder Text:** An Apple geht ein fester Text wie „In der App gibt es etwas Neues“, dazu `mutable-content` und die verschlüsselte Nachricht. So kann niemand über den Dienst eigene Texte verschicken.
 - **Verbindung zu Apple:** offen halten. Viele kurze Verbindungen wertet Apple als Angriff.
-- **App:** Sie braucht eine Notification Service Extension, die den festen Text durch die entschlüsselte Nachricht ersetzt. Beide teilen sich den Schlüssel über den Schlüsselbund, und er muss auch bei gesperrtem iPhone lesbar sein.
+- **App:** Eine Notification Service Extension ersetzt den festen Text durch die entschlüsselte Nachricht. App und Extension teilen sich den Schlüssel über den Schlüsselbund, lesbar auch bei gesperrtem iPhone.
 
-**Einschalten:** die Adresse in `RELAY` in `src/lib/server/config.ts` eintragen. Zum Testen reicht `PUSH_RELAY=https://…` in der Umgebung. Ein eigener Schlüssel von Apple geht immer vor. Vorher `benachrichtigungen.md`, `sicherheit.md` und `security.md` ergänzen: Der Dienst sieht die Adresse des iPhones, die öffentliche IP und den Zeitpunkt.
+**Adresse:** `RELAY` in `src/lib/server/config.ts`. Zum Testen geht eine andere mit `PUSH_RELAY=https://…` in der Umgebung. Ein eigener Schlüssel von Apple geht immer vor.
 
 ### So arbeitet die Seite „Update Agent“
 
@@ -462,6 +505,39 @@ ProxmoxManager → Vermittlungsdienst → Apple → iPhone
 - **Token beim Neuinstallieren:** Ist ein Agent nicht erreichbar oder lehnt er die App ab, holt der Befehl den Token von einem Host, dessen Agent läuft. Gibt es keinen, fragt er danach.
 - **Nur geprüfte Werte** kommen in einen Befehl. Der Token steht nie auf der Seite.
 
+### So erkennt die App neue Versionen (neu in v1.4.2)
+
+Der Agent meldet, was installiert ist. Die App liest im Community-Skript, woher das Update käme, fragt dort nach der neuesten Version und vergleicht.
+
+| Teil | Wo |
+|---|---|
+| Installierte Version, System und Pakete aus dem Container lesen | `inspectScript` und `appPackages` in `helper/scripts.go` |
+| Community-Skript auswerten | `app/src/lib/server/services/script-source.ts` |
+| Apps mit anderer Quelle oder anderem Paketnamen | `app/src/lib/server/services/known-scripts.ts` |
+| Versionen vergleichen | `app/src/lib/server/services/script-versions.ts` |
+| Neueste Version abfragen und merken | `app/src/lib/server/services/releases.ts` |
+| Hinweise vor einem Update | `app/src/lib/server/services/script-cautions.ts`, Texte unter `cautions` in `app/src/lib/i18n/<Sprache>/updates.ts`, Anzeige in `Caution.svelte` |
+| Abschnitt „Ohne Update-Befehl“ | `app/src/routes/(app)/updates/` |
+
+- **Reihenfolge:** Zuerst zählt `otherSources`, dann die Quelle aus dem Skript, zuletzt das Paket im Container. Bei Paketen kommt die neue Version aus den Paketlisten, die der Agent für die OS-Updates liest.
+- **Lieber unbekannt als falsch:** Viele Skripte fragen auch nach einer Datenbank oder einem Hilfsprogramm. Was zur App gehört, erkennt `parseScript` am Namen. Lässt sich eine Angabe nicht lesen, bleibt die Version unbekannt.
+- **Feste Adressen:** Das Skript nennt nur Projekte auf GitHub, GitLab und Codeberg. Alle anderen Adressen stehen fest in `known-scripts.ts`. Ein Skript kann die App nicht auf eine andere Adresse lenken.
+- **Gemerkt** wird ein Skript 24 Stunden und eine Version 6 Stunden. Nach einem Fehler fragt die App frühestens nach 15 Minuten wieder. Lehnt die Schnittstelle von GitHub ab, hilft bei Releases die Website von GitHub aus.
+- **Ohne Update-Befehl (`byHand`):** Das Skript sagt selbst, dass es die App nicht aktualisiert. Die App bietet dann kein Update an, und `checkTarget` in `updates.ts` lehnt es auch über die API ab. AdGuard Home, Frigate und WordPress stehen zusätzlich in `ownUpdaters`, damit ihre neueste Version trotzdem erscheint.
+- **Hinweise (`caution`)** ändern nichts an der Auswahl, auch nicht bei Zeitplänen. Ist die Version unbekannt, erscheint der Hinweis vorsichtshalber. Steht im Skript `exit 75` und gibt es keinen eigenen Eintrag, kommt ein allgemeiner Hinweis.
+- **Unterbrochenes Update:** Die Skripte legen die alte Version so lange als `<app>.pending` ab. Gibt es diese Datei, gilt sie.
+- **Alter Agent:** Er meldet weder das System noch die Pakete der Apps. Ein wartendes Update erkennt die App über die OS-Updates trotzdem, „aktuell“ zeigt sie bei diesen Apps erst nach einem Update des Agents.
+
+So kommt eine App dazu, die „unbekannt“ bleibt:
+
+1. Im Community-Skript unter `ct/` nachsehen, woher `update_script` die Version nimmt.
+2. Andere Quelle: in `otherSources` eintragen. Anderer Paketname: in `packages` **und** in `appPackages` eintragen, ein Test vergleicht beide Listen. Die Version liegt an einem anderen Ort im Container: in `inspectScript` ergänzen. Die letzten beiden brauchen ein Update des Agents.
+3. Mit einer echten Antwort der Quelle prüfen, ob die Version stimmt, und einen Test in `app/tests/unit/releases.test.ts` ergänzen.
+
+Die Community Scripts ändern sich laufend. Die Hinweise sind auf dem Stand vom 01.01.2027 und gehören vor jeder größeren Version noch einmal geprüft.
+
+**Geprüft** sind alle 831 Skripte für Container in einer Simulation: 748 mit Vergleich, 24 ohne Update-Befehl, 20 reine Systeme, 39 unbekannt. **Am echten Proxmox noch offen** (Stand 01.01.2027, v1.4.2-beta.1).
+
 ### So arbeiten die OS-Updates
 
 | Teil | Wo |
@@ -475,9 +551,11 @@ ProxmoxManager → Vermittlungsdienst → Apple → iPhone
 - **Gleicher Weg wie App-Updates:** Sicherung, Warteschlange, Zeitpläne und Zurückrollen sind dieselben, nur der Schritt „Update“ ist ein anderer.
 - **Alter Agent:** Er lehnt das Feld `kind` ab. So wird aus einem OS-Update nie ein App-Update.
 - **Aktuell nur bei voller Antwort:** Fehlt eine Paketquelle, ist der Stand unbekannt.
+- **Fehlende Paketquelle:** Der Agent meldet nur `sources_failed`. Welche Quelle es ist und ob sie Zustimmung braucht, liest die App aus seinem Protokoll (`helper/package-sources.ts`). Das Protokoll kommt aus dem Container: Übernommen wird nur der Name des Hosts, der Befehl besteht aus festen Teilen. Der Lauf gilt als erledigt, mit Hinweis.
 - **Neustart** nur, wenn das System ihn verlangt oder laufende Programme noch ersetzte Bibliotheken nutzen.
-- **Profi-Ansicht:** Geschlossen ist, was OSV.dev für die alte Version nennt und für die neue nicht mehr. OSV kennt nur Quellpakete, deshalb liefert der Agent sie mit (`list` in `/v1/systems`). Fehlt etwas, heißt es „unbekannt“, nie „keine Lücke“.
+- **Profi-Ansicht:** Geschlossen ist, was OSV.dev für die alte Version nennt und für die neue nicht mehr. OSV kennt nur Quellpakete, deshalb liefert der Agent sie mit (`list` in `/v1/systems`). Fehlt etwas, heißt es „unbekannt“, nie „keine Lücke“. Bekannte Programme aus anderen Quellen stehen in `programs.ts` und werden mit der Version des Programms unter `Bitnami` oder `Go` gesucht. Bei `Go` steht eine Lücke oft unter mehreren Nummern, deshalb zählt die CVE. OSV antwortet bei unbekannten Namen wie bei „keine Lücke“, deshalb hat jedes eine alte Version zur Gegenprobe. Vor einem neuen Eintrag mit echten Versionen prüfen, ob der Vergleich stimmt. Die Lücken der Apps kommen aus den Sicherheitsmeldungen ihres Projekts auf GitHub (`advisories.ts`). Die Versionen darin sind von Hand geschrieben. Was sich nicht sicher lesen lässt, zählt als „unklar“.
 - **Proxmox-Hosts:** `helper/hostsystem.go` (`/v1/host`), Anzeige in `HostUpdates.svelte`. Der Agent ruft dafür `apt-get update`, `apt-get -s dist-upgrade`, `apt-cache` und `dpkg-query` auf, ohne Shell. Einen Auftrag zum Installieren gibt es absichtlich nicht.
+- **Backup-Dateien:** `helper/backupfiles.go` (`/v1/backups`) liest `pvesm list` und nennt nur VMID und Beginn. Der Abgleich mit den Protokollen steht in `services/backups.ts` (`existing`). Als gelöscht gilt eine Datei nur, wenn der Host, der sie angelegt hat, danach alle seine Speicher vollständig gelesen hat. Die Liste gilt eine halbe Stunde, damit Platten nicht ständig anlaufen.
 - **„Neustart offen“** heißt: In `/boot` liegt ein neuerer Proxmox-Kernel als der laufende. Ist einer mit `proxmox-boot-tool` festgelegt, bleibt es still.
 - **Ein echtes `apt`** prüft nur der Test auf GitHub (`TestCheckOnARealSystem`), auf dem Mac läuft er nicht.
 
@@ -511,6 +589,7 @@ Seite `/bericht`, verlinkt nur in den Einstellungen und in der Suche. Die Logik 
 | Speichern, warten, ausfallen lassen | `app/src/lib/server/services/schedules.ts` |
 | Auswahl der Container und Start (`launchSchedule`) | `app/src/lib/server/services/index.ts` |
 | Seite „Zeitpläne“ | `app/src/routes/(app)/zeitplaene/` |
+| Dasselbe für die iPhone-App | `app/src/routes/api/v1/schedules/` |
 | Verlauf: Zeitraum und Platz auf der Achse | `app/src/lib/schedule-axis.ts` |
 | Verlauf: Anzeige | `app/src/lib/components/ScheduleHistory.svelte` |
 | Leuchtende Zeichen und Linie, auch für die Backups | `app/src/lib/timeline.ts`, `app/src/lib/components/Timeline*.svelte` |

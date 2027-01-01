@@ -1,5 +1,5 @@
 [Unit]
-Description=ProxmoxManager
+Description=Undryx Server
 After=network-online.target proxmoxmanager-setup.service
 Wants=network-online.target proxmoxmanager-setup.service
 # Started from here, so that they also run right after an update that brings them
@@ -11,9 +11,21 @@ ConditionPathExists=/etc/proxmoxmanager/certs/app.crt
 User=proxmoxmanager
 WorkingDirectory=/opt/proxmoxmanager/current
 EnvironmentFile=/etc/proxmoxmanager/env
-ExecStart=/opt/proxmoxmanager/current/node/bin/node server.js
+# Node.js itself only lets the app read and write these files, and start no other program.
+# The star is not for a shell: a folder that does not exist yet has to be named like this.
+ExecStart=/opt/proxmoxmanager/current/node/bin/node --permission \
+	--allow-fs-read=/opt/proxmoxmanager/* \
+	--allow-fs-read=/etc/proxmoxmanager/* \
+	--allow-fs-read=/etc/systemd/system/proxmoxmanager-* \
+	--allow-fs-read=/run/proxmoxmanager-update/* \
+	--allow-fs-read=/run/proxmoxmanager-packages/* \
+	--allow-fs-read=/var/lib/dpkg/status \
+	--allow-fs-read=/var/lib/proxmoxmanager --allow-fs-read=/var/lib/proxmoxmanager/* \
+	--allow-fs-write=/var/lib/proxmoxmanager --allow-fs-write=/var/lib/proxmoxmanager/* \
+	server.js
 Restart=on-failure
-RestartSec=2
+# Not faster: systemd refuses the sixth start within 10 seconds, also that of the old version after a broken update.
+RestartSec=5
 StateDirectory=proxmoxmanager
 StateDirectoryMode=0700
 UMask=0077
@@ -23,6 +35,26 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RemoveIPC=yes
+# Netlink is how Node.js asks for the addresses of the container.
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+# A crash must not leave the secrets in a file. MemoryDenyWriteExecute is missing on purpose: Node.js does not start with it.
+LimitCORE=0
 
 [Install]
 WantedBy=multi-user.target

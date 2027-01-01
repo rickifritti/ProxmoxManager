@@ -3,12 +3,13 @@ import type { Texts } from '../index.ts';
 export default {
 	codes: {
 		needs_input: { title: 'Manual update needed', hint: 'This update asks questions that only you can answer. Open the console of the container in Proxmox and enter “update” there.' },
-		interrupted: { title: 'The update was interrupted', hint: 'The agent was stopped halfway. Check whether the service is running. The update does not restart automatically.' },
+		interrupted: { title: 'The update was interrupted', hint: 'The agent was stopped halfway. Check whether the service is running. The update does not restart automatically. If it is still running in the container, no new one can be started until it ends.' },
 		own_container: { title: 'The app itself runs here', hint: 'The app never updates its own container.' },
 		not_here: { title: 'The container is not on this host', hint: 'It may have just moved. Try again in a moment.' },
 		not_community: { title: 'This container cannot be updated', hint: 'It does not come from the community scripts.' },
 		not_running: { title: 'The service is not running', hint: 'Start it first, then the update will work.' },
 		locked: { title: 'The service is locked right now', hint: 'Proxmox is still working on it, for example on a backup. Try again afterwards.' },
+		still_updating: { title: 'An update is still running in the container', hint: 'It was started in the console or is left over from an interrupted run. Wait until it is done. A leftover update ends after an hour at the latest.' },
 		unknown_system: { title: 'The system in the container is unknown', hint: 'Update it in the Proxmox console.' },
 		bind_mount: { title: 'A snapshot is not possible here', hint: 'The container uses a folder of the host. Choose “Backup” instead.' },
 		storage_missing: { title: 'The storage for backups cannot be reached', hint: 'Check in Proxmox whether it is active.' },
@@ -23,6 +24,7 @@ export default {
 		killed: { title: 'The update was killed', hint: 'Often there is not enough RAM. Check whether the service is still running.' },
 		update_failed: { title: 'The update failed', hint: 'The cause is at the end of the log.' },
 		not_answering: { title: 'The service does not respond', hint: 'The update finished, but the address for the health check returns nothing useful.' },
+		service_crashed: { title: 'A service in the container has crashed', hint: 'The update finished, but since then at least one service in the container no longer runs properly. The log says which one.' },
 		snapshot_missing: { title: 'The snapshot no longer exists', hint: 'It has been deleted in the meantime, so it cannot be used to roll back.' },
 		rollback_failed: { title: 'The rollback failed', hint: 'Check in Proxmox whether the service is running and the snapshot still exists.' },
 		rolled_back: { title: 'Update failed, old version is running again', hint: 'The service stopped responding afterwards, so the app automatically went back to the snapshot.' },
@@ -45,6 +47,15 @@ export default {
 		certificate: { title: 'The certificate of the agent is not trusted', hint: 'Check HELPER_CA_FILE and the address in HELPERS.' },
 		auth: { title: 'The Update Agent rejects the app', hint: 'The token or the address of the app does not match its settings. You find the commands to repair it under “Settings” > “Update Agent”.' }
 	},
+	sourceConsent: {
+		title: 'A package source needs your consent',
+		hint: (names, missing, command) =>
+			`${names.length > 0 ? `This has changed: ${names.join(', ')}. ` : 'A source has changed its details. '}apt only uses the source again once you agree. The other packages are updated.${missing.length > 0 ? ` Also not available: ${missing.join(', ')}.` : ''} If you trust the change, enter this in the console of the container: ${command}`
+	},
+	sourceMissing: {
+		title: 'A package source was not available',
+		hint: (names) => `Affected: ${names.join(', ')}. Packages from the other sources are updated. You find the reason in the log.`
+	},
 	other: { title: 'Something went wrong in the agent', hint: 'The original message helps to find the cause.' },
 	rollbackInterrupted: { title: 'The rollback was interrupted', hint: 'The agent was stopped halfway. Check in Proxmox whether the service is running.' },
 	rollbackNotAnswering: { title: 'The service does not respond', hint: 'It was rolled back, but the address for the health check returns nothing useful.' },
@@ -54,6 +65,7 @@ export default {
 		down_before: 'It was not rolled back automatically, because the service did not respond before the update either.',
 		other_address: 'It was not rolled back automatically, because the address for the health check does not belong directly to this container.',
 		still_running: 'The service is running anyway, so it was not rolled back.',
+		still_answering: 'It was not rolled back automatically, because the address of the service still responds.',
 		unclear: 'It was not rolled back automatically, because it was unclear whether the update is the cause.'
 	},
 	both: (hint, reason) => `${hint} ${reason}`,
@@ -70,6 +82,10 @@ export default {
 		noVerify: '== No health check, because no address is set',
 		answers: (status) => `== The service responds with ${status}`,
 		answersSelfSigned: '== The service responds, its certificate is self-signed',
+		noCrash: '== No service in the container has crashed because of the update',
+		crashed: (names) => `== Crashed since the update: ${names}`,
+		crashUnknown: '== Could not check whether services in the container have crashed',
+		stillAnswering: '== Not rolled back: the address of the service still responds',
 		otherAddress: '== No automatic rollback: the address for the health check does not belong to this container',
 		downBefore: '== No automatic rollback: the service did not respond before the update either',
 		stillRunning: '== Not rolled back: the service is running anyway',

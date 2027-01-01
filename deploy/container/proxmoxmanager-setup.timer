@@ -1,5 +1,5 @@
 [Unit]
-Description=ProxmoxManager: renew the certificate in time
+Description=Undryx Server: renew the certificate in time
 
 [Timer]
 OnCalendar=weekly

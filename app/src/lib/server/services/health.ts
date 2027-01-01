@@ -48,6 +48,9 @@ export interface ServiceContext {
 	updating?: JobType | null;
 }
 
+/** The installer gives the container this name. It is older than the name of the app. */
+const OWN_NAMES = ['undryx-server', 'proxmoxmanager'];
+
 const quiet: ServiceContext = { isOwn: false, nodeOnline: true, busy: null, turnedOff: false };
 
 export function toService(
@@ -61,7 +64,7 @@ export function toService(
 	const icon = settings?.icon ?? guess.icon;
 	return {
 		...guest,
-		title: settings?.displayName ?? guess.title,
+		title: settings?.displayName ?? (isOwn && OWN_NAMES.includes(guest.name) ? 'Undryx Server' : guess.title),
 		icon,
 		logo: icon !== guess.icon ? null : isOwn ? 'proxmoxmanager' : guess.logo,
 		link: settings?.link ?? null,

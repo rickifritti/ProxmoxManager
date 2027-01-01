@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { onMount, untrack } from 'svelte';
+	import Caution from './Caution.svelte';
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
 	import type { FormSubmit } from '#lib/forms.ts';
 	import { t } from '#lib/i18n/index.ts';
 	import type { Schedule, Service } from '#lib/types.ts';
+	import { byHandOf } from '#lib/updates.ts';
 
 	let {
 		schedule = null,
@@ -96,12 +98,14 @@
 		{#if scope === 'some'}
 			<ul class="mt-1 divide-y divide-line rounded-xl border border-line">
 				{#each possible as service (service.vmid)}
+					{const info = $derived(kind === 'os' ? service.os : service.update)}
 					<li>
 						<label class="flex min-h-12 items-center gap-3 px-3 py-1.5">
 							<input class="check" type="checkbox" name="vmid" value={service.vmid} defaultChecked={start?.vmids?.includes(service.vmid) ?? false} />
 							<span class="min-w-0">
 								<span class="block wrap-anywhere">{service.title} <span class="text-sm text-soft">{service.vmid}</span></span>
-								{#if (kind === 'os' ? service.os : service.update)?.state === 'unknown'}<span class="block text-sm text-soft">{text.leftOut}</span>{/if}
+								{#if info?.state === 'unknown'}<span class="block text-sm text-soft">{byHandOf(info) ? info.reason : text.leftOut}</span>{/if}
+								{#if info && 'caution' in info && info.caution}<Caution text={info.caution} />{/if}
 							</span>
 						</label>
 					</li>

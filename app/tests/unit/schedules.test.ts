@@ -174,18 +174,17 @@ describe('Ablauf', () => {
 	});
 });
 
-it('sichert wie gewählt, bei Bind-Mounts mit Backup statt Snapshot', () => {
-	const mounts = ['/mnt/fotos'];
-	expect(scheduledChoice('service', 'none', [])).toBe('none');
-	expect(scheduledChoice('service', 'snapshot', [])).toBe('snapshot');
-	expect(scheduledChoice('service', 'backup', [])).toBe('backup');
-	expect(scheduledChoice('service', 'none', mounts)).toBe('none');
-	expect(scheduledChoice('service', 'snapshot', mounts)).toBe('backup');
+it('sichert wie gewählt, mit Backup, wo kein Snapshot möglich ist', () => {
+	expect(scheduledChoice('service', 'none', false)).toBe('none');
+	expect(scheduledChoice('service', 'snapshot', false)).toBe('snapshot');
+	expect(scheduledChoice('service', 'backup', false)).toBe('backup');
+	expect(scheduledChoice('service', 'none', true)).toBe('none');
+	expect(scheduledChoice('service', 'snapshot', true)).toBe('backup');
 	// The choice of the schedule wins.
-	expect(scheduledChoice('snapshot', 'backup', [])).toBe('snapshot');
-	expect(scheduledChoice('snapshot', 'none', mounts)).toBe('backup');
-	expect(scheduledChoice('backup', 'none', [])).toBe('backup');
-	expect(scheduledChoice('none', 'backup', mounts)).toBe('none');
+	expect(scheduledChoice('snapshot', 'backup', false)).toBe('snapshot');
+	expect(scheduledChoice('snapshot', 'none', true)).toBe('backup');
+	expect(scheduledChoice('backup', 'none', false)).toBe('backup');
+	expect(scheduledChoice('none', 'backup', true)).toBe('none');
 });
 
 it('hält Zeitpläne aus der Zeit vor den OS-Updates für App-Zeitpläne', () => {

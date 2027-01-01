@@ -119,6 +119,7 @@ describe('Verschicken über Apple', () => {
 	it('gute Nachrichten klingeln nicht, und lange werden gekürzt', () => {
 		expect(toApple({ ...message, priority: 2 }).aps).toMatchObject({ 'interruption-level': 'passive' });
 		expect(toApple({ ...message, priority: 2 }).aps).not.toHaveProperty('sound');
+		expect(toApple({ ...message, path: '/updates?art=os' }).path).toBe('/updates');
 		expect(Buffer.byteLength(JSON.stringify(toApple({ ...message, title: '„ä“'.repeat(200), text: '„ü“'.repeat(2000) })))).toBeLessThan(4096);
 	});
 	it('spricht HTTP/2', async () => {
@@ -207,9 +208,9 @@ describe('Verschicken über den Vermittlungsdienst', () => {
 		expect(await problem(200)).toContain('zu alt');
 		expect(calls).toHaveLength(0);
 	});
-	it('ist aus, solange keine Adresse eingetragen ist, und nimmt nur https', () => {
+	it('nutzt den Dienst der App, wenn nichts anderes eingetragen ist, und nimmt nur https', () => {
 		const relayOf = (address?: string) => loadConfig({ DEMO: '1', PUSH_RELAY: address }).relay;
-		expect(relayOf()).toBeNull();
+		expect(relayOf()).toBe('https://push.undryx.com');
 		expect(relayOf('https://push.example.org/')).toBe(relay);
 		for (const wrong of ['http://push.example.org', 'quatsch', 'https://a:b@push.example.org']) expect(() => relayOf(wrong)).toThrow('PUSH_RELAY');
 	});

@@ -1,5 +1,5 @@
 #!/bin/sh
-# "proxmoxmanager-password", in German also "proxmoxmanager-passwort": creates a login or changes its password.
+# "undryx-password", in German also "undryx-passwort": creates a login or changes its password.
 # shellcheck source=deploy/container/texts.sh
 . /opt/proxmoxmanager/current/container/texts.sh
 [ "$(id -u)" = 0 ] || { text not_root >&2; exit 1; }

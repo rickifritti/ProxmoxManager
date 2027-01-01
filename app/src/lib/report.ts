@@ -10,6 +10,8 @@ export interface ReportInput {
 	services: Service[];
 	/** By VMID. null: the user has not switched on the expert view, so nobody was asked. */
 	security: Record<number, SecurityInfo> | null;
+	/** The same for the updates of the apps themselves */
+	appSecurity: Record<number, SecurityInfo> | null;
 	hostUpdates: HostUpdate[];
 	own: { os: OsInfo | null; security: SecurityInfo | null };
 	backups: Record<number, BackupInfo>;
@@ -34,11 +36,21 @@ export interface Finding {
 }
 /** One line per area, also for those where nothing is open */
 export interface Area {
-	id: 'exploited' | 'security' | 'restart' | 'backups' | 'agent' | 'version' | 'factor' | 'key';
+	id: 'exploited' | 'security' | 'apps' | 'restart' | 'backups' | 'agent' | 'version' | 'factor' | 'key';
 	tone: 'good' | 'warn' | 'bad' | 'unknown';
 	value: string;
 	/** Numbers of the findings, from 1 */
 	findings: number[];
+}
+/** What an update closes */
+export interface HoleCount {
+	count: number;
+	best: number | null;
+	exploited: number;
+	/** Packages for which it is unknown */
+	unknown: number;
+	/** Advisories of an app that do not say clearly whether they concern the update */
+	unclear: number;
 }
 /** A container or host with waiting packages */
 export interface SystemRow {
@@ -49,7 +61,17 @@ export interface SystemRow {
 	packages: number;
 	securityPackages: number;
 	/** null: not asked, or no answer */
-	holes: { count: number; best: number | null; exploited: number; /** Packages for which it is unknown */ unknown: number } | null;
+	holes: HoleCount | null;
+	checking: boolean;
+}
+/** An app with a waiting update */
+export interface AppRow {
+	vmid: number;
+	name: string;
+	from: string;
+	to: string;
+	/** null: not asked, or no answer */
+	holes: HoleCount | null;
 	checking: boolean;
 }
 /** One hole, however many systems have it */
@@ -63,7 +85,7 @@ export interface Report {
 	systems: SystemRow[];
 	/** Systems where nothing waits */
 	current: string[];
-	apps: { vmid: number; name: string; from: string; to: string }[];
+	apps: AppRow[];
 	/** Different holes that the waiting updates close, on all systems together, the most dangerous first. null: not asked. */
 	holes: HoleRow[] | null;
 	/** How far `holes` can be trusted. An empty list means "none" only if it is `known`. */
@@ -85,33 +107,36 @@ const names = (list: string[]) => list.join(', ');
 const VERSION_DAYS = 3;
 export const checkedLately = (checkedAt: number | null, now: number): boolean => checkedAt !== null && now - checkedAt < VERSION_DAYS * 86_400;
 
-function toRow(row: Pick<SystemRow, 'id' | 'name' | 'kind'>, os: { name: string; packages: number; security: number }, info: SecurityInfo | null | undefined): SystemRow {
-	const holes = info?.state === 'ready' ? closedHoles(info) : [];
+function countHoles(info: SecurityInfo | null | undefined): HoleCount | null {
+	if (info?.state !== 'ready') return null;
+	const holes = closedHoles(info);
 	const scores = holes.flatMap((hole) => hole.score ?? []);
+	return {
+		count: holes.length,
+		best: scores.length > 0 ? Math.max(...scores) : null,
+		exploited: holes.filter((hole) => hole.exploited).length,
+		unknown: packageCount(info.changes.filter((change) => change.holes === null)) + info.missing,
+		unclear: info.app?.unclear ?? 0
+	};
+}
+/** Whether something is missing in the answer */
+const isPartly = (holes: HoleCount | null) => holes === null || holes.unknown > 0 || holes.unclear > 0;
+
+function toRow(row: Pick<SystemRow, 'id' | 'name' | 'kind'>, os: { name: string; packages: number; security: number }, info: SecurityInfo | null | undefined): SystemRow {
 	return {
 		...row,
 		os: os.name,
 		packages: os.packages,
 		securityPackages: os.security,
 		checking: info?.state === 'checking',
-		holes:
-			info?.state === 'ready'
-				? {
-						count: holes.length,
-						best: scores.length > 0 ? Math.max(...scores) : null,
-						exploited: holes.filter((hole) => hole.exploited).length,
-						unknown: packageCount(info.changes.filter((change) => change.holes === null)) + info.missing
-					}
-				: null
+		holes: countHoles(info)
 	};
 }
 
 /** The most dangerous first */
-const byDanger = (a: SystemRow, b: SystemRow) =>
-	(b.holes?.exploited ?? 0) - (a.holes?.exploited ?? 0) ||
-	(b.holes?.best ?? -1) - (a.holes?.best ?? -1) ||
-	b.securityPackages - a.securityPackages ||
-	a.name.localeCompare(b.name, 'en', { numeric: true });
+const byHoles = (a: SystemRow | AppRow, b: SystemRow | AppRow) => (b.holes?.exploited ?? 0) - (a.holes?.exploited ?? 0) || (b.holes?.best ?? -1) - (a.holes?.best ?? -1);
+const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'en', { numeric: true });
+const byDanger = (a: SystemRow, b: SystemRow) => byHoles(a, b) || b.securityPackages - a.securityPackages || byName(a, b);
 
 /** The same hole is often open in several containers, but it is one hole. */
 function mergeHoles(answers: { name: string; info: SecurityInfo | null | undefined }[]): HoleRow[] {
@@ -136,15 +161,21 @@ function mergeHoles(answers: { name: string; info: SecurityInfo | null | undefin
 
 export function buildReport(input: ReportInput): Report {
 	const text = t().report;
-	const { services, security, hostUpdates, own, helpers, version } = input;
+	const { services, security, appSecurity, hostUpdates, own, helpers, version } = input;
 	const ownService = services.find((service) => service.isOwn);
-	const ownName = ownService?.title ?? 'ProxmoxManager';
+	const ownName = ownService?.title ?? 'Undryx Server';
 
 	const systems = [
 		...services.flatMap(({ vmid, title, os, isOwn }) => (os?.state === 'available' && !isOwn ? [toRow({ id: `s-${vmid}`, name: title, kind: 'container' }, os, security?.[vmid])] : [])),
 		...(own.os?.state === 'available' ? [toRow({ id: 'own', name: ownName, kind: 'own' }, own.os, own.security)] : []),
 		...hostUpdates.flatMap(({ name, os, security: info }) => (os.state === 'available' ? [toRow({ id: `h-${name}`, name, kind: 'host' }, os, info)] : []))
 	].sort(byDanger);
+	const apps = services
+		.flatMap(({ vmid, title, update }): AppRow[] => {
+			const info = appSecurity?.[vmid];
+			return update?.state === 'available' ? [{ vmid, name: title, from: update.installed, to: update.latest, holes: countHoles(info), checking: info?.state === 'checking' }] : [];
+		})
+		.sort((a, b) => byHoles(a, b) || byName(a, b));
 	const current = [
 		...services.flatMap(({ title, os, isOwn }) => (os?.state === 'current' && !isOwn ? [title] : [])),
 		...(own.os?.state === 'current' ? [ownName] : []),
@@ -153,7 +184,7 @@ export function buildReport(input: ReportInput): Report {
 
 	const answers = [
 		...hostUpdates.map(({ name, security: info }) => ({ name, info })),
-		...services.map(({ vmid, title }) => ({ name: title, info: security?.[vmid] })),
+		...services.flatMap(({ vmid, title }) => [{ name: title, info: security?.[vmid] }, { name: title, info: appSecurity?.[vmid] }]),
 		{ name: ownName, info: own.security }
 	];
 	const holes = security === null ? null : mergeHoles(answers);
@@ -164,7 +195,7 @@ export function buildReport(input: ReportInput): Report {
 		security === null ? 'off'
 		: asked.some((info) => info.state === 'checking') ? 'checking'
 		: unreachable ? 'unavailable'
-		: systems.some((row) => row.holes === null || row.holes.unknown > 0) ? 'partly'
+		: [...systems, ...apps].some((row) => isPartly(row.holes)) ? 'partly'
 		: 'known';
 
 	const withBackup = services
@@ -179,19 +210,25 @@ export function buildReport(input: ReportInput): Report {
 	);
 
 	const attacked = systems.filter((row) => (row.holes?.exploited ?? 0) > 0);
+	const attackedApps = apps.filter((row) => (row.holes?.exploited ?? 0) > 0);
+	/** An app and the system of its container are one system here. */
+	const attackedNames = [...new Set([...attacked, ...attackedApps].map(({ name }) => name))];
 	const secure = systems.filter((row) => row.securityPackages > 0 && !attacked.includes(row));
+	const openApps = apps.filter((row) => (row.holes?.count ?? 0) > 0);
+	const otherApps = openApps.filter((row) => !attackedApps.includes(row));
 	const agents = (...states: HelperHost['state'][]) => helpers.filter(({ state }) => states.includes(state)).map(({ name }) => name);
 	const [outdated, missing, broken] = [agents('outdated'), agents('missing'), agents('problem')];
 	const restart = hostUpdates.filter((host) => host.restart).map(({ name }) => name);
 	const more = input.privileges ? sortPrivileges(input.privileges).more : [];
 	const ask = text.findings;
-	const app = 'ProxmoxManager';
+	const app = 'Undryx Server';
 	const troubledBy = (tone: 'bad' | 'warn') => troubled.filter((entry) => entry.tone === tone).map(({ name }) => name);
 	const [backupBad, backupOld] = [troubledBy('bad'), troubledBy('warn')];
 	const findings: Finding[] = [
-		attacked.length > 0 && { id: 'exploited', tone: 'bad' as const, title: ask.exploited.title(attacked.length), systems: names(attacked.map(({ name }) => name)), action: ask.exploited.action, refs: holes?.filter((hole) => hole.exploited).map(({ id }) => id) },
+		attackedNames.length > 0 && { id: 'exploited', tone: 'bad' as const, title: ask.exploited.title(attackedNames.length), systems: names(attackedNames), action: ask.exploited.action, refs: holes?.filter((hole) => hole.exploited).map(({ id }) => id) },
 		backupBad.length > 0 && { id: 'backup-bad', tone: 'bad' as const, title: ask.backupBad.title(backupBad.length), systems: names(backupBad), action: ask.backupBad.action },
 		secure.length > 0 && { id: 'security', tone: 'warn' as const, title: ask.security.title(secure.length, attacked.length > 0), systems: names(secure.map(({ name }) => name)), action: ask.security.action },
+		otherApps.length > 0 && { id: 'apps', tone: 'warn' as const, title: ask.apps.title(otherApps.length, attackedApps.length > 0), systems: names(otherApps.map(({ name }) => name)), action: ask.apps.action },
 		restart.length > 0 && { id: 'restart', tone: 'warn' as const, title: ask.restart.title, systems: names(restart), action: ask.restart.action },
 		outdated.length > 0 && { id: 'agent', tone: 'warn' as const, title: ask.agentOld.title, systems: names(outdated), action: ask.agentOld.action },
 		broken.length > 0 && { id: 'agent-problem', tone: 'warn' as const, title: ask.agentProblem.title, systems: names(broken), action: ask.agentProblem.action },
@@ -209,7 +246,8 @@ export function buildReport(input: ReportInput): Report {
 		...(own.os === null || own.os.state === 'unknown' ? [ownName] : []),
 		...hostUpdates.flatMap(({ name, os }) => (os.state === 'unknown' || os.state === 'outdated' ? [name] : []))
 	];
-	const noAnswer = systems.filter((row) => security !== null && !row.checking && (row.holes === null || row.holes.unknown > 0)).map(({ name }) => name);
+	const noAnswer = systems.filter((row) => security !== null && !row.checking && isPartly(row.holes)).map(({ name }) => name);
+	const unclearApps = apps.filter((row) => appSecurity !== null && !row.checking && isPartly(row.holes)).map(({ name }) => name);
 	const backupUnclear = wanted.filter(({ info }) => info.tone === 'unknown').map(({ service }) => service.title);
 	const says = text.areas;
 	const area = (id: Area['id'], ok: Area['tone'], value: string, ...ids: string[]): Area => {
@@ -222,12 +260,15 @@ export function buildReport(input: ReportInput): Report {
 	const allListed = !checking && silent.length === 0 && hostUpdates.every(({ os }) => os.state !== 'available' || !os.incomplete);
 	const holesSure = holesState === 'known' && exploitedKnown && allListed;
 	const waiting = systems.reduce((sum, row) => sum + row.securityPackages, 0);
+	const appHoles = new Set(services.flatMap(({ vmid }) => { const info = appSecurity?.[vmid]; return info?.state === 'ready' ? closedHoles(info).map(({ id }) => id) : []; })).size;
+	const appsSure = appSecurity !== null && apps.every((row) => !isPartly(row.holes)) && services.every(({ update }) => update?.state !== 'unknown' || update.byHand === 'current');
 	const goodBackups = wanted.filter(({ info }) => info.tone === 'good').length;
 	const currentAgents = agents('current').length;
 	const hostsKnown = hostUpdates.length > 0 && hostUpdates.every(({ os }) => os.state === 'available' || os.state === 'current');
 	const areas: Area[] = [
 		area('exploited', holesSure ? 'good' : 'unknown', exploitedCount > 0 ? says.exploited(exploitedCount) : holesSure ? says.exploitedNone : (holesState === 'partly' || holesState === 'known') && exploitedKnown ? says.exploitedPartly : t().general.unknown, 'exploited'),
-		area('security', allListed ? 'good' : 'unknown', waiting > 0 ? says.security(waiting, systems.filter((row) => row.securityPackages > 0).length) : allListed ? says.securityNone : says.securityPartly, 'security', 'exploited'),
+		area('security', allListed ? 'good' : 'unknown', waiting > 0 ? says.security(waiting, systems.filter((row) => row.securityPackages > 0).length) : allListed ? says.securityNone : says.securityPartly, 'security', ...(attacked.length > 0 ? ['exploited'] : [])),
+		area('apps', appsSure ? 'good' : 'unknown', appHoles > 0 ? says.apps(appHoles, openApps.length) : appsSure ? says.appsNone : appSecurity === null || apps.some(({ checking: busy }) => busy) ? t().general.unknown : says.appsPartly, 'apps', ...(attackedApps.length > 0 ? ['exploited'] : [])),
 		area('restart', hostsKnown ? 'good' : 'unknown', restart.length > 0 ? says.restart(names(restart)) : hostsKnown ? says.restartNone : says.restartPartly, 'restart'),
 		area('backups', backupUnclear.length > 0 || input.unreadableHosts.length > 0 ? 'unknown' : 'good', says.backups(goodBackups, wanted.length), 'backup-bad', 'backup-warn'),
 		area('agent', currentAgents === helpers.length && helpers.length > 0 ? 'good' : 'unknown', helpers.length > 0 ? says.agent(currentAgents, helpers.length) : t().general.unknown, 'agent', 'agent-problem', 'agent-missing'),
@@ -242,6 +283,7 @@ export function buildReport(input: ReportInput): Report {
 		vms.length > 0 && gaps.vms(names(vms)),
 		others.length > 0 && gaps.others(names(others)),
 		noAnswer.length > 0 && gaps.holes(names(noAnswer)),
+		unclearApps.length > 0 && gaps.apps(names(unclearApps)),
 		holesState === 'unavailable' && gaps.offline,
 		!exploitedKnown && gaps.exploited,
 		version !== null && !version.checked && gaps.version,
@@ -254,7 +296,7 @@ export function buildReport(input: ReportInput): Report {
 		findings,
 		systems,
 		current,
-		apps: services.flatMap(({ vmid, title, update }) => (update?.state === 'available' ? [{ vmid, name: title, from: update.installed, to: update.latest }] : [])),
+		apps,
 		holes,
 		holesState,
 		exploitedKnown,

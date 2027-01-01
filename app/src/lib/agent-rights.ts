@@ -15,10 +15,12 @@ export const agentDoes = {
 export const agentReads = {
 	waiting: ['pct exec <VMID> -- apt-get -s upgrade'],
 	versions: ['pct exec <VMID> -- head /usr/bin/update'],
+	crashed: ['pct exec <VMID> -- systemctl list-units'],
 	host: ['apt-get update', 'apt-get -s dist-upgrade', 'apt-cache show', 'dpkg-query -W'],
 	log: ['pct exec <VMID> -- journalctl -n 200'],
 	containers: ['pct list', 'pct config <VMID>', 'pct status <VMID>', 'pct listsnapshot <VMID>'],
-	storage: ['lvs', 'pvesm status']
+	storage: ['lvs', 'pvesm status'],
+	backups: ['pvesm list <Storage> --content backup']
 } as const;
 
 /** The privileges in Proxmox that the app can make use of */

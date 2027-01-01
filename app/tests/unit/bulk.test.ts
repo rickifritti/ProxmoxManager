@@ -15,6 +15,7 @@ import { Refused } from '../../src/lib/server/services/power.ts';
 import { createDemoReleases } from '../../src/lib/server/services/releases.ts';
 import { createUpdates, type Updates } from '../../src/lib/server/services/updates.ts';
 import type { BackupChoice, Job, OnError } from '../../src/lib/types.ts';
+import { outcomeOf } from '../../src/lib/schedule-axis.ts';
 import { planText, resultText, runShare, stepState } from '../../src/lib/updates.ts';
 
 let scenario: DemoScenario;
@@ -28,8 +29,8 @@ const guest = async (vmid: number) => (await host.overview()).guests.find((entry
 const lookup = async (vmid: number): Promise<BulkTarget> => {
 	const found = await guest(vmid);
 	if (!found) throw new Refused('weg');
-	const { bindMounts } = await host.config(found);
-	return { guest: found, busy: false, options: { bindMounts, storage: 'backup-nas', checkUrl: 'http://192.168.1.20/' } };
+	const { noSnapshot } = await host.config(found);
+	return { guest: found, busy: false, options: { noSnapshot, storage: 'backup-nas', checkUrl: 'http://192.168.1.20/' } };
 };
 const newUpdates = () => createUpdates({ helper, releases: createDemoReleases(demoReleases), db, ownVmid: 100, jobsTtl: 0 });
 const newBulk = (change: Partial<Parameters<typeof createBulk>[0]> = {}) => createBulk({ db, updates, lookup, ...change });
@@ -81,7 +82,7 @@ describe('Warteschlange', () => {
 	});
 	it('aktualisiert das OS, mit eigenem Snapshot und ohne die App anzufassen', async () => {
 		const spy = vi.spyOn(helper, 'start');
-		bulk.start([105, 304, 203].map((vmid) => ({ vmid, title: `T${vmid}`, choice: 'snapshot' as const })), 'continue', null, 'os');
+		bulk.start([105, 101, 203].map((vmid) => ({ vmid, title: `T${vmid}`, choice: 'snapshot' as const })), 'continue', null, 'os');
 		await toEnd();
 		const run = bulk.latest()!;
 		expect(run.kind).toBe('os');
@@ -92,6 +93,15 @@ describe('Warteschlange', () => {
 		const [job] = (await updates.fetchJobs('pve-1')).filter((entry) => entry.vmid === 105);
 		expect(job).toMatchObject({ kind: 'os', changes: [] });
 		expect(job!.snapshot).toMatch(/^vor-os-update-/);
+	});
+	it('hält nicht an, wenn nur eine Paketquelle fehlt', async () => {
+		bulk.start([303, 203].map((vmid) => ({ vmid, title: `T${vmid}`, choice: 'none' as const })), 'stop', null, 'os');
+		await toEnd();
+		const { items } = bulk.latest()!;
+		expect(states()).toEqual(['done', 'done']);
+		expect(items.map(({ problem }) => problem?.title)).toEqual(['Eine Paketquelle braucht deine Zustimmung', undefined]);
+		expect(outcomeOf(items)).toBe('partly');
+		expect(outcomeOf(items.slice(1))).toBe('ok');
 	});
 	it('nennt den Schritt des laufenden Containers, und nur dort', async () => {
 		start([[203, 'snapshot'], 103]);

@@ -34,7 +34,8 @@ const targets = [
 	{ name: 'mac-phones', device: devices['Desktop Safari'], file: 'phone-messages.test.ts', port: 4197 },
 	{ name: 'iphone-phones', device: devices['iPhone 15'], file: 'phone-messages.test.ts', port: 4198 },
 	{ name: 'mac-report', device: devices['Desktop Safari'], file: 'report.test.ts', port: 4199 },
-	{ name: 'iphone-report', device: devices['iPhone 15'], file: 'report.test.ts', port: 4200 }
+	{ name: 'iphone-report', device: devices['iPhone 15'], file: 'report.test.ts', port: 4200 },
+	{ name: 'api-schedules', device: devices['iPhone 15'], file: 'api-schedules.test.ts', port: 4201 }
 ].filter(({ name }) => !part || (name.startsWith('mac-') ? 'mac' : 'iphone') === part);
 
 export default defineConfig({

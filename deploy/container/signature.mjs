@@ -20,6 +20,7 @@ export function signedSums({ sums, signature, keys, version }) {
 	const signed = keys.some((key) => verify(null, sums, createPublicKey({ key: Buffer.from(key, 'base64'), format: 'der', type: 'spki' }), signature));
 	const [title, ...lines] = sums.toString('utf8').split('\n');
 	// Otherwise an old release with a good signature could pretend to be a new one.
+	// The old name of the app, see deploy/sign.mjs
 	if (!signed || title !== `ProxmoxManager ${version}`) return null;
 	return new Map(lines.flatMap((line) => {
 		const [, sum, name] = /^([0-9a-f]{64}) {2}(\S+)$/.exec(line) ?? [];

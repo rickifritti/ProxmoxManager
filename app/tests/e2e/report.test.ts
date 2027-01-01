@@ -15,7 +15,7 @@ test('Der Bericht ist in den Einstellungen verlinkt und zeigt die offenen Punkte
 	await page.goto('/einstellungen');
 	await page.getByRole('link', { name: /^Sicherheitsbericht/ }).click();
 	await expect(page).toHaveURL(/\/bericht$/);
-	await expect(page).toHaveTitle(/^Sicherheitsbericht ProxmoxManager \d{4}-\d{2}-\d{2}$/);
+	await expect(page).toHaveTitle(/^Sicherheitsbericht Undryx Server \d{4}-\d{2}-\d{2}$/);
 	await expect(page.getByText('6 Punkte sind offen, 1 davon dringend.')).toBeVisible();
 	await expect(area(page, 'Backups')).toContainText('Dringend');
 	await expect(area(page, 'Backups')).toContainText('F-01, F-04');
@@ -45,6 +45,14 @@ test('Mit Profi-Ansicht stehen alle Lücken mit Score im Anhang', async ({ page 
 	await expect(list.getByRole('row').nth(1)).toContainText('CVE-2025-32463');
 	await expect(area(page, 'Ausgenutzte Lücken')).toContainText('Dringend');
 	await expect(page.getByRole('region', { name: /Feststellungen/ }).getByRole('listitem').first()).toContainText('CVE-2025-32463');
+	// The update of an app closes holes too
+	const immich = list.getByRole('row').filter({ has: page.getByRole('link', { name: 'CVE-2026-23896' }) });
+	await expect(immich).toContainText('7,2 Hoch');
+	await expect(immich).toContainText('Immich');
+	await expect(area(page, 'Lücken in Apps')).toContainText('Updates schließen 2 Lücken in 1 App');
+	const apps = page.getByRole('region', { name: /Systeme mit wartenden Updates/ }).getByRole('listitem');
+	await expect(apps.filter({ hasText: '2.3.1 → 2.6.3' })).toContainText('2 Lücken');
+	await expect(apps.filter({ hasText: '2.13.4 → 2.13.5' })).toContainText('Unbekannt, ob das Lücken schließt');
 	await expectNoSidewaysScroll(page);
 });
 

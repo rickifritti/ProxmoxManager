@@ -21,7 +21,7 @@
 	const active = $derived(run.endedAt === null);
 	const finished = $derived(run.items.filter((item) => item.state !== 'waiting' && item.state !== 'running').length);
 	const share = $derived(Math.round(runShare(run) * 100));
-	const allGood = $derived(run.items.every((item) => item.state === 'done'));
+	const allGood = $derived(run.items.every((item) => item.state === 'done' && !item.problem));
 
 	const looks = {
 		waiting: { icon: Clock, css: 'text-soft' },
@@ -73,7 +73,7 @@
 	{/if}
 	<ul class="divide-y divide-line border-t border-line">
 		{#each run.items as item (item.vmid)}
-			{const look = $derived(looks[item.state])}
+			{const look = $derived(item.state === 'done' && item.problem ? looks.needs_input : looks[item.state])}
 			<li>
 				<a class="flex items-start gap-3 px-5 py-3.5 hover:bg-sunken/50 sm:px-6" href={resolve('/(app)/dienst/[vmid=vmid]#update', { vmid: String(item.vmid) })}>
 					<look.icon size={20} class="mt-0.5 shrink-0 {look.css}" aria-hidden="true" />

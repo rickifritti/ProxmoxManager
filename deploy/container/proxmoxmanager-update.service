@@ -1,5 +1,5 @@
 [Unit]
-Description=ProxmoxManager: update to the latest release
+Description=Undryx Server: update to the latest release
 # The app can only ask for this, and choose whether betas count too. It has no say in anything else.
 
 [Service]
@@ -10,3 +10,18 @@ Environment=STATUS_FILE=/run/proxmoxmanager-update/status.json
 # The old status goes first, so that the app never takes it for the new one.
 ExecStartPre=/bin/rm -rf /run/proxmoxmanager-update/status.json /var/lib/proxmoxmanager/update-request
 ExecStart=/bin/sh /opt/proxmoxmanager/current/container/update.sh
+# No limits on where it writes: these here run the next update, which may have to put a file in a new place.
+PrivateTmp=yes
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+SystemCallArchitectures=native
+LimitCORE=0

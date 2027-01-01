@@ -23,7 +23,7 @@ export default {
 	ipOf: (host) => `IP of ${host}`,
 	inShell: (host) => `In Proxmox, click “${host}” and open “Shell”.`,
 	inShellPaste: (host) => `In Proxmox, click “${host}”, open “Shell” and paste:`,
-	inConsole: 'In Proxmox, click the container of ProxmoxManager and open “Console”.',
+	inConsole: 'In Proxmox, click the container of Undryx Server and open “Console”.',
 	step: (host, number) => `${host}, step ${number}`,
 	commandFor: (host) => `Command for ${host}`,
 	good: {
@@ -34,15 +34,15 @@ export default {
 	},
 	wrong: {
 		host: 'The name of the host contains unexpected characters.',
-		appIp: 'Enter the IP of ProxmoxManager above, for example 192.168.1.50.',
-		vmid: 'Enter the VMID of ProxmoxManager above, for example 150.',
+		appIp: 'Enter the IP of Undryx Server above, for example 192.168.1.50.',
+		vmid: 'Enter the VMID of Undryx Server above, for example 150.',
 		hostIp: (host) => `Enter the IP of ${host}, for example 192.168.1.11.`
 	},
 	steps: {
 		install: 'Install the agent',
 		showsToken: 'At the end, the command shows the token of this host. Copy it for step 2. It is secret.',
 		renew: 'Create a new token',
-		register: 'Add the host to ProxmoxManager',
+		register: 'Add the host to Undryx Server',
 		registerAsks: 'The command asks for the token. Paste it there and press Enter.'
 	},
 	token: {
@@ -69,17 +69,19 @@ export default {
 		reads: {
 			waiting: 'Waiting updates in containers. For this it reloads the package lists there.',
 			versions: 'Which app is in a container, and its version',
+			crashed: 'Whether services in the container have crashed, before and after an update',
 			host: 'Waiting updates on the host',
 			log: 'The last 200 log lines of a container, when you open them',
 			containers: 'Which containers there are, their settings and snapshots',
-			storage: 'The free storage'
+			storage: 'The free storage',
+			backups: 'Which services have backup files, and from when. It does not read what is in them.'
 		},
 		neverTitle: 'What it does not do',
 		never: [
 			'Accept arbitrary commands',
 			'Install anything on the host',
 			'Delete backups or your own snapshots',
-			'Touch the container of ProxmoxManager'
+			'Touch the container of Undryx Server'
 		],
 		key: {
 			title: 'The API key of the app',

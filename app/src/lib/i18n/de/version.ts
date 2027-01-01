@@ -47,7 +47,7 @@ export default {
 	starting: 'Startet …',
 	byHand: 'Gib in der Konsole des Containers ein:',
 	command: 'Befehl',
-	current: 'ProxmoxManager ist aktuell',
+	current: 'Undryx Server ist aktuell',
 	refused: {
 		noRelease: 'Diese Installation ist kein Release und lässt sich hier nicht aktualisieren.',
 		busy: 'Gerade laufen noch Updates von Containern. Warte, bis sie fertig sind.',

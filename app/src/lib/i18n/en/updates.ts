@@ -9,9 +9,10 @@ export default {
 	kindsLabel: 'Kind of updates',
 	kinds: { app: 'Apps', os: 'OS' },
 	status: 'Status',
-	headline: { app: 'Updates available', os: 'OS updates available', none: 'No updates found', good: 'Everything up to date' },
+	headline: { app: 'Updates available', os: 'OS updates available', byHand: 'New version available', none: 'No updates found', good: 'Everything up to date' },
 	current: (count) => `${count} up to date`,
 	unknown: (count) => `${count} unknown`,
+	byHand: (count) => `${count} without an update command`,
 	none: {
 		app: 'The app can only update containers with the tag “community-script”. There are none here.',
 		os: 'The app can only update the OS of containers with Debian or Ubuntu. There are none here.'
@@ -19,6 +20,7 @@ export default {
 	selectAll: 'Select all',
 	restartNote: 'After the update, a container restarts if its programs would otherwise keep using old packages.',
 	unclearTitle: 'Unknown whether there is an update',
+	byHandTitle: 'Without an update command',
 	currentTitle: { app: 'Up to date', os: 'OS is up to date' },
 	excludedTitle: { app: 'Update command not possible', os: 'OS updates not possible' },
 	nothingPicked: 'Nothing selected yet',
@@ -31,6 +33,7 @@ export default {
 	clear: { long: 'Clear selection', short: 'Clear' },
 	backupOf: (service) => `Back up ${service} first`,
 	noSnapshot: 'No snapshot possible, the container uses a folder of the host:',
+	noSnapshotStorage: 'No snapshot possible: at least one disk of the container is on a storage that does not support snapshots.',
 	folderNotInBackup: 'The folder is not part of the backup.',
 	version: (version) => `Version ${version}`,
 	checkedAt: (system, moment) => `${system} · checked ${moment}`,
@@ -58,10 +61,10 @@ export default {
 		none: (count) => `${count} without backup`
 	},
 	impossible: {
-		own: 'ProxmoxManager itself runs here. Get new versions with “update” in the console of this container.',
+		own: 'Undryx Server itself runs here. Get new versions with “update” in the console of this container.',
 		vm: 'The update command only works in containers, not in VMs. Update it inside the VM.',
 		noTag: 'The update command does not work here, because the container lacks the tag “community-script”.',
-		ownSystem: 'ProxmoxManager itself runs here. Enter “apt update && apt upgrade” in the console of this container.',
+		ownSystem: 'Undryx Server itself runs here. Enter “apt update && apt upgrade” in the console of this container.',
 		vmSystem: 'This only works in containers, not in VMs. Update the system inside the VM.',
 		otherSystem: 'So far this only works with Debian and Ubuntu.'
 	},
@@ -73,12 +76,45 @@ export default {
 		hostSources: 'Not all package sources of the host have answered.',
 		hostFailed: 'The host could not be checked.',
 		sources: 'Not all package sources of the container have answered.',
+		consent: 'A package source of the container needs your consent.',
 		failed: 'The container could not be checked.',
 		noInstalled: 'The installed version is not recorded.',
 		noLatest: 'The latest version cannot be looked up right now.',
 		cannotCompare: 'The version of this service cannot be compared.',
 		retired: 'The update command uses an address that was shut down.',
-		gitHub: 'GitHub cannot be reached right now.'
+		gitHub: 'GitHub cannot be reached right now.',
+		plainSystem: 'There is no app from the Community Scripts in this container, only the system.',
+		packages: 'This app comes from the packages of the system. Waiting packages are listed under “OS”.',
+		/** The update command does nothing for these apps */
+		byHand: {
+			web: 'You update this app on its own web page.',
+			itself: 'This app updates itself.',
+			new: 'For a new version, you need a new container and transfer your configuration to it.',
+			none: 'The Community Scripts do not offer an update for this app.',
+			gone: 'The Community Scripts no longer maintain this app.',
+			waiting: (installed: string, latest: string, how: string) => `Version ${latest} is available, ${installed} is installed. ${how}`,
+			current: (installed: string, how: string) => `Version ${installed} is up to date. ${how}`
+		}
+	},
+	/** What to know before the update of some apps. Each one names the version it is about. */
+	cautions: {
+		stops: 'In older installations, this update asks questions. It then stops, and you start it in the console of the container with “update”.',
+		paperless: 'You can only change to version 3 in the console of the container with “update”. Decrypt encrypted documents first.',
+		giteaMirror: 'You can only change to version 3 in the console of the container with “update”. The whole configuration is lost in the process.',
+		vikunja: 'You can only change to version 1 or newer in the console of the container with “update”. Afterwards, you need to adjust “/etc/vikunja/config.yml”.',
+		ironclaw: 'You can only change to version 1 in the console of the container with “update”. Chats, settings and channels are empty afterwards.',
+		tududi: 'You can only change to version 2 in the console of the container with “update”. Afterwards, you set up API tokens, two-factor sign-in and push again.',
+		stalwart: 'You can only change to version 1 in the console of the container with “update”. The mail server cannot be reached in the meantime.',
+		seerr: 'The successor of this app is called Seerr. You can only change to it in the console of the container with “update”.',
+		komodo: 'You only get version 2 once you start “update” in the console of the container and agree to the change.',
+		newContainer: (version) => `From version ${version}, you can only get to a newer one with a new container.`,
+		pangolin: 'From version 1.20 on, Pangolin needs PostgreSQL. If this container still uses SQLite, you need a new container.',
+		authentik: 'From version 2026.11 on, authentik needs a fixed address (AUTHENTIK_WEB__BASE_URL). Without it, the update stops. The script rejects versions before 2026.5.',
+		erpnext: 'From version 15, this update changes to version 16 without asking. Choose “Snapshot” or “Backup” first.',
+		martin: 'Version 2 removes outdated settings and needs PostgreSQL 15 and PostGIS 3.5 for databases.',
+		reitti: 'From version 5 on, every API token needs a device, otherwise Reitti no longer accepts locations. Check this after the update.',
+		langfuse: 'The script cannot undo changes to the database. Choose “Snapshot” or “Backup” first.',
+		debian: (version) => `This update needs Debian 13. This container runs Debian ${version}.`
 	},
 	onlyRunning: 'Only possible while the service is running.',
 	refused: {
@@ -95,6 +131,7 @@ export default {
 		noSnapshot: 'A snapshot is not possible here. Choose “Backup” instead.',
 		noStorage: 'Proxmox has no storage for backups on this host.',
 		snapshotGone: 'There is no snapshot for this update.',
+		notUndoable: 'This update can no longer be rolled back. Either that has already happened, or there was a newer one since.',
 		confirmRollback: 'A rollback needs to be confirmed.',
 		otherAction: 'Another action is running for this service.',
 		serviceGone: 'This service no longer exists.',
@@ -181,6 +218,7 @@ export default {
 		unverified: 'No health check, because no address is set.',
 		rollBack: 'Roll back',
 		mute: 'Stop reporting this',
+		muted: 'No longer reported.',
 		keepsRunning: 'You can close this page. The update continues.',
 		backupFirst: 'Back up first',
 		goesTo: (storage) => `It is stored on ${storage}.`,
@@ -188,6 +226,7 @@ export default {
 		noSnapshot: (folders) => `A snapshot is not possible here, because the container uses a folder of the host: ${folders}`,
 		noStorage: '“Backup” is not possible: Proxmox has no storage for it on this host.',
 		remember: 'Remember for this service',
+		remembered: (choice) => `Saved: “${choice}” is now the default for this service.`,
 		startSystem: 'Update OS',
 		earlier: 'Earlier runs',
 		rolledBackMark: 'rolled back',

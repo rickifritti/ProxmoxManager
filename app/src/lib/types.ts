@@ -97,8 +97,10 @@ export interface BackupInfo {
 	tone: Tone;
 	label: string;
 	last: Attempt | null;
-	/** Unix time in seconds */
+	/** The newest one whose file still exists, as far as that is known. Unix time in seconds. */
 	lastSuccess: number | null;
+	/** The file of the newest successful backup is gone */
+	missing: boolean;
 	/** The last time a snapshot was made or tried. It may be deleted by now. */
 	lastSnapshot: Attempt | null;
 	/** The user wants no backup of this service */
@@ -142,11 +144,21 @@ export interface Snapshot {
 	description: string;
 }
 
+/**
+ * Why a snapshot is impossible: a folder of the host, or a disk on a storage that cannot do it, for
+ * example NFS. null: it is possible, or not known.
+ */
+export type NoSnapshot = 'folder' | 'storage';
+
 export interface GuestConfig {
 	autostart: boolean;
 	osType: string | null;
 	unprivileged: boolean | null;
+	/** Folders of the host. They are never part of a backup. */
 	bindMounts: string[];
+	/** Disks that Proxmox leaves out of every backup, for example "/data (mp0)" */
+	unsavedDisks: string[];
+	noSnapshot: NoSnapshot | null;
 	nets: GuestNet[];
 }
 
@@ -255,9 +267,11 @@ export interface Service extends Guest {
 /** Unclear always means unknown, never current. */
 export type UpdateInfo =
 	| { state: 'checking' }
-	| { state: 'available'; installed: string; latest: string }
-	| { state: 'current'; installed: string }
-	| { state: 'unknown'; reason: string };
+	/** `caution`: what to know before the update, for example that it asks questions */
+	| { state: 'available'; installed: string; latest: string; caution?: string }
+	| { state: 'current'; installed: string; caution?: string }
+	/** `byHand`: the update command does nothing for this app, so it is not offered. Says what is known about its version. */
+	| { state: 'unknown'; reason: string; byHand?: 'available' | 'current' | 'unknown'; caution?: string };
 
 /** An update of the app in the container, or of the packages of its system */
 export type UpdateKind = 'app' | 'os';
@@ -312,9 +326,9 @@ export interface HostUpdate {
 
 /** A known security hole that an update closes */
 export interface ClosedHole {
-	/** For example CVE-2025-15467 */
+	/** For example CVE-2025-15467, or the number at GitHub if there is no CVE */
 	id: string;
-	/** CVSS 3, from 0 to 10. null: unknown. */
+	/** CVSS 3 from 0 to 10, or CVSS 4 if there is only that. null: unknown. */
 	score: number | null;
 	/** On the list of holes that are used for attacks */
 	exploited: boolean;
@@ -331,6 +345,8 @@ export interface PackageChange {
 	security: boolean;
 	/** Does not come from Debian or Ubuntu */
 	foreign: boolean;
+	/** The program, for example "PHP", if its version stays the same and only the package is new */
+	packedAgain: string | null;
 	/** Belongs to the kernel. A container uses that of its host, so its holes do not count here. */
 	kernel: boolean;
 	/** null: unknown, which is not the same as none */
@@ -346,6 +362,11 @@ export type SecurityInfo =
 			changes: PackageChange[];
 			/** Packages that the helper has counted, but not listed */
 			missing: number;
+			/**
+			 * Only for the update of an app. `unclear`: advisories that do not say clearly whether they concern
+			 * this update. `silent`: the project has never published one.
+			 */
+			app?: { unclear: number; silent: boolean };
 			exploitedKnown: boolean;
 			/** Not everything could be asked */
 			offline: boolean;

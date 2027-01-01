@@ -43,6 +43,8 @@ export default {
 	failure: {
 		inApp: 'Something went wrong in the app.',
 		badRequest: 'Invalid request. Reload the page and try again.',
+		noAddress: 'This address does not exist.',
+		tooLarge: 'The request is too large.',
 		reload: 'That did not work. Reload the page and try again.',
 		offline: 'The app cannot be reached right now. Check your connection.'
 	}

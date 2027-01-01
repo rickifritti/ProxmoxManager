@@ -23,7 +23,7 @@ test('Veralteter und fehlender Agent mit fertigen Befehlen', async ({ page }) =>
 	const missing = card(page, 'pve-3');
 	await expect(missing).toContainText('Nicht eingerichtet');
 	await expect(missing).toContainText('install.sh 192.168.1.13 192.168.1.100 100');
-	await expect(missing).toContainText('proxmoxmanager-agent pve-3 192.168.1.13');
+	await expect(missing).toContainText('undryx-agent pve-3 192.168.1.13');
 	await expectNoSidewaysScroll(page);
 
 	// Typed values go into the commands, wrong ones never do.
@@ -31,8 +31,8 @@ test('Veralteter und fehlender Agent mit fertigen Befehlen', async ({ page }) =>
 	await expect(old).toContainText('install.sh 192.168.1.12 192.168.1.77 100');
 	await page.getByLabel('IP', { exact: true }).fill('1; ls');
 	await expect(old).toHaveCount(0);
-	await expect(page.getByText('proxmoxmanager-agent')).toHaveCount(0);
-	await expect(card(page, 'pve-2')).toContainText('Trage oben die IP von ProxmoxManager ein');
+	await expect(page.getByText('undryx-agent')).toHaveCount(0);
+	await expect(card(page, 'pve-2')).toContainText('Trage oben die IP von Undryx Server ein');
 });
 
 test('Ohne Agent lässt sich jeder Host einrichten, danach ist Ruhe', async ({ page }) => {
@@ -40,8 +40,8 @@ test('Ohne Agent lässt sich jeder Host einrichten, danach ist Ruhe', async ({ p
 	await page.goto('/einstellungen');
 	await page.getByRole('link', { name: /Update Agent 3 nicht eingerichtet/ }).click();
 	for (const [name, ip] of [['pve-1', '192.168.1.11'], ['pve-2', '192.168.1.12'], ['pve-3', '192.168.1.13']] as const) {
-		await expect(card(page, name)).toContainText('2. Host in ProxmoxManager eintragen');
-		await expect(card(page, name)).toContainText(`proxmoxmanager-agent ${name} ${ip}`);
+		await expect(card(page, name)).toContainText('2. Host in Undryx Server eintragen');
+		await expect(card(page, name)).toContainText(`undryx-agent ${name} ${ip}`);
 	}
 	await expectNoSidewaysScroll(page);
 
@@ -87,7 +87,7 @@ test('Falscher Token: Der Host zeigt seinen, und die App bekommt ihn', async ({ 
 	await expect(broken).toContainText('Der Update Agent lehnt die App ab');
 	await expect(broken).not.toContainText('Der Auftrag ist möglicherweise trotzdem angekommen');
 	await expect(broken).toContainText('cat /etc/proxmoxmanager-helper/token');
-	await expect(broken).toContainText('proxmoxmanager-agent pve-2 192.168.1.12');
+	await expect(broken).toContainText('undryx-agent pve-2 192.168.1.12');
 	await expectNoSidewaysScroll(page);
 });
 
@@ -97,7 +97,7 @@ test('Eigener Token, solange sich Hosts einen teilen, sonst nur erneuern', async
 	await card(page, 'pve-1').getByText('Eigenen Token einrichten').click();
 	await expect(card(page, 'pve-1')).toContainText('denselben Token wie ein anderer');
 	await expect(card(page, 'pve-1')).toContainText('1. Neuen Token erzeugen');
-	await expect(card(page, 'pve-1').getByRole('region', { name: 'pve-1, Schritt 2' })).toContainText('proxmoxmanager-agent pve-1 192.168.1.11');
+	await expect(card(page, 'pve-1').getByRole('region', { name: 'pve-1, Schritt 2' })).toContainText('undryx-agent pve-1 192.168.1.11');
 	await expectNoSidewaysScroll(page);
 	await expect(card(page, 'pve-3').getByText('Eigenen Token einrichten')).toHaveCount(0);
 	await chooseScenario(page, 'healthy');

@@ -1,3 +1,4 @@
+import { request as startRequest } from 'node:http';
 import { expect, test } from '@playwright/test';
 import { chooseScenario, expectNoSidewaysScroll, login, watchConsole } from './helpers.ts';
 
@@ -18,6 +19,36 @@ test('auch Skripte und Bilder kommen mit dem Schutz vor falschen Dateitypen', as
 		expect(response.status()).toBe(200);
 		expect(response.headersArray().filter(({ name }) => name.toLowerCase() === 'x-content-type-options').map(({ value }) => value)).toEqual(['nosniff']);
 	}
+});
+
+test('jede Seite verbietet fremde Skripte und das Einbetten', async ({ request }) => {
+	const response = await request.get('/login');
+	const policy = response.headers()['content-security-policy']!;
+	const rules = Object.fromEntries(policy.split(';').map((rule) => rule.trim().split(/\s+/)).map(([name, ...values]) => [name, values]));
+	expect(rules).toMatchObject({
+		'default-src': ["'self'"], 'object-src': ["'none'"], 'base-uri': ["'none'"], 'form-action': ["'self'"], 'frame-ancestors': ["'none'"]
+	});
+	// Only scripts of the app and the one that starts the page, which has a new mark each time.
+	expect(rules['script-src']).toEqual(["'self'", expect.stringMatching(/^'nonce-[\w+/=]{20,}'$/)]);
+	expect((await request.get('/login')).headers()['content-security-policy']).not.toBe(policy);
+	expect(response.headers()['x-frame-options']).toBe('DENY');
+});
+
+test('kaputte und zu große Anfragen ohne Anmeldung sind kein Fehler der App', async ({ request, baseURL }) => {
+	const status = async (path: string) =>
+		new Promise<number | undefined>((resolve, reject) => {
+			// Sent as it is. A browser would repair the address.
+			startRequest({ host: 'localhost', port: new URL(baseURL!).port, path }, (answer) => {
+				answer.resume();
+				resolve(answer.statusCode);
+			}).on('error', reject).end();
+		});
+	for (const path of ['/%ff%zz', '/%ff', '/dienst/%c0%af', '/api/%ff']) expect([path, await status(path)]).toEqual([path, 400]);
+	const post = (type: string, data: string) => request.post('/login?/password', { headers: { origin: baseURL!, 'content-type': type }, data });
+	for (const type of ['multipart/form-data', 'multipart/form-data; boundary=x']) expect([type, (await post(type, 'abc')).status()]).toEqual([type, 400]);
+	const form = 'application/x-www-form-urlencoded';
+	expect((await post(form, `name=demo&password=${'x'.repeat(520 * 1024)}`)).status()).toBe(413);
+	expect((await post(form, 'name=demo&password=falsch')).status()).not.toBe(400);
 });
 
 test('falsches Passwort wird erklärt', async ({ page }) => {
@@ -115,6 +146,12 @@ test('Verlauf, Speicher und Einstellungen', async ({ page }) => {
 	await expect(page).toHaveURL(/zeitraum=woche/);
 	await expect(page.getByRole('img', { name: /^CPU: Verlauf/ })).toBeVisible();
 	await expect(page.getByText('Nicht im Backup, weil vom Host eingebunden: /mnt/medien')).toBeVisible();
+	await page.goto('/dienst/304');
+	const disk = page.locator('#backups').getByText('/opt/freshrss/data (mp0)');
+	await expect(page.locator('#backups')).toContainText('Gesichert');
+	await expect(disk).toBeHidden();
+	await page.getByText('1 Platte ist nicht im Backup').click();
+	await expect(disk).toBeVisible();
 	await expectNoSidewaysScroll(page);
 
 	await page.goto('/speicher');
@@ -196,7 +233,8 @@ test('Prognose und Tage ohne Backup', async ({ page }) => {
 	await expect(form.getByText('Nicht gespeichert. Wähle zwischen 1 und 90 Tagen.')).toBeVisible();
 	await days.fill('20');
 	await days.blur();
-	await expect(form.getByText('Gespeichert.')).toBeVisible();
+	// Exact, because “Nicht gespeichert.” from before is still there until the answer comes.
+	await expect(form.getByText('Gespeichert.', { exact: true })).toBeVisible();
 	await page.goto('/backups');
 	await expect(page.getByRole('region', { name: 'Gesichert' })).toBeVisible();
 	await expect(page.getByText('Zu alt')).toBeHidden();

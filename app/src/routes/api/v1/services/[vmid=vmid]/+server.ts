@@ -1,10 +1,11 @@
 import { t } from '#lib/i18n/index.ts';
 import { ranges } from '#lib/ranges.ts';
-import { refuse, showJob } from '#lib/server/api.ts';
-import { describeUpdate, loadDetails, loadHome } from '#lib/server/services/index.ts';
-import { noOsReason, noUpdateReason } from '#lib/updates.ts';
+import { isExpert, refuse, showJob, showSecurity } from '#lib/server/api.ts';
+import { describeUpdate, loadAppSecurity, loadDetails, loadHome, loadOwnSecurity, loadSecurity } from '#lib/server/services/index.ts';
+import { byHandOf, noOsReason, noUpdateReason } from '#lib/updates.ts';
 import type { RequestHandler } from './$types';
 
+/** `?expert=1` adds the holes that the updates close. `security` is missing without it. */
 export const GET: RequestHandler = async ({ params, url }) => {
 	const vmid = Number(params.vmid);
 	const range = ranges.find(({ id }) => id === url.searchParams.get('range'))?.id ?? 'day';
@@ -25,7 +26,13 @@ export const GET: RequestHandler = async ({ params, url }) => {
 			backup: home.value.backups[vmid]!,
 			update: update && { ...update, jobs: update.jobs.map(showJob) },
 			/** Why it cannot be updated. null if it can. */
-			noUpdate: { app: noUpdateReason(service), os: noOsReason(service) }
+			noUpdate: { app: service.update?.state === 'unknown' && byHandOf(service.update) ? service.update.reason : noUpdateReason(service), os: noOsReason(service) },
+			...(isExpert(url) && {
+				security: {
+					app: showSecurity(loadAppSecurity([service])[vmid]),
+					os: showSecurity(service.isOwn ? loadOwnSecurity(home.value.ownSystem) : loadSecurity([service])[vmid])
+				}
+			})
 		}
 	});
 };

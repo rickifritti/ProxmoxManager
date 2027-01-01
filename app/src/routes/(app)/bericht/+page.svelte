@@ -4,7 +4,7 @@
 	import { t } from '#lib/i18n/index.ts';
 	import ProblemCard from '#lib/components/ProblemCard.svelte';
 	import { formatDate, formatNumber } from '#lib/format.ts';
-	import { buildReport, checkedLately, type Report } from '#lib/report.ts';
+	import { buildReport, checkedLately, type HoleCount, type Report } from '#lib/report.ts';
 	import { scoreText, severity } from '#lib/security.ts';
 	import type { PageProps } from './$types';
 
@@ -15,7 +15,7 @@
 	const report = $derived(data.found ? buildReport({ ...data, version }) : null);
 	const urgent = $derived(report?.findings.filter(({ tone }) => tone === 'bad').length ?? 0);
 	/** The browser suggests it as the name of the file. */
-	const fileName = $derived(`${text.title} ProxmoxManager${data.found ? ` ${new Date(data.at * 1000).toLocaleDateString('sv-SE')}` : ''}`);
+	const fileName = $derived(`${text.title} Undryx Server${data.found ? ` ${new Date(data.at * 1000).toLocaleDateString('sv-SE')}` : ''}`);
 
 	const levels = { bad: 'bg-bad-bg text-bad', warn: 'bg-warn-bg text-warn', low: 'bg-sunken text-ink', unknown: 'text-soft' };
 	const tones = { bad: 'bg-bad-bg text-bad', warn: 'bg-warn-bg text-warn', good: 'bg-good-bg text-good', unknown: 'bg-sunken text-soft' };
@@ -46,6 +46,21 @@
 	<h2 {id} class="mb-3 flex break-after-avoid gap-3 text-lg font-semibold tracking-tight">{#if number !== null}<span class="text-soft tabular-nums">{number}</span>{/if}{title}</h2>
 {/snippet}
 
+{#snippet closes(holes: HoleCount)}
+	<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+		{#if holes.count > 0}
+			<span class="font-medium tabular-nums">{text.systems.count(holes.count)}</span>
+			{#if holes.best !== null}
+				{const { label, level } = $derived(severity(holes.best))}
+				<span class="rounded px-2 py-0.5 font-medium tabular-nums {levels[level]}">{scoreText(holes.best)} {label}</span>
+			{/if}
+			{#if holes.exploited > 0}<span class="inline-flex items-center gap-1 rounded bg-bad-bg px-2 py-0.5 font-medium text-bad"><Flame size={14} aria-hidden="true" />{text.systems.exploited(holes.exploited)}</span>{/if}
+		{:else}
+			<span class="text-soft">{text.systems.noHoles}</span>
+		{/if}
+	</span>
+{/snippet}
+
 {#if !data.found}
 	<ProblemCard problem={data.problem} large />
 {:else if report}
@@ -57,7 +72,7 @@
 
 		<article class="card px-5 py-6 sm:px-10 sm:py-9 print:border-0 print:p-0">
 			<div class="flex items-baseline justify-between gap-4 border-b-2 border-ink pb-2 text-sm">
-				<p class="font-semibold">Proxmox<span class="text-accent">Manager</span></p>
+				<p class="font-semibold">Undryx <span class="text-accent">Server</span></p>
 				<p class="font-medium">{text.confidential}</p>
 			</div>
 			<h1 class="mt-8 text-3xl font-semibold tracking-tight wrap-anywhere sm:text-4xl">{text.title}</h1>
@@ -165,18 +180,7 @@
 									<td class="max-sm:block sm:pr-3 sm:py-2">{text.systems.packages(row.packages, row.securityPackages)}</td>
 									<td class="max-sm:mt-1.5 max-sm:block sm:pr-3 sm:py-2">
 										{#if row.holes}
-											<span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-												{#if row.holes.count > 0}
-													<span class="font-medium tabular-nums">{text.systems.count(row.holes.count)}</span>
-													{#if row.holes.best !== null}
-														{const { label, level } = $derived(severity(row.holes.best))}
-														<span class="rounded px-2 py-0.5 font-medium tabular-nums {levels[level]}">{scoreText(row.holes.best)} {label}</span>
-													{/if}
-													{#if row.holes.exploited > 0}<span class="inline-flex items-center gap-1 rounded bg-bad-bg px-2 py-0.5 font-medium text-bad"><Flame size={14} aria-hidden="true" />{text.systems.exploited(row.holes.exploited)}</span>{/if}
-												{:else}
-													<span class="text-soft">{text.systems.noHoles}</span>
-												{/if}
-											</span>
+											{@render closes(row.holes)}
 											{#if row.holes.unknown > 0}<span class="mt-0.5 block text-soft">{text.systems.partly(row.holes.unknown)}</span>{/if}
 										{:else}
 											<span class="text-soft">{row.checking ? text.systems.checking : data.security === null ? text.systems.notAsked : text.systems.unknown}</span>
@@ -196,10 +200,22 @@
 						{#if report.apps.length > 0}
 							<ul class="divide-y divide-line border-y border-t-ink border-b-line">
 								{#each report.apps as app (app.vmid)}
-									<li class="flex flex-wrap justify-between gap-x-4 py-1.5"><span class="font-medium wrap-anywhere">{app.name}</span><span class="text-soft tabular-nums">{app.from} → {app.to}</span></li>
+									<li class="break-inside-avoid py-1.5">
+										<p class="flex flex-wrap justify-between gap-x-4"><span class="font-medium wrap-anywhere">{app.name}</span><span class="text-soft tabular-nums">{app.from} → {app.to}</span></p>
+										{#if data.appSecurity !== null}
+											<div class="mt-0.5">
+												{#if app.holes && (app.holes.count > 0 || app.holes.unknown === 0)}
+													{@render closes(app.holes)}
+													{#if app.holes.unclear > 0}<span class="mt-0.5 block text-soft">{text.apps.unclear(app.holes.unclear)}</span>{/if}
+												{:else}
+													<span class="text-soft">{app.checking ? text.apps.checking : text.apps.unknown}</span>
+												{/if}
+											</div>
+										{/if}
+									</li>
 								{/each}
 							</ul>
-							<p class="mt-2 text-soft">{text.apps.note}</p>
+							{#if data.appSecurity === null}<p class="mt-2 text-soft">{text.apps.notAsked}</p>{/if}
 						{:else}
 							<p class="text-soft">{text.apps.none}</p>
 						{/if}

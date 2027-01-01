@@ -141,7 +141,7 @@ test.describe('Browser auf Englisch', () => {
 			await page.context().addCookies([{ name: 'expert', value: expert, url: page.url() }]);
 			await page.goto('/bericht');
 			await expect(page.getByRole('heading', { name: 'What this report does not know' })).toBeVisible();
-			await expect(page).toHaveTitle(/^Security report ProxmoxManager/);
+			await expect(page).toHaveTitle(/^Security report Undryx Server/);
 			await expectEnglish(page);
 		}
 	});
@@ -159,7 +159,7 @@ test.describe('Browser auf Englisch', () => {
 		await page.getByLabel('VMID of the container').fill('none');
 		await expect(page.getByRole('region', { name: 'Command for pve-2' })).toContainText('192.168.1.100 keine');
 		await page.getByLabel('VMID of the container').fill('x');
-		await expect(page.getByText('Enter the VMID of ProxmoxManager above, for example 150.').first()).toBeVisible();
+		await expect(page.getByText('Enter the VMID of Undryx Server above, for example 150.').first()).toBeVisible();
 		for (const scenario of ['no-helper', 'wrong-token', 'node-offline']) {
 			await chooseScenario(page, scenario);
 			await page.goto('/einstellungen/update-agent');

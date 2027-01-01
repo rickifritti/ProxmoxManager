@@ -28,7 +28,8 @@ activate proxmoxmanager-setup.service multi-user.target
 activate proxmoxmanager-setup.timer timers.target
 dir "$ROOT/usr/local/bin"
 put 755 "$HERE/update.sh" "$ROOT/usr/local/bin/update"
-# The same command under its German name, which came first
-for name in proxmoxmanager-password proxmoxmanager-passwort; do put 755 "$HERE/password.sh" "$ROOT/usr/local/bin/$name"; done
-put 755 "$HERE/agent.sh" "$ROOT/usr/local/bin/proxmoxmanager-agent"
+# The same command under its German name too, and under the names from before v1.4.1
+for name in undryx-password undryx-passwort proxmoxmanager-password proxmoxmanager-passwort; do put 755 "$HERE/password.sh" "$ROOT/usr/local/bin/$name"; done
+for name in undryx-tidy undryx-aufraeumen proxmoxmanager-tidy proxmoxmanager-aufraeumen; do put 755 "$HERE/tidy.sh" "$ROOT/usr/local/bin/$name"; done
+for name in undryx-agent proxmoxmanager-agent; do put 755 "$HERE/agent.sh" "$ROOT/usr/local/bin/$name"; done
 put 644 "$HERE/profile.sh" "$ROOT/etc/profile.d/proxmoxmanager.sh"

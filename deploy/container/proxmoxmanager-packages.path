@@ -1,5 +1,5 @@
 [Unit]
-Description=ProxmoxManager: wait until the app asks for waiting packages
+Description=Undryx Server: wait until the app asks for waiting packages
 
 [Path]
 PathExists=/var/lib/proxmoxmanager/packages-request

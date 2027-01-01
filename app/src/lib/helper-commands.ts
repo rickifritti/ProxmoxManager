@@ -4,7 +4,7 @@ import { isVersion } from './version.ts';
 const DIR = '/root/proxmoxmanager-helper';
 const PACKAGE = 'proxmoxmanager-helper.tar.gz';
 const TOKEN = '/etc/proxmoxmanager-helper/token';
-const RELEASES = 'https://github.com/rickifritti/ProxmoxManager/releases';
+const RELEASES = 'https://github.com/rickifritti/undryx-server/releases';
 
 export const isIpv4 = (value: string) => {
 	const parts = value.split('.');
@@ -83,7 +83,7 @@ const register = ({ host, hostIp }: CommandInput): CommandStep => ({
 	where: 'app',
 	title: t().agent.steps.register,
 	hint: t().agent.steps.registerAsks,
-	command: `proxmoxmanager-agent ${host} ${hostIp}`
+	command: `undryx-agent ${host} ${hostIp}`
 });
 
 /** For a host without a helper, or whose token the app does not know. Each helper makes its own token and keeps it. */

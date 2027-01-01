@@ -12,8 +12,9 @@
 	import { getControl } from '#lib/control.svelte.ts';
 	import type { FormSubmit } from '#lib/forms.ts';
 	import { formatShortDate, formatSpan } from '#lib/format.ts';
-	import { backupChoices, jobName, noUpdateReason, osResult, osText } from '#lib/updates.ts';
-	import type { BackupChoice, Job, Problem, Service } from '#lib/types.ts';
+	import { backupChoices, byHandOf, jobName, noUpdateReason, osResult, osText } from '#lib/updates.ts';
+	import type { BackupChoice, Job, NoSnapshot, Problem, Service } from '#lib/types.ts';
+	import Caution from './Caution.svelte';
 	import JobSteps from './JobSteps.svelte';
 	import JobLog from './JobLog.svelte';
 
@@ -21,6 +22,7 @@
 		service,
 		update,
 		message,
+		remembered,
 		csrf
 	}: {
 		service: Service;
@@ -29,13 +31,18 @@
 			jobs: Job[];
 			choice: BackupChoice;
 			bindMounts: string[];
+			unsavedDisks: string[];
+			noSnapshot: NoSnapshot | null;
 			storage: string | null;
 			checkUrl: string | null;
 			rollback: { job: string; snapshot: string } | null;
 			skipped: string | null;
+			muted: boolean;
 		};
 		/** Why the last click was refused */
 		message: string | null;
+		/** The choice was just saved for this service */
+		remembered: boolean;
 		csrf: string;
 	} = $props();
 	const control = getControl();
@@ -53,12 +60,15 @@
 
 	const blocked = $derived<Record<BackupChoice, string | null>>({
 		snapshot:
-			update.bindMounts.length > 0
-				? panel.noSnapshot(update.bindMounts.join(', '))
-				: null,
+			update.noSnapshot === 'folder' ? panel.noSnapshot(update.bindMounts.join(', '))
+			: update.noSnapshot === 'storage' ? text.noSnapshotStorage
+			: null,
 		backup: update.storage ? null : panel.noStorage,
 		none: null
 	});
+	const notInBackup = $derived([...update.bindMounts, ...update.unsavedDisks]);
+	/** The app has its own way to update. Then only the system is left. */
+	const byHand = $derived(byHandOf(service.update));
 	const cannotStart = $derived(service.status !== 'running' || Boolean(service.busy) || Boolean(control.pending[service.vmid]));
 
 	const submit: FormSubmit = () => {
@@ -71,7 +81,7 @@
 	const submitUpdate: FormSubmit = (input) => {
 		const after = submit(input);
 		return async (result) => {
-			// The choice was for this run only.
+			// The choice was for this run only, or it is the default from now on.
 			if (result.result.type === 'success') picked = null;
 			await (await after)?.(result);
 		};
@@ -88,6 +98,8 @@
 		failed: { icon: X, css: 'text-bad' },
 		interrupted: { icon: Warn, css: 'text-warn' }
 	};
+	/** Done, but with something to look at, such as a package source that was left out */
+	const lookOf = (job: Job) => (job.state === 'done' && job.problem ? looks.needs_input : looks[job.state]);
 	function summary(job: Job): string {
 		if (job.state === 'running') return `${t().services.jobs[job.type].busy} …`;
 		if (job.problem) return job.problem.title;
@@ -120,10 +132,15 @@
 				<Check size={20} class="mt-0.5 shrink-0 text-good" aria-hidden="true" />{panel.current(info.installed)}
 			{:else if info.state === 'checking'}
 				<Loader size={20} class="mt-0.5 shrink-0 animate-spin text-soft" aria-hidden="true" />{text.checkingVersion}
+			{:else if byHand}
+				{#if byHand === 'available'}<Update size={20} class="mt-0.5 shrink-0" aria-hidden="true" />{/if}
+				{#if byHand === 'current'}<Check size={20} class="mt-0.5 shrink-0 text-good" aria-hidden="true" />{/if}
+				{info.reason}
 			{:else}
 				<span>{panel.unknown} <span class="text-soft">{info.reason}</span></span>
 			{/if}
 		</p>
+		{#if 'caution' in info && info.caution}<p class="mt-1"><Caution text={info.caution} /></p>{/if}
 		{#if update.skipped}
 			<p class="mt-2 text-soft">{panel.skipped(update.skipped)}</p>
 		{/if}
@@ -148,7 +165,7 @@
 	{/if}
 
 	{#if latest}
-		{const look = $derived(looks[latest.state])}
+		{const look = $derived(lookOf(latest))}
 		{const back = $derived(latest.state === 'running' ? '' : wayBack(latest))}
 		<div class="mt-4 rounded-2xl border border-line p-4" aria-label={text.run.last} role="group">
 			<div class="flex items-start gap-3">
@@ -178,7 +195,9 @@
 					{#if update.rollback && !running}
 						<button class="btn" disabled={sending} onclick={() => dialog?.showModal()}><Undo size={18} aria-hidden="true" />{panel.rollBack} …</button>
 					{/if}
-					{#if latest.problem && !running}
+					{#if latest.problem && !running && update.muted}
+						<p class="flex min-h-11 items-center text-sm text-soft" role="status">{panel.muted}</p>
+					{:else if latest.problem && !running}
 						<form method="POST" action="?/seen" {@attach fromAction(enhance, () => submit)}>
 							<input type="hidden" name="csrf" value={csrf} />
 							<input type="hidden" name="job" value={latest.id} />
@@ -208,7 +227,7 @@
 			<p class="font-medium">{update.problem.title}</p>
 			<p class="mt-0.5 text-soft">{update.problem.hint}</p>
 		</div>
-	{:else if !running}
+	{:else if !running && (service.os || !byHand)}
 		<form method="POST" action="?/update" class="mt-5" {@attach fromAction(enhance, () => submitUpdate)}>
 			<input type="hidden" name="csrf" value={csrf} />
 			<fieldset>
@@ -223,20 +242,19 @@
 				</div>
 			</fieldset>
 			<p class="mt-2 text-sm text-soft">{blocked[choice] === null ? text.backups[choice].hint : ''}{choice === 'backup' && update.storage ? ` ${panel.goesTo(update.storage)}` : ''}</p>
-			{#if choice === 'backup' && update.bindMounts.length > 0}
-				<p class="mt-1 text-sm">{panel.notInBackup} <span class="font-mono wrap-anywhere">{update.bindMounts.join(', ')}</span></p>
+			{#if choice === 'backup' && notInBackup.length > 0}
+				<p class="mt-1 text-sm">{panel.notInBackup} <span class="font-mono wrap-anywhere">{notInBackup.join(', ')}</span></p>
 			{/if}
 			{#each backupChoices as entry (entry)}
 				{#if blocked[entry]}<p class="mt-1 text-sm text-soft wrap-anywhere">{blocked[entry]}</p>{/if}
 			{/each}
 			{#if choice !== update.choice}
-				<label class="mt-2 flex min-h-11 items-center gap-3">
-					<input class="check" type="checkbox" name="remember" />
-					<span>{panel.remember}</span>
-				</label>
+				<button class="btn mt-3" formaction="?/remember" disabled={sending}>{panel.remember}</button>
+			{:else if remembered}
+				<p class="mt-2 text-sm text-soft" role="status">{panel.remembered(text.backups[update.choice].label)}</p>
 			{/if}
 			<div class="mt-4 flex flex-wrap items-center gap-3">
-				{#if service.update}
+				{#if service.update && !byHand}
 					<button name="kind" value="app" class="btn {service.update.state === 'available' ? 'btn-main' : ''}" disabled={sending || cannotStart || blocked[choice] !== null}>
 						<Update size={18} aria-hidden="true" />{sending ? text.starting : text.start}
 					</button>
@@ -260,7 +278,7 @@
 			</summary>
 			<ul class="divide-y divide-line">
 				{#each older as job (job.id)}
-					{const look = $derived(looks[job.state])}
+					{const look = $derived(lookOf(job))}
 					<li class="py-3">
 						<div class="flex items-start gap-3">
 							<look.icon size={20} class="mt-0.5 shrink-0 {look.css}" aria-hidden="true" />

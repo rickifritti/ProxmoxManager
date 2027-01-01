@@ -63,7 +63,7 @@ describe('Codes vom Handy', () => {
 		expect(useCode(db, 1, codeAt(secret, NOW + 9 * STEP), NOW + 10 * STEP)).toBe('phone');
 	});
 	it('stehen als Adresse im QR-Code', () => {
-		expect(setupAddress('ABC', 'rick & co')).toBe('otpauth://totp/ProxmoxManager:rick%20%26%20co?secret=ABC&issuer=ProxmoxManager');
+		expect(setupAddress('ABC', 'rick & co')).toBe('otpauth://totp/Undryx%20Server:rick%20%26%20co?secret=ABC&issuer=Undryx%20Server');
 	});
 });
 

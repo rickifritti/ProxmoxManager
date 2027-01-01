@@ -71,6 +71,9 @@ export function buildEntries(services: Service[], hosts: string[] = []): SearchE
 	];
 }
 
+/** The parts of a name with hyphens count, and the whole name too. */
+const wordsOf = (text: string): string[] => [...text.split(/[\s-]+/), ...text.split(/\s+/)];
+
 /** Every typed word must start a word of the entry, or appear in its label. */
 export function search(entries: SearchEntry[], query: string, limit = 9): SearchEntry[] {
 	const typed = normalize(query).split(/\s+/).filter(Boolean);
@@ -80,8 +83,8 @@ export function search(entries: SearchEntry[], query: string, limit = 9): Search
 	return entries
 		.map((entry, order) => {
 			const label = normalize(entry.label);
-			const labelWords = label.split(/[\s-]+/);
-			const words = normalize(entry.words).split(/[\s-]+/);
+			const labelWords = wordsOf(label);
+			const words = wordsOf(normalize(entry.words));
 			let score = 0;
 			for (const part of typed) {
 				if (labelWords.some((word) => word.startsWith(part))) score += 3;

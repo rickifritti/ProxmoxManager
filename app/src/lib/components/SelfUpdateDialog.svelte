@@ -147,7 +147,7 @@
 		</ol>
 		{#if lost}<button type="button" class="btn mt-5 w-full" onclick={() => dialog?.close()}>{words.reload}</button>{/if}
 	{:else if latest}
-		<h2 id="self-update-title" class="text-xl font-semibold">ProxmoxManager {latest.version}</h2>
+		<h2 id="self-update-title" class="text-xl font-semibold">Undryx Server {latest.version}</h2>
 		<p class="mt-1 text-soft">{words.whatsNew(info.version)}</p>
 		<!-- Can be scrolled with the keyboard too -->
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex -->

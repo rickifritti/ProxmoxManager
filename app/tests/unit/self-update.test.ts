@@ -161,7 +161,8 @@ describe('Eigene Version', () => {
 		const own = setup();
 		await own.check();
 		own.start();
-		clock += 61;
+		// A little more than the limit, because the file gets the real time.
+		clock += 70;
 		expect(own.view().run).toMatchObject({ state: 'failed', message: expect.stringContaining('nicht gestartet') });
 		// It can be tried again, and the time counts from then on.
 		utimesSync(file('request'), clock - 500, clock - 500);
@@ -185,11 +186,11 @@ describe('Eigene Version', () => {
 		expect(existsSync(file('request'))).toBe(false);
 	});
 	it('kennt sein Projekt', () => {
-		expect(readRepo(dir)).toBe('rickifritti/ProxmoxManager');
+		expect(readRepo(dir)).toBe('rickifritti/undryx-server');
 		writeFileSync(file('REPO'), 'jemand/projekt\n');
 		expect(readRepo(dir)).toBe('jemand/projekt');
 		writeFileSync(file('REPO'), '../../x/y');
-		expect(readRepo(dir)).toBe('rickifritti/ProxmoxManager');
+		expect(readRepo(dir)).toBe('rickifritti/undryx-server');
 	});
 	it('liest die Änderungen als Text, nie als HTML', () => {
 		expect(parseNotes('### Neu\n\n- **Fett:** mit `code` und [Link](https://x.y)\n\nNur <b>Text</b>')).toEqual([

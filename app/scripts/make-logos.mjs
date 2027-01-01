@@ -19,9 +19,9 @@ const wanted = [
 ];
 /** Logos that may only be used with these names, all under CC BY-SA 4.0. The collection does not know every licence. The README names them too. */
 const makers = { forgejo: 'Caesar Schinas', jellyfin: 'The Jellyfin Project' };
-/** Our own sign: the house with the check */
+/** Our own sign: the shield of the app icon */
 const own =
-	'<g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 3.2 21 11v8.3a1.6 1.6 0 0 1-1.6 1.6H4.6A1.6 1.6 0 0 1 3 19.3Z"/><path d="m8.4 13.9 2.6 2.6 4.8-5.2"/></g>';
+	'<g fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.78C13.98 4.36 16.56 5.35 19.34 5.55L19.34 11.7C19.34 16.66 16.16 19.23 12 21.21C7.84 19.23 4.66 16.66 4.66 11.7L4.66 5.55C7.44 5.35 10.02 4.36 12 2.78Z"/><path d="M8.83 11.89L11.2 14.27L15.37 9.72"/></g>';
 
 const slugOf = (title) => title.toLowerCase().replaceAll('+', 'plus').replaceAll('.', 'dot').replaceAll('&', 'and').normalize('NFD').replace(/[^a-z0-9]/g, '');
 const known = new Map(JSON.parse(readFileSync(join(source, 'data/simple-icons.json'), 'utf8')).map((icon) => [icon.slug ?? slugOf(icon.title), icon]));

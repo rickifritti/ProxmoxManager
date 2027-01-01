@@ -38,13 +38,16 @@ interface DemoGuest {
 	days: number;
 	off?: boolean;
 	bindMounts?: string[];
+	unsavedDisks?: string[];
+	/** Its disk is on a storage that cannot do snapshots */
+	noSnapshot?: boolean;
 	snapshot?: string;
 	noBackupJob?: boolean;
 	community?: boolean;
 }
 
 const guests: DemoGuest[] = [
-	{ vmid: 100, type: 'lxc', name: 'proxmoxmanager', node: 'pve-1', cores: 1, memGb: 1, memUse: 0.24, diskGb: 8, diskUse: 0.18, cpu: 0.02, days: 6 },
+	{ vmid: 100, type: 'lxc', name: 'undryx-server', node: 'pve-1', cores: 1, memGb: 1, memUse: 0.24, diskGb: 8, diskUse: 0.18, cpu: 0.02, days: 6 },
 	{ vmid: 101, type: 'lxc', name: 'adguard', node: 'pve-1', cores: 1, memGb: 0.5, memUse: 0.31, diskGb: 4, diskUse: 0.42, cpu: 0.02, days: 41, community: true },
 	{ vmid: 102, type: 'lxc', name: 'nginxproxymanager', node: 'pve-1', cores: 2, memGb: 1, memUse: 0.44, diskGb: 8, diskUse: 0.37, cpu: 0.03, days: 41, community: true },
 	{ vmid: 103, type: 'lxc', name: 'vaultwarden', node: 'pve-1', cores: 1, memGb: 0.5, memUse: 0.27, diskGb: 6, diskUse: 0.22, cpu: 0.01, days: 12, community: true, snapshot: 'debian-12' },
@@ -58,7 +61,7 @@ const guests: DemoGuest[] = [
 	{ vmid: 301, type: 'qemu', name: 'openmediavault', node: 'pve-3', cores: 2, memGb: 4, memUse: 0.57, diskGb: 32, diskUse: 0, cpu: 0.06, days: 88 },
 	{ vmid: 302, type: 'lxc', name: 'forgejo', node: 'pve-3', cores: 2, memGb: 2, memUse: 0.33, diskGb: 20, diskUse: 0.34, cpu: 0.02, days: 30, community: true },
 	{ vmid: 303, type: 'lxc', name: 'postgresql', node: 'pve-3', cores: 2, memGb: 4, memUse: 0.66, diskGb: 20, diskUse: 0.47, cpu: 0.07, days: 30, community: true },
-	{ vmid: 304, type: 'lxc', name: 'freshrss', node: 'pve-3', cores: 1, memGb: 0.5, memUse: 0.41, diskGb: 4, diskUse: 0.36, cpu: 0.01, days: 30, community: true },
+	{ vmid: 304, type: 'lxc', name: 'freshrss', node: 'pve-3', cores: 1, memGb: 0.5, memUse: 0.41, diskGb: 4, diskUse: 0.36, cpu: 0.01, days: 30, community: true, noSnapshot: true, unsavedDisks: ['/opt/freshrss/data (mp0)'] },
 	{ vmid: 305, type: 'lxc', name: 'testcontainer', node: 'pve-3', cores: 1, memGb: 0.5, memUse: 0.2, diskGb: 4, diskUse: 0.2, cpu: 0, days: 0, off: true, noBackupJob: true }
 ];
 
@@ -103,6 +106,7 @@ export interface DemoHost extends ProxmoxSource {
 	removeSnapshot(vmid: number, name: string): void;
 	poolShare(node: string): number;
 	isRunning(vmid: number): boolean;
+	backupFiles(node: string): { vmid: number; at: number }[];
 }
 
 export function createDemoSource(getScenario: () => DemoScenario, speed = 1): DemoHost {
@@ -308,6 +312,14 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 			extraSnapshots.set(vmid, (extraSnapshots.get(vmid) ?? []).filter((entry) => entry.name !== name));
 		},
 		poolShare: poolUse,
+		// All of them see the same storage, so every host lists its own backups only.
+		backupFiles: (node) =>
+			nights(node).flatMap(({ startedAt, log }) =>
+				log.flatMap((line) => {
+					const vmid = /^INFO: Finished Backup of VM (\d+) /.exec(line)?.[1];
+					return vmid ? [{ vmid: Number(vmid), at: startedAt + 1 }] : [];
+				})
+			),
 		isRunning: (vmid) => toGuest(find(vmid), getScenario(), start).status === 'running',
 		async status({ vmid, node }) {
 			const scenario = check(node);
@@ -397,7 +409,7 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 				node,
 				type: kind,
 				vmid,
-				user: 'proxmoxmanager@pve!app',
+				user: 'undryx-server@pve!app',
 				startedAt: Math.floor(now),
 				endsAt: now + (vmid === BACKUP ? 0.5 / speed : seconds),
 				finalResult: error ?? 'OK',
@@ -418,6 +430,8 @@ export function createDemoSource(getScenario: () => DemoScenario, speed = 1): De
 				osType: guest.type === 'lxc' ? 'debian' : guest.name.startsWith('windows') ? 'win11' : 'l26',
 				unprivileged: guest.type === 'lxc' ? true : null,
 				bindMounts: guest.bindMounts ?? [],
+				unsavedDisks: guest.unsavedDisks ?? [],
+				noSnapshot: guest.bindMounts ? 'folder' : guest.noSnapshot ? 'storage' : null,
 				nets: [
 					{
 						name: guest.type === 'lxc' ? 'eth0' : 'net0',

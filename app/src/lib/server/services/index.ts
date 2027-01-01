@@ -17,6 +17,7 @@ import type {
 	Job,
 	NodeDetails,
 	NodeInterface,
+	NoSnapshot,
 	Operation,
 	OsInfo,
 	Overview,
@@ -45,10 +46,10 @@ import { getConfig } from '../config.ts';
 import { getDb, openDatabase } from '../db/index.ts';
 import { getAllServiceSettings, getBackupChoice, getBackupDays, getPoolLimit, getSkippedVersion, getSnapshotDays } from '../db/settings.ts';
 import { createDemoSource, type DemoScenario } from '../proxmox/demo.ts';
-import { createDemoHelper, demoReleases } from '../helper/demo.ts';
+import { createDemoHelper, demoProjects, demoReleases } from '../helper/demo.ts';
 import { createRealHelper } from '../helper/real.ts';
 import { translateLog } from '../helper/agent-text.ts';
-import { HelperError, type HelperSource, type LogChunk } from '../helper/source.ts';
+import { HelperError, type HelperOrder, type HelperSource, type LogChunk } from '../helper/source.ts';
 import { createRealSource } from '../proxmox/real.ts';
 import { keptProblem, type ProxmoxSource } from '../proxmox/source.ts';
 import { isConsole, powerActionOf } from '../../tasks.ts';
@@ -62,17 +63,18 @@ import { explainHelperError } from './job-text.ts';
 import { hostAddress, planNetwork, subnetOf, type NetworkPlan, type ServiceNetwork } from '../../network.ts';
 import { isIpv4 } from '../../helper-commands.ts';
 import { axisOf } from '../../schedule-axis.ts';
-import { resultOf, resultText } from '../../updates.ts';
+import { byHandOf, resultOf, resultText } from '../../updates.ts';
 import { addDemoRuns } from './schedules-demo.ts';
-import type { NotifyLogEntry, NotifySettings } from '../../notifications.ts';
+import { needsExpert, type NotifyLogEntry, type NotifySettings } from '../../notifications.ts';
 import { createDemoOwnSystem, createOwnSystem, type OwnSystem } from './own-system.ts';
 import { changeNotifySettings, createNotifier, getNotifySettings, lookAtHome, lookAtProblem, newTopic, scheduleNews, sendToNtfy, startLanguage, switchOn, NotifyError, type Notifier, type Send } from './notify.ts';
 import { addPhone, getAppleKey, hasPhoneOf, listPhones, removePhone, removePhoneOf, sendToPhones, setAppleKey, type AppleKey, type NewPhone, type Phone } from './phones.ts';
 import { createSchedules, scheduledChoice, scheduleAttention, toRunItems, type LaunchResult, type Schedules } from './schedules.ts';
 import { createPower, Refused, type Power } from './power.ts';
+import { createAdvisories, type Advisories } from './advisories.ts';
 import { createDemoReleases, createReleases } from './releases.ts';
 import { createDemoSelfUpdate, createSelfUpdate, readRepo, type SelfUpdate } from './self-update.ts';
-import { backupStorage, createUpdates, type Updates } from './updates.ts';
+import { backupStorage, createUpdates, lastUpdate, type Updates } from './updates.ts';
 import { demoWeb } from './vulnerabilities-demo.ts';
 import { createVulnerabilities, type Vulnerabilities } from './vulnerabilities.ts';
 
@@ -140,7 +142,7 @@ let demoHelper: ReturnType<typeof createDemoHelper> | undefined;
 /** Used until the first helper is installed. */
 const noHelper: HelperSource = (() => {
 	const missing = () => Promise.reject(new HelperError('missing', 'HELPERS is empty'));
-	return { has: () => false, address: () => null, sharesToken: () => false, build: missing, containers: missing, systems: missing, hostSystem: missing, containerLog: missing, jobs: missing, log: missing, start: missing };
+	return { has: () => false, address: () => null, sharesToken: () => false, build: missing, containers: missing, systems: missing, hostSystem: missing, backupFiles: missing, containerLog: missing, jobs: missing, log: missing, start: missing };
 })();
 
 let updates: Updates | undefined;
@@ -152,7 +154,7 @@ function getUpdates(): Updates {
 		if (demo) demoHelper = createDemoHelper(demo, getDemoScenario);
 		updates = createUpdates({
 			helper: demoHelper ?? (helper ? createRealHelper(helper) : noHelper),
-			releases: demo ? createDemoReleases(demoReleases) : createReleases(db),
+			releases: demo ? createDemoReleases(demoReleases, demoProjects) : createReleases(db),
 			db,
 			ownVmid,
 			helperBuild: release?.helperBuild ?? null,
@@ -179,6 +181,21 @@ let vulnerabilities: Vulnerabilities | undefined;
 function getVulnerabilities(): Vulnerabilities {
 	getSource();
 	return (vulnerabilities ??= createVulnerabilities(getDb(), demo ? demoWeb : fetch));
+}
+
+let advisories: Advisories | undefined;
+/** The security holes that the waiting updates of the apps close, by VMID. This asks GitHub and CISA, so the same goes as for loadSecurity. */
+export function loadAppSecurity(services: Service[]): Record<number, SecurityInfo> {
+	const { exploited } = getVulnerabilities();
+	const { view } = (advisories ??= createAdvisories(getDb(), exploited, demo ? demoWeb : fetch));
+	return Object.fromEntries(
+		services.flatMap((service) => {
+			const project = service.update?.state === 'available' ? getUpdates().project(service) : null;
+			return project && service.update?.state === 'available'
+				? [[service.vmid, view({ ...project, title: service.title, from: service.update.installed, to: service.update.latest })]]
+				: [];
+		})
+	);
 }
 
 /** The packages that wait on the Proxmox hosts themselves. `withSecurity` asks OSV.dev, see loadSecurity. */
@@ -210,21 +227,39 @@ export function loadOwnSecurity(os: OsInfo | null): SecurityInfo | null {
 	return system ? getVulnerabilities().view(system) : { state: 'checking' };
 }
 
+/** Everything at once, for the messages. Answers with what is known and looks up the rest in the background. */
+const loadAllSecurity = ({ services, overview, ownSystem }: Pick<HomeData, 'services' | 'overview' | 'ownSystem'>) => ({
+	os: loadSecurity(services),
+	apps: loadAppSecurity(services),
+	own: loadOwnSecurity(ownSystem),
+	hosts: loadHostUpdates(overview.nodes, true)
+});
+
 let backups: Backups | undefined;
 function getBackups(): Backups {
 	if (!backups) {
 		const proxmox = getSource();
 		// The demo makes up a new past each time it starts, so nothing of it is kept.
-		backups = createBackups({ source: proxmox, db: demo ? openDatabase(':memory:') : getDb() });
+		backups = createBackups({ source: proxmox, db: demo ? openDatabase(':memory:') : getDb(), files: (node) => getUpdates().backupFiles(node) });
 	}
 	return backups;
+}
+
+/** For the queue. "busy" lets it wait for its turn instead of leaving the container out. */
+async function sendReserved(node: string, order: HelperOrder): Promise<void> {
+	if (getPower().active(order.vmid)) throw new HelperError('refused', 'A power action is running', 'busy');
+	await getPower().reserve(order.vmid, async () => {
+		await getUpdates().send(node, order);
+		// From here on, everybody else sees the running job.
+		await getUpdates().fetchJobs(node).catch(() => []);
+	});
 }
 
 let bulk: Bulk | undefined;
 function getBulk(): Bulk {
 	bulk ??= createBulk({
 		db: getDb(),
-		updates: getUpdates(),
+		updates: { prepare: getUpdates().prepare, fetchJobs: getUpdates().fetchJobs, send: sendReserved },
 		lookup: bulkTarget,
 		onEnd: (run) => {
 			if (!run.schedule) return;
@@ -504,6 +539,8 @@ async function storageFor(guest: Pick<Service, 'vmid' | 'node'>, storages: Overv
 	return backupStorage(guest, storages, await getSource().backupJobs().catch(() => []));
 }
 
+const unknownConfig: Pick<GuestConfig, 'bindMounts' | 'unsavedDisks' | 'noSnapshot'> = { bindMounts: [], unsavedDisks: [], noSnapshot: null };
+
 export interface UpdateView {
 	/** Set when the helper on this host cannot be used */
 	problem: Problem | null;
@@ -511,8 +548,10 @@ export interface UpdateView {
 	jobs: Job[];
 	/** Default of this service, or the next best if that is not possible */
 	choice: BackupChoice;
-	/** Folders of the host that make a snapshot impossible */
+	/** Folders of the host, which are not part of a backup */
 	bindMounts: string[];
+	unsavedDisks: string[];
+	noSnapshot: NoSnapshot | null;
 	/** Where a backup goes. null: Proxmox has no storage for it. */
 	storage: string | null;
 	checkUrl: string | null;
@@ -520,6 +559,8 @@ export interface UpdateView {
 	rollback: { job: string; snapshot: string } | null;
 	/** Waiting version that schedules leave out, because it had to be undone */
 	skipped: string | null;
+	/** The problem of the newest job is no longer reported, because the user wanted that */
+	muted: boolean;
 }
 
 /** null if the app cannot update this service at all. */
@@ -527,23 +568,23 @@ export async function describeUpdate(service: Service, details: ServiceDetails, 
 	if (!service.update && !service.os) return null;
 	const db = getDb();
 	const jobs = getUpdates().jobsOf(service).filter((job) => job.type !== 'cleanup').slice(0, 10);
-	const bindMounts = details.config.ok ? details.config.value.bindMounts : [];
+	const { bindMounts, unsavedDisks, noSnapshot } = details.config.ok ? details.config.value : unknownConfig;
 	const storage = await storageFor(service, storages);
 	const saved = getBackupChoice(db, service.vmid);
-	// Attempts that ended before the update began changed nothing, so they do not count.
-	const last = jobs.find(
-		(job) => job.type === 'update' && job.state !== 'running' && job.step !== 'check' && job.step !== 'backup'
-	);
+	const last = lastUpdate(jobs);
 	const exists = details.snapshots.ok && details.snapshots.value.some((s) => s.name === last?.snapshot);
 	return {
 		problem: getUpdates().problem(service.node),
 		jobs,
-		choice: saved === 'snapshot' && bindMounts.length > 0 ? 'backup' : saved,
+		choice: saved === 'snapshot' && noSnapshot ? 'backup' : saved,
 		bindMounts,
+		unsavedDisks,
+		noSnapshot,
 		storage,
 		checkUrl: checkAddress(service),
 		rollback: last?.snapshot && exists && !last.rolledBack ? { job: last.id, snapshot: last.snapshot } : null,
-		skipped: isSkipped(service) ? getSkippedVersion(db, service.vmid) : null
+		skipped: isSkipped(service) ? getSkippedVersion(db, service.vmid) : null,
+		muted: jobs[0] !== undefined && getUpdates().isSeen(jobs[0].id)
 	};
 }
 
@@ -569,7 +610,10 @@ async function findService(vmid: number): Promise<{ service: Service; overview: 
 }
 
 /** Throws Refused with a message for the user. */
-export async function startUpdate(vmid: number, kind: UpdateKind, choice: BackupChoice, remember: boolean): Promise<void> {
+export const startUpdate = (vmid: number, kind: UpdateKind, choice: BackupChoice, remember: boolean): Promise<void> =>
+	getPower().reserve(vmid, () => orderUpdate(vmid, kind, choice, remember));
+
+async function orderUpdate(vmid: number, kind: UpdateKind, choice: BackupChoice, remember: boolean): Promise<void> {
 	const { service, overview } = await findService(vmid);
 	const config = await attempt(() => getSource().config(service));
 	if (!config.ok) throw new Refused(t().services.refused.nothingHappened(config.problem.title));
@@ -577,7 +621,7 @@ export async function startUpdate(vmid: number, kind: UpdateKind, choice: Backup
 		kind,
 		choice,
 		remember,
-		bindMounts: config.value.bindMounts,
+		noSnapshot: config.value.noSnapshot,
 		storage: await storageFor(service, overview.storages),
 		checkUrl: checkAddress(service)
 	});
@@ -598,7 +642,7 @@ async function bulkTarget(vmid: number): Promise<BulkTarget> {
 		guest,
 		busy: getPower().active(vmid) !== null,
 		options: {
-			bindMounts: config.bindMounts,
+			noSnapshot: config.noSnapshot,
 			storage: await storageFor(guest, overview.storages),
 			checkUrl: checkAddress({ vmid, link: getAllServiceSettings(getDb()).get(vmid)?.link ?? null })
 		}
@@ -621,7 +665,7 @@ export async function startBulk({ kind, picks, onError }: BulkRequest): Promise<
 				getUpdates().prepare(service, {
 					kind,
 					choice,
-					bindMounts: config.value.bindMounts,
+					noSnapshot: config.value.noSnapshot,
 					storage: await storageFor(service, home.value.overview.storages),
 					checkUrl: null
 				});
@@ -642,6 +686,8 @@ export interface BulkChoice {
 	/** The saved default, or the next best if that is not possible */
 	standard: BackupChoice;
 	bindMounts: string[];
+	unsavedDisks: string[];
+	noSnapshot: NoSnapshot | null;
 	storage: string | null;
 	/** Why this container cannot be chosen */
 	blocked: string | null;
@@ -687,7 +733,7 @@ async function launchSchedule(schedule: Pick<Schedule, 'id' | 'kind' | 'vmids' |
 	);
 	if (picks.length === 0) {
 		if (silent.length > 0) return wait(keep((texts) => texts.schedules.reasons.noHelper(silent.join(', '))));
-		const unknown = wanted.filter((service) => infoOf(service)?.state !== 'current' && !skipped.includes(service)).length;
+		const unknown = wanted.filter((service) => infoOf(service)?.state !== 'current' && !byHandOf(infoOf(service)) && !skipped.includes(service)).length;
 		const titles = skipped.map((service) => service.title);
 		return { kind: 'nothing', text: keep((texts) => texts.schedules.nothing(titles, unknown)) };
 	}
@@ -700,11 +746,10 @@ async function launchSchedule(schedule: Pick<Schedule, 'id' | 'kind' | 'vmids' |
 		picks.map(async (service) => {
 			// If this fails, the check before each update finds out.
 			const config = await attempt(() => getSource().config(service));
-			const mounts = config.ok ? config.value.bindMounts : [];
 			return {
 				vmid: service.vmid,
 				title: service.title,
-				choice: scheduledChoice(schedule.backup, getBackupChoice(db, service.vmid), mounts),
+				choice: scheduledChoice(schedule.backup, getBackupChoice(db, service.vmid), config.ok && config.value.noSnapshot !== null),
 				target: !isOs && service.update?.state === 'available' ? service.update.latest : null
 			};
 		})
@@ -749,24 +794,22 @@ export async function runScheduleNow(id: string): Promise<void> {
 	schedule(0);
 }
 
-let bindMounts: ((vmid: number, node: string) => Promise<string[]>) | undefined;
-
 export async function loadBulk({ services, overview }: HomeData): Promise<BulkView> {
-	// The page refreshes often, but the configuration of a container hardly ever changes.
-	bindMounts ??= cached(60_000, async (vmid: number, node: string) => (await getSource().config({ vmid, node, type: 'lxc' })).bindMounts);
 	const db = getDb();
 	const updatable = services.filter((service) => service.update || service.os);
 	const choices = await Promise.all(
 		updatable.map(async (service): Promise<[number, BulkChoice]> => {
 			// If this fails, the check before the start catches it.
-			const mounts = await bindMounts!(service.vmid, service.node).catch(() => []);
+			const { bindMounts, unsavedDisks, noSnapshot } = await getSource().config(service).catch(() => unknownConfig);
 			const saved = getBackupChoice(db, service.vmid);
 			const problem = getUpdates().problem(service.node);
 			return [
 				service.vmid,
 				{
-					standard: saved === 'snapshot' && mounts.length > 0 ? 'backup' : saved,
-					bindMounts: mounts,
+					standard: saved === 'snapshot' && noSnapshot ? 'backup' : saved,
+					bindMounts,
+					unsavedDisks,
+					noSnapshot,
 					storage: await storageFor(service, overview.storages),
 					blocked: problem ? `${problem.title}.` : service.status !== 'running' ? t().updates.onlyRunning : null
 				}
@@ -868,7 +911,9 @@ async function watch() {
 		// Without messages, nobody asks Proxmox in the background.
 		if (usesNtfy(getNotifySettings(getDb())) || usesPhones()) {
 			const home = await loadHome();
-			await getNotifier().check(home.ok ? lookAtHome(home.value, getBulk().latest(), loadSelfUpdate()) : lookAtProblem(home.problem));
+			const wantsExploited = getNotifySettings(getDb()).kinds.includes('exploited');
+			const look = (value: HomeData) => lookAtHome({ ...value, security: wantsExploited ? loadAllSecurity(value) : null }, getBulk().latest(), loadSelfUpdate());
+			await getNotifier().check(home.ok ? look(home.value) : lookAtProblem(home.problem));
 		}
 	} catch (error) {
 		console.error(error);
@@ -914,13 +959,22 @@ export function switchNotify(enabled: boolean) {
 	}
 	watchSoon();
 }
-export function saveNotify(change: Partial<NotifySettings>) {
+/** Throws Refused. `expert`: whether the expert view is on for whoever saves this. */
+export function saveNotify(change: Partial<NotifySettings>, expert: boolean) {
 	const db = getDb();
+	const { kinds } = getNotifySettings(db);
+	if (!expert && change.kinds?.some((kind) => needsExpert(kind) && !kinds.includes(kind))) throw new Refused(keep((x) => x.notify.refused.expert));
 	// Nobody may be listening on another server yet.
 	const moved = change.server !== undefined && change.server !== getNotifySettings(db).server;
 	changeNotifySettings(db, { ...change, ...(moved ? { tested: false } : {}) });
 	getNotifier().retryNow();
 	watchSoon();
+}
+/** Whoever switches off the expert view does not want anything to be looked up any more. */
+export function stopExpertMessages() {
+	const db = getDb();
+	const { kinds } = getNotifySettings(db);
+	if (kinds.some(needsExpert)) changeNotifySettings(db, { kinds: kinds.filter((kind) => !needsExpert(kind)) });
 }
 export function renewTopic() {
 	changeNotifySettings(getDb(), { topic: newTopic(), tested: false });
@@ -1021,11 +1075,12 @@ export const startBackground = () => {
 	checkSelfSoon(10_000);
 };
 
-export async function startRollback(vmid: number, jobId: string): Promise<void> {
-	const { service } = await findService(vmid);
-	await getUpdates().rollback(service, jobId, checkAddress(service));
-	forget();
-}
+export const startRollback = (vmid: number, jobId: string): Promise<void> =>
+	getPower().reserve(vmid, async () => {
+		const { service } = await findService(vmid);
+		await getUpdates().rollback(service, jobId, checkAddress(service));
+		forget();
+	});
 
 export async function markJobSeen(vmid: number, jobId: string): Promise<void> {
 	const { service } = await findService(vmid);

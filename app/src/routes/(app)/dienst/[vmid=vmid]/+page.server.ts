@@ -1,7 +1,7 @@
 import { error, fail } from '@sveltejs/kit';
 import { t } from '#lib/i18n/index.ts';
 import { getDb } from '#lib/server/db/index.ts';
-import { getAllServiceSettings, saveServiceSettings } from '#lib/server/db/settings.ts';
+import { getAllServiceSettings, saveServiceSettings, setBackupChoice } from '#lib/server/db/settings.ts';
 import {
 	describeUpdate,
 	loadDetails,
@@ -11,7 +11,7 @@ import {
 	startRollback,
 	startUpdate
 } from '#lib/server/services/index.ts';
-import { parseBackup, parseServiceSettings } from '#lib/server/services/input.ts';
+import { parseBackup, parseChoice, parseServiceSettings } from '#lib/server/services/input.ts';
 import { guessApp } from '#lib/server/services/known-apps.ts';
 import { Refused } from '#lib/server/services/power.ts';
 import { readRange } from '#lib/ranges.ts';
@@ -64,6 +64,19 @@ export const actions: Actions = {
 		const parsed = parseBackup(await request.formData());
 		if (!parsed.ok) return fail(400, { updateMessage: parsed.message });
 		return answer(() => startUpdate(Number(params.vmid), parsed.value.kind, parsed.value.choice, parsed.value.remember));
+	},
+	/** Saves the choice for this service without starting an update */
+	remember: async ({ request, params }) => {
+		const parsed = parseChoice(await request.formData());
+		if (!parsed.ok) return fail(400, { updateMessage: parsed.message });
+		const vmid = Number(params.vmid);
+		const home = await loadHome();
+		if (!home.ok) return fail(503, { updateMessage: t().services.refused.notSaved(home.problem.title) });
+		if (!home.value.services.some((service) => service.vmid === vmid && (service.update || service.os))) {
+			return fail(404, { updateMessage: t().services.refused.noService });
+		}
+		setBackupChoice(getDb(), vmid, parsed.value);
+		return { remembered: true };
 	},
 	rollback: async ({ request, params }) => {
 		const form = await request.formData();

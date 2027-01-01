@@ -9,7 +9,8 @@ export default {
 	colors: 'Colors',
 	themes: { auto: 'Automatic', light: 'Light', dark: 'Dark, orange', green: 'Dark, green', blue: 'Dark, blue', violet: 'Dark, violet' },
 	tech: { label: 'Technical view', hint: 'Shows more values, for example CPU and RAM on the cards' },
-	expert: { label: 'Expert view', hint: 'Shows which vulnerabilities OS updates fix. For this, package names and versions are sent to OSV.dev.' },
+	expert: { label: 'Expert view', hint: 'Shows which vulnerabilities updates fix. For this, package names and versions are sent to OSV.dev, and the names of the apps to GitHub.' },
+	expertPush: 'If you turn it off, you also no longer get a push for exploited vulnerabilities.',
 	setup: 'Setup',
 	notifications: { title: 'Notifications', off: 'Off', on: 'On', unfinished: 'Setup not finished yet' },
 	helpers: {
@@ -36,7 +37,7 @@ export default {
 		title: 'Fix the browser warning',
 		text: 'Optional, once per device. After that the connection counts as secure.',
 		devices: {
-			Mac: 'Double-click the file, open “ProxmoxManager CA” in Keychain Access and set “Trust” to “Always Trust”.',
+			Mac: 'Double-click the file, open “Undryx Server CA” in Keychain Access (“ProxmoxManager CA” in older installations) and set “Trust” to “Always Trust”.',
 			Windows: 'Double-click the file and choose “Install Certificate”. Pick the store “Trusted Root Certification Authorities”, not the automatic choice.',
 			iPhone: 'Download it in Safari and install the profile in Settings. Then switch it on under General, About, Certificate Trust Settings.',
 			Android: 'Download it, search the settings for “CA certificate”, choose “Install anyway” and open the file.'

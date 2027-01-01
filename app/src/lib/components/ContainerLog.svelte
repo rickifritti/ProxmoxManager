@@ -16,7 +16,7 @@
 	async function load(signal?: AbortSignal) {
 		loading = true;
 		try {
-			const response = await fetch(resolve('/(app)/dienst/[vmid=vmid]/log', { vmid: String(vmid) }), { signal: signal ?? null });
+			const response = await fetch(address, { signal: signal ?? null });
 			const log = (await response.json()) as Result<string>;
 			problem = log.ok ? null : log.problem;
 			if (log.ok) text = log.value;
@@ -30,9 +30,13 @@
 		box?.scrollTo({ top: box.scrollHeight });
 	}
 
+	// The page gets new data all the time. Derived, so that the log is only read again if one of these changes.
+	const address = $derived(resolve('/(app)/dienst/[vmid=vmid]/log', { vmid: String(vmid) }));
+	const readable = $derived(running);
+
 	// Loaded after the page, so that a slow container does not hold it up.
 	$effect(() => {
-		if (!running) return;
+		if (!readable) return;
 		const abort = new AbortController();
 		void load(abort.signal);
 		return () => abort.abort();

@@ -53,8 +53,8 @@ async function take(browser, language, port, scenario, shots) {
 		const signedIn = await first.storageState();
 		await Promise.all(
 			shots.map(async ([name, path, options, before, find]) => {
-				const { expert, ...window } = options;
-				const context = await browser.newContext({ locale, ...window, storageState: signedIn });
+				const { expert, signedOut, ...window } = options;
+				const context = await browser.newContext({ locale, ...window, ...(signedOut ? {} : { storageState: signedIn }) });
 				if (expert) await context.addCookies([{ name: 'expert', value: '1', url: base }]);
 				const page = await context.newPage();
 				page.setDefaultTimeout(15_000);
@@ -75,6 +75,8 @@ async function take(browser, language, port, scenario, shots) {
 
 const selectAll = (page, text) => page.getByRole('button', { name: text.updates.selectAll }).first().click();
 const problems = [
+	// Without the hint that belongs to the demo
+	['anmelden', '/login', { ...mac, viewport: { width: 1280, height: 800 }, signedOut: true }, (page) => page.locator('section p').first().evaluate((hint) => hint.remove())],
 	['uebersicht', '/', mac],
 	['uebersicht-hell', '/', { ...mac, colorScheme: 'light' }],
 	['dienst', '/dienst/104', mac],

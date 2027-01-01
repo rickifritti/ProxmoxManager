@@ -18,7 +18,7 @@
 	let factorDialog = $state<ReturnType<typeof FactorDialog>>();
 </script>
 
-<svelte:head><title>{text.title} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{text.title} · Undryx Server</title></svelte:head>
 
 <div>
 	<h1 class="text-3xl font-semibold tracking-tight">{text.title}</h1>

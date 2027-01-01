@@ -34,5 +34,6 @@ export function securityText(info: Ready): string {
 	if (holes.length === 0 && unknown > 0 && info.changes.every((change) => change.holes === null)) return text.unknown;
 	const scores = holes.flatMap((hole) => hole.score ?? []);
 	const closes = holes.length === 0 ? text.closesNone : text.closes(holes.length, scores.length > 0 ? scoreText(Math.max(...scores)) : null);
-	return unknown > 0 ? `${closes}. ${text.unknownFor(unknown)}` : closes;
+	const unclear = info.app?.unclear ?? 0;
+	return [closes, ...(unknown > 0 ? [text.unknownFor(unknown)] : []), ...(unclear > 0 ? [text.unclearFor(unclear)] : [])].join('. ');
 }

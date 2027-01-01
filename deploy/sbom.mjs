@@ -56,12 +56,12 @@ export function makeSbom({ version, node, lock, mod }) {
 		...goComponents(mod),
 		...npmComponents(lock)
 	];
-	const purl = `pkg:github/rickifritti/ProxmoxManager@v${version}`;
+	const purl = `pkg:github/rickifritti/undryx-server@v${version}`;
 	return {
 		bomFormat: 'CycloneDX',
 		specVersion: '1.6',
 		version: 1,
-		metadata: { component: { type: 'application', 'bom-ref': purl, name: 'ProxmoxManager', version, purl } },
+		metadata: { component: { type: 'application', 'bom-ref': purl, name: 'Undryx Server', version, purl } },
 		components: components.sort((a, b) => (a.purl < b.purl ? -1 : 1))
 	};
 }

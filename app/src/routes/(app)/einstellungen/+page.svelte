@@ -7,6 +7,7 @@
 	import { enhance } from '$app/forms';
 	import { refreshAll } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import PhoneApp from '#lib/components/PhoneApp.svelte';
 	import SelfUpdateRow from '#lib/components/SelfUpdateRow.svelte';
 	import ThemePreview from '#lib/components/ThemePreview.svelte';
 	import { keepValues } from '#lib/forms.ts';
@@ -55,7 +56,7 @@
 
 	const views = $derived([
 		{ name: 'tech', ...text.tech, on: data.tech },
-		{ name: 'expert', ...text.expert, on: data.expert }
+		{ name: 'expert', ...text.expert, hint: data.notify.exploited ? `${text.expert.hint} ${text.expertPush}` : text.expert.hint, on: data.expert }
 	]);
 
 	/** Display preferences only. They belong to this device, not to the account. */
@@ -73,11 +74,16 @@
 	}
 	async function setView(name: string, on: boolean) {
 		remember(name, on ? '1' : '0');
+		if (name === 'expert' && !on && data.notify.exploited) {
+			const body = new FormData();
+			body.set('csrf', data.csrf);
+			await fetch('?/expertOff', { method: 'POST', body, headers: { 'x-sveltekit-action': 'true' } }).catch(() => undefined);
+		}
 		await refreshAll();
 	}
 </script>
 
-<svelte:head><title>{text.title} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{text.title} · Undryx Server</title></svelte:head>
 
 <div>
 	<h1 class="text-3xl font-semibold tracking-tight">{text.title}</h1>
@@ -168,12 +174,13 @@
 		</section>
 	{/if}
 
-	{#if data.selfUpdate}
-		<section class="mt-7" aria-labelledby="version">
-			<h2 id="version" class="group-title">ProxmoxManager</h2>
-			<SelfUpdateRow info={data.selfUpdate} csrf={data.csrf} />
-		</section>
-	{/if}
+	<section class="mt-7" aria-labelledby="version">
+		<h2 id="version" class="group-title">Undryx Server</h2>
+		<div class="card divide-y divide-line">
+			{#if data.selfUpdate}<SelfUpdateRow info={data.selfUpdate} csrf={data.csrf} />{/if}
+			<PhoneApp info={data.phoneApp} csrf={data.csrf} error={form && 'keyMessage' in form ? (form.keyMessage ?? null) : null} />
+		</div>
+	</section>
 </div>
 
 {#snippet page(href: string, Icon: typeof Bell, title: string, state: string, warns: boolean)}

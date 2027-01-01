@@ -26,8 +26,8 @@ describe('Zeilen des Agents', () => {
 			if (given!.endsWith('+ text')) return reasons.map((reason) => text + reason);
 			return [/" \+ /.test(given!) ? `${text}x1` : text];
 		});
-		expect(reasons).toHaveLength(2);
-		expect(answers).toHaveLength(2);
+		expect(reasons).toHaveLength(3);
+		expect(answers).toHaveLength(1);
 		expect(new Set(said).size).toBeGreaterThan(18);
 		const lines = [...said.map((text) => `== ${text}`), ...all(/line = "(Das [^"]+)"/g).map(([text]) => text!)];
 		for (const line of lines) {
@@ -52,6 +52,8 @@ describe('Zeilen des Agents', () => {
 			'== Check\n== Thin pool pve/data: data 45.2%, metadata 24.0%\n== Snapshot vor-update-20261221-1000\nPrüfen\n  Merging of volume finished.\n\n'
 		);
 		expect(english('== Snapshot löschen: vor-update-1')).toBe('== Delete snapshot: vor-update-1');
+		// Only agents before v1.4.0 write this line, but it is still in their logs.
+		expect(english('== Der Dienst antwortet, sein Zertifikat ist selbst signiert')).toBe('== The service responds, its certificate is self-signed');
 		expect(english('== $& (.+?) {}')).toBe('== $& (.+?) {}');
 		expect(detail('not_answering: http://192.168.1.20:8096 antwortet mit 502 Bad Gateway')).toBe('not_answering: http://192.168.1.20:8096 responds with 502 Bad Gateway');
 		expect(detail('Exit-Code 1: E: Unable to locate package')).toBe('Exit-Code 1: E: Unable to locate package');

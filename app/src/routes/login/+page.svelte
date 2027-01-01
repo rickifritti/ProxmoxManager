@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { fromAction } from 'svelte/attachments';
 	import { enhance } from '$app/forms';
-	import BrandRing from '#lib/components/BrandRing.svelte';
+	import Wordmark from '#lib/components/Wordmark.svelte';
 	import { t } from '#lib/i18n/index.ts';
 	import type { FormSubmit } from '#lib/forms.ts';
 	import type { PageProps } from './$types';
@@ -23,11 +23,14 @@
 	};
 </script>
 
-<svelte:head><title>{data.needsCode ? text.code.title : text.title} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{data.needsCode ? text.code.title : text.title} · Undryx Server</title></svelte:head>
 <main class="backdrop mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-10">
-	<div class="mb-8 flex flex-col items-center gap-5">
-		<BrandRing />
-		<p class="text-3xl font-semibold tracking-tight">Proxmox<span class="text-accent">Manager</span></p>
+	<div class="mb-9 flex flex-col items-center text-center">
+		<p class="relative w-64 sm:w-72">
+			<Wordmark label="Undryx" />
+			<span class="absolute right-0 -bottom-1 text-lg leading-none font-medium text-soft">Server</span>
+		</p>
+		<p class="mt-5 text-lg text-soft text-balance">{text.slogan}</p>
 	</div>
 
 	<section class="card lit p-6 sm:p-7" style:--glow="var(--lamp)" aria-labelledby="title">

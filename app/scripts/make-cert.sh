@@ -20,7 +20,7 @@ distinguished_name = dn
 x509_extensions = ext
 prompt = no
 [dn]
-CN = ProxmoxManager CA
+CN = Undryx Server CA
 [ext]
 basicConstraints = critical, CA:TRUE, pathlen:0
 keyUsage = critical, keyCertSign, cRLSign

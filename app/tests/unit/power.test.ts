@@ -55,6 +55,24 @@ describe('Steuern', () => {
 		expect((await guest(104)).status).toBe('running');
 		expect(await isOff(104)).toBe(false);
 	});
+	it('schaltet nichts, während ein Update beauftragt wird, und umgekehrt', async () => {
+		const jellyfin = await guest(104);
+		let sent = () => {};
+		const order = power.reserve(104, () => new Promise<void>((resolve) => (sent = resolve)));
+		expect(() => power.run(jellyfin, 'shutdown', true)).toThrow(/wird gerade aktualisiert/);
+		await expect(power.reserve(104, () => Promise.resolve())).rejects.toThrow(/läuft bereits ein Update/);
+		sent();
+		await order;
+		await expect(power.reserve(104, () => Promise.reject(new Error('weg')))).rejects.toThrow('weg');
+
+		power.run(jellyfin, 'reboot', true);
+		const work = vi.fn(() => Promise.resolve());
+		await expect(power.reserve(104, work)).rejects.toThrow(/andere Aktion/);
+		expect(work).not.toHaveBeenCalled();
+		await finished();
+		await power.reserve(104, work);
+		expect(work).toHaveBeenCalledOnce();
+	});
 	it('lässt je Dienst nur eine Aktion zu', async () => {
 		const jellyfin = await guest(104);
 		power.run(jellyfin, 'reboot', true);

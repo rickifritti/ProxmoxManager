@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getBackupChoice } from '../../src/lib/server/db/settings.ts';
 import { openDatabase } from '../../src/lib/server/db/index.ts';
 import { createDemoHelper, demoReleases } from '../../src/lib/server/helper/demo.ts';
-import { HelperError, type HelperHostSystem, type HelperSource } from '../../src/lib/server/helper/source.ts';
+import { HelperError, type HelperHostSystem, type HelperSource, type HelperSystem } from '../../src/lib/server/helper/source.ts';
 import { createDemoSource, type DemoHost, type DemoScenario } from '../../src/lib/server/proxmox/demo.ts';
 import { explainJob } from '../../src/lib/server/services/job-text.ts';
 import { toService } from '../../src/lib/server/services/health.ts';
@@ -31,7 +31,7 @@ beforeEach(async () => {
 const guest = async (vmid: number): Promise<Guest> =>
 	(await host.overview()).guests.find((entry) => entry.vmid === vmid)!;
 const options = (choice: BackupChoice, change: Partial<Parameters<Updates['start']>[1]> = {}) => ({
-	choice, remember: false, bindMounts: [], storage: 'backup-nas', checkUrl: 'http://192.168.1.20/', ...change
+	choice, remember: false, noSnapshot: null, storage: 'backup-nas', checkUrl: 'http://192.168.1.20/', ...change
 });
 /** Runs an update to its end and returns the job. */
 async function run(vmid: number, choice: BackupChoice = 'snapshot', change = {}) {
@@ -59,6 +59,20 @@ describe('Update starten', () => {
 		expect(await finished(target)).toMatchObject({ type: 'rollback', state: 'done', snapshot: job.snapshot });
 		expect(updates.jobsOf(target)[1]?.rolledBack).toBe(true);
 	});
+	it('rollt nur das letzte Update zurück, und das nur einmal', async () => {
+		const target = await guest(203);
+		const job = await run(203);
+		await updates.rollback(target, job.id, null);
+		await finished(target);
+		const spy = vi.spyOn(helper, 'start');
+		await expect(updates.rollback(target, job.id, null)).rejects.toThrow(/nicht mehr zurückrollen/);
+		expect(spy).not.toHaveBeenCalled();
+
+		const done = { ...job, rolledBack: false };
+		vi.spyOn(helper, 'jobs').mockResolvedValue([{ ...done, id: 'neuer' }, done]);
+		await updates.fetchJobs(target.node);
+		await expect(updates.rollback(target, job.id, null)).rejects.toThrow(/nicht mehr zurückrollen/);
+	});
 	it('sperrt den eigenen Container und alles ohne Community Script', async () => {
 		const spy = vi.spyOn(helper, 'start');
 		const own = { ...(await guest(100)), tags: ['community-script'] };
@@ -75,10 +89,10 @@ describe('Update starten', () => {
 	it('prüft die Wahl der Sicherung', async () => {
 		const spy = vi.spyOn(helper, 'start');
 		const jellyfin = await guest(104);
-		await expect(updates.start(jellyfin, options('snapshot', { bindMounts: ['/mnt/medien'] }))).rejects.toThrow(/Snapshot ist hier nicht möglich/);
+		await expect(updates.start(jellyfin, options('snapshot', { noSnapshot: 'folder' }))).rejects.toThrow(/Snapshot ist hier nicht möglich/);
 		await expect(updates.start(jellyfin, options('backup', { storage: null }))).rejects.toThrow(/keinen Speicher/);
 		expect(spy).not.toHaveBeenCalled();
-		await updates.start(jellyfin, options('backup', { storage: 'b', bindMounts: ['/mnt/medien'] }));
+		await updates.start(jellyfin, options('backup', { storage: 'b', noSnapshot: 'folder' }));
 		expect(spy.mock.calls[0]?.[1]).toEqual({
 			type: 'update', vmid: 104, backup: 'backup', storage: 'b', poolLimit: 85, checkUrl: 'http://192.168.1.20/'
 		});
@@ -139,6 +153,35 @@ describe('Versionen', () => {
 		expect(updates.info(await guest(104))?.state).toBe('unknown');
 		expect(updates.info(await guest(304))).toMatchObject({ state: 'unknown', reason: expect.stringContaining('abgeschaltete') });
 	});
+	it('startet kein Update, wenn die App keinen Update-Befehl hat', async () => {
+		await vi.waitFor(async () => expect(updates.info(await guest(101))).toMatchObject({ state: 'unknown', byHand: 'available', reason: expect.stringContaining('in ihrer Weboberfläche') }));
+		await expect(updates.start(await guest(101), options('none'))).rejects.toThrow(/in ihrer Weboberfläche/);
+	});
+	it('sagt vor dem Update, wenn es Fragen stellen kann', async () => {
+		await vi.waitFor(async () => expect(updates.info(await guest(102))).toMatchObject({ state: 'available', caution: expect.stringContaining('stellt dieses Update Fragen') }));
+		expect(updates.info(await guest(203))).not.toHaveProperty('caution');
+	});
+	it('kennt Apps, die ein Paket sind, aus der Liste der wartenden Pakete', async () => {
+		const waiting = [{ name: 'grafana', from: '12.3.0', to: '12.3.1', security: false, foreign: true, source: null, sourceFrom: null, sourceTo: null }];
+		const ask = async (installed: string | null, system: Partial<HelperSystem>) => {
+			const agent: HelperSource = {
+				...helper,
+				systems: async (node, wait) => (await helper.systems(node, wait)).map((entry) => (entry.vmid === 105 ? { ...entry, error: null, packages: 0, list: [], ...system } : entry))
+			};
+			const other = createUpdates({
+				helper: agent, db, ownVmid: 100, jobsTtl: 0,
+				releases: { project: () => null, stops: () => false, compare: () => Promise.resolve({ state: 'packages', names: ['grafana'], installed }) }
+			});
+			await other.sync(nodes);
+			await vi.waitFor(async () => expect(other.info(await guest(105))?.state).not.toBe('checking'));
+			return other.info(await guest(105));
+		};
+		expect(await ask('12.3.0', { packages: 1, list: waiting })).toEqual({ state: 'available', installed: '12.3.0', latest: '12.3.1' });
+		expect(await ask('12.3.1', {})).toEqual({ state: 'current', installed: '12.3.1' });
+		expect(await ask(null, {})).toMatchObject({ state: 'unknown' });
+		expect(await ask('12.3.0', { packages: 1, list: null })).toMatchObject({ state: 'unknown' });
+		expect(await ask('12.3.0', { error: 'sources' })).toMatchObject({ state: 'unknown' });
+	});
 });
 
 describe('Proxmox-Hosts', () => {
@@ -165,6 +208,35 @@ describe('Proxmox-Hosts', () => {
 		expect((await look(new HelperError('unreachable', 'weg'))).state).toBe('unknown');
 		scenario = 'no-helper';
 		expect(updates.hostOs('pve-1').os).toMatchObject({ state: 'unknown', reason: expect.stringContaining('fehlt') });
+	});
+});
+
+describe('Backup-Dateien', () => {
+	it('behält die letzte vollständige Liste', async () => {
+		const spy = vi.spyOn(helper, 'backupFiles').mockResolvedValue({ complete: false, files: [] });
+		const look = async () => {
+			await updates.sync(['pve-1']);
+			await vi.waitFor(() => expect(spy).toHaveBeenCalled());
+			await Promise.resolve();
+			return updates.backupFiles('pve-1');
+		};
+		updates = createUpdates({ helper, releases: createDemoReleases({}), db, ownVmid: 100 });
+		expect(updates.backupFiles('pve-1')).toBeNull();
+		expect(await look()).toBeNull();
+		spy.mockRejectedValue(new HelperError('refused', '404', 'outdated'));
+		updates = createUpdates({ helper, releases: createDemoReleases({}), db, ownVmid: 100 });
+		expect(await look()).toBeNull();
+
+		spy.mockResolvedValue({ complete: true, files: [{ vmid: 101, at: 5 }, { vmid: 101, at: 9 }] });
+		updates = createUpdates({ helper, releases: createDemoReleases({}), db, ownVmid: 100 });
+		await look();
+		vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 3_600_000 });
+		try {
+			spy.mockClear().mockResolvedValue({ complete: false, files: [] });
+			expect((await look())?.starts).toEqual(new Map([[101, [5, 9]]]));
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
 

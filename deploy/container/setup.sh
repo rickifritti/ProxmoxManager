@@ -55,4 +55,4 @@ fi
 
 # The app waits for the end of this script, so do not wait for the app.
 systemctl --no-block "$action" proxmoxmanager.service
-echo "ProxmoxManager: https://$IP"
+echo "Undryx Server: https://$IP"

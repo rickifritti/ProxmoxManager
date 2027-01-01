@@ -14,7 +14,7 @@ interface DemoApp {
 
 /** Together these containers show every way an update can end. */
 const apps: Record<number, DemoApp> = {
-	101: { node: 'pve-1', script: 'adguard', installed: null },
+	101: { node: 'pve-1', script: 'adguard', installed: '0.107.69' },
 	102: { node: 'pve-1', script: 'nginxproxymanager', installed: '2.13.4', ends: { code: 75, line: 'This update changes the Node.js major version. Run it interactively.' } },
 	103: { node: 'pve-1', script: 'vaultwarden', installed: '1.35.1' },
 	104: { node: 'pve-1', script: 'jellyfin', installed: null },
@@ -45,9 +45,14 @@ const libraries = [
 ];
 const grafana: HelperPackage = { name: 'grafana', from: '12.3.0', to: '12.3.1', security: false, foreign: true, source: null, sourceFrom: null, sourceTo: null };
 
+/** The same from the repository of a program, not from Debian */
+const foreign = (...args: Parameters<typeof from>): HelperPackage[] => from(...args).map((entry) => ({ ...entry, foreign: true }));
+const php = ['php8.4', 'php8.4-cli', 'php8.4-common', 'php8.4-curl', 'php8.4-fpm', 'php8.4-gmp', 'php8.4-intl', 'php8.4-mbstring', 'php8.4-sqlite3', 'php8.4-xml', 'php8.4-zip'];
+
 /** Waiting packages of the system. A container that is missing here is up to date. */
 const systems: Record<number, Partial<HelperSystem>> = {
-	102: { list: [...basics, ...curl('libcurl4t64')] },
+	101: { supported: false },
+	102: { list: [...basics, ...curl('libcurl4t64'), ...foreign('nodejs', '22.21.1-1nodesource1', '22.21.1-2nodesource1', ['nodejs'])] },
 	105: { list: [...basics, ...libraries, ...openssl, ...from('sudo', '1.9.16p2-2', '1.9.16p2-3+deb13u1', ['sudo'], true), grafana] },
 	202: {
 		list: [
@@ -55,7 +60,8 @@ const systems: Record<number, Partial<HelperSystem>> = {
 			...from('libpng1.6', '1.6.48-1', '1.6.48-1+deb13u1', ['libpng16-16t64'], true),
 			...from('glibc', '2.41-12', '2.41-12+deb13u1', ['libc-bin', 'libc6', 'locales']),
 			...from('perl', '5.40.1-6', '5.40.1-6+deb13u1', ['perl', 'perl-base', 'perl-modules-5.40']),
-			...from('bash', '5.2.37-2', '5.2.37-2+deb13u1', ['bash'])
+			...from('bash', '5.2.37-2', '5.2.37-2+deb13u1', ['bash']),
+			...foreign('nodejs', '22.11.0-1nodesource1', '22.13.1-1nodesource1', ['nodejs'])
 		]
 	},
 	203: {
@@ -67,7 +73,12 @@ const systems: Record<number, Partial<HelperSystem>> = {
 		]
 	},
 	303: { name: 'Ubuntu 24.04', error: 'sources' },
-	304: { supported: false }
+	304: { list: [...basics, ...foreign('php8.4', '8.4.28-1+debsuryorg13.1+1', '8.4.29-2+debsuryorg13.1+1', php)] }
+};
+
+/** What apt says when it leaves out a package source. Such a container stays unclear, even after an update. */
+const leftOut: Record<number, string> = {
+	303: "E: Repository 'https://pakete.example.org/postgresql noble InRelease' changed its 'Label' value from '' to 'postgresql-noble'"
 };
 
 /** Waiting packages of the container that the app itself runs in */
@@ -101,14 +112,23 @@ const hostSystems: Record<string, Partial<HelperHostSystem>> = {
 
 /** Stands in for GitHub. A missing entry means that it cannot be compared. */
 export const demoReleases: Record<string, string> = {
+	adguard: '0.107.71',
 	nginxproxymanager: '2.13.5',
 	vaultwarden: '1.35.1',
 	grafana: '12.3.1',
 	'paperless-ngx': '2.20.3',
-	immich: '2.4.0',
+	immich: '2.6.3',
 	mealie: '3.8.0',
 	uptimekuma: '2.0.2',
 	freshrss: '1.28.0'
+};
+
+/** Where the apps come from. For Grafana it is not known, as in its real script. */
+export const demoProjects: Record<string, string> = {
+	nginxproxymanager: 'NginxProxyManager/nginx-proxy-manager',
+	'paperless-ngx': 'paperless-ngx/paperless-ngx',
+	immich: 'immich-app/immich',
+	mealie: 'mealie-recipes/mealie'
 };
 
 interface DemoJob extends HelperJob {
@@ -222,11 +242,12 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 			if (isOs) {
 				const packages = patched.has(job.vmid) ? 0 : (systems[job.vmid]?.list?.length ?? 0);
 				await say(`== OS-Update von ${app?.script}`);
+				if (leftOut[job.vmid]) await say(leftOut[job.vmid]!);
 				await say('Reading package lists...', 1);
 				await say(`${packages} upgraded, 0 newly installed, 0 to remove and 0 not upgraded.`);
 				for (let i = 1; i <= Math.min(packages, 4); i++) await say(`Setting up package-${i} ...`);
 				job.packages = packages;
-				patched.add(job.vmid);
+				if (!leftOut[job.vmid]) patched.add(job.vmid);
 				if (packages > 10) {
 					step('restart');
 					await say('== Neustart, damit alle Programme die neuen Pakete nutzen', 1);
@@ -293,6 +314,7 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 			await say('== Der Dienst antwortet mit 200 OK', 1);
 			job.verified = 'ok';
 		}
+		if (job.kind === 'os' && leftOut[job.vmid]) return end('failed', 'sources_failed', 'apt-get update: nicht alle Paketquellen haben geantwortet');
 		end('done');
 		}
 	}
@@ -313,7 +335,7 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 				.filter(([vmid, app]) => app.node === node && host.isRunning(Number(vmid)))
 				.map(([vmid, { script, installed, retired }]): HelperContainer => {
 					const version = versions.get(Number(vmid)) ?? installed;
-					return { vmid: Number(vmid), error: null, script, retired: retired ?? false, versions: version ? { [script]: version } : {} };
+					return { vmid: Number(vmid), error: null, script, retired: retired ?? false, versions: version ? { [script]: version } : {}, ...(getScenario() === 'old-helper' && node === 'pve-2' ? { os: null, packages: null } : { os: 'debian', packages: {} }) };
 				});
 		},
 		async systems(node) {
@@ -347,6 +369,10 @@ export function createDemoHelper(host: DemoHost, getScenario: () => DemoScenario
 				...own,
 				list
 			};
+		},
+		async backupFiles(node) {
+			check(node);
+			return { complete: true, files: host.backupFiles(node) };
 		},
 		async containerLog(node, vmid) {
 			check(node);

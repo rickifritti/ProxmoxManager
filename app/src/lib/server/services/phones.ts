@@ -140,7 +140,8 @@ export const toApple = ({ title, text, priority, path }: Message) => ({
 		// Good news does not ring.
 		...(priority > 2 ? { sound: 'default', 'interruption-level': 'active' } : { 'interruption-level': 'passive' })
 	},
-	path
+	// The app only knows the pages, not what is chosen on them.
+	path: path.split('?')[0]!
 });
 
 /** What only the phone can read. Encrypted it has to fit into the 4 kB of Apple, and an emoji alone has four bytes. */

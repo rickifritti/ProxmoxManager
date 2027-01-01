@@ -1,11 +1,17 @@
 import type { Language } from './i18n/index.ts';
 
 /** What a message can be about. The user picks. */
-export const notifyKinds = ['down', 'backup', 'storage', 'update', 'newUpdates', 'newVersion', 'scheduleOk'] as const;
+export const notifyKinds = ['down', 'backup', 'storage', 'update', 'exploited', 'newUpdates', 'newVersion', 'scheduleOk'] as const;
 export type NotifyKind = (typeof notifyKinds)[number];
 export const isNotifyKind = (value: unknown): value is NotifyKind => notifyKinds.includes(value as NotifyKind);
 
 export const defaultKinds: NotifyKind[] = ['down', 'backup', 'storage', 'update'];
+
+/**
+ * For this one the app looks up the waiting packages on the internet by itself. So it can only be
+ * switched on where the expert view is on, which says what is sent. Switching it off always works.
+ */
+export const needsExpert = (kind: NotifyKind) => kind === 'exploited';
 
 export const DEFAULT_SERVER = 'https://ntfy.sh';
 

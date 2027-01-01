@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { listed, t } from '../../i18n/index.ts';
 import type { Attempt, AttentionItem, BackupInfo, FailedJob, Guest, Service, Task, TaskResults } from '../../types.ts';
 import { ProxmoxError, type ProxmoxSource } from '../proxmox/source.ts';
+import type { BackupFiles } from './updates.ts';
 
 const DAY = 86_400;
 /** How far back the first look goes */
@@ -13,6 +14,8 @@ const REFRESH_MS = 60_000;
 const RETRY_MS = 15_000;
 /** Pages do not wait longer than this. They show what is known. */
 const PATIENCE_MS = 1_000;
+/** The clocks of a host and of the app do not have to be the same to the second. */
+const SLACK = 5 * 60;
 
 const KINDS: Record<string, 'backup' | 'snapshot' | 'created'> = {
 	vzdump: 'backup',
@@ -89,7 +92,10 @@ export function readOutcome(task: Task, lines: string[]): Outcome {
 
 export interface History {
 	backup: Attempt | null;
+	/** The newest one whose file still exists, as far as that is known */
 	lastSuccess: number | null;
+	/** The file of the newest successful backup is gone */
+	missing: boolean;
 	snapshot: Attempt | null;
 }
 
@@ -108,11 +114,12 @@ export interface BackupRules {
 /** Only a backup makes it green. A snapshot is lost together with the disk. */
 export function judge(history: History, rules: BackupRules): BackupInfo {
 	const { states } = t().backups;
-	const { backup: last, lastSuccess, snapshot } = history;
-	const info = { last, lastSuccess, lastSnapshot: snapshot, exempt: rules.exempt, running: rules.running };
+	const { backup: last, lastSuccess, missing, snapshot } = history;
+	const info = { last, lastSuccess, missing, lastSnapshot: snapshot, exempt: rules.exempt, running: rules.running };
 	if (rules.exempt) return { ...info, tone: 'off', label: states.exempt };
 	if (last && !last.ok) return { ...info, tone: 'bad', label: states.failed };
 	if (lastSuccess === null) {
+		if (missing) return { ...info, tone: 'warn', label: states.gone };
 		if (rules.unreadable) return { ...info, tone: 'unknown', label: states.unknown };
 		return rules.complete ? { ...info, tone: 'warn', label: states.none } : { ...info, tone: 'unknown', label: states.checking };
 	}
@@ -132,10 +139,12 @@ interface NodeState {
 export interface BackupsDeps {
 	source: Pick<ProxmoxSource, 'nodeTasks' | 'taskLog'>;
 	db: DatabaseSync;
+	/** The files on the storages that a host can reach. null: not known. */
+	files?: (node: string) => BackupFiles | null;
 }
 
 /** Knows how the backups went, from the task logs of the hosts. */
-export function createBackups({ source, db }: BackupsDeps) {
+export function createBackups({ source, db, files = () => null }: BackupsDeps) {
 	let nodes = new Map<string, NodeState>();
 	const seconds = () => Math.floor(Date.now() / 1000);
 
@@ -213,18 +222,45 @@ export function createBackups({ source, db }: BackupsDeps) {
 		return row.at ?? 0;
 	}
 
+	/**
+	 * The newest successful backup whose file still exists. The logs only tell that it was made.
+	 * A file counts as gone only if the host that made it has listed all its storages since then.
+	 */
+	function existing(vmid: number, created: number): Pick<History, 'lastSuccess' | 'missing'> {
+		const query = db.prepare(
+			`SELECT r.at, t.node FROM backup_results r JOIN backup_tasks t ON t.upid = r.upid
+			 WHERE r.vmid = ? AND r.kind = 'backup' AND r.ok = 1 AND r.at > ? ORDER BY r.at DESC LIMIT ?`
+		);
+		const read = (limit: number) => query.all(vmid, created, limit) as { at: number; node: string }[];
+		const starts = () => [...nodes.keys()].flatMap((node) => files(node)?.starts.get(vmid) ?? []);
+		// A backup starts after the one before it has ended, and before it ends itself. Both times are from the same host.
+		const exists = (rows: { at: number; node: string }[], index: number): boolean => {
+			const { at, node } = rows[index]!;
+			const list = files(node);
+			if (!list || list.at < at + SLACK) return true;
+			const before = rows[index + 1]?.at ?? created;
+			return starts().some((start) => start > before && start <= at);
+		};
+		const newest = read(2);
+		if (!newest[0]) return { lastSuccess: null, missing: false };
+		if (exists(newest, 0)) return { lastSuccess: newest[0].at, missing: false };
+		const all = read(-1);
+		const index = all.findIndex((_, position) => exists(all, position));
+		return { lastSuccess: all[index]?.at ?? null, missing: true };
+	}
+
 	function history(vmid: number): History {
 		const created = createdAt(vmid);
 		const newest = db.prepare(
-			`SELECT at, ok, error FROM backup_results WHERE vmid = ? AND kind = ? AND at > ? AND ok >= ? ORDER BY at DESC LIMIT 1`
+			`SELECT at, ok, error FROM backup_results WHERE vmid = ? AND kind = ? AND at > ? ORDER BY at DESC LIMIT 1`
 		);
-		const find = (kind: 'backup' | 'snapshot', onlyOk = false): Attempt | null => {
-			const row = newest.get(vmid, kind, created, onlyOk ? 1 : 0) as
+		const find = (kind: 'backup' | 'snapshot'): Attempt | null => {
+			const row = newest.get(vmid, kind, created) as
 				| { at: number; ok: number; error: string | null }
 				| undefined;
 			return row ? { at: row.at, ok: row.ok === 1, error: row.error } : null;
 		};
-		return { backup: find('backup'), lastSuccess: find('backup', true)?.at ?? null, snapshot: find('snapshot') };
+		return { backup: find('backup'), ...existing(vmid, created), snapshot: find('snapshot') };
 	}
 
 	return {
@@ -336,14 +372,15 @@ export function backupAttention(
 		});
 	}
 	if (missing.length === 1 && onlyMissing) {
-		const { lastSuccess } = infos[onlyMissing.vmid]!;
+		const { lastSuccess, missing: gone } = infos[onlyMissing.vmid]!;
+		const kind = lastSuccess !== null ? 'old' : gone ? 'gone' : 'none';
 		items.push({
 			id: 'backup-missing',
 			tone: 'warn',
-			title: lastSuccess === null ? backupMissing.none(onlyMissing.title) : backupMissing.old(onlyMissing.title),
+			title: backupMissing[kind](onlyMissing.title),
 			text:
 				lastSuccess === null
-					? backupMissing.notInLogs
+					? backupMissing[gone ? 'notOnStorage' : 'notInLogs']
 					: backupMissing.age(Math.floor((Date.now() / 1000 - lastSuccess) / DAY)),
 			target: { kind: 'service', vmid: onlyMissing.vmid },
 			quiet: quiet(missing)

@@ -1,10 +1,15 @@
-import { change, readBody, refuse, showBulk, toForm } from '#lib/server/api.ts';
-import { loadBulk, loadHome, loadHostUpdates, startBulk } from '#lib/server/services/index.ts';
+import { change, isExpert, readBody, refuse, showBulk, showSecurity, toForm } from '#lib/server/api.ts';
+import { loadAppSecurity, loadBulk, loadHome, loadHostUpdates, loadOwnSecurity, loadSecurity, startBulk } from '#lib/server/services/index.ts';
 import { parseBulk } from '#lib/server/services/input.ts';
 import { noOsReason, noUpdateReason } from '#lib/updates.ts';
+import type { SecurityInfo } from '#lib/types.ts';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async () => {
+const showAll = (list: Record<number, SecurityInfo>) => Object.fromEntries(Object.entries(list).map(([vmid, info]) => [vmid, showSecurity(info)]));
+
+/** `?expert=1` adds the holes that the updates close. `security` is missing without it. */
+export const GET: RequestHandler = async ({ url }) => {
+	const expert = isExpert(url);
 	const home = await loadHome();
 	if (!home.ok) return Response.json(home);
 	const { services, overview, ownSystem } = home.value;
@@ -17,8 +22,11 @@ export const GET: RequestHandler = async () => {
 				const [app, os] = [noUpdateReason(service), noOsReason(service)];
 				return app || os ? [{ vmid: service.vmid, title: service.title, icon: service.icon, logo: service.logo, app, os }] : [];
 			}),
-			hosts: loadHostUpdates(overview.nodes, false),
+			hosts: loadHostUpdates(overview.nodes, expert).map((host) => ({ ...host, security: showSecurity(host.security, true) })),
 			ownSystem,
+			...(expert && {
+				security: { app: showAll(loadAppSecurity(services)), os: showAll(loadSecurity(services)), own: showSecurity(loadOwnSecurity(ownSystem)) }
+			}),
 			run: showBulk(run),
 			choices
 		}

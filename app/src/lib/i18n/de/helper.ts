@@ -2,12 +2,13 @@
 export default {
 	codes: {
 		needs_input: { title: 'Manuelles Update nötig', hint: 'Dieses Update stellt Fragen, die nur du beantworten kannst. Öffne die Konsole des Containers in Proxmox und gib dort „update“ ein.' },
-		interrupted: { title: 'Das Update wurde unterbrochen', hint: 'Der Agent wurde währenddessen beendet. Prüfe, ob der Dienst läuft. Das Update startet nicht automatisch neu.' },
+		interrupted: { title: 'Das Update wurde unterbrochen', hint: 'Der Agent wurde währenddessen beendet. Prüfe, ob der Dienst läuft. Das Update startet nicht automatisch neu. Läuft es im Container noch weiter, lässt sich so lange kein neues starten.' },
 		own_container: { title: 'Hier läuft die App selbst', hint: 'Ihren eigenen Container aktualisiert die App nie.' },
 		not_here: { title: 'Der Container ist nicht auf diesem Host', hint: 'Vielleicht ist er gerade umgezogen. Versuche es gleich noch einmal.' },
 		not_community: { title: 'Dieser Container lässt sich nicht aktualisieren', hint: 'Er stammt nicht aus den Community Scripts.' },
 		not_running: { title: 'Der Dienst läuft nicht', hint: 'Starte ihn vor dem Update.' },
 		locked: { title: 'Der Dienst ist gerade gesperrt', hint: 'Proxmox arbeitet noch daran, zum Beispiel an einem Backup. Versuche es danach noch einmal.' },
+		still_updating: { title: 'Im Container läuft noch ein Update', hint: 'Es wurde in der Konsole gestartet oder ist von einem unterbrochenen Lauf übrig. Warte, bis es fertig ist. Spätestens nach einer Stunde bricht ein übriges Update ab.' },
 		unknown_system: { title: 'Das System im Container ist unbekannt', hint: 'Aktualisiere ihn in der Konsole von Proxmox.' },
 		bind_mount: { title: 'Ein Snapshot ist hier nicht möglich', hint: 'Der Container nutzt einen Ordner vom Host. Wähle stattdessen „Backup“.' },
 		storage_missing: { title: 'Der Speicher für Backups ist nicht erreichbar', hint: 'Prüfe in Proxmox, ob er aktiv ist.' },
@@ -22,6 +23,7 @@ export default {
 		killed: { title: 'Das Update wurde abgebrochen', hint: 'Häufige Ursache ist zu wenig RAM. Prüfe, ob der Dienst noch läuft.' },
 		update_failed: { title: 'Das Update ist fehlgeschlagen', hint: 'Die Ursache steht am Ende des Protokolls.' },
 		not_answering: { title: 'Der Dienst antwortet nicht', hint: 'Das Update wurde ausgeführt, aber die Adresse für den Funktionscheck liefert keine gültige Antwort.' },
+		service_crashed: { title: 'Ein Dienst im Container ist abgestürzt', hint: 'Das Update wurde ausgeführt, aber seitdem läuft mindestens ein Dienst im Container nicht mehr richtig. Welcher es ist, steht im Protokoll.' },
 		snapshot_missing: { title: 'Den Snapshot gibt es nicht mehr', hint: 'Er wurde inzwischen gelöscht. Zurückrollen ist damit nicht möglich.' },
 		rollback_failed: { title: 'Das Zurückrollen ist fehlgeschlagen', hint: 'Prüfe in Proxmox, ob der Dienst läuft und der Snapshot noch vorhanden ist.' },
 		rolled_back: { title: 'Update fehlgeschlagen, alte Version läuft wieder', hint: 'Der Dienst hat danach nicht mehr geantwortet. Die App hat deshalb automatisch den Snapshot wiederhergestellt.' },
@@ -45,6 +47,16 @@ export default {
 		certificate: { title: 'Das Zertifikat des Agents ist nicht vertrauenswürdig', hint: 'Prüfe HELPER_CA_FILE und die Adresse in HELPERS.' },
 		auth: { title: 'Der Update Agent lehnt die App ab', hint: 'Token oder Adresse der App stimmen nicht mit seinen Einstellungen überein. Die Befehle zur Reparatur findest du unter „Einstellungen“ > „Update Agent“.' }
 	},
+	/** What apt says about a source in the log. The command comes last, so that it is easy to copy. */
+	sourceConsent: {
+		title: 'Eine Paketquelle braucht deine Zustimmung',
+		hint: (names: string[], missing: string[], command: string) =>
+			`${names.length > 0 ? `Geändert hat sich: ${names.join(', ')}. ` : 'Eine Quelle hat ihre Angaben geändert. '}apt nutzt die Quelle erst wieder, wenn du zustimmst. Die übrigen Pakete sind aktualisiert.${missing.length > 0 ? ` Außerdem nicht abrufbar: ${missing.join(', ')}.` : ''} Wenn du der Änderung vertraust, gib in der Konsole des Containers ein: ${command}`
+	},
+	sourceMissing: {
+		title: 'Eine Paketquelle war nicht abrufbar',
+		hint: (names: string[]) => `Betroffen: ${names.join(', ')}. Pakete aus den übrigen Quellen sind aktualisiert. Den Grund findest du im Protokoll.`
+	},
 	other: { title: 'Im Agent ist ein Fehler aufgetreten', hint: 'Die Originalmeldung hilft bei der Suche nach der Ursache.' },
 	rollbackInterrupted: { title: 'Das Zurückrollen wurde unterbrochen', hint: 'Der Agent wurde währenddessen beendet. Prüfe in Proxmox, ob der Dienst läuft.' },
 	rollbackNotAnswering: { title: 'Der Dienst antwortet nicht', hint: 'Er wurde zurückgerollt, aber die Adresse für den Funktionscheck liefert keine gültige Antwort.' },
@@ -55,6 +67,7 @@ export default {
 		down_before: 'Automatisch zurückgerollt wurde nicht, weil der Dienst schon vor dem Update nicht geantwortet hat.',
 		other_address: 'Automatisch zurückgerollt wurde nicht, weil die Adresse für den Funktionscheck nicht direkt zu diesem Container gehört.',
 		still_running: 'Der Dienst läuft trotzdem, deshalb wurde nicht zurückgerollt.',
+		still_answering: 'Automatisch zurückgerollt wurde nicht, weil die Adresse des Dienstes noch antwortet.',
 		unclear: 'Automatisch zurückgerollt wurde nicht, weil unklar war, ob es am Update liegt.'
 	},
 	both: (hint: string, reason: string) => `${hint} ${reason}`,
@@ -75,6 +88,10 @@ export default {
 		noVerify: '== Kein Funktionscheck, weil keine Adresse eingetragen ist',
 		answers: (status: string) => `== Der Dienst antwortet mit ${status}`,
 		answersSelfSigned: '== Der Dienst antwortet, sein Zertifikat ist selbst signiert',
+		noCrash: '== Kein Dienst im Container ist durch das Update abgestürzt',
+		crashed: (names: string) => `== Seit dem Update abgestürzt: ${names}`,
+		crashUnknown: '== Ob Dienste im Container abgestürzt sind, ließ sich nicht prüfen',
+		stillAnswering: '== Nicht zurückgerollt: Die Adresse des Dienstes antwortet noch',
 		otherAddress: '== Kein automatisches Zurückrollen: Die Adresse für den Funktionscheck gehört nicht zu diesem Container',
 		downBefore: '== Kein automatisches Zurückrollen: Der Dienst antwortet schon vor dem Update nicht',
 		stillRunning: '== Nicht zurückgerollt: Der Dienst läuft trotzdem',

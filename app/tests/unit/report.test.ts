@@ -7,7 +7,7 @@ const hole = (id: string, score: number | null, exploited = false): ClosedHole =
 const ready = (packages: Record<string, ClosedHole[] | null>) =>
 	({
 		state: 'ready',
-		changes: Object.entries(packages).map(([title, holes]) => ({ title, packages: [title], from: '1', to: '2', security: true, foreign: false, kernel: false, holes })),
+		changes: Object.entries(packages).map(([title, holes]) => ({ title, packages: [title], from: '1', to: '2', security: true, foreign: false, packedAgain: null, kernel: false, holes })),
 		missing: 0,
 		offline: false,
 		exploitedKnown: true
@@ -17,6 +17,7 @@ const report = (security: ReportInput['security'], rest: Partial<ReportInput> = 
 	buildReport({
 		services: [service(101, 'Grafana'), service(102, 'Immich')],
 		security,
+		appSecurity: null,
 		hostUpdates: [],
 		own: { os: { state: 'current' } as unknown as OsInfo, security: null },
 		backups: {},
@@ -73,6 +74,47 @@ describe('Was der Bericht über Lücken nicht weiß', () => {
 		const known = report({ 101: ready(some) });
 		expect(known.exploitedKnown).toBe(true);
 		expect(known.unknown).not.toContain(de.exploited);
+	});
+});
+
+describe('Lücken, die Updates der Apps schließen', () => {
+	const none = { 101: ready({ a: [] }), 102: ready({ a: [] }) };
+	const service2 = (vmid: number, title: string) => ({ ...service(vmid, title), os: { state: 'current' }, update: { state: 'available', installed: '1', latest: '2' } }) as unknown as Service;
+	const services = [service2(101, 'Grafana'), service2(102, 'Immich')];
+	const area = (result: ReturnType<typeof report>, id: string) => result.areas.find((entry) => entry.id === id);
+	const app = (packages: Record<string, ClosedHole[] | null>, unclear = 0) => ({ ...ready(packages), app: { unclear, silent: false } }) as SecurityInfo;
+
+	it('nennt sie bei der App, im Anhang und als Feststellung', () => {
+		const result = report(none, { services, appSecurity: { 101: app({ Grafana: [] }), 102: app({ Immich: [hole('CVE-2026-1', 7.2), hole('CVE-2026-2', 6.3)] }) } });
+		expect(result.apps.map(({ name, holes }) => [name, holes?.count, holes?.best])).toEqual([['Immich', 2, 7.2], ['Grafana', 0, null]]);
+		expect(result.holes?.map(({ id, packages, systems }) => ({ id, packages, systems }))).toEqual([
+			{ id: 'CVE-2026-1', packages: ['Immich'], systems: ['Immich'] },
+			{ id: 'CVE-2026-2', packages: ['Immich'], systems: ['Immich'] }
+		]);
+		expect(result.findings.map(({ id, systems }) => [id, systems])).toEqual([['apps', 'Immich']]);
+		expect(area(result, 'apps')).toMatchObject({ tone: 'warn', findings: [1], value: t().report.areas.apps(2, 1) });
+		expect(area(result, 'exploited')?.tone).toBe('good');
+	});
+	it('stuft eine schon ausgenutzte als dringend ein, ohne den Container doppelt zu zählen', () => {
+		const bad = [hole('CVE-2026-1', 7.2, true)];
+		const both = { ...service2(102, 'Immich'), os: { state: 'available', name: 'Debian 13', packages: 1, security: 1 } } as unknown as Service;
+		const result = report({ 102: ready({ sudo: [hole('CVE-2025-1', 7.8, true)] }) }, { services: [both], appSecurity: { 102: app({ Immich: bad }) } });
+		expect(result.findings).toMatchObject([{ id: 'exploited', systems: 'Immich', title: t().report.findings.exploited.title(1), refs: ['CVE-2025-1', 'CVE-2026-1'] }]);
+		expect(area(result, 'apps')?.tone).toBe('bad');
+		// Only the app is affected, so the security updates of the system are not
+		const alone = report(none, { services, appSecurity: { 101: app({ Grafana: [] }), 102: app({ Immich: bad }) } });
+		expect(area(alone, 'security')).toMatchObject({ tone: 'good', findings: [] });
+	});
+	it('hält „unbekannt“ und „unklar“ nicht für „keine“', () => {
+		for (const info of [app({ Immich: null }), app({ Immich: [] }, 1), { state: 'failed' }] as SecurityInfo[]) {
+			const result = report(none, { services, appSecurity: { 101: app({ Grafana: [] }), 102: info } });
+			expect(result.holesState).not.toBe('known');
+			expect(area(result, 'apps')).toMatchObject({ tone: 'unknown', value: t().report.areas.appsPartly });
+			expect(result.unknown).toContain(t().report.unknown.apps('Immich'));
+		}
+		expect(area(report(null, { services }), 'apps')).toMatchObject({ tone: 'unknown', value: t().general.unknown });
+		expect(report(none, { services, appSecurity: { 101: { state: 'checking' }, 102: app({ Immich: [] }) } })).toMatchObject({ checking: true, holesState: 'checking' });
+		expect(area(report(none, { services, appSecurity: { 101: app({ Grafana: [] }), 102: app({ Immich: [] }) } }), 'apps')?.tone).toBe('good');
 	});
 });
 

@@ -45,10 +45,10 @@ export function upcoming(schedule: Schedule, now: number, gap: number): { at: nu
 	}
 }
 
-/** One broken update is enough for a failed run, even if the others went well. */
-export function outcomeOf(items: Pick<BulkItem, 'state'>[]): RunOutcome {
+/** One broken update is enough for a failed run, even if the others went well. One that is done can still have a problem, such as a package source that was left out. */
+export function outcomeOf(items: (Pick<BulkItem, 'state'> & { problem?: unknown })[]): RunOutcome {
 	if (items.some(({ state }) => state === 'failed' || state === 'interrupted')) return 'failed';
-	return items.every(({ state }) => state === 'done') ? 'ok' : 'partly';
+	return items.every(({ state, problem }) => state === 'done' && !problem) ? 'ok' : 'partly';
 }
 
 /** For example "8 Läufe, 1 mit Problemen, 1 nicht gestartet" */

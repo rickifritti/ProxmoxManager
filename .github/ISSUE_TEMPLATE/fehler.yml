@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Danke fürs Melden! Schau vorher kurz, ob es mit der neuesten Version noch passiert.
-        **Alles hier ist öffentlich.** Bitte keine Passwörter oder Tokens einfügen. Sicherheitslücken meldest du [privat](https://github.com/rickifritti/ProxmoxManager/security/policy).
+        **Alles hier ist öffentlich.** Bitte keine Passwörter oder Tokens einfügen. Sicherheitslücken meldest du [privat](https://github.com/rickifritti/undryx-server/security/policy).
   - type: textarea
     id: problem
     attributes:
@@ -17,7 +17,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Version von ProxmoxManager
+      label: Version von Undryx Server
       description: Steht unter „Einstellungen“ ganz unten.
       placeholder: "1.0.0"
     validations:
@@ -38,7 +38,7 @@ body:
     attributes:
       label: Log
       description: |
-        Wenn vorhanden. In der Konsole des Containers `proxmoxmanager`: `journalctl -u proxmoxmanager -n 50`
+        Wenn vorhanden. In der Konsole des Containers von Undryx Server: `journalctl -u proxmoxmanager -n 50`
         Bei Problemen mit Updates auf dem Host: `journalctl -u proxmoxmanager-helper -n 50`
         Schau vor dem Einfügen drüber und entferne alles, was privat ist.
       render: text

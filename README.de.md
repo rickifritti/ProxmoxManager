@@ -1,18 +1,24 @@
 <div align="center">
 
-<img src="docs/bilder/readme/icon.svg" width="96" alt="App-Icon">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/bilder/readme/schriftzug-dunkel.svg"><img src="docs/bilder/readme/schriftzug-hell.svg" width="260" alt="Undryx"></picture>
 
-# ProxmoxManager
+# Undryx Server
 
-**Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause.**<br>Sie zeigt, ob alles läuft, und aktualisiert deine Container, mit Snapshot davor.
+**Eine einfache Web-Oberfläche für deinen Proxmox-Cluster zu Hause.**<br>Sie zeigt, ob alles läuft, und aktualisiert deine Container, mit Snapshot davor.<br>Früher: ProxmoxManager
+
+[![Tests](https://github.com/rickifritti/undryx-server/actions/workflows/tests.yml/badge.svg)](https://github.com/rickifritti/undryx-server/actions/workflows/tests.yml)
+[![Components](https://github.com/rickifritti/undryx-server/actions/workflows/components.yml/badge.svg)](https://github.com/rickifritti/undryx-server/actions/workflows/components.yml)
+[![Release](https://img.shields.io/github/v/release/rickifritti/undryx-server?include_prereleases&label=release)](https://github.com/rickifritti/undryx-server/releases)
+[![License](https://img.shields.io/github/license/rickifritti/undryx-server)](https://github.com/rickifritti/undryx-server/blob/main/LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/rickifritti/undryx-server?style=flat)](https://github.com/rickifritti/undryx-server/stargazers)
 
 [English](README.md) · **Deutsch**
 
-### [▶ Demo ausprobieren](https://proxmoxmanager.rickifritti.de/de/#try)
+### [▶ Demo ausprobieren](https://undryx.com/de/#try)
 
-[Einrichten](#einrichten) · [Handy](#auf-dem-handy) · [Anleitungen](#mehr-dazu) · [Versionen](https://github.com/rickifritti/ProxmoxManager/releases)
+[Einrichten](#einrichten) · [Handy](#auf-dem-handy) · [Anleitungen](#mehr-dazu) · [Versionen](https://github.com/rickifritti/undryx-server/releases)
 
-<a href="https://proxmoxmanager.rickifritti.de/de/#try"><img src="docs/bilder/readme/de/update.webp" alt="Ein Update im Zeitraffer: zwei Container auswählen, Snapshot, Update, Funktionscheck, fertig"></a>
+<a href="https://undryx.com/de/#try"><img src="docs/bilder/readme/de/update.webp" alt="Ein Update im Zeitraffer: zwei Container auswählen, Snapshot, Update, Funktionscheck, fertig"></a>
 
 </div>
 
@@ -49,33 +55,33 @@ Die Sicherheitslücken siehst du, wenn du in den Einstellungen die [Profi-Ansich
 
 ## Auf dem Handy
 
-<p><img src="docs/bilder/readme/de/geraete.webp" alt="ProxmoxManager am Computer mit der Übersicht und auf dem Handy mit der Seite von Jellyfin"></p>
+<p><img src="docs/bilder/readme/de/geraete.webp" alt="Undryx Server am Computer mit der Übersicht und auf dem Handy mit der Seite von Jellyfin"></p>
 
 1. Richte das [Zertifikat auf dem Handy ein](docs/installation.md#4-optional-geräte-einrichten), dann warnt der Browser nicht mehr.
-2. Lege ProxmoxManager auf den Startbildschirm:
+2. Lege Undryx Server auf den Startbildschirm:
    - **iPhone:** in Safari auf **Teilen** tippen, dann auf **Zum Home-Bildschirm**.
    - **Android:** in Chrome auf **⋮** tippen, dann auf **Installieren und Verknüpfung erstellen**. In älteren Versionen heißt es **Zum Startbildschirm hinzufügen**.
 3. Für Nachrichten lädst du die kostenlose App ntfy. Die Schritte stehen unter [Benachrichtigungen](docs/benachrichtigungen.md#einrichten-mit-ntfy).
 
 ## Einrichten
 
-Du brauchst Proxmox VE 9 und einen Host mit Internet. ProxmoxManager läuft dort in einem eigenen kleinen Container. Auf deinen Geräten öffnest du nur die Adresse im Browser.
+Du brauchst Proxmox VE 9 und einen Host mit Internet. Undryx Server läuft dort in einem eigenen kleinen Container. Auf deinen Geräten öffnest du nur die Adresse im Browser.
 
 ### 1. Installieren
 
 In Proxmox einen **Host** anklicken, „Shell“ öffnen und einfügen. Im Cluster kannst du einen beliebigen Host nehmen:
 
 ```sh
-bash -c "$(curl -fsSL https://github.com/rickifritti/ProxmoxManager/releases/latest/download/install.sh)" -- https://github.com/rickifritti/ProxmoxManager
+bash -c "$(curl -fsSL https://github.com/rickifritti/undryx-server/releases/latest/download/install.sh)" -- https://github.com/rickifritti/undryx-server
 ```
 
 Wähle zuerst die Sprache, für Deutsch `2`. Bei der Nummer des Containers reicht Enter. Lege ein Root-Passwort mit mindestens 8 Zeichen fest. Die Eingabe bleibt unsichtbar.
 
-**Notiere dir am Ende das Passwort für ProxmoxManager.** Es wird nur dieses eine Mal angezeigt.
+**Notiere dir am Ende das Passwort für Undryx Server.** Es wird nur dieses eine Mal angezeigt.
 
 ### 2. Feste IP geben und starten
 
-Den neuen **Container** `proxmoxmanager` anklicken, dann „Netzwerk“ > `net0` > „Bearbeiten“:
+Den neuen **Container** `undryx-server` anklicken, dann „Netzwerk“ > `net0` > „Bearbeiten“:
 
 | Feld | Wert |
 |---|---|
@@ -119,7 +125,7 @@ Gibt es eine neue Version, steht es auf der Startseite. Mit „Update durchführ
 
 Jedes Release ist mit einem Schlüssel signiert, der nicht auf GitHub liegt. Die App installiert nur neue Versionen mit gültiger Signatur.
 
-Auch der Container von ProxmoxManager braucht Updates für Debian. Unter „Updates“ > „OS“ steht, wie viele warten, mit dem Befehl dafür. Installieren musst du sie [manuell](docs/updates.md#container-von-proxmoxmanager).
+Auch der Container von Undryx Server braucht Updates für Debian. Unter „Updates“ > „OS“ steht, wie viele warten, mit dem Befehl dafür. Installieren musst du sie [manuell](docs/updates.md#container-von-undryx-server).
 
 Bis v0.6.3 gibt es diese Schaltfläche noch nicht. Gib dann einmal `update` in der Konsole des Containers `proxmoxmanager` ein.
 
@@ -155,11 +161,11 @@ Eine unabhängige Prüfung von außen gab es bisher nicht. Der Code ist offen un
 <details>
 <summary><b>Bekannte Grenzen</b></summary>
 
-- VMs und die Proxmox-Hosts selbst aktualisiert ProxmoxManager nicht.
+- VMs und die Proxmox-Hosts selbst aktualisiert Undryx Server nicht.
 - Von Containern mit einem Ordner vom Host ist kein Snapshot möglich. Dort verwendest du ein Backup, das du nur in Proxmox wiederherstellen kannst.
 - Zurückrollen löscht, was seit dem Update hinzugekommen ist, und ist nur für das letzte Update möglich.
 - Die IP von VMs ist nicht zu sehen.
-- Fällt der Host mit ProxmoxManager oder dein Internet aus, kommt keine Nachricht.
+- Fällt der Host mit Undryx Server oder dein Internet aus, kommt keine Nachricht.
 
 </details>
 

@@ -5,7 +5,7 @@ const plural = pluralOf('en');
 
 export default {
 	title: 'Notifications',
-	about: 'You get a message on your phone when there is a problem, even when you are away. This works with the free app ntfy, without an account, or on an iPhone with the ProxmoxManager app.',
+	about: 'You get a message on your phone when there is a problem, even when you are away. This uses the free app ntfy, without an account.',
 	demo: 'The demo sends nothing. “Recently sent” shows you what would arrive.',
 	good: {
 		title: 'Good to know',
@@ -28,7 +28,7 @@ export default {
 		topic: 'Topic',
 		test: 'Test it',
 		testAll: 'The message goes to all devices with this topic.',
-		testFirst: 'ProxmoxManager only sends messages after this.',
+		testFirst: 'Undryx Server only sends messages after this.',
 		send: 'Send test message',
 		sent: 'Sent. If nothing arrives, compare the topic in ntfy.',
 		pretended: 'The demo did not send anything.'
@@ -43,9 +43,9 @@ export default {
 		then: 'Then lock your iPhone and send a test message.'
 	},
 	phone: {
-		title: 'iPhone app',
-		about: 'The ProxmoxManager app gets the messages directly, without ntfy.',
-		empty: 'No iPhone yet. Turn them on in the app under “Settings” > “Notifications”.',
+		title: 'iPhone app (in development)',
+		about: 'The app is not in the App Store yet. It gets notifications directly, without ntfy.',
+		empty: 'No iPhone yet. Turn on notifications in the app under “Settings” > “Notifications”.',
 		relay: 'They are encrypted, only your iPhone can read them.',
 		since: (day) => `Turned on: ${day}`,
 		remove: 'Remove',
@@ -71,18 +71,18 @@ export default {
 			phone: 'This iPhone did not send a valid address for messages.'
 		},
 		failed: {
-			noKey: 'The key from Apple is still missing on the server. Enter it in the browser under “Settings” > “Notifications”.',
+			noKey: 'The key from Apple is still missing on the server. Enter it in the browser under “Settings” > “iPhone app”.',
 			nobody: 'No iPhone has turned on the messages.',
 			gone: 'The iPhone no longer accepts messages. Turn them on again in the app.',
 			tooMany: 'Apple does not accept any more right now because there were too many messages.',
 			otherApp: 'The key from Apple does not belong to this app.',
 			key: 'Apple rejects the key. Check Key ID and Team ID, and whether the clock of the server is right.',
 			rejected: (code) => `Apple rejected the message (${code}).`,
-			unreachable: 'Apple cannot be reached. Check whether ProxmoxManager has internet access.',
+			unreachable: 'Apple cannot be reached. Check whether Undryx Server has internet access.',
 			oldApp: 'The iPhone app is too old. Update it and turn on the messages again.',
 			ownApp: 'This app was built by someone themselves. The server needs the key from their developer account for it.',
 			slower: 'There were too many messages. It works again in an hour.',
-			noRelay: 'The service for messages to the iPhone app cannot be reached. Check whether ProxmoxManager has internet access.',
+			noRelay: 'The service for messages to the iPhone app cannot be reached. Check whether Undryx Server has internet access.',
 			relay: (status) => `The service for messages to the iPhone app has a problem right now (error ${status}).`
 		}
 	},
@@ -92,8 +92,9 @@ export default {
 		backup: { label: 'Backups', hint: 'Failed or too old' },
 		storage: { label: 'Storage', hint: 'A storage or the disk of a service is filling up' },
 		update: { label: 'Problems with updates', hint: 'An update has failed or a schedule did not start' },
+		exploited: { label: 'Exploited vulnerabilities (only with the expert view)', hint: 'Attackers already exploit a vulnerability in a service or host, and an update that fixes it is waiting' },
 		newUpdates: { label: 'New updates', hint: 'There is an update for an app or the OS' },
-		newVersion: { label: 'New version of ProxmoxManager', hint: 'Once per version' },
+		newVersion: { label: 'New version of Undryx Server', hint: 'Once per version' },
 		scheduleOk: { label: 'Schedule finished', hint: 'All scheduled updates were successful' }
 	},
 	look: 'What it looks like',
@@ -101,26 +102,28 @@ export default {
 		language: { label: 'Language', hint: 'Applies to all devices' },
 		recovered: { label: 'Also report when a problem is fixed', hint: 'Otherwise each problem is only reported once' },
 		neutral: { label: 'Leave out names', hint: 'It then only says “1 service with problems”' },
-		link: { label: 'Tapping opens ProxmoxManager', hint: 'Only works in your home network or with a VPN. The address of this page is sent along for this' }
+		link: { label: 'Tapping opens Undryx Server', hint: 'Only works in your home network or with a VPN. The address of this page is sent along for this' }
 	},
 	quiet: { title: 'Quiet hours', label: 'No messages at night', hint: 'Anything still open is sent in one message afterwards', from: 'From', to: 'To' },
 	server: { title: 'Your own ntfy server', hint: 'Only if you run one yourself. Test again afterwards.', label: 'Address of the ntfy server' },
 	save: 'Save',
 	saved: 'Saved.',
 	log: { title: 'Recently sent', empty: 'Nothing yet.', notSent: (reason) => `Not sent. ${reason}`, partly: (reason) => `Only some got it. ${reason}` },
-	limits: { title: 'Limits', text: 'If the host with ProxmoxManager or your internet at home goes down, no message is sent.' },
+	limits: { title: 'Limits', text: 'If the host with Undryx Server or your internet at home goes down, no message is sent.' },
 	renew: 'Create a new topic',
 	confirmRenew: 'The old topic then no longer gets any messages. You have to subscribe to the new one in ntfy.',
 	refused: {
 		language: 'This language does not exist.',
+		expert: 'First turn on the expert view in the browser, under “Settings”. You can then turn on the message about exploited vulnerabilities there.',
 		server: 'The server must look like this: https://ntfy.sh',
+		ownAddress: 'This address leads to the container of Undryx Server itself. Enter the address of your ntfy server in the home network or on the internet.',
 		quiet: 'Enter two times for the quiet hours, for example 22:00 and 07:00.',
 		sameTime: 'The quiet hours start and end at the same time.'
 	},
 	failed: {
-		unreachable: 'The ntfy server cannot be reached. Check whether ProxmoxManager has internet access.',
+		unreachable: 'The ntfy server cannot be reached. Check whether Undryx Server has internet access.',
 		tooMany: 'The ntfy server does not accept any more right now because there were too many messages.',
-		login: 'The ntfy server requires a login. ProxmoxManager does not support that.',
+		login: 'The ntfy server requires a login. Undryx Server does not support that.',
 		rejected: (status) => `The ntfy server rejected the message (error ${status}).`,
 		other: 'There was an unexpected error while sending.'
 	},
@@ -130,9 +133,10 @@ export default {
 		news: 'New messages',
 		more: (count) => `and ${count} more`,
 		fixed: { title: (problem) => `Fixed: ${problem}`, text: 'Everything is fine again.' },
-		noConnection: 'ProxmoxManager cannot read the state of your services right now.',
+		noConnection: 'Undryx Server cannot read the state of your services right now.',
 		backupFailed: (service) => `${service}: backup failed`,
 		noBackup: (service) => `${service}: no backup yet`,
+		goneBackup: (service) => `${service}: backup file missing`,
 		oldBackup: (service) => `${service}: backup too old`,
 		noOlderBackup: 'The app has not found an older backup.',
 		olderBackup: 'An older backup was successful.',
@@ -141,6 +145,10 @@ export default {
 		agentsToo: 'The Update Agents then need an update too.',
 		osUpdate: (service) => `${service}: OS update available`,
 		packages: (count) => plural(count, { one: '1 package is waiting.', other: `${count} packages are waiting.` }),
+		exploited: (name, hole) => `${name}: ${hole} is already exploited`,
+		closedByApp: 'The waiting update of the app fixes it. Please update soon.',
+		closedByOs: (where) => `The vulnerability is in ${where}. The waiting OS update fixes it. Please update soon.`,
+		closedByHost: (where) => `The vulnerability is in ${where}. The waiting update of the host fixes it. Please update soon.`,
 		scheduleDone: 'Scheduled updates are done',
 		scheduleFailed: 'Scheduled updates: not all successful',
 		rolledBack: (service) => `${service}: update failed, the old version is running again`,

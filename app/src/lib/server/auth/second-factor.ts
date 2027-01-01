@@ -113,4 +113,4 @@ export function removeSecondFactor(db: DatabaseSync, userId: number): void {
 
 /** What the QR code says. The app on the phone shows both names. */
 export const setupAddress = (secret: string, name: string): string =>
-	`otpauth://totp/ProxmoxManager:${encodeURIComponent(name)}?secret=${secret}&issuer=ProxmoxManager`;
+	`otpauth://totp/Undryx%20Server:${encodeURIComponent(name)}?secret=${secret}&issuer=Undryx%20Server`;

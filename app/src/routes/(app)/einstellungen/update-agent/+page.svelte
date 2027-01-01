@@ -41,7 +41,7 @@
 	};
 </script>
 
-<svelte:head><title>{text.title} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{text.title} · Undryx Server</title></svelte:head>
 
 <div>
 	<a href={resolve('/(app)/einstellungen')} class="-ml-2 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-soft hover:bg-sunken">
@@ -55,7 +55,7 @@
 		<div class="card mt-6 p-5"><ProblemCard problem={data.helpers.problem} /></div>
 	{:else if view}
 		<section class="card mt-6 p-5 sm:p-6" aria-labelledby="own">
-			<h2 id="own" class="section-title">ProxmoxManager</h2>
+			<h2 id="own" class="section-title">Undryx Server</h2>
 			<p class="mt-1 text-sm text-soft">{text.values}</p>
 			<div class="mt-4 grid gap-3 sm:grid-cols-2">
 				<label class="grid gap-1.5"><span class="text-soft">{text.ip}</span>

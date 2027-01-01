@@ -4,7 +4,47 @@ Newest version first. Each section is also the text of its release on GitHub. Up
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
-## v1.4.0
+## v1.4.2
+
+### English
+
+The Update Agents on the hosts keep working. Update them too, so that the app knows the versions of more apps.
+
+#### New
+
+- **More apps with a version:** For many more apps from the Community Scripts, the app now knows whether there is a new version, for example for Home Assistant, Node-RED, ESPHome, Pi-hole and Grafana.
+
+- **Apps without an update command:** You update AdGuard Home, WordPress and some other apps on their own web page. For Frigate, you need a new container. These apps now have their own section under “Updates”, with a note and the newest version if it is known. The app no longer shows a button there that does nothing.
+
+- **Notes before an update:** Some updates ask questions, change to a new major version or need a new container. This depends on the version you have installed. The app now says so next to the update, for example for Paperless-ngx, authentik and ERPNext. The notes do not change the selection: “Select all” and schedules still include these apps.
+
+- **Notifications in the iPhone app without a key:** You no longer need a key from Apple. The messages go through our service `push.undryx.com` and are encrypted, only your iPhone can read them. This needs a new version of the iPhone app, which is still in development and not in the App Store yet.
+
+#### Fixed
+
+- **Wrong comparison:** For some apps, for example authentik and Odoo, the app compared the version of a helper program instead of the app itself. It could then say “up to date” although an update was waiting.
+- **Unfinished updates:** If an update was interrupted, the app now shows the version that was installed before, and not the new one.
+
+### Deutsch
+
+Die Update Agents auf den Hosts funktionieren weiter. Aktualisiere sie trotzdem, damit die App bei mehr Apps die Version kennt.
+
+#### Neu
+
+- **Mehr Apps mit Version:** Bei deutlich mehr Apps aus den Community Scripts weiß die App jetzt, ob es eine neue Version gibt, zum Beispiel bei Home Assistant, Node-RED, ESPHome, Pi-hole und Grafana.
+
+- **Apps ohne Update-Befehl:** AdGuard Home, WordPress und einige andere Apps aktualisierst du in ihrer eigenen Weboberfläche. Bei Frigate brauchst du einen neuen Container. Diese Apps haben unter „Updates“ jetzt einen eigenen Abschnitt, mit einem Hinweis und der neuesten Version, wenn sie bekannt ist. Eine Schaltfläche, die nichts bewirkt, gibt es dort nicht mehr.
+
+- **Hinweise vor einem Update:** Manche Updates stellen Fragen, wechseln auf eine neue Hauptversion oder brauchen einen neuen Container. Das hängt davon ab, welche Version installiert ist. Die App schreibt es jetzt direkt zum Update, zum Beispiel bei Paperless-ngx, authentik und ERPNext. An der Auswahl ändern die Hinweise nichts: „Alle auswählen“ und Zeitpläne nehmen diese Apps weiter mit.
+
+- **Benachrichtigungen in der iPhone-App ohne Schlüssel:** Du brauchst keinen Schlüssel von Apple mehr. Die Nachrichten laufen über unseren Dienst `push.undryx.com` und sind verschlüsselt, nur dein iPhone kann sie lesen. Dafür ist eine neue Version der iPhone-App nötig. Sie ist noch in Entwicklung und nicht im App Store.
+
+#### Behoben
+
+- **Falscher Vergleich:** Bei einigen Apps, zum Beispiel authentik und Odoo, hat die App die Version eines Hilfsprogramms verglichen statt der App selbst. Dann konnte dort „aktuell“ stehen, obwohl ein Update wartete.
+- **Unfertige Updates:** Wurde ein Update unterbrochen, zeigt die App jetzt die Version, die vorher installiert war, und nicht schon die neue.
+
+## v1.4.1
 
 ### English
 
@@ -12,14 +52,31 @@ The Update Agents on the hosts do not need an update.
 
 #### New
 
-- **Interface for the iPhone app:** The app for the iPhone can now connect to ProxmoxManager, to view and control services, updates, backups and storage. It uses the same sign-in as the browser, including two-factor authentication. You find the iPhone under “Account” with your other devices and can sign it out there. If you do not use the app, you do not have to do anything.
-- **Notifications in the iPhone app:** Messages can now also arrive directly in the app through Apple, in addition to ntfy. This needs a key from Apple, which you enter under “Settings” > “Notifications” > “iPhone app”. Your settings for ntfy stay as they are.
-- **Security report:** “Settings” > “Security report” shows on a few pages what is open: waiting security updates, vulnerabilities, backups, Update Agents and the sign-in. You can save it as a PDF. With the expert view turned on, it lists every vulnerability with its CVE ID and score. The report contains no IP addresses and also says what the app does not know. It is an automatic snapshot, not an independent audit.
+- **New name:** ProxmoxManager is now called **Undryx Server**. Your data, your login, the address and the certificate stay the same. The commands in the console now start with `undryx-`, for example `undryx-password`, and the old ones still work. In new installations the container, the role and the user in Proxmox have the new name too. In existing ones they stay as they are. The project on GitHub is now called `undryx-server`, and the old address still leads there. In your authenticator app, an existing entry is still called ProxmoxManager and continues to work.
+
+- **New sign-in page and app icon:** The page shows the new lettering of Undryx. The orange arrow in the x points back, because after a failed update you get the previous state back. The new app icon is the shield of the iPhone app. A phone may keep the old one until you remove Undryx Server from the home screen and add it again.
+
+- **Package source needs your consent:** If a package source in a container has changed its details, `apt` only uses it again once you agree. The app now says so, names the source and shows the matching command for the console. It never agrees on your behalf. If a source was not available, the app now names it too.
+
+- **Push for exploited vulnerabilities:** You can get a message when a vulnerability in a service or host is already used for attacks and an update that fixes it is waiting. It names the service, the CVE and the update. This works with ntfy and the iPhone app, but only with the expert view on. You turn it on under “Settings” > “Notifications”.
+
+- **Tidy up the container:** In a new container, the mail server, cron and other things that the app does not need are turned off from the start. The console also signs out after 15 minutes without input. In an existing one, enter `undryx-tidy` in its console. It shows first what it would change.
 
 #### Fixed
 
-- **Sign-in on a slow connection:** A name that was entered before the page had fully loaded no longer disappears.
-- **Narrow phones:** The top bar now fits on very small screens.
+- **After an update that does not start:** The app goes back to the old version. In some cases, that version was not started again. This is fixed.
+- **OS update without one source:** If only a package source was left out, the update now counts as done, with a yellow hint instead of a red error. In a schedule, the next containers are updated too, even if it is set to stop after an error.
+- **Running time during an update:** Next to “Updating” it no longer says how long the container has been running. That looked like the duration of the update.
+- **“Stop reporting this”:** After the click, the app now shows that the problem is no longer reported.
+- **Flickering log:** The log of a running update no longer starts again every second. The logs of a service and of a task had the same problem.
+
+#### Security
+
+- **Stronger isolation of the app:** In its container, it can no longer start other programs, only reads its own files and only writes its own data. The update sets this up automatically.
+- **SSH in new containers:** It stays off. If you turn it on, signing in only works with a key.
+- **Text from containers:** Invisible characters that reverse the direction of text are removed. A container could use them to make its log look different from what it says.
+- **ntfy server:** Addresses that lead to the container of Undryx Server itself, such as `localhost`, are no longer accepted. Addresses in your home network still work.
+- **Malformed requests:** Requests that are too large or cannot be read now get a matching answer and no longer show up as errors in the log.
 
 ### Deutsch
 
@@ -27,14 +84,91 @@ Die Update Agents auf den Hosts brauchen kein Update.
 
 #### Neu
 
-- **Schnittstelle für die iPhone-App:** Die App für das iPhone kann sich jetzt mit ProxmoxManager verbinden und Dienste, Updates, Backups und Speicher anzeigen und steuern. Es gilt dieselbe Anmeldung wie im Browser, auch mit Zwei-Faktor. Das iPhone steht unter „Konto“ bei deinen anderen Geräten, dort kannst du es auch abmelden. Wer die App nicht nutzt, muss nichts tun.
-- **Benachrichtigungen in der iPhone-App:** Meldungen können jetzt auch direkt über Apple in der App ankommen, zusätzlich zu ntfy. Dafür braucht es einen Schlüssel von Apple, den du unter „Einstellungen“ > „Benachrichtigungen“ > „iPhone-App“ einträgst. Deine Einstellungen für ntfy bleiben erhalten.
-- **Sicherheitsbericht:** „Einstellungen“ > „Sicherheitsbericht“ zeigt auf wenigen Seiten, was offen ist: wartende Sicherheitsupdates, Lücken, Backups, Update Agents und die Anmeldung. Du kannst ihn als PDF speichern. Mit der Profi-Ansicht steht jede Lücke mit CVE-ID und Score darin. IP-Adressen enthält der Bericht nicht, und er nennt auch, was die App nicht weiß. Er ist eine automatische Momentaufnahme und keine unabhängige Prüfung.
+- **Neuer Name:** ProxmoxManager heißt jetzt **Undryx Server**. Deine Daten, deine Anmeldung, die Adresse und das Zertifikat bleiben gleich. Die Befehle in der Konsole beginnen jetzt mit `undryx-`, zum Beispiel `undryx-passwort`, und die alten funktionieren weiter. Bei neuen Installationen tragen auch der Container, die Rolle und der Nutzer in Proxmox den neuen Namen. Bei bestehenden bleiben sie, wie sie sind. Das Projekt auf GitHub heißt jetzt `undryx-server`, die alte Adresse führt weiter dorthin. In deiner Authenticator-App heißt ein vorhandener Eintrag weiter ProxmoxManager und funktioniert wie bisher.
+
+- **Neue Anmeldeseite und neues App-Symbol:** Die Seite zeigt den neuen Schriftzug von Undryx. Der orange Pfeil im x zeigt zurück, denn nach einem fehlgeschlagenen Update bekommst du den vorherigen Stand wieder. Das neue App-Symbol ist das Schild der iPhone-App. Auf dem Smartphone bleibt eventuell das alte, bis du Undryx Server vom Startbildschirm entfernst und neu hinzufügst.
+
+- **Paketquelle braucht deine Zustimmung:** Hat eine Paketquelle in einem Container ihre Angaben geändert, nutzt `apt` sie erst wieder, wenn du zustimmst. Die App sagt das jetzt, nennt die Quelle und zeigt den passenden Befehl für die Konsole. Sie stimmt nie von sich aus zu. War eine Quelle nicht abrufbar, nennt die App jetzt auch ihren Namen.
+
+- **Push bei ausgenutzten Lücken:** Du kannst dir melden lassen, wenn eine Lücke in einem Dienst oder Host schon für Angriffe genutzt wird und ein Update dagegen wartet. Die Nachricht nennt den Dienst, die CVE und das Update. Das ist mit ntfy und der iPhone-App möglich, aber nur mit eingeschalteter Profi-Ansicht. Einschalten kannst du es unter „Einstellungen“ > „Benachrichtigungen“.
+
+- **Container aufräumen:** In einem neuen Container sind der Mailserver, Cron und anderes, was die App nicht braucht, von Anfang an abgeschaltet. Außerdem meldet sich die Konsole nach 15 Minuten ohne Eingabe ab. In einem bestehenden gibst du in der Konsole `undryx-aufraeumen` ein. Der Befehl zeigt zuerst, was er ändern würde.
 
 #### Behoben
 
+- **Nach einem Update, das nicht startet:** Die App kehrt zur alten Version zurück. In einigen Fällen wurde diese nicht wieder gestartet. Das ist behoben.
+- **OS-Update ohne eine Quelle:** Wurde nur eine Paketquelle ausgelassen, gilt das Update jetzt als erledigt, mit gelbem Hinweis statt rotem Fehler. In einem Zeitplan geht es danach mit den nächsten Containern weiter, auch wenn er bei einem Fehler anhalten soll.
+- **Laufzeit während eines Updates:** Neben „Wird aktualisiert“ steht nicht mehr, wie lange der Container schon läuft. Das sah aus wie die Dauer des Updates.
+- **„Nicht mehr melden“:** Nach dem Klick zeigt die App jetzt, dass das Problem nicht mehr gemeldet wird.
+- **Flackerndes Protokoll:** Das Protokoll eines laufenden Updates fängt nicht mehr jede Sekunde von vorn an. Das Log eines Dienstes und das Protokoll einer Aufgabe waren ebenfalls betroffen.
+
+#### Sicherheit
+
+- **App stärker abgeschottet:** In ihrem Container kann sie keine anderen Programme mehr starten, liest nur ihre eigenen Dateien und schreibt nur ihre eigenen Daten. Das Update richtet das automatisch ein.
+- **SSH in neuen Containern:** Es bleibt aus. Schaltest du es ein, ist die Anmeldung nur mit einem Schlüssel möglich.
+- **Texte aus Containern:** Unsichtbare Zeichen, die die Schreibrichtung umkehren, werden entfernt. Damit hätte ein Container sein Log anders aussehen lassen können, als es ist.
+- **ntfy-Server:** Adressen, die zum Container von Undryx Server selbst führen, zum Beispiel `localhost`, nimmt die App nicht mehr an. Adressen im Heimnetz funktionieren weiterhin.
+- **Fehlerhafte Anfragen:** Zu große oder unlesbare Anfragen bekommen jetzt eine passende Antwort und stehen nicht mehr als Fehler im Log.
+
+## v1.4.0
+
+### English
+
+**Please update the Update Agent on every host after this update.** Only then do the new checks for crashed services and missing backup files and the corrected health check take effect. You find the command under “Settings” > “Update Agent”.
+
+#### New
+
+- **Interface for the iPhone app:** An app for the iPhone is in development, it is not in the App Store yet. It can now connect to ProxmoxManager, to view and control services, updates, backups and storage. It can also create, change and run schedules. It uses the same sign-in as the browser, including two-factor authentication. You find the iPhone under “Account” with your other devices and can sign it out there. If you do not use the app, you do not have to do anything.
+- **Notifications in the iPhone app:** Messages can now also arrive directly in the app through Apple, in addition to ntfy. This needs a key from Apple, which you enter at the bottom of “Settings” under “iPhone app”. Your settings for ntfy stay as they are.
+- **Security report:** “Settings” > “Security report” shows on a few pages what is open: waiting security updates, vulnerabilities, backups, Update Agents and the sign-in. You can save it as a PDF. With the expert view turned on, it lists every vulnerability with its CVE ID and score. The report contains no IP addresses and also says what the app does not know. It is an automatic snapshot, not an independent audit.
+- **Disks without a backup:** Proxmox leaves extra disks of a container out of the backup unless “Backup” is ticked for them. ProxmoxManager now shows such disks for the service, and before an update with a backup.
+- **Missing backup files:** The Update Agent now checks whether the backup files still exist. If the last ones were deleted, the service no longer counts as backed up, and the app tells you. If a storage cannot be reached, the app does not claim that a file is missing.
+- **Crashed services:** After an update, the Update Agent now also checks whether a service in the container has crashed that was running before. The update then counts as failed, even if the address still responds, and the log names the service. It is not rolled back automatically in this case.
+- **Vulnerabilities in well-known programs:** The expert view now also shows which vulnerabilities an update fixes for programs that do not come from Debian or Ubuntu, for example PHP, Node.js, Java, Apache, nginx, MariaDB, PostgreSQL, containerd and Caddy. If only the package is new and the program stays the same, it says so. For this, the name and version of these programs are sent to OSV.dev as well.
+- **Vulnerabilities in the apps:** For updates of the apps themselves, for example Immich, Vaultwarden or Paperless-ngx, the expert view now also shows which vulnerabilities they fix. The data comes from the security advisories that each project publishes on GitHub. If a project has not published any, it says “unknown”. The security report lists these vulnerabilities as well.
+- **More scores:** Many recent vulnerabilities are only rated with the newer CVSS 4. The expert view now shows their score too, instead of “unknown”.
+
+#### Fixed
+
+- **Health check after an update:** For a service with a self-signed HTTPS certificate, the Update Agent now also notices when it only responds with an error, for example 502. Until now it counted as working, and automatic rollback did not start. Such a service can now be rolled back for the first time, if you have turned that on in the schedule.
+- **Sign-in on a slow connection:** A name that was entered before the page had fully loaded no longer disappears.
+- **Narrow phones:** The top bar now fits on very small screens.
+- **Progress bar in Safari:** While updates run, the ring at the tip of the bar now moves along properly.
+- **Remembering the backup choice:** For a service, “Remember for this service” now saves right away. Until now it was only saved when an update was started.
+- **Containers without snapshots:** If a disk of the container is on a storage that does not support snapshots, for example on NFS, “Snapshot” can no longer be chosen. The app suggests a backup instead, also in schedules. Until now the update failed.
+- **No second update in the same container:** If the Update Agent is stopped during an update, the update can keep running in the container. The agent now notices this and does not start another one until it is done. The same applies if you started an update in the console.
+- **Snapshots after an interruption:** If the Update Agent is stopped while it creates a snapshot, it now finds the snapshot again afterwards, and the app tidies it up like the others.
+- **Rollback only once:** If the request for a rollback arrives twice, for example because of a poor connection, the service is now only rolled back once.
+- **Switching off during an update:** A service can no longer be shut down in the moment in which its update is just starting.
+
+### Deutsch
+
+**Bitte aktualisiere nach diesem Update den Update Agent auf jedem Host.** Erst dann wirken die neuen Prüfungen auf abgestürzte Dienste und fehlende Backup-Dateien und der korrigierte Funktionscheck. Den Befehl findest du unter „Einstellungen“ > „Update Agent“.
+
+#### Neu
+
+- **Schnittstelle für die iPhone-App:** Eine App für das iPhone ist in Entwicklung und noch nicht im App Store. Sie kann sich jetzt mit ProxmoxManager verbinden und Dienste, Updates, Backups und Speicher anzeigen und steuern. Auch Zeitpläne lassen sich darin anlegen, ändern und sofort ausführen. Es gilt dieselbe Anmeldung wie im Browser, auch mit Zwei-Faktor. Das iPhone steht unter „Konto“ bei deinen anderen Geräten, dort kannst du es auch abmelden. Wer die App nicht nutzt, muss nichts tun.
+- **Benachrichtigungen in der iPhone-App:** Meldungen können jetzt auch direkt über Apple in der App ankommen, zusätzlich zu ntfy. Dafür braucht es einen Schlüssel von Apple, den du ganz unten in den „Einstellungen“ bei „iPhone-App“ einträgst. Deine Einstellungen für ntfy bleiben erhalten.
+- **Sicherheitsbericht:** „Einstellungen“ > „Sicherheitsbericht“ zeigt auf wenigen Seiten, was offen ist: wartende Sicherheitsupdates, Lücken, Backups, Update Agents und die Anmeldung. Du kannst ihn als PDF speichern. Mit der Profi-Ansicht steht jede Lücke mit CVE-ID und Score darin. IP-Adressen enthält der Bericht nicht, und er nennt auch, was die App nicht weiß. Er ist eine automatische Momentaufnahme und keine unabhängige Prüfung.
+- **Platten ohne Backup:** Zusätzliche Platten eines Containers sichert Proxmox nur mit, wenn dort der Haken „Backup“ gesetzt ist. Solche Platten zeigt ProxmoxManager jetzt beim Dienst und vor einem Update mit Backup an.
+- **Fehlende Backup-Dateien:** Der Update Agent prüft jetzt, ob die Backup-Dateien noch da sind. Wurden die letzten gelöscht, gilt der Dienst nicht mehr als gesichert, und die App meldet es. Ist ein Speicher nicht erreichbar, behauptet die App nicht, dass eine Datei fehlt.
+- **Abgestürzte Dienste:** Nach einem Update prüft der Update Agent jetzt auch, ob im Container ein Dienst abgestürzt ist, der vorher lief. Das Update gilt dann als fehlgeschlagen, auch wenn die Adresse noch antwortet, und im Protokoll steht der Name. Automatisch zurückgerollt wird in diesem Fall nicht.
+- **Lücken in bekannten Programmen:** Die Profi-Ansicht zeigt jetzt auch bei Programmen, die nicht von Debian oder Ubuntu kommen, welche Lücken ein Update schließt, zum Beispiel bei PHP, Node.js, Java, Apache, nginx, MariaDB, PostgreSQL, containerd und Caddy. Ist nur das Paket neu und das Programm gleich, steht das dabei. Dafür gehen auch Name und Version dieser Programme an OSV.dev.
+- **Lücken in den Apps:** Auch bei den Updates der Apps selbst, zum Beispiel Immich, Vaultwarden oder Paperless-ngx, zeigt die Profi-Ansicht jetzt, welche Lücken sie schließen. Die Daten kommen aus den Sicherheitsmeldungen, die jedes Projekt auf GitHub veröffentlicht. Hat ein Projekt keine veröffentlicht, steht dort „unbekannt“. Auch der Sicherheitsbericht führt diese Lücken auf.
+- **Mehr Scores:** Viele neue Lücken sind nur nach dem neueren CVSS 4 bewertet. Auch dafür zeigt die Profi-Ansicht jetzt den Score, statt „Score unbekannt“.
+
+#### Behoben
+
+- **Funktionscheck nach einem Update:** Bei einem Dienst mit selbst signiertem HTTPS-Zertifikat merkt der Update Agent jetzt auch, wenn er nur noch mit einem Fehler antwortet, zum Beispiel 502. Bisher galt er als funktionierend, und das automatische Zurückrollen startete nicht. Ein solcher Dienst kann jetzt zum ersten Mal zurückgerollt werden, wenn du das im Zeitplan eingeschaltet hast.
 - **Anmeldung bei langsamer Verbindung:** Ein Name, der vor dem vollständigen Laden der Seite eingetragen wurde, verschwindet nicht mehr.
 - **Schmale Handys:** Die Kopfzeile passt jetzt auch auf sehr kleine Bildschirme.
+- **Fortschrittsbalken in Safari:** Während Updates laufen, wandert der Kreis an der Spitze des Balkens jetzt sauber mit.
+- **Sicherung merken:** „Für diesen Dienst merken“ speichert jetzt sofort. Bisher wurde es erst gespeichert, wenn auch ein Update gestartet wurde.
+- **Container ohne Snapshots:** Liegt eine Platte des Containers auf einem Speicher, der keine Snapshots kann, zum Beispiel auf NFS, lässt sich „Snapshot“ nicht mehr wählen. Die App schlägt stattdessen ein Backup vor, auch bei Zeitplänen. Bisher schlug das Update dann fehl.
+- **Kein zweites Update im selben Container:** Wird der Update Agent während eines Updates beendet, kann das Update im Container weiterlaufen. Der Agent merkt das jetzt und startet so lange kein weiteres. Das gilt auch, wenn du ein Update in der Konsole gestartet hast.
+- **Snapshots nach einer Unterbrechung:** Wird der Update Agent beendet, während er einen Snapshot anlegt, findet er ihn danach wieder, und die App räumt ihn wie die anderen auf.
+- **Zurückrollen nur einmal:** Kommt der Auftrag zum Zurückrollen doppelt an, zum Beispiel bei schlechter Verbindung, wird der Dienst jetzt nur einmal zurückgerollt.
+- **Ausschalten während eines Updates:** Ein Dienst lässt sich nicht mehr genau in dem Moment herunterfahren, in dem sein Update startet.
 
 ## v1.3.3
 

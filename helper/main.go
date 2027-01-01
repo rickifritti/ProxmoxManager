@@ -34,6 +34,7 @@ func serve() error {
 	defer stop()
 
 	api := newAPI(ctx, config, store, hostRunner())
+	api.jobs.findSnapshots(ctx)
 	server := &http.Server{
 		Addr:              config.Listen,
 		Handler:           api.Handler(),
@@ -59,7 +60,7 @@ func serve() error {
 		server.Shutdown(limit)
 	}()
 	ownBuild()
-	log.Printf("Update-Helfer %s wartet auf %s, nur für %s", version, config.Listen, config.AppIP)
+	log.Printf("Update Agent %s wartet auf %s, nur für %s", version, config.Listen, config.AppIP)
 	if err := server.ListenAndServeTLS("", ""); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

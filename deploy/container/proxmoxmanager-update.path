@@ -1,5 +1,5 @@
 [Unit]
-Description=ProxmoxManager: wait for the update button in the app
+Description=Undryx Server: wait for the update button in the app
 
 [Path]
 PathExists=/var/lib/proxmoxmanager/update-request

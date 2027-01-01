@@ -42,7 +42,7 @@
 	const lightOf = (service: Service) => (service.busy || service.updating || control.pending[service.vmid] ? 'var(--warn-fill)' : lights[service.tone]);
 </script>
 
-<svelte:head><title>{data.found ? data.service.title : t().general.noConnection} · ProxmoxManager</title></svelte:head>
+<svelte:head><title>{data.found ? data.service.title : t().general.noConnection} · Undryx Server</title></svelte:head>
 
 <div>
 <a href={resolve('/(app)')} class="-ml-2 mb-3 inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-soft hover:bg-sunken">
@@ -56,6 +56,7 @@
 	{const down = $derived(service.tone === 'bad')}
 	<!-- Nobody answers behind the link while the service is off. Then starting it is the main thing. -->
 	{const startable = $derived(service.actions.includes('start'))}
+	{const changing = $derived(service.updating !== null || service.busy !== null || Boolean(control.pending[service.vmid]))}
 	{const acting = $derived(!service.isOwn && !service.updating && (service.actions.length > 0 || service.busy !== null || Boolean(control.pending[service.vmid])))}
 	<div class="grid grid-cols-1 gap-4">
 		<section class="card lit" aria-label={text.state} style:--glow={lightOf(service)}>
@@ -66,7 +67,8 @@
 						<h1 class="text-2xl font-semibold tracking-tight wrap-anywhere sm:text-3xl">{service.title}</h1>
 						<div class="flex flex-wrap items-center gap-x-2">
 							<ServiceState {service} />
-							{#if service.uptime !== null}<span class="text-sm text-soft">{service.uptime < 120 ? text.justStarted : text.since(formatDuration(service.uptime))}</span>{/if}
+							<!-- Next to "is being updated", the running time of the container would look like that of the update. -->
+							{#if service.uptime !== null && !changing}<span class="text-sm text-soft">{service.uptime < 120 ? text.justStarted : text.since(formatDuration(service.uptime))}</span>{/if}
 							{#if service.lock}<span class="text-sm text-soft">{lockText(service.lock)}</span>{/if}
 						</div>
 					</div>
@@ -126,7 +128,7 @@
 
 		<div class="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:*:only:col-span-2">
 			{#if data.update}
-				<UpdatePanel {service} update={data.update} message={form && 'updateMessage' in form ? (form.updateMessage ?? null) : null} csrf={data.csrf} />
+				<UpdatePanel {service} update={data.update} message={form && 'updateMessage' in form ? (form.updateMessage ?? null) : null} remembered={Boolean(form && 'remembered' in form)} csrf={data.csrf} />
 			{:else if noUpdateReason(service)}
 				<section class="card scroll-mt-20 p-5 sm:p-6" id="update">
 					<h2 class="section-title">{text.update}</h2>
@@ -140,6 +142,12 @@
 			<section class="card scroll-mt-20 p-5 sm:p-6" id="backups">
 				<h2 class="section-title">{backups.title}</h2>
 				<BackupState info={data.backup} snapshot={details.snapshots.ok ? (details.snapshots.value[0] ?? null) : undefined} />
+				{#if details.config.ok && details.config.value.unsavedDisks.length > 0}
+					<details class="mt-3 text-sm text-soft">
+						<summary class="fold py-1">{backups.unsavedDisks(details.config.value.unsavedDisks.length)}</summary>
+						<p class="mt-1">{backups.unsavedWhy} <span class="font-mono wrap-anywhere">{details.config.value.unsavedDisks.join(', ')}</span></p>
+					</details>
+				{/if}
 				{#if !details.inBackupJob.ok}
 					<p class="mt-3">{backups.jobUnknown}</p>
 				{:else if details.inBackupJob.value}

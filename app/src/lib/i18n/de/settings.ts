@@ -7,7 +7,9 @@ export default {
 	colors: 'Farben',
 	themes: { auto: 'Automatisch', light: 'Hell', dark: 'Dunkel, Orange', green: 'Dunkel, Grün', blue: 'Dunkel, Blau', violet: 'Dunkel, Violett' },
 	tech: { label: 'Technik-Ansicht', hint: 'Zeigt mehr Werte, zum Beispiel CPU und RAM auf den Karten' },
-	expert: { label: 'Profi-Ansicht', hint: 'Zeigt bei OS-Updates, welche Sicherheitslücken sie schließen. Dafür gehen Paketnamen und Versionen an OSV.dev.' },
+	expert: { label: 'Profi-Ansicht', hint: 'Zeigt bei Updates, welche Sicherheitslücken sie schließen. Dafür gehen Paketnamen und Versionen an OSV.dev, und die Namen der Apps an GitHub.' },
+	/** Follows the hint above while that message is on */
+	expertPush: 'Schaltest du sie aus, kommt auch kein Push zu ausgenutzten Sicherheitslücken mehr.',
 	setup: 'Einrichtung',
 	notifications: { title: 'Benachrichtigungen', off: 'Aus', on: 'An', unfinished: 'Noch nicht fertig eingerichtet' },
 	helpers: {
@@ -34,7 +36,7 @@ export default {
 		title: 'Warnung im Browser beheben',
 		text: 'Optional, einmal pro Gerät. Danach gilt die Verbindung als sicher.',
 		devices: {
-			Mac: 'Datei doppelklicken, in der Schlüsselbundverwaltung „ProxmoxManager CA“ öffnen und unter „Vertrauen“ auf „Immer vertrauen“ stellen.',
+			Mac: 'Datei doppelklicken, in der Schlüsselbundverwaltung „Undryx Server CA“ öffnen (bei älteren Installationen „ProxmoxManager CA“) und unter „Vertrauen“ auf „Immer vertrauen“ stellen.',
 			Windows: 'Datei doppelklicken und „Zertifikat installieren“ wählen. Als Speicher „Vertrauenswürdige Stammzertifizierungsstellen“ angeben, nicht die automatische Auswahl.',
 			iPhone: 'In Safari laden und das Profil in den Einstellungen installieren. Danach unter Allgemein, Info, Zertifikatsvertrauenseinstellungen einschalten.',
 			Android: 'Laden, dann in den Einstellungen nach „CA-Zertifikat“ suchen, „Trotzdem installieren“ wählen und die Datei öffnen.'

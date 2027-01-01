@@ -14,7 +14,7 @@ test('Einrichten, testen, Meldungen ansehen und wieder ausschalten', async ({ pa
 
 	const topic = page.getByRole('region', { name: 'Thema' });
 	await expect(topic).toHaveText(/^pm-[a-z2-9]{24}$/);
-	await expect(page.getByText('Erst danach verschickt ProxmoxManager Meldungen.')).toBeVisible();
+	await expect(page.getByText('Erst danach verschickt Undryx Server Meldungen.')).toBeVisible();
 	await page.getByRole('button', { name: 'Testnachricht senden' }).click();
 	const log = page.getByRole('region', { name: 'Zuletzt verschickt' });
 	await expect(log).toContainText('Testnachricht');
@@ -29,18 +29,69 @@ test('Einrichten, testen, Meldungen ansehen und wieder ausschalten', async ({ pa
 	await expect(log).toContainText('Immich: Backup fehlgeschlagen');
 
 	// A new version of the app itself is only reported if wanted.
-	await expect(log).not.toContainText('ProxmoxManager 1.1.0');
-	await page.getByLabel(/^Neue Version von ProxmoxManager/).check();
+	await expect(log).not.toContainText('Undryx Server 1.1.0');
+	await page.getByLabel(/^Neue Version von Undryx Server/).check();
 	await page.getByRole('button', { name: 'Speichern' }).click();
+	// Leaving the page too early would cancel the request.
+	await expect(page.getByText('Gespeichert.')).toBeVisible();
 	await expect(async () => {
 		await page.goto(PAGE);
-		await expect(log).toContainText('ProxmoxManager 1.1.0 ist verfügbar', { timeout: 1_000 });
+		await expect(log).toContainText('Undryx Server 1.1.0 ist verfügbar', { timeout: 1_000 });
 	}).toPass();
 
 	const old = await topic.textContent();
 	page.once('dialog', (dialog) => dialog.accept());
 	await page.getByRole('button', { name: /Neues Thema/ }).click();
 	await expect(topic).not.toHaveText(old!);
+	await page.getByRole('button', { name: 'Ausschalten' }).click();
+	await expect(page.getByRole('button', { name: 'Einschalten' })).toBeVisible();
+});
+
+test('Ausgenutzte Lücken meldet die App nur mit der Profi-Ansicht', async ({ page, request }) => {
+	await login(page, 'healthy');
+	await page.goto(PAGE);
+	await page.getByRole('button', { name: 'Einschalten' }).click();
+	const exploited = page.getByLabel(/^Ausgenutzte Sicherheitslücken \(nur mit Profi-Ansicht\)/);
+	await expect(exploited).toBeDisabled();
+	await expect(exploited).not.toBeChecked();
+
+	// The app for the iPhone has no expert view.
+	const { token } = await (await request.post('/api/v1/login', { data: { name: 'demo', password: 'demo' } })).json();
+	const headers = { authorization: `Bearer ${token}`, 'accept-language': 'de' };
+	const inApp = async () => (await (await request.get('/api/v1/notifications', { headers })).json()).kinds.find((kind: { id: string }) => kind.id === 'exploited');
+	const save = (kinds: string[]) => request.post('/api/v1/notifications', { headers, data: { kinds, recovered: false, neutral: false, quiet: null, zone: 'Europe/Berlin' } });
+	expect(await inApp()).toMatchObject({ on: false, locked: true });
+	const refused = await save(['down', 'exploited']);
+	expect(refused.status()).toBe(409);
+	expect(await refused.text()).toContain('Profi-Ansicht');
+
+	const expert = page.getByLabel(/^Profi-Ansicht/);
+	await page.goto('/einstellungen');
+	await expert.check();
+	await expect.poll(async () => (await page.context().cookies()).find(({ name }) => name === 'expert')?.value).toBe('1');
+	await page.goto(PAGE);
+	await exploited.check();
+	await page.getByRole('button', { name: 'Speichern' }).click();
+	await expect(page.getByText('Gespeichert.')).toBeVisible();
+	await expectNoSidewaysScroll(page);
+	expect(await inApp()).toMatchObject({ on: true, locked: false });
+	// It is on already, so the app may save it along with the rest.
+	expect((await save(['down', 'exploited'])).status()).toBe(200);
+
+	await page.getByRole('button', { name: 'Testnachricht senden' }).click();
+	const log = page.getByRole('region', { name: 'Zuletzt verschickt' });
+	await expect(async () => {
+		await page.goto(PAGE);
+		await expect(log).toContainText('CVE-2025-32463 wird schon ausgenutzt', { timeout: 1_000 });
+	}).toPass();
+
+	await page.goto('/einstellungen');
+	await expect(page.getByText('kommt auch kein Push zu ausgenutzten Sicherheitslücken mehr')).toBeVisible();
+	await expert.uncheck();
+	await expect(page.getByText('kommt auch kein Push zu ausgenutzten Sicherheitslücken mehr')).toHaveCount(0);
+	expect(await inApp()).toMatchObject({ on: false, locked: true });
+	await page.goto(PAGE);
+	await expect(exploited).toBeDisabled();
 	await page.getByRole('button', { name: 'Ausschalten' }).click();
 	await expect(page.getByRole('button', { name: 'Einschalten' })).toBeVisible();
 });

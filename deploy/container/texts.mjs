@@ -4,13 +4,13 @@
  * shows them too. To add a language: copy en, translate it and enter it below.
  */
 const de = {
-	current: (/** @type {string} */ version) => `ProxmoxManager ist aktuell (${version}).`,
+	current: (/** @type {string} */ version) => `Undryx Server ist aktuell (${version}).`,
 	updating: (/** @type {string} */ from, /** @type {string} */ to) => `Update von ${from} auf ${to}`,
 	download: 'Herunterladen und prüfen …',
 	backup: 'Datenbank sichern und neu starten …',
 	back: (/** @type {string} */ version, /** @type {string} */ old) => `Version ${version} startet nicht. Zurück auf ${old} …`,
-	finished: (/** @type {string} */ version) => `Fertig. ProxmoxManager ${version} läuft.`,
-	agent: 'Der Update Agent hat sich auch geändert. Die Befehle für jeden Proxmox-Host findest du in ProxmoxManager unter „Einstellungen“ > „Update Agent“.',
+	finished: (/** @type {string} */ version) => `Fertig. Undryx Server ${version} läuft.`,
+	agent: 'Der Update Agent hat sich auch geändert. Die Befehle für jeden Proxmox-Host findest du in Undryx Server unter „Einstellungen“ > „Update Agent“.',
 	aborted: (/** @type {string} */ reason) => `Abbruch: ${reason}`,
 	problems: {
 		unknownVersion: (/** @type {string} */ version) => `Unbekannte Version: ${version}`,
@@ -30,13 +30,13 @@ const de = {
 
 /** @type {typeof de} */
 const en = {
-	current: (version) => `ProxmoxManager is up to date (${version}).`,
+	current: (version) => `Undryx Server is up to date (${version}).`,
 	updating: (from, to) => `Updating from ${from} to ${to}`,
 	download: 'Downloading and checking …',
 	backup: 'Backing up the database and restarting …',
 	back: (version, old) => `Version ${version} does not start. Going back to ${old} …`,
-	finished: (version) => `Done. ProxmoxManager ${version} is running.`,
-	agent: 'The Update Agent has changed too. You find the commands for every Proxmox host in ProxmoxManager under “Settings” > “Update Agent”.',
+	finished: (version) => `Done. Undryx Server ${version} is running.`,
+	agent: 'The Update Agent has changed too. You find the commands for every Proxmox host in Undryx Server under “Settings” > “Update Agent”.',
 	aborted: (reason) => `Stopped: ${reason}`,
 	problems: {
 		unknownVersion: (version) => `Unknown version: ${version}`,

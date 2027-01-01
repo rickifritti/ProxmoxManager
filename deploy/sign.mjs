@@ -14,7 +14,9 @@ import { brotliDecompressSync, gunzipSync } from 'node:zlib';
 import { KEYS, readKeys, SIGNATURE, signedSums, SUMS } from './container/signature.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
-const REPO = 'rickifritti/ProxmoxManager';
+const REPO = 'rickifritti/undryx-server';
+/** The name of the project is part of the package. Betas of v1.4.1 can still have the old one, GitHub leads from there to the new one. */
+const REPO_NAMES = [REPO, 'rickifritti/ProxmoxManager'];
 const KEY_FILE = process.env.RELEASE_KEY_FILE ?? join(homedir(), '.config/proxmoxmanager/release-key.json');
 const PUBLIC_FILE = join(ROOT, 'deploy/container', KEYS);
 const MIN_PASSPHRASE = 14;
@@ -63,6 +65,7 @@ const sha256 = (content) => createHash('sha256').update(content).digest('hex');
  */
 export function listSums(dir, version) {
 	const names = readdirSync(dir).filter((name) => !name.endsWith('.tar.gz.sha256') && !name.startsWith(SUMS)).sort();
+	// Installed versions look for exactly this line, so it keeps the old name of the app.
 	return Buffer.from([`ProxmoxManager ${version}`, ...names.map((name) => `${sha256(readFileSync(join(dir, name)))}  ${name}`), ''].join('\n'));
 }
 
@@ -184,6 +187,16 @@ export const versionOf = (tag) => /^v(\d+\.\d+\.\d+(?:-beta\.[1-9]\d*)?)$/.exec(
  */
 export const publishFlags = (version) => ['--draft=false', ...(version.includes('-') ? ['--prerelease', '--latest=false'] : ['--prerelease=false', '--latest'])];
 
+/**
+ * The project a package names, if it is one of ours.
+ * @param {string} dir
+ */
+export function repoIn(dir) {
+	const name = execFileSync('tar', ['-xzOf', join(dir, 'proxmoxmanager-linux-amd64.tar.gz'), 'proxmoxmanager/REPO'], { encoding: 'utf8' }).trim();
+	if (!REPO_NAMES.includes(name)) stop(`Das Paket gehört zu einem fremden Projekt: ${name}`);
+	return name;
+}
+
 /** @param {string} tag */
 async function release(tag) {
 	const version = versionOf(tag);
@@ -205,7 +218,7 @@ async function release(tag) {
 	read('git', 'archive', '-o', join(work, 'source.tar'), tag);
 	execFileSync('tar', ['-xf', join(work, 'source.tar'), '-C', source]);
 	/** @param {string} command @param {string[]} args @param {string} cwd */
-	const build = (command, args, cwd) => execFileSync(command, args, { cwd, stdio: ['ignore', 'ignore', 'inherit'] });
+	const build = (command, args, cwd) => execFileSync(command, args, { cwd, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, GITHUB_REPOSITORY: repoIn(published) } });
 	build('npm', ['ci', '--silent'], join(source, 'app'));
 	build('sh', ['deploy/build-release.sh', version], source);
 	const different = compareReleases(published, join(source, 'dist'), unpacked);

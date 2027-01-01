@@ -50,7 +50,7 @@ test('zweiter Faktor: einrichten, damit anmelden, ausschalten', async ({ page })
 	await dialog.getByRole('button', { name: 'Weiter' }).click();
 
 	await expect(dialog.getByRole('img', { name: 'QR-Code' })).toBeVisible();
-	await expect(dialog.getByRole('link', { name: 'In einer App auf diesem Gerät öffnen' })).toHaveAttribute('href', /^otpauth:\/\/totp\/ProxmoxManager:demo\?secret=/);
+	await expect(dialog.getByRole('link', { name: 'In einer App auf diesem Gerät öffnen' })).toHaveAttribute('href', /^otpauth:\/\/totp\/Undryx%20Server:demo\?secret=/);
 	await dialog.getByText('Schlüssel manuell eingeben').click();
 	const secret = (await dialog.getByRole('region', { name: 'Schlüssel' }).innerText()).replace(/\s/g, '');
 	await dialog.getByLabel(/Gib dann den Code ein/).fill('12');
@@ -176,7 +176,7 @@ test('Nach 7 Tagen ohne Nutzung abgemeldet, eine offene Seite allein zählt nich
 	setUsed(8);
 	await page.clock.runFor(10_000);
 	await expect(page).toHaveURL('/login');
-	const reason = page.getByText('Du hast ProxmoxManager hier 7 Tage nicht benutzt.');
+	const reason = page.getByText('Du hast Undryx Server hier 7 Tage nicht benutzt.');
 	await expect(reason).toBeVisible();
 	await expectNoSidewaysScroll(page);
 	await signIn(page);

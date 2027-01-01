@@ -29,7 +29,7 @@ cp -R app/build app/src app/scripts app/server.js app/package.json "$WORK/proxmo
 cp -R deploy/container "$WORK/proxmoxmanager/container"
 printf '%s\n' "$VERSION" > "$WORK/proxmoxmanager/VERSION"
 # Where the app looks for new versions
-printf '%s\n' "${GITHUB_REPOSITORY:-rickifritti/ProxmoxManager}" > "$WORK/proxmoxmanager/REPO"
+printf '%s\n' "${GITHUB_REPOSITORY:-rickifritti/undryx-server}" > "$WORK/proxmoxmanager/REPO"
 sum helper/dist/proxmoxmanager-helper | cut -d' ' -f1 > "$WORK/proxmoxmanager/helper.sha256"
 
 chmod -R u=rwX,go=rX "$WORK/proxmoxmanager"

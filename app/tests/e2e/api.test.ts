@@ -1,3 +1,4 @@
+import { request as startRequest } from 'node:http';
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
 // No browser here: this is what the app for the iPhone does.
@@ -17,7 +18,7 @@ test('nennt sich ohne Anmeldung, aber nicht die Version', async ({ request }) =>
 });
 
 test('ohne Token gibt es nichts, auch keine Umleitung', async ({ request }) => {
-	for (const path of ['home', 'services/104', 'services/104/log', 'updates', 'backups', 'storage', 'gibtsnicht']) {
+	for (const path of ['home', 'services/104', 'services/104/log', 'updates', 'schedules', 'backups', 'storage', 'gibtsnicht']) {
 		const answer = await request.get(`${V1}/${path}`, { maxRedirects: 0 });
 		expect([path, answer.status()]).toEqual([path, 401]);
 		expect(await answer.json()).toMatchObject({ reason: 'signed-out' });
@@ -41,6 +42,43 @@ test('die Anmeldung im Browser zählt hier nicht', async ({ page }) => {
 	expect((await page.request.post('/%61pi/v1/services/104/power', { data: { action: 'reboot' }, maxRedirects: 0 })).status()).toBe(401);
 });
 
+test('unbekannte Adressen bekommen JSON statt einer Seite', async ({ request }) => {
+	const headers = { ...(await signIn(request)), accept: 'text/html', 'accept-language': 'de' };
+	for (const path of ['gibtsnicht', 'services/abc', 'login/x']) {
+		const answer = await request.get(`${V1}/${path}`, { headers });
+		expect([path, answer.status()]).toEqual([path, 404]);
+		expect(await answer.json()).toEqual({ message: 'Diese Adresse gibt es nicht.' });
+	}
+	expect((await request.post(`${V1}/gibtsnicht`, { headers, data: {} })).status()).toBe(404);
+	const broken = await request.get(`${V1}/%ff`);
+	expect(broken.status()).toBe(400);
+	expect(await broken.json()).toMatchObject({ message: expect.any(String) });
+});
+
+test('lehnt zu große Anfragen ab, mit und ohne Längenangabe', async ({ request, baseURL }) => {
+	const headers = { 'content-type': 'application/json', 'accept-language': 'de' };
+	const login = (size: number) => JSON.stringify({ name: 'demo', password: 'x'.repeat(size) });
+	const tooLarge = await request.post(`${V1}/login`, { headers, data: login(520 * 1024) });
+	expect(tooLarge.status()).toBe(413);
+	expect(await tooLarge.json()).toEqual({ message: 'Die Anfrage ist zu groß.' });
+	const chunked = (size: number) =>
+		new Promise<number | undefined>((resolve, reject) => {
+			const sent = startRequest(`${baseURL}${V1}/login`, { method: 'POST', headers }, (answer) => {
+				answer.resume();
+				resolve(answer.statusCode);
+			});
+			sent.on('error', reject);
+			// Without a length, Node sends it in chunks.
+			const text = login(size);
+			for (let at = 0; at < text.length; at += 64 * 1024) sent.write(text.slice(at, at + 64 * 1024));
+			sent.end();
+		});
+	expect(await chunked(520 * 1024)).toBe(413);
+	// Still below the limit: read, but the password is too long.
+	expect(await chunked(500 * 1024)).toBe(400);
+	expect((await request.post(`${V1}/login`, { headers, data: login(500 * 1024) })).status()).toBe(400);
+});
+
 test('lehnt Formulare ab, wie sie eine fremde Seite schicken könnte', async ({ request, baseURL }) => {
 	const headers = { ...(await signIn(request)), origin: baseURL! };
 	const answer = await request.post(`${V1}/services/104/power`, { headers, form: { action: 'reboot' } });
@@ -60,6 +98,29 @@ test('liefert alle Seiten in der gewünschten Sprache', async ({ request }) => {
 	expect(await get('backups')).toMatchObject({ ok: true, value: { backupDays: expect.any(Number) } });
 	expect(await get('storage')).toMatchObject({ ok: true, value: { forecasts: {} } });
 	expect((await request.get(`${V1}/services/999`, { headers })).status()).toBe(404);
+});
+
+test('nennt Lücken nur mit der Profi-Ansicht', async ({ request }) => {
+	const headers = { ...(await signIn(request)), 'accept-language': 'de' };
+	const get = async (path: string) => (await (await request.get(`${V1}/${path}`, { headers })).json()).value;
+	const plain = await get('updates');
+	expect(plain).not.toHaveProperty('security');
+	expect(plain.hosts.every((host: { security: unknown }) => host.security === null)).toBe(true);
+	expect(await get('services/104')).not.toHaveProperty('security');
+
+	type Security = { state: string; exploited: number };
+	const all = (list: Record<string, Security>) => Object.values(list);
+	await expect.poll(async () => {
+		const { app, os } = (await get('updates?expert=1')).security;
+		return [app, os].every((list) => all(list).length > 0 && all(list).every(({ state }) => state !== 'checking'));
+	}, { timeout: 20_000 }).toBe(true);
+	const { security, hosts } = await get('updates?expert=1');
+	expect(hosts.some((host: { security: unknown }) => host.security !== null)).toBe(true);
+	const [vmid, worst] = Object.entries(security.os as Record<string, Security>).find(([, { exploited }]) => exploited > 0)!;
+	expect(worst).toMatchObject({ state: 'ready', text: expect.stringMatching(/^Schließt \d+ Lücken, höchster Score /), exploitedText: '1 wird schon ausgenutzt' });
+	const holes = (worst as unknown as { changes: { holes: object[] }[] }).changes.flatMap((change) => change.holes);
+	expect(holes).toContainEqual({ id: 'CVE-2025-32463', url: expect.stringContaining('CVE-2025-32463'), exploited: true, score: expect.stringMatching(/^\d,\d$/), label: 'Hoch', level: 'warn' });
+	expect((await get(`services/${vmid}?expert=1`)).security.os).toEqual(worst);
 });
 
 test('hartes Stoppen und Zurückrollen brauchen eine Bestätigung', async ({ request }) => {
