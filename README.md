@@ -14,11 +14,11 @@
 
 **English** · [Deutsch](README.de.md)
 
-### [▶ Try the demo](https://proxmoxmanager.rickifritti.de/#try)
+### [▶ Try the demo](https://undryx.com/#try)
 
 [Set up](#set-up) · [Phone](#on-your-phone) · [Guides](#read-more) · [Releases](https://github.com/rickifritti/undryx-server/releases)
 
-<a href="https://proxmoxmanager.rickifritti.de/#try"><img src="docs/bilder/readme/en/update.webp" alt="An update in fast motion: select two containers, snapshot, update, health check, done"></a>
+<a href="https://undryx.com/#try"><img src="docs/bilder/readme/en/update.webp" alt="An update in fast motion: select two containers, snapshot, update, health check, done"></a>
 
 </div>
 

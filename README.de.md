@@ -14,11 +14,11 @@
 
 [English](README.md) · **Deutsch**
 
-### [▶ Demo ausprobieren](https://proxmoxmanager.rickifritti.de/de/#try)
+### [▶ Demo ausprobieren](https://undryx.com/de/#try)
 
 [Einrichten](#einrichten) · [Handy](#auf-dem-handy) · [Anleitungen](#mehr-dazu) · [Versionen](https://github.com/rickifritti/undryx-server/releases)
 
-<a href="https://proxmoxmanager.rickifritti.de/de/#try"><img src="docs/bilder/readme/de/update.webp" alt="Ein Update im Zeitraffer: zwei Container auswählen, Snapshot, Update, Funktionscheck, fertig"></a>
+<a href="https://undryx.com/de/#try"><img src="docs/bilder/readme/de/update.webp" alt="Ein Update im Zeitraffer: zwei Container auswählen, Snapshot, Update, Funktionscheck, fertig"></a>
 
 </div>
 
