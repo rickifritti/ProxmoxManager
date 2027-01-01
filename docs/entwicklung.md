@@ -182,7 +182,7 @@ node deploy/check-components.mjs
 
 ## Website
 
-Die Website liegt auf <https://proxmoxmanager.rickifritti.de/>, Englisch oben und Deutsch darunter in `de/`. Sie hat ein eigenes Projekt und gehört nicht mehr zu diesem Repository. Die Bilder ihrer Demo nimmt sie aus dieser App auf, die Anleitungen aus `docs/`.
+Die Website liegt auf <https://undryx.com/>, Englisch oben und Deutsch darunter in `de/`. Sie hat ein eigenes Projekt und gehört nicht mehr zu diesem Repository. Die Bilder ihrer Demo nimmt sie aus dieser App auf, die Anleitungen aus `docs/`.
 
 ## Bilder der README
 
