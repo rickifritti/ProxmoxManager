@@ -462,6 +462,39 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 - **Token beim Neuinstallieren:** Ist ein Agent nicht erreichbar oder lehnt er die App ab, holt der Befehl den Token von einem Host, dessen Agent läuft. Gibt es keinen, fragt er danach.
 - **Nur geprüfte Werte** kommen in einen Befehl. Der Token steht nie auf der Seite.
 
+### So erkennt die App neue Versionen (neu in v1.4.2)
+
+Der Agent meldet, was installiert ist. Die App liest im Community-Skript, woher das Update käme, fragt dort nach der neuesten Version und vergleicht.
+
+| Teil | Wo |
+|---|---|
+| Installierte Version, System und Pakete aus dem Container lesen | `inspectScript` und `appPackages` in `helper/scripts.go` |
+| Community-Skript auswerten | `app/src/lib/server/services/script-source.ts` |
+| Apps mit anderer Quelle oder anderem Paketnamen | `app/src/lib/server/services/known-scripts.ts` |
+| Versionen vergleichen | `app/src/lib/server/services/script-versions.ts` |
+| Neueste Version abfragen und merken | `app/src/lib/server/services/releases.ts` |
+| Hinweise vor einem Update | `app/src/lib/server/services/script-cautions.ts`, Texte unter `cautions` in `app/src/lib/i18n/<Sprache>/updates.ts`, Anzeige in `Caution.svelte` |
+| Abschnitt „Ohne Update-Befehl“ | `app/src/routes/(app)/updates/` |
+
+- **Reihenfolge:** Zuerst zählt `otherSources`, dann die Quelle aus dem Skript, zuletzt das Paket im Container. Bei Paketen kommt die neue Version aus den Paketlisten, die der Agent für die OS-Updates liest.
+- **Lieber unbekannt als falsch:** Viele Skripte fragen auch nach einer Datenbank oder einem Hilfsprogramm. Was zur App gehört, erkennt `parseScript` am Namen. Lässt sich eine Angabe nicht lesen, bleibt die Version unbekannt.
+- **Feste Adressen:** Das Skript nennt nur Projekte auf GitHub, GitLab und Codeberg. Alle anderen Adressen stehen fest in `known-scripts.ts`. Ein Skript kann die App nicht auf eine andere Adresse lenken.
+- **Gemerkt** wird ein Skript 24 Stunden und eine Version 6 Stunden. Nach einem Fehler fragt die App frühestens nach 15 Minuten wieder. Lehnt die Schnittstelle von GitHub ab, hilft bei Releases die Website von GitHub aus.
+- **Ohne Update-Befehl (`byHand`):** Das Skript sagt selbst, dass es die App nicht aktualisiert. Die App bietet dann kein Update an, und `checkTarget` in `updates.ts` lehnt es auch über die API ab. AdGuard Home, Frigate und WordPress stehen zusätzlich in `ownUpdaters`, damit ihre neueste Version trotzdem erscheint.
+- **Hinweise (`caution`)** ändern nichts an der Auswahl, auch nicht bei Zeitplänen. Ist die Version unbekannt, erscheint der Hinweis vorsichtshalber. Steht im Skript `exit 75` und gibt es keinen eigenen Eintrag, kommt ein allgemeiner Hinweis.
+- **Unterbrochenes Update:** Die Skripte legen die alte Version so lange als `<app>.pending` ab. Gibt es diese Datei, gilt sie.
+- **Alter Agent:** Er meldet weder das System noch die Pakete der Apps. Ein wartendes Update erkennt die App über die OS-Updates trotzdem, „aktuell“ zeigt sie bei diesen Apps erst nach einem Update des Agents.
+
+So kommt eine App dazu, die „unbekannt“ bleibt:
+
+1. Im Community-Skript unter `ct/` nachsehen, woher `update_script` die Version nimmt.
+2. Andere Quelle: in `otherSources` eintragen. Anderer Paketname: in `packages` **und** in `appPackages` eintragen, ein Test vergleicht beide Listen. Die Version liegt an einem anderen Ort im Container: in `inspectScript` ergänzen. Die letzten beiden brauchen ein Update des Agents.
+3. Mit einer echten Antwort der Quelle prüfen, ob die Version stimmt, und einen Test in `app/tests/unit/releases.test.ts` ergänzen.
+
+Die Community Scripts ändern sich laufend. Die Hinweise sind auf dem Stand vom 01.01.2027 und gehören vor jeder größeren Version noch einmal geprüft.
+
+**Geprüft** sind alle 831 Skripte für Container in einer Simulation: 748 mit Vergleich, 24 ohne Update-Befehl, 20 reine Systeme, 39 unbekannt. **Am echten Proxmox noch offen** (Stand 01.01.2027, v1.4.2-beta.1).
+
 ### So arbeiten die OS-Updates
 
 | Teil | Wo |
