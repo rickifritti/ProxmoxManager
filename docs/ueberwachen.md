@@ -40,6 +40,7 @@ Die Ampel zeigt pro Dienst, ob und wann das letzte Backup erfolgreich war. Diens
 - **Striche beim Dienst:** einer pro Tag. Ein roter Strich mit Lücke heißt fehlgeschlagen, ein grauer Punkt heißt, dass für den Tag kein Backup gefunden wurde. Bei einem wöchentlichen Backup sind graue Punkte also normal.
 - **Snapshots von Updates** stehen unter den Diensten. Tippe einen an, um beim Dienst den Stand vor dem Update wiederherzustellen.
 - **Gelb** wird die Ampel nach 7 Tagen ohne erfolgreiches Backup. Die Zahl änderst du unter „Einstellungen“.
+- **Neu angelegt** steht in den ersten 24 Stunden bei einem neuen Container oder einer neuen VM. So lange meldet die App nicht, dass noch ein Backup fehlt. Ein fehlgeschlagenes Backup meldet sie sofort. Klone und wiederhergestellte Backups erkennt sie nicht als neu.
 - **Quelle:** die Protokolle von Proxmox. Ob die Backup-Dateien noch vorhanden sind, prüft der [Update Agent](update-agent.md). Ohne ihn erkennt Undryx Server eine gelöschte Datei nicht.
 
 ## Aufgaben

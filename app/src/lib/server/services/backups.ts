@@ -5,6 +5,8 @@ import { ProxmoxError, type ProxmoxSource } from '../proxmox/source.ts';
 import type { BackupFiles } from './updates.ts';
 
 const DAY = 86_400;
+/** A new guest cannot have a backup yet. Within a day, a daily job has reached it. */
+const NEW = DAY;
 /** How far back the first look goes */
 const LOOK_BACK = 90 * DAY;
 /** Later looks overlap, because a task is listed by its start but only counts once it has ended. */
@@ -97,6 +99,8 @@ export interface History {
 	/** The file of the newest successful backup is gone */
 	missing: boolean;
 	snapshot: Attempt | null;
+	/** When the guest was created. 0: not known, for example because it was cloned or restored. */
+	created: number;
 }
 
 export interface BackupRules {
@@ -114,12 +118,13 @@ export interface BackupRules {
 /** Only a backup makes it green. A snapshot is lost together with the disk. */
 export function judge(history: History, rules: BackupRules): BackupInfo {
 	const { states } = t().backups;
-	const { backup: last, lastSuccess, missing, snapshot } = history;
-	const info = { last, lastSuccess, missing, lastSnapshot: snapshot, exempt: rules.exempt, running: rules.running };
+	const { backup: last, lastSuccess, missing, snapshot, created } = history;
+	const info = { last, lastSuccess, missing, lastSnapshot: snapshot, exempt: rules.exempt, newUntil: null, running: rules.running };
 	if (rules.exempt) return { ...info, tone: 'off', label: states.exempt };
 	if (last && !last.ok) return { ...info, tone: 'bad', label: states.failed };
 	if (lastSuccess === null) {
 		if (missing) return { ...info, tone: 'warn', label: states.gone };
+		if (rules.now < created + NEW) return { ...info, tone: 'unknown', label: states.new, newUntil: created + NEW };
 		if (rules.unreadable) return { ...info, tone: 'unknown', label: states.unknown };
 		return rules.complete ? { ...info, tone: 'warn', label: states.none } : { ...info, tone: 'unknown', label: states.checking };
 	}
@@ -260,7 +265,7 @@ export function createBackups({ source, db, files = () => null }: BackupsDeps) {
 				| undefined;
 			return row ? { at: row.at, ok: row.ok === 1, error: row.error } : null;
 		};
-		return { backup: find('backup'), ...existing(vmid, created), snapshot: find('snapshot') };
+		return { backup: find('backup'), ...existing(vmid, created), snapshot: find('snapshot'), created };
 	}
 
 	return {

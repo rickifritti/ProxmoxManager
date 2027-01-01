@@ -20,6 +20,8 @@ The Update Agents on the hosts keep working. Update them too, so that the app kn
 
 - **Notifications in the iPhone app without a key:** You no longer need a key from Apple. The messages go through our service `push.undryx.com` and are encrypted, only your iPhone can read them. This needs a new version of the iPhone app, which is still in development and not in the App Store yet.
 
+- **New containers and VMs without a backup:** The app no longer reports a missing backup right after you create one. It waits 24 hours, so that the first backup job can run. Until then, the service is listed under “Backups” as “Newly created”. A failed backup is still reported right away.
+
 #### Fixed
 
 - **Wrong comparison:** For some apps, for example authentik and Odoo, the app compared the version of a helper program instead of the app itself. It could then say “up to date” although an update was waiting.
@@ -38,6 +40,8 @@ Die Update Agents auf den Hosts funktionieren weiter. Aktualisiere sie trotzdem,
 - **Hinweise vor einem Update:** Manche Updates stellen Fragen, wechseln auf eine neue Hauptversion oder brauchen einen neuen Container. Das hängt davon ab, welche Version installiert ist. Die App schreibt es jetzt direkt zum Update, zum Beispiel bei Paperless-ngx, authentik und ERPNext. An der Auswahl ändern die Hinweise nichts: „Alle auswählen“ und Zeitpläne nehmen diese Apps weiter mit.
 
 - **Benachrichtigungen in der iPhone-App ohne Schlüssel:** Du brauchst keinen Schlüssel von Apple mehr. Die Nachrichten laufen über unseren Dienst `push.undryx.com` und sind verschlüsselt, nur dein iPhone kann sie lesen. Dafür ist eine neue Version der iPhone-App nötig. Sie ist noch in Entwicklung und nicht im App Store.
+
+- **Neue Container und VMs ohne Backup:** Die App meldet ein fehlendes Backup nicht mehr direkt nach dem Anlegen. Sie wartet 24 Stunden, damit der erste Backup-Auftrag laufen kann. Bis dahin steht der Dienst unter „Backups“ als „Neu angelegt“. Ein fehlgeschlagenes Backup meldet sie weiterhin sofort.
 
 #### Behoben
 

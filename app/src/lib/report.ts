@@ -92,7 +92,7 @@ export interface Report {
 	holesState: 'off' | 'checking' | 'unavailable' | 'partly' | 'known';
 	/** Whether the list of exploited holes could be asked */
 	exploitedKnown: boolean;
-	backups: { good: number; wanted: number; troubled: { vmid: number; name: string; tone: 'bad' | 'warn'; text: string }[]; exempt: string[] };
+	backups: { good: number; wanted: number; troubled: { vmid: number; name: string; tone: 'bad' | 'warn'; text: string }[]; new: string[]; exempt: string[] };
 	areas: Area[];
 	/** What the report is about */
 	scope: { hosts: number; containers: number; vms: number };
@@ -248,7 +248,8 @@ export function buildReport(input: ReportInput): Report {
 	];
 	const noAnswer = systems.filter((row) => security !== null && !row.checking && isPartly(row.holes)).map(({ name }) => name);
 	const unclearApps = apps.filter((row) => appSecurity !== null && !row.checking && isPartly(row.holes)).map(({ name }) => name);
-	const backupUnclear = wanted.filter(({ info }) => info.tone === 'unknown').map(({ service }) => service.title);
+	const backupUnclear = wanted.filter(({ info }) => info.tone === 'unknown' && !info.newUntil).map(({ service }) => service.title);
+	const backupNew = wanted.filter(({ info }) => info.newUntil).map(({ service }) => service.title);
 	const says = text.areas;
 	const area = (id: Area['id'], ok: Area['tone'], value: string, ...ids: string[]): Area => {
 		const own = findings.flatMap((finding, index) => (ids.includes(finding.id) ? [{ tone: finding.tone, number: index + 1 }] : []));
@@ -270,7 +271,7 @@ export function buildReport(input: ReportInput): Report {
 		area('security', allListed ? 'good' : 'unknown', waiting > 0 ? says.security(waiting, systems.filter((row) => row.securityPackages > 0).length) : allListed ? says.securityNone : says.securityPartly, 'security', ...(attacked.length > 0 ? ['exploited'] : [])),
 		area('apps', appsSure ? 'good' : 'unknown', appHoles > 0 ? says.apps(appHoles, openApps.length) : appsSure ? says.appsNone : appSecurity === null || apps.some(({ checking: busy }) => busy) ? t().general.unknown : says.appsPartly, 'apps', ...(attackedApps.length > 0 ? ['exploited'] : [])),
 		area('restart', hostsKnown ? 'good' : 'unknown', restart.length > 0 ? says.restart(names(restart)) : hostsKnown ? says.restartNone : says.restartPartly, 'restart'),
-		area('backups', backupUnclear.length > 0 || input.unreadableHosts.length > 0 ? 'unknown' : 'good', says.backups(goodBackups, wanted.length), 'backup-bad', 'backup-warn'),
+		area('backups', backupUnclear.length + backupNew.length > 0 || input.unreadableHosts.length > 0 ? 'unknown' : 'good', says.backups(goodBackups, wanted.length), 'backup-bad', 'backup-warn'),
 		area('agent', currentAgents === helpers.length && helpers.length > 0 ? 'good' : 'unknown', helpers.length > 0 ? says.agent(currentAgents, helpers.length) : t().general.unknown, 'agent', 'agent-problem', 'agent-missing'),
 		area('version', version?.checked ? 'good' : 'unknown', !version ? t().general.unknown : version.newer ? says.newer(version.now, version.newer) : version.checked ? says.newest(version.now) : says.unchecked(version.now), 'version'),
 		area('factor', 'good', input.secondFactor ? says.factorOn : says.factorOff, 'factor'),
@@ -300,7 +301,7 @@ export function buildReport(input: ReportInput): Report {
 		holes,
 		holesState,
 		exploitedKnown,
-		backups: { good: wanted.filter(({ info }) => info.tone === 'good').length, wanted: wanted.length, troubled, exempt: withBackup.filter(({ info }) => info.exempt).map(({ service }) => service.title) },
+		backups: { good: wanted.filter(({ info }) => info.tone === 'good').length, wanted: wanted.length, troubled, new: backupNew, exempt: withBackup.filter(({ info }) => info.exempt).map(({ service }) => service.title) },
 		areas,
 		scope: { hosts: hostUpdates.length, containers: services.length - vms.length, vms: vms.length },
 		unknown,

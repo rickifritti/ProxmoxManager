@@ -228,6 +228,7 @@
 								<li class="flex items-start justify-between gap-3 py-1.5"><p class="min-w-0 wrap-anywhere"><span class="font-medium">{name}</span><span class="block text-soft">{state}</span></p>{@render badge(tone)}</li>
 							{/each}
 						</ul>
+						{#if report.backups.new.length > 0}<p class="mt-2 text-soft">{text.backups.new(report.backups.new.join(', '))}</p>{/if}
 						{#if report.backups.exempt.length > 0}<p class="mt-2 text-soft">{text.backups.exempt(report.backups.exempt.join(', '))}</p>{/if}
 					</div>
 				</div>

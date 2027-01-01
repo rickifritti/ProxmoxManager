@@ -192,6 +192,9 @@ describe('Feststellungen und Übersicht nach Bereich', () => {
 		expect(good.backups).toMatchObject({ good: 1, wanted: 1, exempt: ['Immich'], troubled: [] });
 		expect(area(good, 'backups')?.tone).toBe('good');
 		expect(area(report(null, { backups: { 101: backup('good'), 102: backup('unknown') } }), 'backups')?.tone).toBe('unknown');
+		const fresh = report(null, { backups: { 101: backup('good'), 102: { ...backup('unknown'), newUntil: 1 } } });
+		expect(fresh.backups.new).toEqual(['Immich']);
+		expect(fresh.unknown.join()).not.toContain('Immich');
 		expect(area(report(null, { backups: { 101: backup('good') }, unreadableHosts: ['pve-2'] }), 'backups')?.tone).toBe('unknown');
 	});
 	it('nennt Hosts, die neu starten müssen oder keine Antwort geben', () => {

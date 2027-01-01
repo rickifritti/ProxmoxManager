@@ -634,6 +634,7 @@ Seite `/bericht`, verlinkt nur in den Einstellungen und in der Suche. Die Logik 
 - **Ungelesen heißt „unbekannt“**, nicht „kein Backup“.
 - **Der letzte Versuch eines Tages zählt**, im Zeitstrahl wie in den Strichen. Die Tage richten sich nach der Zeitzone des Browsers.
 - **Wird ein Dienst neu angelegt**, zählen ältere Backups mit derselben VMID nicht.
+- **Ein neuer Dienst ohne Backup** gilt 24 Stunden lang als „Neu angelegt“ und wird nicht gemeldet (`newUntil`). Den Zeitpunkt liefern die Aufgaben `vzcreate` und `qmcreate`. Bei Klonen nennt Proxmox dort die VMID der Vorlage, deshalb zählen sie nicht.
 - **Die Prognose** nimmt den Median des Wachstums der letzten 30 Tage, damit ein einzelner Sprung wenig ausmacht.
 
 ### So arbeitet die Seite „Aufgaben“

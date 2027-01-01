@@ -105,6 +105,8 @@ export interface BackupInfo {
 	lastSnapshot: Attempt | null;
 	/** The user wants no backup of this service */
 	exempt: boolean;
+	/** Just created and without a backup so far. That is only reported from then on. Unix time in seconds. */
+	newUntil: number | null;
 	running: boolean;
 }
 

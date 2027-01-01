@@ -37,7 +37,8 @@
 	const wanted = $derived(rows.filter(({ info }) => !info.exempt));
 	const exempt = $derived(rows.filter(({ info }) => info.exempt));
 	const troubled = $derived(wanted.filter(({ info }) => info.tone === 'bad' || info.tone === 'warn'));
-	const unclear = $derived(wanted.filter(({ info }) => info.tone === 'unknown'));
+	const unclear = $derived(wanted.filter(({ info }) => info.tone === 'unknown' && !info.newUntil));
+	const fresh = $derived(wanted.filter(({ info }) => info.newUntil));
 	// In the order of the names, so that a service is easy to find.
 	const good = $derived(wanted.filter(({ info }) => info.tone === 'good').sort((a, b) => a.service.title.localeCompare(b.service.title, locale())));
 	const newest = $derived(Math.max(0, ...wanted.map(({ info }) => info.lastSuccess ?? 0)));
@@ -57,11 +58,12 @@
 		if (failedJobs.length > 0) return { ...looks.bad, title: text.headline.jobFailed };
 		if (wanted.length === 0) return { ...looks.unknown, title: text.headline.nothing };
 		if (unclear.length > 0) return { ...looks.unknown, title: text.headline.unclear(unclear.length) };
+		if (fresh.length > 0) return { ...looks.unknown, title: text.headline.new(fresh.length) };
 		return { ...looks.good, title: text.headline.good };
 	});
 
 	const unsure = ({ service, info }: Row) =>
-		info.tone === 'unknown' || service.status === 'unknown' || (home?.unreadableHosts.includes(service.node) ?? false);
+		(info.tone === 'unknown' && !info.newUntil) || service.status === 'unknown' || (home?.unreadableHosts.includes(service.node) ?? false);
 	const timeline = $derived(
 		wanted.map((row) => ({ vmid: row.service.vmid, title: row.service.title, tries: data.recent.tries[row.service.vmid] ?? [], unsure: unsure(row) }))
 	);
@@ -102,6 +104,7 @@
 
 		{#if troubled.length > 0}{@render group('troubled', text.groups.troubled, troubled)}{/if}
 		{#if unclear.length > 0}{@render group('unclear', text.groups.unclear, unclear)}{/if}
+		{#if fresh.length > 0}{@render group('new', text.groups.new, fresh)}{/if}
 		{#if good.length > 0}{@render group('good', text.groups.good, good)}{/if}
 
 		{#if wanted.length > 0}
