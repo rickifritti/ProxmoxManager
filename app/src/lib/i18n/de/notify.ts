@@ -48,6 +48,8 @@ export default {
 		title: 'iPhone-App (in Entwicklung)',
 		about: 'Die App ist noch nicht im App Store. Benachrichtigungen bekommt sie direkt, ohne ntfy.',
 		empty: 'Noch kein iPhone. Schalte die Benachrichtigungen in der App unter „Einstellungen“ > „Benachrichtigungen“ ein.',
+		/** Follows `about` */
+		relay: 'Sie sind verschlüsselt, nur dein iPhone kann sie lesen.',
 		since: (day: string) => `Eingeschaltet: ${day}`,
 		remove: 'Entfernen',
 		key: {
@@ -60,6 +62,12 @@ export default {
 			saved: (id: string) => `Schlüssel ${id} ist eingetragen.`,
 			remove: 'Schlüssel entfernen',
 			confirmRemove: 'Ohne den Schlüssel kommen in der iPhone-App keine Nachrichten mehr an.'
+		},
+		/** Instead of the texts in `key`, as soon as nobody needs one anymore */
+		ownKey: {
+			title: 'Eigener Schlüssel von Apple',
+			about: 'Nur nötig, wenn du die App selbst mit deinem eigenen Entwicklerkonto baust. Die Nachrichten gehen dann direkt an Apple und sind dort lesbar.',
+			confirmRemove: 'Eine App, die du selbst gebaut hast, bekommt dann keine Nachrichten mehr.'
 		},
 		refused: {
 			key: 'Das ist kein Schlüssel von Apple. Kopiere den ganzen Inhalt der .p8-Datei, auch die Zeilen mit BEGIN und END.',
@@ -74,7 +82,12 @@ export default {
 			otherApp: 'Der Schlüssel von Apple gehört nicht zu dieser App.',
 			key: 'Apple lehnt den Schlüssel ab. Prüfe Key ID und Team ID, und ob die Uhr des Servers stimmt.',
 			rejected: (code: string) => `Apple hat die Nachricht abgelehnt (${code}).`,
-			unreachable: 'Apple ist nicht erreichbar. Prüfe, ob Undryx Server eine Internetverbindung hat.'
+			unreachable: 'Apple ist nicht erreichbar. Prüfe, ob Undryx Server eine Internetverbindung hat.',
+			oldApp: 'Die iPhone-App ist zu alt. Aktualisiere sie und schalte die Nachrichten neu ein.',
+			ownApp: 'Diese App ist selbst gebaut. Dafür braucht der Server den Schlüssel aus deinem Entwicklerkonto.',
+			slower: 'Es waren zu viele Nachrichten. In einer Stunde geht es wieder.',
+			noRelay: 'Der Dienst für Nachrichten an die iPhone-App ist nicht erreichbar. Prüfe, ob Undryx Server eine Internetverbindung hat.',
+			relay: (status: number) => `Der Dienst für Nachrichten an die iPhone-App hat gerade ein Problem (Fehler ${status}).`
 		}
 	},
 	when: 'Wann du eine Nachricht bekommst',

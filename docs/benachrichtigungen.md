@@ -42,7 +42,8 @@ Diese Nachricht heißt: bald aktualisieren. Sie nennt den Dienst oder Host, die 
 
 ## Was verschickt wird
 
-- **Die Nachrichten laufen über den Server ntfy.sh, bei der iPhone-App über Apple.** Darin stehen Namen wie „Paperless läuft nicht“, aber keine Passwörter oder Logs. Mit „Namen weglassen“ steht dort nur „Ein Dienst mit Problemen“.
+- **Die Nachrichten laufen über den Server ntfy.sh, bei der iPhone-App über unseren Dienst `push.undryx.com` und Apple.** Darin stehen Namen wie „Paperless läuft nicht“, aber keine Passwörter oder Logs. Mit „Namen weglassen“ steht dort nur „Ein Dienst mit Problemen“.
+- **An die iPhone-App sind sie verschlüsselt.** Nur dein iPhone kann sie lesen, weder unser Dienst noch Apple. Der Dienst sieht die Adresse des iPhones bei Apple, deine öffentliche IP und den Zeitpunkt. Mit einem eigenen Schlüssel von Apple gehen sie direkt und unverschlüsselt an Apple.
 - **Das Thema von ntfy ist geheim.** Wer es kennt, kann mitlesen. „Neues Thema erzeugen“ macht das alte unbrauchbar.
 - **„Antippen öffnet Undryx Server“** betrifft nur ntfy. Es schickt dessen Adresse mit und funktioniert nur im Heimnetz oder mit VPN. Voreingestellt ist es aus.
 - **Eigener ntfy-Server:** ist möglich, aber nur ohne Anmeldung. Gib seine Adresse im Heimnetz oder im Internet an. `localhost` nimmt Undryx Server nicht an, denn das wäre sein eigener Container. Für das iPhone braucht er die Einstellung [`upstream-base-url`](https://docs.ntfy.sh/config/#ios-instant-notifications).
@@ -65,11 +66,14 @@ Prüfe danach mit einer Testnachricht bei gesperrtem iPhone.
 
 ## Einrichten mit der iPhone-App
 
-Die App ist noch in Entwicklung und nicht im App Store. Sie bekommt die Nachrichten direkt über Apple, ntfy ist dafür nicht nötig.
+Die App ist noch in Entwicklung und nicht im App Store. Sie bekommt die Nachrichten direkt, ntfy ist dafür nicht nötig.
 
-1. **Einmal pro Server:** Ganz unten in den „Einstellungen“ bei „iPhone-App“ den Schlüssel von Apple eintragen, mit Key ID und Team ID. Er kommt aus dem Entwicklerkonto, über das die App veröffentlicht ist.
-2. **Auf jedem iPhone:** In der App „Einstellungen“ > „Benachrichtigungen“ öffnen, einschalten und Mitteilungen erlauben.
-3. „Testnachricht senden“, am besten bei gesperrtem iPhone.
+1. In der App „Einstellungen“ > „Benachrichtigungen“ öffnen, einschalten und Mitteilungen erlauben.
+2. „Testnachricht senden“, am besten bei gesperrtem iPhone.
+
+Das gilt für jedes iPhone einzeln. Zeigt es nur „In der App gibt es etwas Neues“, konnte es die Nachricht nicht entschlüsseln. Direkt nach einem Neustart geht das erst, wenn du es einmal entsperrt hast. Sonst hilft es, die Nachrichten in der App aus- und wieder einzuschalten.
+
+**App selbst gebaut?** Dann brauchst du einen Schlüssel aus deinem eigenen Entwicklerkonto. Trage ihn ganz unten in den „Einstellungen“ bei „iPhone-App“ ein, mit Key ID und Team ID.
 
 Antippen öffnet in der App den Dienst, um den es geht. Wer sich in der App abmeldet oder das Gerät im Browser entfernt, erhält keine Nachrichten mehr. Eine abgelaufene Anmeldung ändert dagegen nichts.
 

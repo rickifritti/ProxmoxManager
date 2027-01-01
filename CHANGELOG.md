@@ -18,6 +18,8 @@ The Update Agents on the hosts keep working. Update them too, so that the app kn
 
 - **Notes before an update:** Some updates ask questions, change to a new major version or need a new container. This depends on the version you have installed. The app now says so next to the update, for example for Paperless-ngx, authentik and ERPNext. The notes do not change the selection: “Select all” and schedules still include these apps.
 
+- **Notifications in the iPhone app without a key:** You no longer need a key from Apple. The messages go through our service `push.undryx.com` and are encrypted, only your iPhone can read them. This needs a new version of the iPhone app, which is still in development and not in the App Store yet.
+
 #### Fixed
 
 - **Wrong comparison:** For some apps, for example authentik and Odoo, the app compared the version of a helper program instead of the app itself. It could then say “up to date” although an update was waiting.
@@ -34,6 +36,8 @@ Die Update Agents auf den Hosts funktionieren weiter. Aktualisiere sie trotzdem,
 - **Apps ohne Update-Befehl:** AdGuard Home, WordPress und einige andere Apps aktualisierst du in ihrer eigenen Weboberfläche. Bei Frigate brauchst du einen neuen Container. Diese Apps haben unter „Updates“ jetzt einen eigenen Abschnitt, mit einem Hinweis und der neuesten Version, wenn sie bekannt ist. Eine Schaltfläche, die nichts bewirkt, gibt es dort nicht mehr.
 
 - **Hinweise vor einem Update:** Manche Updates stellen Fragen, wechseln auf eine neue Hauptversion oder brauchen einen neuen Container. Das hängt davon ab, welche Version installiert ist. Die App schreibt es jetzt direkt zum Update, zum Beispiel bei Paperless-ngx, authentik und ERPNext. An der Auswahl ändern die Hinweise nichts: „Alle auswählen“ und Zeitpläne nehmen diese Apps weiter mit.
+
+- **Benachrichtigungen in der iPhone-App ohne Schlüssel:** Du brauchst keinen Schlüssel von Apple mehr. Die Nachrichten laufen über unseren Dienst `push.undryx.com` und sind verschlüsselt, nur dein iPhone kann sie lesen. Dafür ist eine neue Version der iPhone-App nötig. Sie ist noch in Entwicklung und nicht im App Store.
 
 #### Behoben
 

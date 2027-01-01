@@ -9,9 +9,9 @@ import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async () => ({
 	helpers: await loadHelpers(),
-	...(({ settings, active, phones, keyId, possible }) => ({
+	...(({ settings, active, phones, keyId, relay, possible }) => ({
 		notify: { active, unfinished: settings.enabled && !settings.tested && !active, exploited: settings.kinds.some(needsExpert) },
-		phoneApp: { phones, keyId, possible }
+		phoneApp: { phones, keyId, relay, possible }
 	}))(loadNotify()),
 	hasCertificate: getConfig().appCaFile !== null,
 	poolLimit: getPoolLimit(getDb()),
