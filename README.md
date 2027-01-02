@@ -173,6 +173,8 @@ The pictures show the real app with made-up data from the demo.
 
 ## License
 
-[MIT](LICENSE)
+Copyright (C) 2026 rickifritti. Undryx Server is licensed under the [GNU AGPL, version 3](LICENSE) (AGPL-3.0-only). You may use, change and pass it on. If you pass on a changed version or let others use it over a network, you have to offer them its source code under the same license.
+
+Versions up to and including v1.4.2 were published under the MIT license, and it still applies to them.
 
 The logos of the apps belong to their projects and only show which app a service is. Their shapes come from [Simple Icons](https://simpleicons.org). The logos of [Forgejo](https://codeberg.org/forgejo/meta/src/branch/readme/branding/README.md#logo), made by Caesar Schinas, and [Jellyfin](https://github.com/jellyfin/jellyfin-ux) are licensed under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
