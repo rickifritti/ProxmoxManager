@@ -43,8 +43,8 @@ export default {
 		then: 'Then lock your iPhone and send a test message.'
 	},
 	phone: {
-		title: 'iPhone app (in development)',
-		about: 'The app is not in the App Store yet. It gets notifications directly, without ntfy.',
+		title: 'iPhone app',
+		about: 'See undryx.com to find out whether the app is in the App Store yet. It gets notifications directly, without ntfy.',
 		empty: 'No iPhone yet. Turn on notifications in the app under “Settings” > “Notifications”.',
 		relay: 'They are encrypted, only your iPhone can read them.',
 		since: (day) => `Turned on: ${day}`,

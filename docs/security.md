@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](sicherheit.md)
 
-This page describes how Undryx Server is built, what it is allowed to do, what can happen in the worst case and how you harden it. As of v1.4.1.
+This page describes how Undryx Server is built, what it is allowed to do, what can happen in the worst case and how you harden it. As of v1.4.2.
 
 Undryx Server is a hobby project. There has been no independent audit so far. Found a vulnerability? [Report it privately](../SECURITY.md).
 
@@ -82,7 +82,7 @@ What it needs to work stays open: its keys, its database and the network.
 
 ### Interface for the iPhone app
 
-Since v1.4.0, there is an interface for the iPhone app under `/api/`. The app is still in development and not in the App Store. The interface is always there, even if you do not connect an iPhone.
+Since v1.4.0, there is an interface for the iPhone app under `/api/`. The app is being prepared for the App Store. The interface is always there, even if you do not connect an iPhone.
 
 - **Sign-in:** the same as in the browser, with the same lockout, the same second factor and the same time limits for signing out.
 - **Its own token:** The iPhone gets a token when it signs in, and only its hash is stored. Being signed in with the browser does not count here. Another site in your browser therefore cannot use the interface in your name.

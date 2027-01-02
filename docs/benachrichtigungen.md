@@ -1,6 +1,6 @@
 # Benachrichtigungen
 
-Undryx Server benachrichtigt dich auf dem Smartphone, wenn ein Problem auftritt, auch unterwegs. Die Nachrichten werden über die kostenlose App [ntfy](https://ntfy.sh) verschickt, eine Portfreigabe im Router ist nicht nötig. Eine eigene [App für das iPhone](#einrichten-mit-der-iphone-app) ist in Entwicklung.
+Undryx Server benachrichtigt dich auf dem Smartphone, wenn ein Problem auftritt, auch unterwegs. Die Nachrichten werden über die kostenlose App [ntfy](https://ntfy.sh) verschickt, eine Portfreigabe im Router ist nicht nötig. Eine eigene [App für das iPhone](#einrichten-mit-der-iphone-app) ist in Vorbereitung für den App Store.
 
 <img src="bilder/anleitungen/de/benachrichtigungen.webp" width="640" alt="Seite Benachrichtigungen mit den drei Schritten zum Einrichten">
 
@@ -66,7 +66,7 @@ Prüfe danach mit einer Testnachricht bei gesperrtem iPhone.
 
 ## Einrichten mit der iPhone-App
 
-Die App ist noch in Entwicklung und nicht im App Store. Sie bekommt die Nachrichten direkt, ntfy ist dafür nicht nötig.
+Die App ist in Vorbereitung für den App Store. Sie bekommt die Nachrichten direkt, ntfy ist dafür nicht nötig.
 
 1. In der App „Einstellungen“ > „Benachrichtigungen“ öffnen, einschalten und Mitteilungen erlauben.
 2. „Testnachricht senden“, am besten bei gesperrtem iPhone.

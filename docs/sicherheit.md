@@ -2,7 +2,7 @@
 
 [English](security.md) · **Deutsch**
 
-Hier steht, wie Undryx Server aufgebaut ist, was er darf, was im schlimmsten Fall passieren kann und wie du ihn absicherst. Stand: v1.4.1.
+Hier steht, wie Undryx Server aufgebaut ist, was er darf, was im schlimmsten Fall passieren kann und wie du ihn absicherst. Stand: v1.4.2.
 
 Undryx Server ist ein Hobbyprojekt. Eine unabhängige Prüfung gab es bisher nicht. Eine Lücke gefunden? [So meldest du sie privat](../SECURITY.de.md).
 
@@ -80,7 +80,7 @@ Was sie zum Arbeiten braucht, bleibt offen: ihre Schlüssel, ihre Datenbank und 
 
 ### Schnittstelle für die iPhone-App
 
-Seit v1.4.0 gibt es unter `/api/` eine Schnittstelle für die iPhone-App. Die App ist noch in Entwicklung und nicht im App Store. Die Schnittstelle ist immer aktiv, auch wenn du kein iPhone verbindest.
+Seit v1.4.0 gibt es unter `/api/` eine Schnittstelle für die iPhone-App. Die App ist in Vorbereitung für den App Store. Die Schnittstelle ist immer aktiv, auch wenn du kein iPhone verbindest.
 
 - **Anmeldung:** wie im Browser, mit derselben Sperre, demselben zweiten Faktor und denselben Fristen für die Abmeldung.
 - **Eigener Token:** Das iPhone bekommt bei der Anmeldung einen Token, gespeichert wird nur dessen Hash. Die Anmeldung im Browser gilt hier nicht. Eine fremde Seite in deinem Browser kann die Schnittstelle deshalb nicht in deinem Namen benutzen.

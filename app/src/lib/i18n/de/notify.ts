@@ -45,8 +45,8 @@ export default {
 	},
 	/** Messages straight to the app for the iPhone */
 	phone: {
-		title: 'iPhone-App (in Entwicklung)',
-		about: 'Die App ist noch nicht im App Store. Benachrichtigungen bekommt sie direkt, ohne ntfy.',
+		title: 'iPhone-App',
+		about: 'Ob es die App schon im App Store gibt, steht auf undryx.com. Benachrichtigungen bekommt sie direkt, ohne ntfy.',
 		empty: 'Noch kein iPhone. Schalte die Benachrichtigungen in der App unter „Einstellungen“ > „Benachrichtigungen“ ein.',
 		/** Follows `about` */
 		relay: 'Sie sind verschlüsselt, nur dein iPhone kann sie lesen.',
