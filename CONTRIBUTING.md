@@ -37,4 +37,4 @@ Aufbau des Projekts, alle Befehle und die Browser-Tests: [Entwicklung](docs/entw
 - **Design:** Neues soll aussehen wie der Rest, hell und dunkel, am Computer und am Handy.
 - **Nur Demo-Daten:** keine echten IPs, Namen oder Tokens in Code, Tests und Screenshots.
 
-Ich mache das in meiner Freizeit, eine Antwort kann also etwas dauern. Dein Beitrag steht unter der [MIT-Lizenz](LICENSE) wie der Rest.
+Ich mache das in meiner Freizeit, eine Antwort kann also etwas dauern. Dein Beitrag steht unter der [AGPL-3.0](LICENSE) wie der Rest.

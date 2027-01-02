@@ -27,6 +27,8 @@ tar -xzf "$WORK/$file" -C "$WORK/proxmoxmanager/node" --strip-components=1 "node
 
 cp -R app/build app/src app/scripts app/server.js app/package.json "$WORK/proxmoxmanager/"
 cp -R deploy/container "$WORK/proxmoxmanager/container"
+cp LICENSE "$WORK/proxmoxmanager/"
+cp LICENSE helper/dist/
 printf '%s\n' "$VERSION" > "$WORK/proxmoxmanager/VERSION"
 # Where the app looks for new versions
 printf '%s\n' "${GITHUB_REPOSITORY:-rickifritti/undryx-server}" > "$WORK/proxmoxmanager/REPO"
@@ -38,7 +40,7 @@ chmod -R u=rwX,go=rX "$WORK/proxmoxmanager"
 export COPYFILE_DISABLE=1
 tar -czf "$OUT/proxmoxmanager-linux-amd64.tar.gz" -C "$WORK" proxmoxmanager
 # Without a token: every host group makes its own.
-tar -czf "$OUT/proxmoxmanager-helper.tar.gz" -C helper/dist proxmoxmanager-helper install.sh firewall.nft proxmoxmanager-helper.service
+tar -czf "$OUT/proxmoxmanager-helper.tar.gz" -C helper/dist proxmoxmanager-helper install.sh firewall.nft proxmoxmanager-helper.service LICENSE
 cp deploy/install.sh "$OUT/"
 # Lets the app tell before an update whether the helpers need one too
 cp "$WORK/proxmoxmanager/helper.sha256" "$OUT/helper.sha256"
