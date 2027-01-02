@@ -9,9 +9,10 @@ export default {
 	kindsLabel: 'Kind of updates',
 	kinds: { app: 'Apps', os: 'OS' },
 	status: 'Status',
-	headline: { app: 'Updates available', os: 'OS updates available', none: 'No updates found', good: 'Everything up to date' },
+	headline: { app: 'Updates available', os: 'OS updates available', byHand: 'New version available', none: 'No updates found', good: 'Everything up to date' },
 	current: (count) => `${count} up to date`,
 	unknown: (count) => `${count} unknown`,
+	byHand: (count) => `${count} without an update command`,
 	none: {
 		app: 'The app can only update containers with the tag “community-script”. There are none here.',
 		os: 'The app can only update the OS of containers with Debian or Ubuntu. There are none here.'
@@ -19,6 +20,7 @@ export default {
 	selectAll: 'Select all',
 	restartNote: 'After the update, a container restarts if its programs would otherwise keep using old packages.',
 	unclearTitle: 'Unknown whether there is an update',
+	byHandTitle: 'Without an update command',
 	currentTitle: { app: 'Up to date', os: 'OS is up to date' },
 	excludedTitle: { app: 'Update command not possible', os: 'OS updates not possible' },
 	nothingPicked: 'Nothing selected yet',
@@ -80,7 +82,39 @@ export default {
 		noLatest: 'The latest version cannot be looked up right now.',
 		cannotCompare: 'The version of this service cannot be compared.',
 		retired: 'The update command uses an address that was shut down.',
-		gitHub: 'GitHub cannot be reached right now.'
+		gitHub: 'GitHub cannot be reached right now.',
+		plainSystem: 'There is no app from the Community Scripts in this container, only the system.',
+		packages: 'This app comes from the packages of the system. Waiting packages are listed under “OS”.',
+		/** The update command does nothing for these apps */
+		byHand: {
+			web: 'You update this app on its own web page.',
+			itself: 'This app updates itself.',
+			new: 'For a new version, you need a new container and transfer your configuration to it.',
+			none: 'The Community Scripts do not offer an update for this app.',
+			gone: 'The Community Scripts no longer maintain this app.',
+			waiting: (installed: string, latest: string, how: string) => `Version ${latest} is available, ${installed} is installed. ${how}`,
+			current: (installed: string, how: string) => `Version ${installed} is up to date. ${how}`
+		}
+	},
+	/** What to know before the update of some apps. Each one names the version it is about. */
+	cautions: {
+		stops: 'In older installations, this update asks questions. It then stops, and you start it in the console of the container with “update”.',
+		paperless: 'You can only change to version 3 in the console of the container with “update”. Decrypt encrypted documents first.',
+		giteaMirror: 'You can only change to version 3 in the console of the container with “update”. The whole configuration is lost in the process.',
+		vikunja: 'You can only change to version 1 or newer in the console of the container with “update”. Afterwards, you need to adjust “/etc/vikunja/config.yml”.',
+		ironclaw: 'You can only change to version 1 in the console of the container with “update”. Chats, settings and channels are empty afterwards.',
+		tududi: 'You can only change to version 2 in the console of the container with “update”. Afterwards, you set up API tokens, two-factor sign-in and push again.',
+		stalwart: 'You can only change to version 1 in the console of the container with “update”. The mail server cannot be reached in the meantime.',
+		seerr: 'The successor of this app is called Seerr. You can only change to it in the console of the container with “update”.',
+		komodo: 'You only get version 2 once you start “update” in the console of the container and agree to the change.',
+		newContainer: (version) => `From version ${version}, you can only get to a newer one with a new container.`,
+		pangolin: 'From version 1.20 on, Pangolin needs PostgreSQL. If this container still uses SQLite, you need a new container.',
+		authentik: 'From version 2026.11 on, authentik needs a fixed address (AUTHENTIK_WEB__BASE_URL). Without it, the update stops. The script rejects versions before 2026.5.',
+		erpnext: 'From version 15, this update changes to version 16 without asking. Choose “Snapshot” or “Backup” first.',
+		martin: 'Version 2 removes outdated settings and needs PostgreSQL 15 and PostGIS 3.5 for databases.',
+		reitti: 'From version 5 on, every API token needs a device, otherwise Reitti no longer accepts locations. Check this after the update.',
+		langfuse: 'The script cannot undo changes to the database. Choose “Snapshot” or “Backup” first.',
+		debian: (version) => `This update needs Debian 13. This container runs Debian ${version}.`
 	},
 	onlyRunning: 'Only possible while the service is running.',
 	refused: {

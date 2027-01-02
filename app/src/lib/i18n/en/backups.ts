@@ -10,6 +10,7 @@ export default {
 		troubled: (count) => plural(count, { one: 'One service with problems', other: `${count} services with problems` }),
 		jobFailed: 'The last backup job failed',
 		nothing: 'No services to back up',
+		new: (count) => plural(count, { one: 'One new service without a backup yet', other: `${count} new services without a backup yet` }),
 		unclear: (count) => plural(count, { one: 'One service is unknown', other: `${count} services are unknown` }),
 		good: 'Everything backed up'
 	},
@@ -19,7 +20,7 @@ export default {
 		text: (moment, reason) => `${moment}: ${reason} No service was backed up.`
 	},
 	unreadable: (hosts) => `Cannot be read right now: the logs of ${hosts}. What you see for them may be out of date.`,
-	groups: { troubled: 'With problems', unclear: 'Unknown', good: 'Backed up', exempt: 'No backup needed' },
+	groups: { troubled: 'With problems', unclear: 'Unknown', new: 'Newly created', good: 'Backed up', exempt: 'No backup needed' },
 	lastDays: (days) => `Last ${days} days`,
 	running: 'running now',
 	lastTry: (moment) => `Last attempt: ${moment}`,
@@ -34,6 +35,7 @@ export default {
 			after: '.'
 		},
 		lines: [
+			'In the first 24 hours, a new container or VM is not reported just because its first backup is still missing. This does not apply to clones and restored backups.',
 			'The Update Agent checks about every half hour whether the backup files still exist. Without a current agent, or if a storage cannot be reached, only the logs count.',
 			'The app does not check whether a backup can be restored.',
 			'Anything more than 90 days before the first use is missing. Proxmox does not keep old logs forever.',
@@ -46,6 +48,7 @@ export default {
 		unknown: 'Unknown',
 		none: 'No backup',
 		gone: 'File missing',
+		new: 'Newly created',
 		checking: 'Checking',
 		old: 'Too old',
 		good: 'Backed up'
@@ -55,6 +58,7 @@ export default {
 		good: (moment) => `Last backup: ${moment}, successful`,
 		ago: (duration) => `${duration} ago`,
 		gone: (moment) => `Last backup: ${moment}, but the file no longer exists`,
+		new: (moment) => `No backup yet. The app only reports this from ${moment}.`,
 		exempt: 'Not reported, because you have set it that way.',
 		unreadable: 'The host does not provide its logs right now.',
 		reading: 'The app is reading the logs.',

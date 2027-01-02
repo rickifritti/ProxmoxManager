@@ -4,6 +4,50 @@ Newest version first. Each section is also the text of its release on GitHub. Up
 
 Neueste Version zuerst. Jeder Abschnitt steht auch beim passenden Release auf GitHub.
 
+## v1.4.2
+
+### English
+
+The Update Agents on the hosts keep working. Update them too, so that the app knows the versions of more apps.
+
+#### New
+
+- **More apps with a version:** For many more apps from the Community Scripts, the app now knows whether there is a new version, for example for Home Assistant, Node-RED, ESPHome, Pi-hole and Grafana.
+
+- **Apps without an update command:** You update AdGuard Home, WordPress and some other apps on their own web page. For Frigate, you need a new container. These apps now have their own section under “Updates”, with a note and the newest version if it is known. The app no longer shows a button there that does nothing.
+
+- **Notes before an update:** Some updates ask questions, change to a new major version or need a new container. This depends on the version you have installed. The app now says so next to the update, for example for Paperless-ngx, authentik and ERPNext. The notes do not change the selection: “Select all” and schedules still include these apps.
+
+- **Notifications in the iPhone app without a key:** You no longer need a key from Apple. The messages go through our service `push.undryx.com` and are encrypted, only your iPhone can read them. This needs a new version of the iPhone app, which is being prepared for the App Store.
+
+- **New containers and VMs without a backup:** The app no longer reports a missing backup right after you create one. It waits 24 hours, so that the first backup job can run. Until then, the service is listed under “Backups” as “Newly created”. A failed backup is still reported right away.
+
+#### Fixed
+
+- **Wrong comparison:** For some apps, for example authentik and Odoo, the app compared the version of a helper program instead of the app itself. It could then say “up to date” although an update was waiting.
+- **Unfinished updates:** If an update was interrupted, the app now shows the version that was installed before, and not the new one.
+
+### Deutsch
+
+Die Update Agents auf den Hosts funktionieren weiter. Aktualisiere sie trotzdem, damit die App bei mehr Apps die Version kennt.
+
+#### Neu
+
+- **Mehr Apps mit Version:** Bei deutlich mehr Apps aus den Community Scripts weiß die App jetzt, ob es eine neue Version gibt, zum Beispiel bei Home Assistant, Node-RED, ESPHome, Pi-hole und Grafana.
+
+- **Apps ohne Update-Befehl:** AdGuard Home, WordPress und einige andere Apps aktualisierst du in ihrer eigenen Weboberfläche. Bei Frigate brauchst du einen neuen Container. Diese Apps haben unter „Updates“ jetzt einen eigenen Abschnitt, mit einem Hinweis und der neuesten Version, wenn sie bekannt ist. Eine Schaltfläche, die nichts bewirkt, gibt es dort nicht mehr.
+
+- **Hinweise vor einem Update:** Manche Updates stellen Fragen, wechseln auf eine neue Hauptversion oder brauchen einen neuen Container. Das hängt davon ab, welche Version installiert ist. Die App schreibt es jetzt direkt zum Update, zum Beispiel bei Paperless-ngx, authentik und ERPNext. An der Auswahl ändern die Hinweise nichts: „Alle auswählen“ und Zeitpläne nehmen diese Apps weiter mit.
+
+- **Benachrichtigungen in der iPhone-App ohne Schlüssel:** Du brauchst keinen Schlüssel von Apple mehr. Die Nachrichten laufen über unseren Dienst `push.undryx.com` und sind verschlüsselt, nur dein iPhone kann sie lesen. Dafür ist eine neue Version der iPhone-App nötig. Sie ist in Vorbereitung für den App Store.
+
+- **Neue Container und VMs ohne Backup:** Die App meldet ein fehlendes Backup nicht mehr direkt nach dem Anlegen. Sie wartet 24 Stunden, damit der erste Backup-Auftrag laufen kann. Bis dahin steht der Dienst unter „Backups“ als „Neu angelegt“. Ein fehlgeschlagenes Backup meldet sie weiterhin sofort.
+
+#### Behoben
+
+- **Falscher Vergleich:** Bei einigen Apps, zum Beispiel authentik und Odoo, hat die App die Version eines Hilfsprogramms verglichen statt der App selbst. Dann konnte dort „aktuell“ stehen, obwohl ein Update wartete.
+- **Unfertige Updates:** Wurde ein Update unterbrochen, zeigt die App jetzt die Version, die vorher installiert war, und nicht schon die neue.
+
 ## v1.4.1
 
 ### English

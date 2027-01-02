@@ -2,7 +2,7 @@
 
 **English** · [Deutsch](sicherheit.md)
 
-This page describes how Undryx Server is built, what it is allowed to do, what can happen in the worst case and how you harden it. As of v1.4.1.
+This page describes how Undryx Server is built, what it is allowed to do, what can happen in the worst case and how you harden it. As of v1.4.2.
 
 Undryx Server is a hobby project. There has been no independent audit so far. Found a vulnerability? [Report it privately](../SECURITY.md).
 
@@ -82,11 +82,11 @@ What it needs to work stays open: its keys, its database and the network.
 
 ### Interface for the iPhone app
 
-Since v1.4.0, there is an interface for the iPhone app under `/api/`. The app is still in development and not in the App Store. The interface is always there, even if you do not connect an iPhone.
+Since v1.4.0, there is an interface for the iPhone app under `/api/`. The app is being prepared for the App Store. The interface is always there, even if you do not connect an iPhone.
 
 - **Sign-in:** the same as in the browser, with the same lockout, the same second factor and the same time limits for signing out.
 - **Its own token:** The iPhone gets a token when it signs in, and only its hash is stored. Being signed in with the browser does not count here. Another site in your browser therefore cannot use the interface in your name.
-- **Signing out:** You find the iPhone under “Account” with your other devices. If you sign it out there, it no longer gets notifications through Apple either.
+- **Signing out:** You find the iPhone under “Account” with your other devices. If you sign it out there, it no longer gets notifications either.
 - **Without signing in**, it only reveals that Undryx Server is running here, the number of the interface and the public certificate of the CA. It does not tell the version.
 
 ### Where the secrets are
@@ -96,7 +96,7 @@ Since v1.4.0, there is an interface for the iPhone app under `/api/`. The app is
 | API key and the tokens of the agents | `/etc/proxmoxmanager/env` in the container | root in the container and the running app |
 | Key of its own CA | `/etc/proxmoxmanager/certs/ca.key` in the container | only root in the container |
 | Password and recovery codes, only as hashes | database in `/var/lib/proxmoxmanager` | root in the container and the app |
-| Secret for the codes from the phone, the ntfy topic, the key from Apple for the iPhone app and the addresses of the iPhones at Apple, readable | the same database | root in the container and the app |
+| Secret for the codes from the phone, the ntfy topic, the addresses of the iPhones at Apple, the key for their messages and your own key from Apple, readable | the same database | root in the container and the app |
 | Token of the agent | `/etc/proxmoxmanager-helper/token` on every host | only root on the host |
 
 Root on a Proxmox host can access everything that is stored on that host. No container can protect itself against that.
@@ -106,10 +106,11 @@ Root on a Proxmox host can access everything that is stored on that host. No con
 | Destination | What for | What is sent |
 |---|---|---|
 | GitHub | new versions of Undryx Server and your apps, with the expert view turned on also security advisories of the apps | names of the projects |
-| npm, PyPI, Apache, OpenProject | new versions of some apps | names of the projects |
+| GitLab, Codeberg, npm, PyPI and the websites of some vendors, for example Apache and OpenProject | new versions of some apps, only if you have installed them | names of the projects, for some also part of the version |
 | `api.osv.dev`, `www.cisa.gov` | [known vulnerabilities](updates.md#profi-ansicht), only with the expert view turned on. With the [push for exploited vulnerabilities](benachrichtigungen.md#ausgenutzte-sicherheitslücken) also in the background | names and versions of packages from Debian and Ubuntu, and of well-known programs such as PHP |
 | `ntfy.sh` or your own server | [notifications](benachrichtigungen.md#was-verschickt-wird), off by default | the message, optionally without names |
-| `api.push.apple.com`, `api.sandbox.push.apple.com` | [notifications](benachrichtigungen.md#einrichten-mit-der-iphone-app) in the iPhone app, off by default | the message, optionally without names, and the address of the iPhone at Apple |
+| `push.undryx.com`, our service. It passes them on to Apple | [notifications](benachrichtigungen.md#einrichten-mit-der-iphone-app) in the iPhone app, off by default | the message, encrypted so that only the iPhone can read it, whether it is urgent, and the address of the iPhone at Apple |
+| `api.push.apple.com`, `api.sandbox.push.apple.com` | the same, only with your own key from Apple | the message, optionally without names, and the address of the iPhone at Apple |
 | Package sources of Debian | updates of its own container, over `http` in older containers until you run `undryx-tidy` | what `apt` always sends |
 
 Each of these servers sees your public IP. The app does not send an account, an identifier or usage data.

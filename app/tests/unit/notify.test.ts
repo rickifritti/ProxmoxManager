@@ -251,6 +251,8 @@ describe('Was die Startseite weiß', () => {
 	it('hält Backups, Speicher und Updates offen, solange sie nicht lesbar sind', () => {
 		expect(absent('backup-201', {})).toBe('unsure');
 		expect(absent('backup-201', { backups: { 201: { tone: 'good' } } })).toBe('fixed');
+		// Another guest has been created with the same VMID.
+		expect(absent('backup-201', { backups: { 201: { tone: 'unknown', newUntil: 1 } } })).toBe('gone');
 		expect(absent('pool-pve-2-pve-data', { poolErrors: [{ node: 'pve-2' }] })).toBe('unsure');
 		expect(absent('pool-pve-2-pve-data', {})).toBe('fixed');
 		expect(absent('new-app-201-2.0', { services: [service({ update: { state: 'unknown' } })] })).toBe('unsure');

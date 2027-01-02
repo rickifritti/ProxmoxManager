@@ -67,7 +67,7 @@ describe('Protokoll eines Backup-Laufs', () => {
 
 describe('Ampel', () => {
 	const rules = { days: 7, exempt: false, complete: true, unreadable: false, running: false, now };
-	const empty: History = { backup: null, lastSuccess: null, missing: false, snapshot: null };
+	const empty: History = { backup: null, lastSuccess: null, missing: false, snapshot: null, created: 0 };
 	const success = (age: number): History => ({ ...empty, backup: { at: now - age, ok: true, error: null }, lastSuccess: now - age });
 	const tone = (history: History, change: Partial<typeof rules> = {}) => judge(history, { ...rules, ...change }).tone;
 
@@ -88,6 +88,19 @@ describe('Ampel', () => {
 		expect(tone(empty, { complete: false })).toBe('unknown');
 		expect(tone(empty, { unreadable: true })).toBe('unknown');
 		expect(tone(success(DAY), { unreadable: true })).toBe('good');
+	});
+	it('meldet einen neuen Dienst ohne Backup erst nach 24 Stunden', () => {
+		const made = (age: number, change: Partial<History> = {}) => judge({ ...empty, created: now - age, ...change }, rules);
+		const fresh = made(3600);
+		expect(fresh).toMatchObject({ tone: 'unknown', label: 'Neu angelegt', newUntil: now - 3600 + DAY });
+		expect(backupText(fresh)).toContain('erst ab');
+		expect(backupAttention([{ vmid: 101, title: 'D' }], { 101: fresh }, [])).toEqual([]);
+		expect(made(DAY - 1).tone).toBe('unknown');
+		expect(made(DAY)).toMatchObject({ tone: 'warn', label: 'Kein Backup', newUntil: null });
+		// Everything that is more than "not yet" counts from the start.
+		expect(made(3600, { backup: { at: now, ok: false, error: 'x' } }).tone).toBe('bad');
+		expect(made(3600, { backup: { at: now, ok: true, error: null }, missing: true })).toMatchObject({ tone: 'warn', label: 'Datei fehlt' });
+		expect(made(3600, { backup: { at: now, ok: true, error: null }, lastSuccess: now })).toMatchObject({ tone: 'good', newUntil: null });
 	});
 	it('fasst mehrere Dienste auf der Startseite zusammen', () => {
 		const info = (change: Partial<BackupInfo>): BackupInfo => ({ ...judge(empty, rules), ...change });
@@ -160,7 +173,16 @@ describe('Lesen der Protokolle', () => {
 		logs.U1 = ok(101);
 		const backups = createBackups({ source, db });
 		await backups.sync(['a']);
-		expect(backups.info(guest(101), true, 7, false)).toMatchObject({ tone: 'warn', last: null });
+		expect(backups.info(guest(101), true, 7, false)).toMatchObject({ tone: 'unknown', label: 'Neu angelegt', last: null });
+	});
+	it('erkennt am Protokoll, wann ein Dienst angelegt wurde', async () => {
+		tasks = [
+			task({ type: 'vzcreate', vmid: 101, endedAt: now - 2 * DAY }), task({ upid: 'U2', type: 'qmcreate', vmid: 102, endedAt: now - 60 }),
+			task({ upid: 'U3', type: 'vzcreate', vmid: 103, endedAt: now - 60, state: 'failed', result: 'x' })
+		];
+		const backups = createBackups({ source, db });
+		await backups.sync(['a']);
+		expect([101, 102, 103].map((vmid) => backups.info(guest(vmid), true, 7, false).tone)).toEqual(['warn', 'unknown', 'warn']);
 	});
 	it('nennt die Backups der letzten Tage, aber keine von einem früheren Dienst', async () => {
 		tasks = [task({ vmid: 101, endedAt: now - 300 }), task({ upid: 'U2', type: 'vzcreate', vmid: 101, endedAt: now - 200 }), task({ upid: 'U3', vmid: 101, endedAt: now - 100, state: 'failed', result: 'x' }), task({ upid: 'U4', vmid: 102, endedAt: now - 5 * DAY })];

@@ -1,7 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { t } from '../../i18n/index.ts';
 import { keep, showProblem, type KeptProblem } from '../../i18n/kept.ts';
-import { isUpdatable, noUpdate } from '../../updates.ts';
+import { byHandOf, isUpdatable, noUpdate } from '../../updates.ts';
 import type { AttentionItem, BackupChoice, BackupJob, Guest, HelperHost, HelperJob, HostOs, Job, NoSnapshot, OsInfo, Problem, Service, StorageInfo, UpdateInfo, UpdateKind } from '../../types.ts';
 import { getPoolLimit, setBackupChoice } from '../db/settings.ts';
 import { HelperError, type HelperHostSystem, type HelperOrder, type HelperSource, type HelperSystem, type LogChunk } from '../helper/source.ts';
@@ -10,6 +10,8 @@ import { internalAddress } from './input.ts';
 import { asSentence, explainHelperError, helperProblem, jobProblem, leavesServiceDown, leftSourceOut } from './job-text.ts';
 import { Refused } from './power.ts';
 import { showInfo, type KeptInfo, type Releases } from './releases.ts';
+import { cautionFor } from './script-cautions.ts';
+import { packageVersions } from './script-versions.ts';
 
 const INFO_TTL = 30 * 60_000;
 /** The helper remembers these itself, so asking often costs nothing. */
@@ -125,6 +127,22 @@ function toHostOs(system: HelperHostSystem): HostOs {
 	if (system.error) return { state: 'unknown', reason: t().updates.reasons.hostFailed, enterprise: false };
 	if (packages === 0) return { state: 'current', name, checkedAt };
 	return { state: 'available', name, packages, security, kernel: (system.list ?? []).some((entry) => PROXMOX_KERNEL.test(entry.name)), incomplete, enterprise };
+}
+
+/** The update command of some apps only updates the packages of the system. What waits there is already known. */
+function fromPackages({ names, installed }: Extract<KeptInfo, { state: 'packages' }>, system: HelperSystem | undefined): UpdateInfo {
+	const { reasons } = t().updates;
+	if (system?.supported === false) return { state: 'unknown', reason: reasons.cannotCompare };
+	if (!system || system.checkedAt === null) return { state: 'checking' };
+	const waiting = system.list?.find(({ name, from }) => from && names.includes(name.split(':')[0]!));
+	if (waiting) {
+		const [from, to] = packageVersions(waiting.from!, waiting.to);
+		return { state: 'available', installed: from, latest: to };
+	}
+	if (system.error) return { state: 'unknown', reason: system.error === 'sources' ? reasons.sources : reasons.failed };
+	// A helper that is too old does not say whether the app is one of these packages at all.
+	if (!installed || (system.packages > 0 && !system.list)) return { state: 'unknown', reason: reasons.packages };
+	return { state: 'current', installed: packageVersions(installed, installed)[0] };
 }
 
 function toOsInfo(system: HelperSystem): OsInfo | null {
@@ -269,6 +287,8 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 		if (kind === 'os' && !os) throw new Refused(keep((texts) => texts.updates.refused.system));
 		const why = kind === 'app' ? noUpdate({ ...guest, isOwn: false }) : null;
 		if (why) throw new Refused(keep((texts) => texts.updates.impossible[why]));
+		const info = kind === 'app' ? hosts.get(guest.node)?.infos.value?.get(guest.vmid) : undefined;
+		if (info?.state === 'unknown' && info.byHand) throw new Refused(info.reason);
 		if (active(guest)) throw new Refused(keep((texts) => texts.updates.refused.alreadyUpdating));
 	}
 
@@ -307,6 +327,22 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 			throw new Refused(`${title}. ${hint}`);
 		}
 		await patiently(jobs.refresh(true));
+	}
+
+	/** What to know before the update of this app */
+	function withCaution(guest: Guest, info: UpdateInfo): UpdateInfo {
+		const host = hosts.get(guest.node);
+		const script = host?.scripts.get(guest.vmid);
+		if (!script || info.state === 'checking' || byHandOf(info)) return info;
+		const caution = cautionFor({
+			script,
+			installed: info.state === 'unknown' ? null : info.installed,
+			latest: info.state === 'available' ? info.latest : null,
+			system: host?.systems.value?.get(guest.vmid)?.name ?? null,
+			stops: releases.stops(script),
+			waiting: info.state !== 'current'
+		});
+		return caution ? { ...info, caution } : info;
 	}
 
 	return {
@@ -377,7 +413,7 @@ export function createUpdates({ helper, releases, db, ownVmid, jobsTtl = 900, he
 			if (guest.status !== 'running') return { state: 'unknown', reason: t().updates.reasons.notRunning };
 			const infos = hosts.get(guest.node)?.infos;
 			const found = infos?.value?.get(guest.vmid);
-			if (found) return showInfo(found);
+			if (found) return withCaution(guest, found.state === 'packages' ? fromPackages(found, hosts.get(guest.node)?.systems.value?.get(guest.vmid)) : showInfo(found));
 			if (infos?.problem) return { state: 'unknown', reason: asSentence(infos.problem.title) };
 			// Not in the list yet, for example because it has just been started.
 			return infos?.value ? { state: 'unknown', reason: t().updates.reasons.nextCheck } : { state: 'checking' };

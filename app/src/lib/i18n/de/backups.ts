@@ -9,6 +9,7 @@ export default {
 		troubled: (count: number) => plural(count, { one: 'Ein Dienst mit Problemen', other: `${count} Dienste mit Problemen` }),
 		jobFailed: 'Der letzte Backup-Auftrag ist gescheitert',
 		nothing: 'Keine Dienste zu sichern',
+		new: (count: number) => plural(count, { one: 'Ein neuer Dienst, noch ohne Backup', other: `${count} neue Dienste, noch ohne Backup` }),
 		unclear: (count: number) => plural(count, { one: 'Ein Dienst mit unbekanntem Stand', other: `${count} Dienste mit unbekanntem Stand` }),
 		good: 'Alles gesichert'
 	},
@@ -19,7 +20,7 @@ export default {
 		text: (moment: string, reason: string) => `${moment}: ${reason} Es wurde kein Dienst gesichert.`
 	},
 	unreadable: (hosts: string) => `Gerade nicht lesbar: die Protokolle von ${hosts}. Die Angaben dazu können veraltet sein.`,
-	groups: { troubled: 'Mit Problemen', unclear: 'Unbekannt', good: 'Gesichert', exempt: 'Bewusst ohne Backup' },
+	groups: { troubled: 'Mit Problemen', unclear: 'Unbekannt', new: 'Neu angelegt', good: 'Gesichert', exempt: 'Bewusst ohne Backup' },
 	lastDays: (days: number) => `Letzte ${days} Tage`,
 	running: 'läuft gerade',
 	lastTry: (moment: string) => `Letzter Versuch: ${moment}`,
@@ -36,6 +37,7 @@ export default {
 			after: '.'
 		},
 		lines: [
+			'Ein neuer Container oder eine neue VM wird in den ersten 24 Stunden nicht gemeldet, nur weil das erste Backup noch fehlt. Das gilt nicht für Klone und wiederhergestellte Backups.',
 			'Ob die Backup-Dateien noch da sind, prüft der Update Agent etwa jede halbe Stunde. Ohne aktuellen Agent, oder wenn ein Speicher nicht erreichbar ist, zählen nur die Protokolle.',
 			'Ob sich ein Backup wiederherstellen lässt, prüft die App nicht.',
 			'Backups, die mehr als 90 Tage vor der ersten Nutzung liegen, fehlen. Proxmox bewahrt alte Protokolle nur begrenzt auf.',
@@ -49,6 +51,7 @@ export default {
 		unknown: 'Unbekannt',
 		none: 'Kein Backup',
 		gone: 'Datei fehlt',
+		new: 'Neu angelegt',
 		checking: 'Wird geprüft',
 		old: 'Zu alt',
 		good: 'Gesichert'
@@ -59,6 +62,7 @@ export default {
 		/** Follows the one above in brackets */
 		ago: (duration: string) => `vor ${duration}`,
 		gone: (moment: string) => `Letztes Backup: ${moment}, aber die Datei ist nicht mehr da`,
+		new: (moment: string) => `Noch kein Backup. Die App meldet das erst ab ${moment}.`,
 		exempt: 'Wird nicht gemeldet, weil du es so eingestellt hast.',
 		unreadable: 'Die Protokolle des Hosts sind gerade nicht lesbar.',
 		reading: 'Die App liest gerade die Protokolle.',

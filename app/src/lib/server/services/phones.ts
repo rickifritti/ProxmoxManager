@@ -1,4 +1,4 @@
-import { createPrivateKey, sign, type KeyObject } from 'node:crypto';
+import { createCipheriv, createPrivateKey, randomBytes, sign, type KeyObject } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import { connect } from 'node:http2';
 import { keep, type Kept } from '../../i18n/kept.ts';
@@ -9,6 +9,7 @@ import { NotifyError, type Message } from './notify.ts';
 /**
  * Messages straight to the app for the iPhone, through Apple. Apple only takes them with a key from the
  * developer account that has published the app. It is a secret of that person, so it is never part of the project.
+ * Servers without the key can send through a relay that has it, see docs/entwicklung.md. It only gets encrypted messages.
  */
 export interface AppleKey {
 	/** Contents of the .p8 file */
@@ -24,6 +25,8 @@ export interface Phone {
 }
 
 const TIMEOUT_MS = 10_000;
+/** The relay waits for Apple itself. */
+const RELAY_TIMEOUT_MS = 20_000;
 /** Apple refuses a signature after an hour, and new ones more often than every 20 minutes. */
 const SIGNATURE_SECONDS = 40 * 60;
 /** Someone whose phone was off for longer looks at the app anyway. */
@@ -46,12 +49,23 @@ export const setAppleKey = (db: DatabaseSync, key: AppleKey | null) => setSettin
 export const isPhoneToken = (text: string) => /^[0-9a-f]{64,200}$/.test(text);
 export const isAppId = (text: string) => /^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(text) && text.length <= 155;
 
+/** 32 bytes that only the phone and this server know */
+export const isMessageKey = (text: string) => /^[A-Za-z0-9+/]{43}=$/.test(text);
+
+export interface NewPhone {
+	token: string;
+	appId: string;
+	name: string;
+	/** null for an app that cannot read encrypted messages */
+	messageKey: string | null;
+}
+
 /** `session` is the token of the app that is signed in. Signing out ends the messages too, see the trigger in the database. */
-export function addPhone(db: DatabaseSync, { token, appId, name, session }: { token: string; appId: string; name: string; session: string }, now = Date.now()): void {
+export function addPhone(db: DatabaseSync, { token, appId, name, messageKey, session }: NewPhone & { session: string }, now = Date.now()): void {
 	db.prepare(
-		`INSERT INTO phones (token, app_id, name, session, added_at) VALUES (?, ?, ?, ?, ?)
-		 ON CONFLICT (token) DO UPDATE SET app_id = excluded.app_id, name = excluded.name, session = excluded.session`
-	).run(token, appId, name, sessionHash(session), Math.floor(now / 1000));
+		`INSERT INTO phones (token, app_id, name, message_key, session, added_at) VALUES (?, ?, ?, ?, ?, ?)
+		 ON CONFLICT (token) DO UPDATE SET app_id = excluded.app_id, name = excluded.name, message_key = excluded.message_key, session = excluded.session`
+	).run(token, appId, name, messageKey, sessionHash(session), Math.floor(now / 1000));
 	// Apple gives a phone a new address now and then.
 	db.prepare('DELETE FROM phones WHERE session = ? AND token <> ?').run(sessionHash(session), token);
 }
@@ -130,34 +144,52 @@ export const toApple = ({ title, text, priority, path }: Message) => ({
 	path: path.split('?')[0]!
 });
 
+/** What only the phone can read. Encrypted it has to fit into the 4 kB of Apple, and an emoji alone has four bytes. */
+export function seal(messageKey: string, { title, text, path }: Pick<Message, 'title' | 'text' | 'path'>): string {
+	let most = 900;
+	const content = () => Buffer.from(JSON.stringify({ title: short(title, 150), text: short(text, most), path }));
+	while (content().length > 2_600 && most > 100) most -= 100;
+	const nonce = randomBytes(12);
+	const cipher = createCipheriv('aes-256-gcm', Buffer.from(messageKey, 'base64'), nonce);
+	return Buffer.concat([nonce, cipher.update(content()), cipher.final(), cipher.getAuthTag()]).toString('base64');
+}
+
 interface Row {
 	id: number;
 	token: string;
 	app_id: string;
 	sandbox: number;
+	message_key: string | null;
+}
+export interface Ways {
+	/** Address of the relay. null if there is none. */
+	relay?: string | null;
+	post?: Post;
+	load?: typeof fetch;
+	now?: number;
 }
 
 /** Sends to all phones. Throws NotifyError with a text for the user if none of them got it. */
-export async function sendToPhones(db: DatabaseSync, message: Message, post: Post = postHttp2, now = Math.floor(Date.now() / 1000)): Promise<void> {
+export async function sendToPhones(db: DatabaseSync, message: Message, { relay = null, post = postHttp2, load = fetch, now = Math.floor(Date.now() / 1000) }: Ways = {}): Promise<void> {
 	const key = getAppleKey(db);
-	if (!key) throw new NotifyError(keep((x) => x.notify.phone.failed.noKey));
+	if (!key && !relay) throw new NotifyError(keep((x) => x.notify.phone.failed.noKey));
 	const body = JSON.stringify(toApple(message));
-	const send = ({ token, app_id }: Row, host: string) =>
+	const send = (own: AppleKey, { token, app_id }: Row, host: string) =>
 		post(host, `/3/device/${token}`, {
-			authorization: `bearer ${signature(key, now)}`,
+			authorization: `bearer ${signature(own, now)}`,
 			'apns-topic': app_id,
 			'apns-push-type': 'alert',
 			'apns-priority': message.priority > 2 ? '10' : '5',
 			'apns-expiration': String(now + KEEP_SECONDS)
 		}, body);
 
-	async function reach(phone: Row): Promise<Kept | null> {
+	async function viaApple(own: AppleKey, phone: Row): Promise<Kept | null> {
 		try {
-			let answer = await send(phone, HOSTS[phone.sandbox]!);
+			let answer = await send(own, phone, HOSTS[phone.sandbox]!);
 			// An app straight from Xcode is only known to the server for tests, one from TestFlight or the App Store only to the other.
 			if (answer.reason === 'BadDeviceToken') {
 				const other = phone.sandbox ? 0 : 1;
-				answer = await send(phone, HOSTS[other]);
+				answer = await send(own, phone, HOSTS[other]);
 				if (answer.status === 200) db.prepare('UPDATE phones SET sandbox = ? WHERE id = ?').run(other, phone.id);
 			}
 			if (answer.status === 200) return null;
@@ -176,8 +208,34 @@ export async function sendToPhones(db: DatabaseSync, message: Message, post: Pos
 		}
 	}
 
-	const phones = db.prepare('SELECT id, token, app_id, sandbox FROM phones').all() as unknown as Row[];
-	const results = await Promise.all(phones.map(reach));
+	async function viaRelay(address: string, phone: Row): Promise<Kept | null> {
+		if (!phone.message_key) return keep((x) => x.notify.phone.failed.oldApp);
+		let status: number;
+		try {
+			const response = await load(new URL('/v1/messages', address), {
+				method: 'POST',
+				redirect: 'error',
+				headers: { 'content-type': 'application/json', 'user-agent': 'notify' },
+				body: JSON.stringify({ token: phone.token, urgent: message.priority > 2, message: seal(phone.message_key, message) }),
+				signal: AbortSignal.timeout(RELAY_TIMEOUT_MS)
+			});
+			await response.body?.cancel();
+			status = response.status;
+		} catch {
+			return keep((x) => x.notify.phone.failed.noRelay);
+		}
+		if (status === 200) return null;
+		if (status === 410) {
+			removePhone(db, phone.id);
+			return keep((x) => x.notify.phone.failed.gone);
+		}
+		if (status === 422) return keep((x) => x.notify.phone.failed.ownApp);
+		if (status === 429) return keep((x) => x.notify.phone.failed.slower);
+		return keep((x) => x.notify.phone.failed.relay(status));
+	}
+
+	const phones = db.prepare('SELECT id, token, app_id, sandbox, message_key FROM phones').all() as unknown as Row[];
+	const results = await Promise.all(phones.map((phone) => (key ? viaApple(key, phone) : viaRelay(relay!, phone))));
 	if (results.includes(null)) return;
 	throw new NotifyError(results[0] ?? keep((x) => x.notify.phone.failed.gone));
 }

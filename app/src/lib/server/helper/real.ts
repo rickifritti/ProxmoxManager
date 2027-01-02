@@ -46,14 +46,18 @@ function parseJob(row: Raw): HelperJob {
 	};
 }
 
+const strings = (value: unknown): Record<string, string> =>
+	Object.fromEntries(Object.entries(isRaw(value) ? value : {}).map(([name, entry]) => [name, String(entry)]));
+
 function parseContainer(row: Raw): HelperContainer {
-	const versions = isRaw(row.versions) ? row.versions : {};
 	return {
 		vmid: Number(row.vmid),
 		error: text(row.error),
 		script: text(row.script) ?? '',
 		retired: row.retired === true,
-		versions: Object.fromEntries(Object.entries(versions).map(([name, value]) => [name, String(value)]))
+		versions: strings(row.versions),
+		os: text(row.os),
+		packages: isRaw(row.packages) ? strings(row.packages) : null
 	};
 }
 

@@ -447,7 +447,50 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 - **Eigener Takt:** Ein langsamer ntfy-Server hält keine Updates auf. Sind die Nachrichten aus, fragt im Hintergrund niemand Proxmox.
 - **Ausgenutzte Lücken (ab v1.4.1):** Die Art `exploited` ist die Zustimmung, dass die App von selbst bei OSV.dev, GitHub und CISA nachsieht. Einschalten geht deshalb nur mit der Profi-Ansicht (`needsExpert`), die sonst nur ein Cookie im Browser ist. Die iPhone-App merkt sie sich auf dem Gerät und schickt sie als `?expert=1` mit (`isExpert` in `server/api.ts`). Nur dann liefern `/api/v1/updates` und `/api/v1/services/…` auch die Lücken (`security`). Gemerkt wird pro Dienst und CVE. Solange etwas unklar ist, gilt die Lücke nie als behoben. In `/api/v1/notifications` steht dafür `locked`.
 - **Push auf dem iPhone** ist bei ntfy nicht immer zuverlässig. Bleibt das so, wäre Web-Push direkt aus der App die Alternative. Ob das iPhone das mit der eigenen CA erlaubt, ist ungeprüft.
-- **Push in der iPhone-App:** `services/phones.ts` schickt direkt an Apple. Der Schlüssel dafür gehört dem Entwicklerkonto der App und darf nie ins Repo. Scheitert nur einer der beiden Wege, wird nicht wiederholt, sonst klingelt das andere Handy doppelt.
+- **Push in der iPhone-App:** `services/phones.ts` schickt über den [Vermittlungsdienst](#vermittlungsdienst-für-die-iphone-app), mit einem eigenen Schlüssel direkt an Apple. Dieser Schlüssel gehört dem Entwicklerkonto der App und darf nie ins Repo. Scheitert nur einer der beiden Wege, wird nicht wiederholt, sonst klingelt das andere Handy doppelt.
+
+### Vermittlungsdienst für die iPhone-App
+
+Er läuft unter `push.undryx.com`. Sein Code liegt in einem eigenen Projekt, `undryx-push`.
+
+Apple nimmt Nachrichten nur mit dem Schlüssel aus dem Entwicklerkonto der App an. Den darf man nicht an alle Nutzer verteilen: Wer ihn hat, kann Nachrichten an alle iPhones mit der App schicken. Deshalb liegt er an genau einer Stelle, im Vermittlungsdienst:
+
+Undryx Server → Vermittlungsdienst → Apple → iPhone
+
+**Ablauf**
+
+1. Beim Einschalten erzeugt die App einen zufälligen Schlüssel mit 32 Bytes. Sie schickt ihn als `key` (Base64) mit ihrer Adresse bei Apple an `/api/v1/notifications/phone`.
+2. Bei einem Problem verschlüsselt Undryx Server die Nachricht damit und schickt sie an den Dienst.
+3. Der Dienst reicht sie an Apple weiter, die App entschlüsselt sie. Weder der Dienst noch Apple können sie lesen.
+
+**Was der Dienst annimmt:** `POST /v1/messages` mit JSON
+
+| Feld | Inhalt |
+|---|---|
+| `token` | Adresse des iPhones bei Apple, 64 bis 200 Zeichen, hexadezimal |
+| `urgent` | `true`: klingelt. `false`: erscheint nur in der Mitteilungszentrale |
+| `message` | Base64 aus Nonce (12 Bytes), Inhalt und Prüfsumme (16 Bytes), AES-256-GCM. Höchstens 3600 Zeichen. Der Inhalt ist JSON mit `title`, `text` und `path` |
+
+**Was er antwortet**
+
+| Status | Bedeutung | Was Undryx Server macht |
+|---|---|---|
+| 200 | Apple hat die Nachricht angenommen | nichts weiter |
+| 410 | Apple meldet `Unregistered` oder auf beiden Servern `BadDeviceToken` | entfernt das iPhone |
+| 422 | Die Adresse gehört zu einer anderen App (`DeviceTokenNotForTopic`), oder die App kommt direkt aus Xcode und der Schlüssel gilt nur für „Production“ | weist auf den eigenen Schlüssel hin |
+| 429 | zu viele Nachrichten in dieser Stunde | zeigt es an |
+| andere | Problem mit dem Dienst oder mit Apple | zeigt es an |
+
+**Worauf es dabei ankommt**
+
+- **Schlüssel:** nur in einer geschützten Datei auf dem Server, nie im Repo.
+- **Nichts speichern:** Die Adresse kommt mit jeder Nachricht mit. Eine Datenbank ist nicht nötig, und Adressen gehören auch nicht ins Log.
+- **Missbrauch:** Er nimmt Nachrichten von jedem an, denn die Server haben kein Konto. Deshalb ist die Anzahl pro iPhone und pro IP begrenzt, vor allem bei ungültigen Adressen.
+- **Kein fremder Text:** An Apple geht ein fester Text wie „In der App gibt es etwas Neues“, dazu `mutable-content` und die verschlüsselte Nachricht. So kann niemand über den Dienst eigene Texte verschicken.
+- **Verbindung zu Apple:** offen halten. Viele kurze Verbindungen wertet Apple als Angriff.
+- **App:** Eine Notification Service Extension ersetzt den festen Text durch die entschlüsselte Nachricht. App und Extension teilen sich den Schlüssel über den Schlüsselbund, lesbar auch bei gesperrtem iPhone.
+
+**Adresse:** `RELAY` in `src/lib/server/config.ts`. Zum Testen geht eine andere mit `PUSH_RELAY=https://…` in der Umgebung. Ein eigener Schlüssel von Apple geht immer vor.
 
 ### So arbeitet die Seite „Update Agent“
 
@@ -461,6 +504,39 @@ Seit v1.1.0 heißt der Update-Helfer in jeder Sprache **Update Agent**. Im Code 
 - **Veraltet?** Der Agent nennt in `/v1/info` die Prüfsumme seines Programms (`build`). Die App vergleicht sie mit `helper.sha256` aus ihrem Release. Nennt er keine, ist er älter als dieser Vergleich.
 - **Token beim Neuinstallieren:** Ist ein Agent nicht erreichbar oder lehnt er die App ab, holt der Befehl den Token von einem Host, dessen Agent läuft. Gibt es keinen, fragt er danach.
 - **Nur geprüfte Werte** kommen in einen Befehl. Der Token steht nie auf der Seite.
+
+### So erkennt die App neue Versionen (neu in v1.4.2)
+
+Der Agent meldet, was installiert ist. Die App liest im Community-Skript, woher das Update käme, fragt dort nach der neuesten Version und vergleicht.
+
+| Teil | Wo |
+|---|---|
+| Installierte Version, System und Pakete aus dem Container lesen | `inspectScript` und `appPackages` in `helper/scripts.go` |
+| Community-Skript auswerten | `app/src/lib/server/services/script-source.ts` |
+| Apps mit anderer Quelle oder anderem Paketnamen | `app/src/lib/server/services/known-scripts.ts` |
+| Versionen vergleichen | `app/src/lib/server/services/script-versions.ts` |
+| Neueste Version abfragen und merken | `app/src/lib/server/services/releases.ts` |
+| Hinweise vor einem Update | `app/src/lib/server/services/script-cautions.ts`, Texte unter `cautions` in `app/src/lib/i18n/<Sprache>/updates.ts`, Anzeige in `Caution.svelte` |
+| Abschnitt „Ohne Update-Befehl“ | `app/src/routes/(app)/updates/` |
+
+- **Reihenfolge:** Zuerst zählt `otherSources`, dann die Quelle aus dem Skript, zuletzt das Paket im Container. Bei Paketen kommt die neue Version aus den Paketlisten, die der Agent für die OS-Updates liest.
+- **Lieber unbekannt als falsch:** Viele Skripte fragen auch nach einer Datenbank oder einem Hilfsprogramm. Was zur App gehört, erkennt `parseScript` am Namen. Lässt sich eine Angabe nicht lesen, bleibt die Version unbekannt.
+- **Feste Adressen:** Das Skript nennt nur Projekte auf GitHub, GitLab und Codeberg. Alle anderen Adressen stehen fest in `known-scripts.ts`. Ein Skript kann die App nicht auf eine andere Adresse lenken.
+- **Gemerkt** wird ein Skript 24 Stunden und eine Version 6 Stunden. Nach einem Fehler fragt die App frühestens nach 15 Minuten wieder. Lehnt die Schnittstelle von GitHub ab, hilft bei Releases die Website von GitHub aus.
+- **Ohne Update-Befehl (`byHand`):** Das Skript sagt selbst, dass es die App nicht aktualisiert. Die App bietet dann kein Update an, und `checkTarget` in `updates.ts` lehnt es auch über die API ab. AdGuard Home, Frigate und WordPress stehen zusätzlich in `ownUpdaters`, damit ihre neueste Version trotzdem erscheint.
+- **Hinweise (`caution`)** ändern nichts an der Auswahl, auch nicht bei Zeitplänen. Ist die Version unbekannt, erscheint der Hinweis vorsichtshalber. Steht im Skript `exit 75` und gibt es keinen eigenen Eintrag, kommt ein allgemeiner Hinweis.
+- **Unterbrochenes Update:** Die Skripte legen die alte Version so lange als `<app>.pending` ab. Gibt es diese Datei, gilt sie.
+- **Alter Agent:** Er meldet weder das System noch die Pakete der Apps. Ein wartendes Update erkennt die App über die OS-Updates trotzdem, „aktuell“ zeigt sie bei diesen Apps erst nach einem Update des Agents.
+
+So kommt eine App dazu, die „unbekannt“ bleibt:
+
+1. Im Community-Skript unter `ct/` nachsehen, woher `update_script` die Version nimmt.
+2. Andere Quelle: in `otherSources` eintragen. Anderer Paketname: in `packages` **und** in `appPackages` eintragen, ein Test vergleicht beide Listen. Die Version liegt an einem anderen Ort im Container: in `inspectScript` ergänzen. Die letzten beiden brauchen ein Update des Agents.
+3. Mit einer echten Antwort der Quelle prüfen, ob die Version stimmt, und einen Test in `app/tests/unit/releases.test.ts` ergänzen.
+
+Die Community Scripts ändern sich laufend. Die Hinweise sind auf dem Stand vom 01.01.2027 und gehören vor jeder größeren Version noch einmal geprüft.
+
+**Geprüft** sind alle 831 Skripte für Container in einer Simulation: 748 mit Vergleich, 24 ohne Update-Befehl, 20 reine Systeme, 39 unbekannt. **Am echten Proxmox noch offen** (Stand 01.01.2027, v1.4.2-beta.1).
 
 ### So arbeiten die OS-Updates
 
@@ -558,6 +634,7 @@ Seite `/bericht`, verlinkt nur in den Einstellungen und in der Suche. Die Logik 
 - **Ungelesen heißt „unbekannt“**, nicht „kein Backup“.
 - **Der letzte Versuch eines Tages zählt**, im Zeitstrahl wie in den Strichen. Die Tage richten sich nach der Zeitzone des Browsers.
 - **Wird ein Dienst neu angelegt**, zählen ältere Backups mit derselben VMID nicht.
+- **Ein neuer Dienst ohne Backup** gilt 24 Stunden lang als „Neu angelegt“ und wird nicht gemeldet (`newUntil`). Den Zeitpunkt liefern die Aufgaben `vzcreate` und `qmcreate`. Bei Klonen nennt Proxmox dort die VMID der Vorlage, deshalb zählen sie nicht.
 - **Die Prognose** nimmt den Median des Wachstums der letzten 30 Tage, damit ein einzelner Sprung wenig ausmacht.
 
 ### So arbeitet die Seite „Aufgaben“

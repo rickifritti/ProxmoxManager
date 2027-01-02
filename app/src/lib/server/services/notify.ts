@@ -440,7 +440,7 @@ export function lookAtHome({ items, services, overview, backups, unreadableHosts
 			}
 			if (key.startsWith('backup-')) {
 				const info = backups[service.vmid];
-				return info?.tone === 'good' ? 'fixed' : info?.exempt ? 'gone' : 'unsure';
+				return info?.tone === 'good' ? 'fixed' : info?.exempt || info?.newUntil ? 'gone' : 'unsure';
 			}
 			if (service.status === 'unknown' || service.busy || service.updating) return 'unsure';
 			if (service.status === 'running') return 'fixed';

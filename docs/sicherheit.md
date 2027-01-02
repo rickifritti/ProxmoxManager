@@ -2,7 +2,7 @@
 
 [English](security.md) · **Deutsch**
 
-Hier steht, wie Undryx Server aufgebaut ist, was er darf, was im schlimmsten Fall passieren kann und wie du ihn absicherst. Stand: v1.4.1.
+Hier steht, wie Undryx Server aufgebaut ist, was er darf, was im schlimmsten Fall passieren kann und wie du ihn absicherst. Stand: v1.4.2.
 
 Undryx Server ist ein Hobbyprojekt. Eine unabhängige Prüfung gab es bisher nicht. Eine Lücke gefunden? [So meldest du sie privat](../SECURITY.de.md).
 
@@ -80,11 +80,11 @@ Was sie zum Arbeiten braucht, bleibt offen: ihre Schlüssel, ihre Datenbank und 
 
 ### Schnittstelle für die iPhone-App
 
-Seit v1.4.0 gibt es unter `/api/` eine Schnittstelle für die iPhone-App. Die App ist noch in Entwicklung und nicht im App Store. Die Schnittstelle ist immer aktiv, auch wenn du kein iPhone verbindest.
+Seit v1.4.0 gibt es unter `/api/` eine Schnittstelle für die iPhone-App. Die App ist in Vorbereitung für den App Store. Die Schnittstelle ist immer aktiv, auch wenn du kein iPhone verbindest.
 
 - **Anmeldung:** wie im Browser, mit derselben Sperre, demselben zweiten Faktor und denselben Fristen für die Abmeldung.
 - **Eigener Token:** Das iPhone bekommt bei der Anmeldung einen Token, gespeichert wird nur dessen Hash. Die Anmeldung im Browser gilt hier nicht. Eine fremde Seite in deinem Browser kann die Schnittstelle deshalb nicht in deinem Namen benutzen.
-- **Abmelden:** Das iPhone steht unter „Konto“ bei deinen anderen Geräten. Dort kannst du es abmelden, dann bekommt es über Apple auch keine Benachrichtigungen mehr.
+- **Abmelden:** Das iPhone steht unter „Konto“ bei deinen anderen Geräten. Dort kannst du es abmelden, dann bekommt es auch keine Benachrichtigungen mehr.
 - **Ohne Anmeldung** verrät sie nur, dass hier Undryx Server läuft, die Nummer der Schnittstelle und das öffentliche Zertifikat der CA. Die Version nennt sie nicht.
 
 ### Wo die Geheimnisse liegen
@@ -94,7 +94,7 @@ Seit v1.4.0 gibt es unter `/api/` eine Schnittstelle für die iPhone-App. Die Ap
 | API-Schlüssel und die Tokens der Agents | `/etc/proxmoxmanager/env` im Container | root im Container und die laufende App |
 | Schlüssel der eigenen CA | `/etc/proxmoxmanager/certs/ca.key` im Container | nur root im Container |
 | Passwort und Wiederherstellungscodes, nur als Hash | Datenbank in `/var/lib/proxmoxmanager` | root im Container und die App |
-| Geheimnis für die Codes vom Smartphone, Thema von ntfy, Schlüssel von Apple für die iPhone-App und die Adressen der iPhones bei Apple, lesbar | dieselbe Datenbank | root im Container und die App |
+| Geheimnis für die Codes vom Smartphone, Thema von ntfy, die Adressen der iPhones bei Apple, der Schlüssel für ihre Nachrichten und ein eigener Schlüssel von Apple, lesbar | dieselbe Datenbank | root im Container und die App |
 | Token des Agents | `/etc/proxmoxmanager-helper/token` auf jedem Host | nur root auf dem Host |
 
 Wer auf einem Proxmox-Host root ist, kann auf alles zugreifen, was auf diesem Host liegt. Davor kann sich kein Container schützen.
@@ -104,10 +104,11 @@ Wer auf einem Proxmox-Host root ist, kann auf alles zugreifen, was auf diesem Ho
 | Ziel | Wofür | Was übertragen wird |
 |---|---|---|
 | GitHub | neue Versionen von Undryx Server und deinen Apps, mit eingeschalteter Profi-Ansicht auch Sicherheitsmeldungen der Apps | Namen der Projekte |
-| npm, PyPI, Apache, OpenProject | neue Versionen einzelner Apps | Namen der Projekte |
+| GitLab, Codeberg, npm, PyPI und Websites einzelner Hersteller, zum Beispiel Apache und OpenProject | neue Versionen einzelner Apps, nur wenn du sie installiert hast | Namen der Projekte, bei einzelnen auch ein Teil der Version |
 | `api.osv.dev`, `www.cisa.gov` | [bekannte Lücken](updates.md#profi-ansicht), nur mit eingeschalteter Profi-Ansicht. Mit dem [Push zu ausgenutzten Lücken](benachrichtigungen.md#ausgenutzte-sicherheitslücken) auch im Hintergrund | Namen und Versionen der Pakete aus Debian und Ubuntu und von bekannten Programmen wie PHP |
 | `ntfy.sh` oder dein eigener Server | [Benachrichtigungen](benachrichtigungen.md#was-verschickt-wird), voreingestellt aus | die Nachricht, auf Wunsch ohne Namen |
-| `api.push.apple.com`, `api.sandbox.push.apple.com` | [Benachrichtigungen](benachrichtigungen.md#einrichten-mit-der-iphone-app) in der iPhone-App, voreingestellt aus | die Nachricht, auf Wunsch ohne Namen, und die Adresse des iPhones bei Apple |
+| `push.undryx.com`, unser Dienst. Er gibt sie an Apple weiter | [Benachrichtigungen](benachrichtigungen.md#einrichten-mit-der-iphone-app) in der iPhone-App, voreingestellt aus | die Nachricht, verschlüsselt und nur für das iPhone lesbar, ob sie dringend ist, und die Adresse des iPhones bei Apple |
+| `api.push.apple.com`, `api.sandbox.push.apple.com` | dasselbe, nur mit einem eigenen Schlüssel von Apple | die Nachricht, auf Wunsch ohne Namen, und die Adresse des iPhones bei Apple |
 | Paketquellen von Debian | Updates des eigenen Containers, in älteren Containern bis zum [Aufräumen](installation.md#container-aufräumen) über `http` | was `apt` immer überträgt |
 
 Jeder dieser Server sieht deine öffentliche IP. Ein Konto, eine Kennung oder Nutzungsdaten schickt die App nicht mit.

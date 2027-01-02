@@ -97,6 +97,7 @@ export default {
 	backups: {
 		title: 'Backups',
 		good: (good, all) => `${good} of ${all} services are backed up.`,
+		new: (services) => `Newly created and without a backup yet: ${services}`,
 		exempt: (services) => `No backup on purpose: ${services}`
 	},
 	list: {

@@ -978,6 +978,27 @@ func TestInspectionOnlyShowsVersions(t *testing.T) {
 	}
 }
 
+func TestInspectionKnowsUnusualVersions(t *testing.T) {
+	t.Parallel()
+	for value, want := range map[string]bool{
+		"release-5.3.2_v2.1.3": true, "@papra/app@26.8.0": true, "RELEASE.2026-12-26T00-00-00Z": true, "version/2026.11.1": true, "twenty/v2.77.0": true,
+		"2.4.1.2_stable_2026-11-30": true, "precompiled-2026-12-21-26984c6": true, "release-2026-07-14d": true, "@emdash-cms/plugin-test@0.2.16": true, "26984c6": true,
+		"geheim": false, "geheim123": false, "mein-geheim-2024": false, "sk-9f3ab2c4d5e6f7a8b9c0": false, "1.2.3 x": false, "$(id)": false, "1.0/../x": false, "root:x:0:0": false,
+	} {
+		got := parseInspection("x\n" + versionMarker + "\napp=" + value + "\n").Versions["app"]
+		if (got == value) != want {
+			t.Errorf("%s: %q", value, got)
+		}
+	}
+	got := parseInspection("x\n" + versionMarker + "\n@os=alpine\n@package=grafana=12.3.0\n@package=mariadb-server=1:11.8.3+maria~deb13\n@package=x=geheim\n@package=../x=1.0\n")
+	if got.OS != "alpine" || len(got.Versions) != 0 || len(got.Packages) != 2 || got.Packages["mariadb-server"] != "1:11.8.3+maria~deb13" {
+		t.Errorf("%+v", got)
+	}
+	if got := parseInspection("x\n" + versionMarker + "\n@os=$(id)\n"); got.OS != "" {
+		t.Errorf("%+v", got)
+	}
+}
+
 func TestConfig(t *testing.T) {
 	t.Parallel()
 	token := filepath.Join(t.TempDir(), "token")
@@ -1095,7 +1116,18 @@ func TestScriptsInARealShell(t *testing.T) {
 		"node/n8n/package.json":       "{\n\t\"name\": \"n8n\",\n\t\"version\": \"2.50.19\",\n\t\"x\": {\"version\": \"9\"}\n}",
 		"opt/Apache-Tika_version.txt": "3.4.0\n",
 		".local/share/uv/tools/open-webui/lib/python3.12/site-packages/open_webui-0.14.3.dist-info/METADATA": "",
-		"dpkg": "#!/bin/sh\nprintf 17.9.12-1797847826.6f773c8.debian12",
+		"dpkg":                       "#!/bin/sh\ncase \"$*\" in *grafana*) printf '@package=grafana=12.3.0=installed\\n@package=loki=3.0=config-files\\n' ;; *) printf 17.9.12-1797847826.6f773c8.debian12 ;; esac",
+		"opt/Nx Witness_version.txt": "6.1.1.42624\n",
+		"opt/app_version.txt":        "1.0.0\n",
+		"opt/matter-server/node_modules/matter-server/package.json":                     "{\n  \"version\": \"1.6.2\"\n}",
+		"opt/octoprint/lib/python3.13/site-packages/OctoPrint-2.0.3.dist-info/METADATA": "",
+		"opt/AdGuardHome/CHANGELOG.md":                                                  "<!--\n## [v1.1.0] – TBA\n\n## [v1.0.4] - 2026-12-24 (APPROX.)\n-->\n## [v1.0.3] - 2026-12-21\n## [v1.0.2] - 2026-12-07\n",
+		"opt/tomcat-11/RELEASE-NOTES":                                                   "\n                     Apache Tomcat Version 11.0.30\n",
+		"opt/fileflows/Agent/FileFlows.Agent.deps.json":                                 "{\n    \"FileFlows.Agent/26.12.9.9167\": {\n",
+		"pihole/versions": "CORE_VERSION=v6.7\nWEB_VERSION=v6.6.2\nFTL_VERSION=v6.9.1\nGITHUB_CORE_VERSION=v6.8\n",
+		"wp/version.php":  "<?php\n$wp_version = '7.2';\n",
+		"ha/.HA_VERSION":  "2026.12.4",
+		"os-release":      "NAME=\"Debian\"\nID=debian\n",
 	} {
 		path := filepath.Join(dir, name)
 		os.MkdirAll(filepath.Dir(path), 0o700)
@@ -1103,11 +1135,24 @@ func TestScriptsInARealShell(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	elsewhere := parseInspection(run(inspectScript, "/usr/lib/node_modules", dir+"/node", "/opt/", dir+"/opt/", "dpkg-query", dir+"/dpkg")).Versions
-	for name, want := range map[string]string{"n8n": "2.50.19", "apache-tika": "3.4.0", "open-webui": "0.14.3", "openproject": "17.9.12", "app": "1.2.3"} {
-		if elsewhere[name] != want {
-			t.Errorf("%s: %q statt %q", name, elsewhere[name], want)
+	os.MkdirAll(filepath.Join(dir, "opt/kasm/1.19.0"), 0o700)
+	os.Symlink(filepath.Join(dir, "opt/kasm/1.19.0"), filepath.Join(dir, "opt/kasm/current"))
+	elsewhere := parseInspection(run(inspectScript, "/usr/lib/node_modules", dir+"/node", "/opt/", dir+"/opt/", "dpkg-query", dir+"/dpkg", "/etc/pihole", dir+"/pihole",
+		"/var/www/html/wordpress/wp-includes", dir+"/wp", "/var/lib/docker/volumes/hass_config/_data", dir+"/ha", "/etc/os-release", dir+"/os-release"))
+	for name, want := range map[string]string{
+		"n8n": "2.50.19", "apache-tika": "3.4.0", "open-webui": "0.14.3", "openproject": "17.9.12", "nxwitness": "6.1.1.42624", "matter-server": "1.6.2",
+		"octoprint": "2.0.3", "adguard": "1.0.3", "apache-tomcat": "11.0.30", "fileflows": "26.12.9.9167", "pihole": "6.7", "pihole-web": "6.6.2", "pihole-ftl": "6.9.1",
+		"wordpress": "7.2", "homeassistant": "2026.12.4", "kasm": "1.19.0",
+		// The newer file in /root counts more than the old one.
+		"app": "1.2.3",
+	} {
+		if elsewhere.Versions[name] != want {
+			t.Errorf("%s: %q statt %q", name, elsewhere.Versions[name], want)
 		}
+	}
+	// A package that was removed can leave its settings behind.
+	if elsewhere.OS != "debian" || len(elsewhere.Packages) != 1 || elsewhere.Packages["grafana"] != "12.3.0" {
+		t.Errorf("%q %v", elsewhere.OS, elsewhere.Packages)
 	}
 	os.WriteFile(filepath.Join(dir, "messages"), []byte("alt\nneu\n"), 0o600)
 	if out := run(logScript, "journalctl", "gibt-es-nicht", "/var/log", dir); out != "alt\nneu\n" {

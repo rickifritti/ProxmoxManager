@@ -9,20 +9,23 @@
 	interface Info {
 		phones: { id: number; name: string; addedAt: number }[];
 		keyId: string | null;
+		/** Messages go through the relay. Then only an app that somebody has built themselves needs a key. */
+		relay: boolean;
 		possible: boolean;
 	}
 	let { info, csrf, error }: { info: Info; csrf: string; error: string | null } = $props();
 	const text = t().notify.phone;
+	const forKey = $derived(info.relay ? text.ownKey : text.key);
 
 	const removeKey: FormSubmit = ({ cancel }) => {
-		if (!confirm(text.key.confirmRemove)) cancel();
+		if (!confirm(forKey.confirmRemove)) cancel();
 	};
 </script>
 
 <details class="px-5 sm:px-6">
 	<summary class="fold py-4 font-medium">{text.title}</summary>
 	<div class="pb-5">
-		<p class="text-soft">{text.about}</p>
+		<p class="text-soft">{text.about} {#if info.relay && info.keyId === null}{text.relay}{/if}</p>
 		{#if info.possible}
 			{#if info.phones.length === 0}
 				<p class="mt-3">{text.empty}</p>
@@ -48,8 +51,8 @@
 				<button class="btn">{text.key.remove} …</button>
 			</form>
 		{:else}
-			<h3 class="mt-5 font-medium">{text.key.title}</h3>
-			<p class="mt-1 text-sm text-soft">{text.key.about}</p>
+			<h3 class="mt-5 font-medium">{forKey.title}</h3>
+			<p class="mt-1 text-sm text-soft">{forKey.about}</p>
 			<form method="POST" action="?/key" class="mt-3 grid gap-3" {@attach fromAction(enhance, () => keepValues)}>
 				<input type="hidden" name="csrf" value={csrf} />
 				<label class="grid gap-1.5"><span class="text-soft">{text.key.file}</span>

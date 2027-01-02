@@ -1,5 +1,5 @@
 import { t, type Texts } from './i18n/index.ts';
-import type { BackupChoice, BulkItem, BulkItemState, BulkRun, HelperJob, JobStep, JobType, OsInfo, UpdateKind } from './types.ts';
+import type { BackupChoice, BulkItem, BulkItemState, BulkRun, HelperJob, JobStep, JobType, OsInfo, UpdateInfo, UpdateKind } from './types.ts';
 
 export const backupChoices: BackupChoice[] = ['snapshot', 'backup', 'none'];
 export const isBackupChoice = (value: unknown): value is BackupChoice =>
@@ -50,6 +50,9 @@ const TAGS = ['community-script', 'proxmox-helper-scripts'];
 /** Only containers from the community scripts bring the command that updates them. */
 export const isUpdatable = (guest: { type: string; tags: string[] }) =>
 	guest.type === 'lxc' && guest.tags.some((tag) => TAGS.includes(tag));
+
+/** Set if the update command does nothing for this app, for example because it is updated on its own web page */
+export const byHandOf = (info: UpdateInfo | OsInfo | null) => (info?.state === 'unknown' && 'byHand' in info ? info.byHand : undefined);
 
 type Impossible = keyof Texts['updates']['impossible'];
 /** Why the update command does not work for this service. null if it does. */

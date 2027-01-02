@@ -8,6 +8,10 @@ export interface HelperContainer {
 	/** The command points to a server that no longer exists */
 	retired: boolean;
 	versions: Record<string, string>;
+	/** For example "debian" or "alpine". null: the helper is too old to know it. */
+	os: string | null;
+	/** Versions of packages that are apps. null: the helper is too old to know them. */
+	packages: Record<string, string> | null;
 }
 
 /** One waiting package. All of it is untrusted text. */

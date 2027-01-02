@@ -30,6 +30,16 @@ Einen einzelnen Container aktualisierst du auch auf seiner Seite. Dort siehst du
 
 Bei manchen Containern ist unbekannt, ob es ein Update gibt. Der Grund steht dabei. Lässt sich nur die Version nicht vergleichen, kannst du trotzdem aktualisieren. Ist der Container aus, starte ihn zuerst.
 
+**Ohne Update-Befehl:** Einige Apps aktualisierst du in ihrer eigenen Weboberfläche, zum Beispiel AdGuard Home und WordPress. Die Community Scripts haben dafür keinen Update-Befehl. Bei Frigate brauchst du für eine neue Version einen neuen Container. Solche Apps stehen in einem eigenen Abschnitt, mit einem Hinweis, wie es dort geht, und der neuesten Version, wenn sie bekannt ist. Die Pakete des Systems darunter aktualisierst du weiter unter „OS“.
+
+**Hinweise vor dem Update:** Manche Updates brauchen mehr als einen Klick. Dann steht das mit einem Warndreieck beim Update:
+
+- **Fragen:** Der Wechsel auf eine neue Hauptversion geht nur in der Konsole, zum Beispiel bei Paperless-ngx von Version 2 auf 3. Von der App aus hält das Update an oder bleibt bei der alten Version.
+- **Ohne Rückfrage:** ERPNext wechselt von Version 15 direkt auf 16. Wähle vorher „Snapshot“ oder „Backup“.
+- **Neuer Container nötig:** zum Beispiel bei qBittorrent 4 und Profilarr 1.
+
+Der Hinweis ändert nichts an der Auswahl. „Alle auswählen“ und Zeitpläne nehmen diese Apps weiter mit. Die Hinweise stammen aus den Community Scripts und sind nicht vollständig, lies vor großen Updates deshalb auch die Hinweise des Projekts.
+
 ## OS
 
 <img src="bilder/anleitungen/de/os-updates.webp" width="640" alt="Seite Updates, Reiter OS mit der Zahl der Pakete pro Container">
